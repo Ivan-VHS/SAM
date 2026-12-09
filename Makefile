@@ -1,12 +1,15 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: test-neuro-native test-neuro-contracts test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper fleet-dry
+.PHONY: test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper fleet-dry
 
 test-neuro-native:
 	bash scripts/test_neuro_native.sh
 
 test-neuro-contracts:
 	python scripts/validate_neuro_contracts.py
+
+test-kontexa-cognition:
+	PYTHONPATH=neuro python -m unittest discover -s neuro/tests -p 'test_kontexa_cognition.py' -v
 
 test-go:
 	cd cmd/mq-orchestrator && go test ./...
@@ -60,8 +63,10 @@ test-malbolge:
 
 test-reaper:
 	python -m reaper --check policy/merge_queue_policy.rpr
+	python -m reaper --check neuro/reaper/examples/pytyliki_neural_metrics.rpr
+	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
 
-test-all: test-neuro-native test-neuro-contracts test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+test-all: test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
 fleet-dry:
 	DRY_RUN=1 bash scripts/fleet_automerge.sh .github/federation-repos.json
