@@ -69,8 +69,13 @@ function adapterMatchesFamily(provider: NeuroProvider): boolean {
 
 function validOpaqueArtifactRef(ref: string): boolean {
   if (!ref || ref.length > 512 || /\s/.test(ref)) return false;
-  if (!(ref.startsWith("asset:") || ref.startsWith("local://"))) return false;
-  return !ref.split("/").some(part => part === "..");
+  const payload = ref.startsWith("asset:")
+    ? ref.slice("asset:".length)
+    : ref.startsWith("local://")
+      ? ref.slice("local://".length)
+      : "";
+  if (!payload || payload.startsWith("/")) return false;
+  return !payload.split("/").some(part => part === "..");
 }
 
 export function routeNeuroRequest(
