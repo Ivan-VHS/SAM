@@ -25,6 +25,19 @@ jobs:
       - name: Build and test native neural subsystems
         run: bash scripts/test_neuro_native.sh
 
+  neuro-contracts:
+    name: Neural schemas, provenance and autonomy profiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install "jsonschema==4.23.0"
+      - name: Validate neural catalogs, contracts, profiles and provenance
+        run: python scripts/validate_neuro_contracts.py
+
   go:
     name: Go queue coordinator
     runs-on: ubuntu-latest
