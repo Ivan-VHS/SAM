@@ -179,6 +179,24 @@ impl CognitiveLedger {
         Ok(())
     }
 
+    pub fn support_claim(
+        &mut self,
+        id: &str,
+        evidence: Vec<EvidenceRef>,
+    ) -> Result<(), CognitiveError> {
+        if evidence.is_empty() || evidence.len() > MAX_EVIDENCE_REFS ||
+            evidence.iter().any(|item| !item.validate()) {
+            return Err(CognitiveError::InvalidEvidence);
+        }
+        let claim = self.claims.get_mut(id).ok_or(CognitiveError::UnknownClaim)?;
+        if claim.status != EpistemicStatus::Hypothesis {
+            return Err(CognitiveError::PremiseNotSupported);
+        }
+        claim.evidence.extend(evidence);
+        claim.status = EpistemicStatus::EvidenceBacked;
+        Ok(())
+    }
+
     pub fn infer(
         &mut self,
         id: &str,
@@ -241,17 +259,20 @@ impl CognitiveLedger {
         counterexample: EvidenceRef,
         reason: &str,
     ) -> Result<(), CognitiveError> {
-        if !counterexample.validate() || reason.is_empty() {
+        if !counterexample.validate() || reason.is_empty() || new_statement.is_empty() {
             return Err(CognitiveError::MissingCounterexample);
         }
         if self.claims.contains_key(new_id) { return Err(CognitiveError::DuplicateClaim); }
-        let old = self.claims.get_mut(old_id).ok_or(CognitiveError::UnknownClaim)?;
-        old.status = EpistemicStatus::Superseded;
+        let old = self.claims.get(old_id).ok_or(CognitiveError::UnknownClaim)?;
         let revision = old.revision.saturating_add(1);
         let mut evidence = old.evidence.clone();
         evidence.push(counterexample.clone());
         if evidence.len() > MAX_EVIDENCE_REFS {
             return Err(CognitiveError::InvalidEvidence);
+        }
+
+        if let Some(old_claim) = self.claims.get_mut(old_id) {
+            old_claim.status = EpistemicStatus::Superseded;
         }
         self.claims.insert(new_id.to_string(), CognitiveClaim {
             id: new_id.to_string(),
@@ -328,6 +349,9 @@ mod tests {
             ledger.infer("derived-bad", "derived", "rule.v1", &["h1"], vec![evidence("ev", 'a')]),
             Err(CognitiveError::PremiseNotSupported)
         );
+        ledger.support_claim("h1", vec![evidence("ev1", 'a')]).unwrap();
+        ledger.infer("derived-ok", "derived with a rule trace", "rule.v1", &["h1"], vec![evidence("ev2", 'b')]).unwrap();
+        assert_eq!(ledger.claim("derived-ok").unwrap().status, EpistemicStatus::EvidenceBacked);
     }
 
     #[test]
