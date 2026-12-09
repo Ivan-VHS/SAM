@@ -26,7 +26,6 @@ type MemoryRecord struct {
 	SourceRef     string
 	SourceSHA256  string
 	ConsentRef    string
-	ConsentReceiptVerified bool
 	Purpose       string
 	CreatedAt     time.Time
 	ExpiresAt     time.Time
@@ -49,6 +48,12 @@ type MemoryDeletionRequest struct {
 	Reason     string
 }
 
+// MemoryConsentVerifier is implemented only by a trusted local host adapter.
+// The ledger never treats a client-supplied boolean as proof of consent.
+type MemoryConsentVerifier interface {
+	VerifyMemoryConsent(record MemoryRecord) error
+}
+
 type MemoryLedger struct {
 	records    map[string]MemoryRecord
 	tombstones map[string]MemoryTombstone
@@ -61,13 +66,16 @@ func NewMemoryLedger() *MemoryLedger {
 	}
 }
 
-func (ledger *MemoryLedger) Store(record MemoryRecord) error {
+func (ledger *MemoryLedger) Store(record MemoryRecord, verifier MemoryConsentVerifier) error {
 	if ledger == nil {
 		return errors.New("memory ledger is nil")
 	}
-	if record.ID == "" || record.ConsentRef == "" || !record.ConsentReceiptVerified || record.Purpose == "" ||
+	if verifier == nil {
+		return errors.New("trusted memory consent verifier is required")
+	}
+	if record.ID == "" || record.ConsentRef == "" || record.Purpose == "" ||
 		record.SourceRef == "" || record.PayloadRef == "" {
-		return errors.New("memory identity, source, payload handle, purpose and verified consent receipt are required")
+		return errors.New("memory identity, source, payload handle, purpose and consent reference are required")
 	}
 	if record.Scope != MemoryScopeSession && record.Scope != MemoryScopeProject && record.Scope != MemoryScopeProfile {
 		return errors.New("unsupported memory scope")
@@ -93,6 +101,9 @@ func (ledger *MemoryLedger) Store(record MemoryRecord) error {
 	}
 	if _, revoked := ledger.tombstones[record.ID]; revoked {
 		return errors.New("revoked memory identifiers cannot be reused")
+	}
+	if err := verifier.VerifyMemoryConsent(record); err != nil {
+		return fmt.Errorf("memory consent verification failed: %w", err)
 	}
 	ledger.records[record.ID] = record
 	return nil
