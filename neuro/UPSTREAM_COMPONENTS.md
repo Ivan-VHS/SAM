@@ -19,7 +19,7 @@ The MIT notice is preserved in [PYTYLIKI-MIT.txt](licenses/PYTYLIKI-MIT.txt).
 
 The following sources were copied from `Ivan-VHS/Reaper`: RVoid routing and Transformer contracts, the general neural contract and dense neural systems, examples/conformance fixtures, and the KONTEXA cognitive-layer specification. The source repository is Apache-2.0; its license is preserved in [REAPER-APACHE-2.0.txt](licenses/REAPER-APACHE-2.0.txt).
 
-The SAM paths are under `neuro/reaper/`, `neuro/schemas/`, `neuro/contracts/` and `neuro/docs/`. Each source file's blob SHA is recorded in its import commit history; the original source repository remains authoritative for future changes.
+The SAM paths are under `neuro/reaper/`, `neuro/schemas/`, `neuro/contracts/` and `neuro/docs/`. The source blob SHA for every imported item is pinned in [UPSTREAM_MANIFEST.json](UPSTREAM_MANIFEST.json). The original source repository remains authoritative for future changes.
 
 ## First-party policy and research specifications
 
