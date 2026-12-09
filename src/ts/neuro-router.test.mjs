@@ -53,4 +53,10 @@ test("multimodal requests require an opaque artifact reference", () => {
     modalities: ["text", "image"], artifactRefs: ["asset:opaque-1"],
     task: "vision", requestedTools: [],
   })).decision, "deny");
+  assert.equal(routeNeuroRequest([local()], request({
+    artifactRefs: ["https://remote.example/payload"],
+  })).decision, "deny");
+  assert.equal(routeNeuroRequest([local()], request({
+    artifactRefs: ["local://memory/../secret"],
+  })).decision, "deny");
 });
