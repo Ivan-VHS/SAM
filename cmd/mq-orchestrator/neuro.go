@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 )
 
 const (
@@ -267,4 +266,3 @@ func containsAll(values, required []string) bool {
 	return true
 }
 
-var _ = strings.TrimSpace
