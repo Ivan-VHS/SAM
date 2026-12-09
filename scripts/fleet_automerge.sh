@@ -17,7 +17,7 @@ done
 jq -e '
   (.schema_version == 1)
   and (.repositories | type == "array")
-  and (.merge_method // "squash" | IN("squash", "merge", "rebase"))
+  and ((.merge_method // "squash") | IN("squash", "merge", "rebase"))
   and all(.repositories[]; (.repo | type == "string" and test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")))
 ' "$CONFIG_FILE" >/dev/null || fail "Invalid SAM federation configuration."
 
@@ -67,6 +67,23 @@ while IFS= read -r repo; do
 
     if jq -e 'any(.labels[]?.name; IN("do-not-merge", "wip", "hold", "security-review-pending"))' <<<"$pr" >/dev/null; then
       echo "  -> #$number has a blocking label; skipped."
+      continue
+    fi
+
+    # Require a complete, resolved review-thread set. More than 100 threads is ambiguous here.
+    if ! threads_json="$(gh api graphql \
+      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
+      -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
+      echo "  -> #$number review-thread state is unavailable; skipped."
+      continue
+    fi
+
+    if ! jq -e '
+      .data.repository.pullRequest.reviewThreads as $threads
+      | ($threads.pageInfo.hasNextPage == false)
+        and all($threads.nodes[]; .isResolved == true)
+    ' <<<"$threads_json" >/dev/null; then
+      echo "  -> #$number has unresolved or incomplete review threads; skipped."
       continue
     fi
 
