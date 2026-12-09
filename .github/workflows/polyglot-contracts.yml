@@ -15,6 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  neuro-native:
+    name: C11 bounded neural runtime and secure memory arena
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up C toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake
+      - name: Build and test native neural subsystems
+        run: bash scripts/test_neuro_native.sh
+
   go:
     name: Go queue coordinator
     runs-on: ubuntu-latest
@@ -210,3 +220,32 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
       - name: Validate canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
+      - name: Validate copied Reaper neural and RVoid fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            neuro/reaper/examples/rvoid_core.rpr \
+            neuro/reaper/examples/rvoid_model.rpr \
+            neuro/reaper/examples/neural_contract_system.rpr \
+            neuro/reaper/examples/dak_neural_service.rpr \
+            neuro/reaper/examples/ventusample_neural_audio.rpr \
+            neuro/reaper/examples/oplague_neural_device.rpr; do
+            python -m reaper --check "$file"
+          done
+      - name: Execute RVoid routing and Transformer contract fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
+          python -m reaper --engine vm neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
+          python -m reaper neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
+          python -m reaper --engine vm neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
+      - name: Execute neural admission and domain policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper neuro/reaper/examples/neural_contract_system.rpr | grep -qx "REAPER_NEURAL_CONTRACT_OK"
+          python -m reaper neuro/reaper/examples/dak_neural_service.rpr | grep -qx "DAK_REAPER_NEURAL_SERVICE:PASS"
+          python -m reaper neuro/reaper/examples/ventusample_neural_audio.rpr | grep -qx "VENTUSAMPLE_REAPER_NEURAL_AUDIO:PASS"
+          python -m reaper neuro/reaper/examples/oplague_neural_device.rpr | grep -qx "OPLAGUE_REAPER_NEURAL_POLICY:PASS"
