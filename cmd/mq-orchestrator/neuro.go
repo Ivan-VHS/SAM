@@ -101,12 +101,24 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 	}
 
 	seen := make(map[string]struct{}, len(providers))
+	if !containsString([]string{"chat", "reasoning", "coding", "vision", "audio", "video", "search", "agent", "embedding", "reranking", "summarization"}, request.Task) {
+		return deny("task is not registered")
+	}
 	requiredCapability := taskCapability(request.Task)
 	bestIndex := -1
 	bestPriority := 101
 	for index, provider := range providers {
-		if provider.ID == "" || provider.ModelID == "" || provider.Adapter == "" {
-			return deny("provider identifiers are incomplete")
+		if provider.ID == "" || len(provider.ID) > 96 || provider.ModelID == "" ||
+			len(provider.ModelID) > 128 || provider.Adapter == "" {
+			return deny("provider identifiers are incomplete or exceed their limits")
+		}
+		if len(provider.Modalities) == 0 ||
+			hasDuplicateOrUnknown(provider.Modalities, []string{"text", "image", "audio", "video", "document", "code"}, 6) {
+			return deny("provider modality declaration is invalid")
+		}
+		if len(provider.Capabilities) == 0 ||
+			hasDuplicateOrUnknown(provider.Capabilities, []string{"chat", "reasoning", "coding", "vision", "audio_input", "audio_output", "video", "web_search", "tool_call", "json_mode", "streaming", "long_context", "embeddings", "reranking"}, 14) {
+			return deny("provider capability declaration is invalid")
 		}
 		if _, exists := seen[provider.ID]; exists {
 			return deny("provider identifiers must be unique")
