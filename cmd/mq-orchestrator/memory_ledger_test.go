@@ -57,12 +57,30 @@ func TestMemoryLedgerExpiryAndRevocationAreTerminal(t *testing.T) {
 	if _, ok := ledger.Tombstone(record.ID); !ok { t.Fatal("revocation tombstone is missing") }
 }
 
-func TestMemoryLedgerExpiresAtBoundary(t *testing.T) {
+func TestMemoryLedgerExpiryRequiresExplicitDeletionRequest(t *testing.T) {
 	ledger := NewMemoryLedger()
 	record := validMemoryRecord()
 	if err := ledger.Store(record); err != nil { t.Fatal(err) }
 	if _, err := ledger.Get(record.ID, record.ExpiresAt); err == nil {
 		t.Fatal("record at exact expiry must be unavailable")
 	}
-	if ledger.ActiveCount() != 0 { t.Fatal("expired record must leave the active index") }
+	if ledger.ActiveCount() != 1 {
+		t.Fatal("expired metadata must remain until explicit deletion processing")
+	}
+	if _, err := ledger.Expire(record.ID, "retention-worker", record.ExpiresAt.Add(-time.Second)); err == nil {
+		t.Fatal("expiry before deadline must be rejected")
+	}
+	request, err := ledger.Expire(record.ID, "retention-worker", record.ExpiresAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Reason != "retention expired" || request.PayloadRef != record.PayloadRef {
+		t.Fatal("expiry must return a payload deletion request")
+	}
+	if ledger.ActiveCount() != 0 {
+		t.Fatal("expired memory must leave the active index after explicit expiry")
+	}
+	if _, err := ledger.Get(record.ID, record.ExpiresAt.Add(time.Hour)); err == nil {
+		t.Fatal("expired memory must no longer be readable")
+	}
 }
