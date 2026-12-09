@@ -167,6 +167,91 @@ def validate_kaskad_research_assets() -> int:
     return len(models)
 
 
+def validate_k3_114_stage_assets() -> int:
+    plan = load_json("neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_PLAN.v1.json")
+    status = load_json("neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_STATUS.v1.json")
+    if plan.get("plan_id") != "K3-ETM-114" or status.get("plan_id") != "K3-ETM-114":
+        raise ValueError("unsupported K3-ETM-114 plan/status identity")
+    if plan.get("catalogue_id") != "K3-ETM-25" or status.get("catalogue_id") != "K3-ETM-25":
+        raise ValueError("K3-ETM-114 must remain scoped to K3-ETM-25")
+    if (plan.get("stage_count"), plan.get("workstream_count"), plan.get("models_count"),
+        plan.get("total_model_stage_cells")) != (114, 19, 25, 2850):
+        raise ValueError("K3-ETM-114 plan dimensions changed unexpectedly")
+    stages = plan.get("stages", [])
+    planned_models = plan.get("model_progress", [])
+    status_models = status.get("model_progress", [])
+    if len(stages) != 114 or len(planned_models) != 25 or len(status_models) != 25:
+        raise ValueError("K3-ETM-114 must include 114 stages and 25 model records")
+    if [stage.get("ordinal") for stage in stages] != list(range(1, 115)):
+        raise ValueError("K3-ETM-114 stage ordinals must be contiguous")
+    if len({stage.get("stage_id") for stage in stages}) != 114:
+        raise ValueError("K3-ETM-114 stage IDs must be unique")
+
+    planned_by_model = {item.get("model_id"): item for item in planned_models}
+    status_by_model = {item.get("model_id"): item for item in status_models}
+    if len(planned_by_model) != 25 or set(planned_by_model) != set(status_by_model):
+        raise ValueError("K3-ETM-114 plan and status model identities differ")
+
+    completed = pending_review = not_started = 0
+    for model_id, planned in planned_by_model.items():
+        observed = status_by_model[model_id]
+        for item in (planned, observed):
+            if item.get("proof_status") != "not_proved":
+                raise ValueError(f"{model_id}: proof status must remain not_proved")
+            if item.get("implementation_status") != "not_implemented":
+                raise ValueError(f"{model_id}: implementation status must remain not_implemented")
+            if item.get("independent_review_status") != "not_reviewed":
+                raise ValueError(f"{model_id}: independent review must remain not_reviewed")
+        if planned != observed:
+            raise ValueError(f"{model_id}: current status snapshot differs from the pinned plan progress record")
+        done = planned.get("completed_stage_ids", [])
+        captured = planned.get("captured_pending_review_stage_ids", [])
+        remaining = planned.get("not_started_stage_range", [])
+        if done != list(range(1, 7)) or captured != list(range(7, 13)) or remaining != [13, 114]:
+            raise ValueError(f"{model_id}: unexpected K3-ETM-114 progress or review boundary")
+        completed += len(done)
+        pending_review += len(captured)
+        not_started += remaining[1] - remaining[0] + 1
+
+    summary = status.get("completion_summary", {})
+    expected = {
+        "models": 25,
+        "stages_per_model": 114,
+        "total_model_stage_cells": 2850,
+        "completed_cells": 150,
+        "captured_pending_review_cells": 150,
+        "not_started_cells": 2550,
+        "proven_models": 0,
+        "implemented_models": 0,
+        "independently_reviewed_models": 0,
+    }
+    calculated = {
+        "models": len(planned_by_model),
+        "stages_per_model": len(stages),
+        "total_model_stage_cells": len(planned_by_model) * len(stages),
+        "completed_cells": completed,
+        "captured_pending_review_cells": pending_review,
+        "not_started_cells": not_started,
+        "proven_models": 0,
+        "implemented_models": 0,
+        "independently_reviewed_models": 0,
+    }
+    for key, value in expected.items():
+        if summary.get(key) != value or calculated[key] != value:
+            raise ValueError(f"K3-ETM-114 summary mismatch for {key}")
+
+    vector_suite = load_json("neuro/kaskad/k3-25-extended-models.v1.json")
+    if vector_suite.get("status") != "fixtures_defined_domain_execution_pending":
+        raise ValueError("K3-ETM conformance fixtures must remain pending execution")
+    tests = vector_suite.get("tests", [])
+    if len(tests) != 25:
+        raise ValueError("K3-ETM conformance suite must retain 25 model-scoped fixtures")
+    for fixture in tests:
+        if fixture.get("verification_status") != "fixture_defined_execution_not_claimed":
+            raise ValueError(f"{fixture.get('test_id')}: fixture maturity must remain explicit")
+    return len(stages) * len(planned_by_model)
+
+
 def validate_upstream_manifest() -> int:
     manifest = load_json("neuro/UPSTREAM_MANIFEST.json")
     if manifest.get("schema") != "sam.neuro.upstream-manifest.v1":
@@ -210,6 +295,9 @@ def main() -> int:
         ("neuro/contracts/pytyliki-neuro-suite.v1.json", "neuro/schemas/neuro-suite.v1.schema.json"),
         ("neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json", "neuro/kaskad/schemas/k3-25-extended-models.v1.schema.json"),
         ("neuro/kaskad/K3_REFERENCE_VECTORS.json", "neuro/kaskad/schemas/k3-reference-vectors.v1.schema.json"),
+        ("neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_PLAN.v1.json", "neuro/kaskad/schemas/k3-25-extended-models-114-stage.v1.schema.json"),
+        ("neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_STATUS.v1.json", "neuro/kaskad/schemas/k3-25-extended-models-114-stage-status.v1.schema.json"),
+        ("neuro/kaskad/k3-25-extended-models.v1.json", "neuro/kaskad/schemas/k3-25-extended-model-conformance.v1.schema.json"),
     ]
     for instance, schema in checks:
         validate_schema(instance, schema)
@@ -222,8 +310,9 @@ def main() -> int:
 
     validate_memory_and_cognitive_contracts()
     k3_models = validate_kaskad_research_assets()
+    k3_stage_cells = validate_k3_114_stage_assets()
     entries = validate_upstream_manifest()
-    print(f"SAM_NEURO_CONTRACTS:PASS ({len(checks)} JSON schemas, {k3_models} K3 research models, 2 supervised profiles, {entries} provenance entries)")
+    print(f"SAM_NEURO_CONTRACTS:PASS ({len(checks)} JSON schemas, {k3_models} K3 research models, {k3_stage_cells} K3 stage cells, 2 supervised profiles, {entries} provenance entries)")
     return 0
 
 
