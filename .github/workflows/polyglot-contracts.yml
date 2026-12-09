@@ -38,6 +38,19 @@ jobs:
       - name: Validate neural catalogs, contracts, profiles and provenance
         run: python scripts/validate_neuro_contracts.py
 
+  kontexa-cognition:
+    name: Kontexa deterministic cognition
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic cognitive conformance tests
+        env:
+          PYTHONPATH: neuro
+        run: python -m unittest discover -s neuro/tests -p "test_kontexa_cognition.py" -v
+
   go:
     name: Go queue coordinator
     runs-on: ubuntu-latest
@@ -245,7 +258,8 @@ jobs:
             neuro/reaper/examples/ventusample_neural_audio.rpr \
             neuro/reaper/examples/oplague_neural_device.rpr \
             neuro/reaper/examples/neural_systems.rpr \
-            neuro/reaper/examples/axiom_reasoning.rpr; do
+            neuro/reaper/examples/axiom_reasoning.rpr \
+            neuro/reaper/examples/pytyliki_neural_metrics.rpr; do
             python -m reaper --check "$file"
           done
       - name: Execute RVoid routing and Transformer contract fixtures
@@ -266,3 +280,4 @@ jobs:
           python -m reaper neuro/reaper/examples/oplague_neural_device.rpr | grep -qx "OPLAGUE_REAPER_NEURAL_POLICY:PASS"
           python -m reaper neuro/reaper/examples/neural_systems.rpr | grep -qx "REAPER_NEURAL_SYSTEMS:PASS"
           python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
+          python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
