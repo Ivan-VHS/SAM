@@ -54,7 +54,22 @@ func TestMemoryLedgerExpiryAndRevocationAreTerminal(t *testing.T) {
 	if _, err := ledger.Revoke(record.ID, "operator", "duplicate deletion", record.CreatedAt.Add(2*time.Hour)); err == nil {
 		t.Fatal("double revoke must be rejected")
 	}
-	if _, ok := ledger.Tombstone(record.ID); !ok { t.Fatal("revocation tombstone is missing") }
+	tombstone, ok := ledger.Tombstone(record.ID)
+	if !ok { t.Fatal("revocation tombstone is missing") }
+	if tombstone.PhysicalDeleteState != "requested" || !tombstone.CompletedAt.IsZero() {
+		t.Fatal("revocation must remain pending until the local store confirms deletion")
+	}
+	completedAt := record.CreatedAt.Add(3 * time.Hour)
+	if err := ledger.RecordPhysicalDeletion(record.ID, true, completedAt); err != nil {
+		t.Fatal(err)
+	}
+	tombstone, _ = ledger.Tombstone(record.ID)
+	if tombstone.PhysicalDeleteState != "confirmed" || !tombstone.CompletedAt.Equal(completedAt) {
+		t.Fatal("physical deletion receipt was not recorded")
+	}
+	if err := ledger.RecordPhysicalDeletion(record.ID, true, completedAt.Add(time.Hour)); err == nil {
+		t.Fatal("a finalized deletion receipt must not be overwritten")
+	}
 }
 
 func TestMemoryLedgerExpiryRequiresExplicitDeletionRequest(t *testing.T) {
@@ -79,6 +94,17 @@ func TestMemoryLedgerExpiryRequiresExplicitDeletionRequest(t *testing.T) {
 	}
 	if ledger.ActiveCount() != 0 {
 		t.Fatal("expired memory must leave the active index after explicit expiry")
+	}
+	tombstone, ok := ledger.Tombstone(record.ID)
+	if !ok || tombstone.PhysicalDeleteState != "requested" {
+		t.Fatal("expiry must create a pending physical deletion receipt")
+	}
+	if err := ledger.RecordPhysicalDeletion(record.ID, false, record.ExpiresAt.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	tombstone, _ = ledger.Tombstone(record.ID)
+	if tombstone.PhysicalDeleteState != "failed" || tombstone.CompletedAt.IsZero() {
+		t.Fatal("failed local deletion must be explicit and timestamped")
 	}
 	if _, err := ledger.Get(record.ID, record.ExpiresAt.Add(time.Hour)); err == nil {
 		t.Fatal("expired memory must no longer be readable")
