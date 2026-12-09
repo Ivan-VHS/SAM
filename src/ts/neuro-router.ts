@@ -68,7 +68,7 @@ function adapterMatchesFamily(provider: NeuroProvider): boolean {
 }
 
 function validOpaqueArtifactRef(ref: string): boolean {
-  if (!ref || ref.length > 512 || /\\s/.test(ref)) return false;
+  if (!ref || ref.length > 512 || /\s/.test(ref)) return false;
   if (!(ref.startsWith("asset:") || ref.startsWith("local://"))) return false;
   return !ref.split("/").some(part => part === "..");
 }
