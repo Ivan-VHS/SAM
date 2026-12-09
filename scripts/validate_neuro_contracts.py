@@ -12,7 +12,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
-SHA40 = re.compile(r"^[0-9a-f]{40}$")
+SOURCE_DIGEST = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 SHA64 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -112,9 +112,9 @@ def validate_upstream_manifest() -> int:
     for entry in entries:
         source_repo = entry.get("source_repository")
         source_path = entry.get("source_path")
-        source_sha = entry.get("source_blob_sha")
+        source_sha = entry.get("source_digest")
         target = entry.get("sam_path")
-        if not source_repo or not source_path or not SHA40.fullmatch(str(source_sha or "")):
+        if not source_repo or not source_path or not SOURCE_DIGEST.fullmatch(str(source_sha or "")):
             raise ValueError(f"invalid upstream source identity: {entry!r}")
         if target == "not_copied":
             continue
