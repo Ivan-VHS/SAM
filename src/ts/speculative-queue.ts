@@ -9,21 +9,29 @@ export interface SpeculativeSlot {
   slotIndex: number;
   baseSha: string;
   includedPrs: QueuedPr[];
-  speculativeTreeSha: string;
+  speculativePlanId: string;
   status: "pending" | "running" | "passed" | "failed" | "cancelled";
 }
 
+/**
+ * Creates deterministic plan identifiers for prefix builds.
+ * These identifiers are not Git object IDs and must never be passed to git.
+ */
 export function buildSpeculativeSlots(mainSha: string, queue: QueuedPr[]): SpeculativeSlot[] {
+  if (!mainSha.trim()) throw new Error("main SHA is required");
   const slots: SpeculativeSlot[] = [];
-  let chain = mainSha;
   queue.forEach((pr, idx) => {
-    chain = `${chain}+${pr.repo}#${pr.id}@${pr.sha.slice(0, 7)}`;
+    if (!pr.repo.includes("/") || !pr.id.trim() || pr.sha.length < 7) {
+      throw new Error(`invalid queue entry at index ${idx}`);
+    }
+    const includedPrs = queue.slice(0, idx + 1);
+    const plan = includedPrs.map(item => `${item.repo}#${item.id}@${item.sha.slice(0, 12)}`).join("|");
     slots.push({
       slotIndex: idx + 1,
       baseSha: mainSha,
-      includedPrs: queue.slice(0, idx + 1),
-      speculativeTreeSha: chain,
-      status: "running",
+      includedPrs,
+      speculativePlanId: `${mainSha.slice(0, 12)}:${plan}`,
+      status: "pending",
     });
   });
   return slots;
