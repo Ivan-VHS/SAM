@@ -114,7 +114,7 @@ func BisectBatch(prs []PR, testFn func(batch []PR) bool) (*PR, int, error) {
 		}
 	}
 	// Verify the isolated prefix boundary; a non-monotonic oracle must not be trusted.
-	if testFn(prs[:low]) || !testFn(prs[:low+1]) {
+	if !testFn(prs[:low]) || testFn(prs[:low+1]) {
 		return nil, steps, errors.New("test oracle is not monotonic across queue prefixes")
 	}
 	return &prs[low], steps, nil
