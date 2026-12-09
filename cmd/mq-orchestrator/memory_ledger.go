@@ -33,10 +33,12 @@ type MemoryRecord struct {
 }
 
 type MemoryTombstone struct {
-	MemoryID  string
-	Actor     string
-	Reason    string
-	CreatedAt time.Time
+	MemoryID           string
+	Actor              string
+	Reason             string
+	CreatedAt          time.Time
+	PhysicalDeleteState string
+	CompletedAt        time.Time
 }
 
 type MemoryDeletionRequest struct {
@@ -132,6 +134,7 @@ func (ledger *MemoryLedger) Expire(id, actor string, now time.Time) (MemoryDelet
 	}
 	ledger.tombstones[id] = MemoryTombstone{
 		MemoryID: id, Actor: actor, Reason: "retention expired", CreatedAt: now,
+		PhysicalDeleteState: "requested",
 	}
 	delete(ledger.records, id)
 	return MemoryDeletionRequest{
@@ -157,12 +160,34 @@ func (ledger *MemoryLedger) Revoke(id, actor, reason string, now time.Time) (Mem
 	}
 	ledger.tombstones[id] = MemoryTombstone{
 		MemoryID: id, Actor: actor, Reason: reason, CreatedAt: now,
+		PhysicalDeleteState: "requested",
 	}
 	delete(ledger.records, id)
 	return MemoryDeletionRequest{
 		MemoryID: id, PayloadRef: record.PayloadRef, Digest: record.ContentSHA256,
 		RequestedAt: now, Reason: reason,
 	}, nil
+}
+
+func (ledger *MemoryLedger) RecordPhysicalDeletion(id string, success bool, completedAt time.Time) error {
+	if ledger == nil || completedAt.IsZero() {
+		return errors.New("ledger and completion timestamp are required")
+	}
+	tombstone, ok := ledger.tombstones[id]
+	if !ok {
+		return errors.New("memory tombstone not found")
+	}
+	if tombstone.PhysicalDeleteState != "requested" {
+		return errors.New("physical deletion is already finalized")
+	}
+	tombstone.CompletedAt = completedAt
+	if success {
+		tombstone.PhysicalDeleteState = "confirmed"
+	} else {
+		tombstone.PhysicalDeleteState = "failed"
+	}
+	ledger.tombstones[id] = tombstone
+	return nil
 }
 
 func (ledger *MemoryLedger) ActiveCount() int {
