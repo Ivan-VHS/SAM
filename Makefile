@@ -19,7 +19,7 @@ test-kotlin:
 
 test-swift:
 	swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o /tmp/sam-swift-contracts
-	/ tmp/sam-swift-contracts
+	/tmp/sam-swift-contracts
 
 test-php:
 	php -l src/php/WebhookArbiter.php
