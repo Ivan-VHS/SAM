@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS sam_memory_records (
     source_sha256 CHAR(64) NOT NULL
         CHECK (source_sha256 ~ '^[a-f0-9]{64}$'),
     consent_ref VARCHAR(256) NOT NULL CHECK (length(consent_ref) >= 3),
+    consent_receipt_verified BOOLEAN NOT NULL CHECK (consent_receipt_verified = TRUE),
     purpose VARCHAR(512) NOT NULL CHECK (length(purpose) >= 3),
     created_at TIMESTAMPTZ NOT NULL,
     expires_at TIMESTAMPTZ NOT NULL,
