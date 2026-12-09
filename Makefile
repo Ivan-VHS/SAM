@@ -9,7 +9,7 @@ test-neuro-contracts:
 	python scripts/validate_neuro_contracts.py
 
 test-kontexa-cognition:
-	PYTHONPATH=neuro python -m unittest discover -s neuro/tests -p 'test_kontexa_cognition.py' -v
+	PYTHONPATH=neuro python -m unittest discover -s neuro/tests -p 'test_kontexa*.py' -v
 
 test-go:
 	cd cmd/mq-orchestrator && go test ./...
