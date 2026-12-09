@@ -62,7 +62,15 @@ function uniqueAllowed(values: string[], allowed: Set<string>, maximum: number):
 
 function adapterMatchesFamily(provider: NeuroProvider): boolean {
   if (provider.adapter === "ollama" || provider.adapter === "llama_cpp") return provider.family === "local";
-  return provider.family === "remote";
+  if (provider.adapter === "openai_compatible" || provider.adapter === "gemini_api" ||
+      provider.adapter === "qwen_api") return provider.family === "remote";
+  return false;
+}
+
+function validOpaqueArtifactRef(ref: string): boolean {
+  if (!ref || ref.length > 512 || /\\s/.test(ref)) return false;
+  if (!(ref.startsWith("asset:") || ref.startsWith("local://"))) return false;
+  return !ref.split("/").some(part => part === "..");
 }
 
 export function routeNeuroRequest(
@@ -73,7 +81,8 @@ export function routeNeuroRequest(
     decision: "deny", reason, hostAdapterRequired: false,
   });
 
-  if (!request.id || !request.sessionId) return deny("request and session identifiers are required");
+  if (!request.id || request.id.length > 96 || !request.sessionId || request.sessionId.length > 96) return deny("request and session identifiers are required");
+  if (!Object.hasOwn(taskCapability, request.task)) return deny("task is not registered");
   if (!request.modalities.length || !uniqueAllowed(request.modalities, modalities, 6)) return deny("invalid modalities");
   if (!Number.isSafeInteger(request.inputTokens) || request.inputTokens < 0 || request.inputTokens > 1_048_576 ||
       !Number.isSafeInteger(request.outputTokens) || request.outputTokens < 1 || request.outputTokens > 65_536 ||
@@ -81,7 +90,7 @@ export function routeNeuroRequest(
   if (request.privacy !== "local_only" && request.privacy !== "remote_allowed") return deny("invalid privacy mode");
   if (!uniqueAllowed(request.requestedTools, tools, 32)) return deny("requested tools are invalid or duplicated");
   if (request.artifactRefs.length > 32 || new Set(request.artifactRefs).size !== request.artifactRefs.length ||
-      request.artifactRefs.some(ref => !ref || ref.length > 512)) return deny("artifact references are invalid");
+      request.artifactRefs.some(ref => !validOpaqueArtifactRef(ref))) return deny("artifact references must be opaque local or asset handles");
   if (request.modalities.some(modality => !["text", "code"].includes(modality)) && request.artifactRefs.length === 0) {
     return deny("non-text input requires an opaque artifact reference");
   }
@@ -93,8 +102,19 @@ export function routeNeuroRequest(
   const seen = new Set<string>();
   let selected: NeuroProvider | undefined;
   for (const provider of providers) {
-    if (!provider.id || !provider.modelId || !provider.adapter || seen.has(provider.id)) {
-      return deny("provider identifiers must be complete and unique");
+    if (!provider.id || provider.id.length > 96 || !provider.modelId || provider.modelId.length > 128 ||
+        !provider.adapter || seen.has(provider.id)) {
+      return deny("provider identifiers must be complete, bounded and unique");
+    }
+    if (!provider.modalities.length || !uniqueAllowed(provider.modalities, modalities, 6) ||
+        !provider.capabilities.length || !uniqueAllowed(provider.capabilities, capabilities, 14)) {
+      return deny("provider modality or capability declaration is invalid");
+    }
+    if (!["contract_only", "validated", "bound", "disabled"].includes(provider.lifecycle)) {
+      return deny("provider lifecycle state is invalid");
+    }
+    if (provider.family !== "local" && provider.family !== "remote") {
+      return deny("provider family must be local or remote");
     }
     seen.add(provider.id);
     if (!Number.isSafeInteger(provider.priority) || provider.priority < 0 || provider.priority > 100 ||
