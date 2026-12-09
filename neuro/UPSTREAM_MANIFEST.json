@@ -380,6 +380,69 @@
       "role": "neural-systems documentation",
       "source_digest": "5d83ff2744cea4663106e277cd9ad1ee364e5b41",
       "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "kontexa/cognition.py",
+      "sam_path": "neuro/kontexa/cognition.py",
+      "source_digest": "eb1a94690d9323c8aa6be5b83759299f7540f881",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "automation/reaper/neural_metrics.rpr",
+      "sam_path": "neuro/reaper/examples/pytyliki_neural_metrics.rpr",
+      "source_digest": "45a864c2a57895d5fd2357c46dd36ff408c493f6",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "MIT",
+      "role": "policy_fixture"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "docs/REAPER_NEURAL_CAPACITY_EVIDENCE_V1.md",
+      "sam_path": "neuro/docs/PYTYLIKI_NEURAL_CAPACITY_EVIDENCE_V1.md",
+      "source_digest": "7d310d69b671a820013eea952d9ea4c09f8dfa63",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "MIT",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/GUI_NEURO_AUTOIMPROVEMENT.md",
+      "sam_path": "neuro/docs/REAPER_GUI_NEURO_AUTOIMPROVEMENT.md",
+      "source_digest": "904f8e12656721a42e43b64621dcaedc46d76a24",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "docs/GUI_NEURO_AUTOIMPROVEMENT.md",
+      "sam_path": "neuro/docs/DAK_GUI_NEURO_AUTOIMPROVEMENT.md",
+      "source_digest": "425563ccb06669a1f709d2ec88f81e08f5b6189b",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "no_general_license",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "agent/README.md",
+      "sam_path": "neuro/docs/DAK_READ_ONLY_HARDWARE_AGENT.md",
+      "source_digest": "6c2a04a9d69ff5d649e9be154bd9cedcba868a55",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "no_general_license",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/OPlague",
+      "source_path": "docs/SECURITY_MODEL.md",
+      "sam_path": "neuro/docs/OPLAGUE_SECURITY_MODEL.md",
+      "source_digest": "78912f902e1b31458aa31f83703bd83da44be3bc",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "not_assessed",
+      "role": "documentation"
     }
   ],
   "license_notes": [
