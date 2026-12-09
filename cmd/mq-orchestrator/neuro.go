@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 )
 
 const (
@@ -87,6 +88,11 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 	}
 	if len(request.ArtifactRefs) > maxNeuroArtifacts || hasDuplicates(request.ArtifactRefs) {
 		return deny("artifact references are invalid or duplicated")
+	}
+	for _, ref := range request.ArtifactRefs {
+		if !validOpaqueArtifactRef(ref) {
+			return deny("artifact references must be opaque local or asset handles")
+		}
 	}
 	for _, modality := range request.Modalities {
 		if modality != "text" && modality != "code" && len(request.ArtifactRefs) == 0 {
@@ -249,6 +255,21 @@ func hasDuplicateOrUnknown(values, allowed []string, maximum int) bool {
 		seen[value] = struct{}{}
 	}
 	return false
+}
+
+func validOpaqueArtifactRef(ref string) bool {
+	if ref == "" || len(ref) > 512 || strings.ContainsAny(ref, " \t\r\n") {
+		return false
+	}
+	if !strings.HasPrefix(ref, "asset:") && !strings.HasPrefix(ref, "local://") {
+		return false
+	}
+	for _, part := range strings.Split(ref, "/") {
+		if part == ".." {
+			return false
+		}
+	}
+	return true
 }
 
 func hasDuplicates(values []string) bool {
