@@ -1,0 +1,1339 @@
+{
+  "schema_version": "1.0.0",
+  "catalogue_id": "K3-ETM-25",
+  "project": "Kaskad",
+  "parent_theory": "Vyunenko K3",
+  "revision": "0.2.0",
+  "language": "ru",
+  "registry_role": "research_model_catalogue_not_theorem_registry",
+  "base": {
+    "radix": 1000,
+    "coefficient_range": [
+      0,
+      999
+    ],
+    "coefficient_order": "least_significant_to_most_significant",
+    "separator": "k",
+    "separator_semantics": "lexical_group_delimiter",
+    "value_semantics": "sum(a_i * 1000^i)",
+    "canonical_core_mutated": false
+  },
+  "status_policy": {
+    "candidate": "Research candidate with explicit assumptions and proof obligations; not a theorem or implemented feature.",
+    "rejected": "Original wording rejected as stated; any alternative remains a research model.",
+    "promotion": "Promotion requires a separate claim, full proof, dependency map, counterexample audit and independent review."
+  },
+  "categories": [
+    {
+      "id": "GEO",
+      "code": "K3-GEO",
+      "title": "Геометрия и топология контуров",
+      "scope": "Геометрические и топологические объекты с явно заданным носителем.",
+      "entries": [
+        {
+          "id": "K3-FD",
+          "title": "Фрактальная размерность каскада",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Конечный профиль и граф {(i,aᵢ)}⊂ℝ²; отдельно — бесконечный предел/IFS.",
+          "definition": "Конечное множество точек имеет dim_H=0; конечная полилиния — dim_H=1 при невырожденном сегменте. Нетривиальная фрактальная размерность требует явно заданного предельного объекта.",
+          "formula": "dim_H(G)=0 для конечного G; dim_B(F)=lim log Nε(F)/log(1/ε) при существовании предела.",
+          "assumptions": [
+            "Заданы метрика и отображение.",
+            "Для IFS заданы сжатия."
+          ],
+          "boundary": "L~B^(Df·δ) не следует из позиционной записи; box-counting не доказывает Hausdorff dimension.",
+          "classical_crosswalk": "Фрактальная геометрия; Hausdorff/Minkowski dimension; IFS.",
+          "proof_obligations": [
+            "Задать носитель и предел.",
+            "Доказать существование аттрактора.",
+            "Различить виды размерности."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-FD",
+            "test_type": "algebraic_identity",
+            "assertion": "dim_H(G)=0",
+            "input": "G={(0,1),(1,3),(2,2)}",
+            "expected": "dim_H(G)=0",
+            "scope_limit": "Только конечный профиль."
+          },
+          "formal_contract": {
+            "carrier": "Конечный профиль и граф {(i,aᵢ)}⊂ℝ²; отдельно — бесконечный предел/IFS.",
+            "signature": "dim_H:P(ℝ²)\\{∅}→[0,2]; dim_B defined only where its limit exists",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Фиксировать евклидову метрику; конечное непустое множество имеет dim_H=0.",
+            "open_obligation": "Задать IFS/предел и доказать закон масштабирования."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "dim_H(G)=0",
+            "scope_limit": "Только конечный профиль.",
+            "computed": {
+              "dim_H_finite_nonempty_set": 0
+            }
+          }
+        },
+        {
+          "id": "K3-TS",
+          "title": "Топология разделительных связей",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Конечный граф/комплекс K(a) с явно заданными вершинами и рёбрами.",
+          "definition": "k остаётся разделителем; топологический объект задаётся отдельным правилом, гомология относится к нему.",
+          "formula": "Для графа β₁=|E|−|V|+c=dim H₁(K;𝔽).",
+          "assumptions": [
+            "Носитель конечен.",
+            "Поле и смежность заданы."
+          ],
+          "boundary": "Нулевой пробег на пути не создаёт цикл; ноль коэффициента не есть гомологическая дыра.",
+          "classical_crosswalk": "Теория графов и симплициальная гомология.",
+          "proof_obligations": [
+            "Построить K(a).",
+            "Задать границы и поле.",
+            "Доказать корректность конструкции."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-TS",
+            "test_type": "algebraic_identity",
+            "assertion": "β₁=0",
+            "input": "|V|=3; |E|=2; c=1",
+            "expected": "β₁=0",
+            "scope_limit": "Проверка графовой формулы."
+          },
+          "formal_contract": {
+            "carrier": "Конечный граф/комплекс K(a) с явно заданными вершинами и рёбрами.",
+            "signature": "β₁:FinGraph→ℕ₀; β₁(G)=|E|−|V|+c(G); complex case dim H₁(K;𝔽)",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Для графа c(G) — число компонент; для комплекса заданы цепные группы и граничные операторы.",
+            "open_obligation": "Определить каноническое отображение профиля в комплекс."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "β₁=0",
+            "scope_limit": "Проверка графовой формулы.",
+            "computed": {
+              "beta1": 0
+            }
+          }
+        },
+        {
+          "id": "K3-DC",
+          "title": "Кривизна дискретного потока",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Точки pᵢ=(i,aᵢ) в евклидовой плоскости.",
+          "definition": "Кривизна тройки соседних точек — обратный радиус описанной окружности; коллинеарный предел задаётся нулём.",
+          "formula": "κᵢ=4Aᵢ/(|pᵢ−pᵢ₋₁||pᵢ₊₁−pᵢ||pᵢ₊₁−pᵢ₋₁|); C=Σκᵢℓᵢ.",
+          "assumptions": [
+            "Единая метрика.",
+            "Границы и вырожденные тройки обработаны."
+          ],
+          "boundary": "Не является стоимостью процессора без отдельной модели и бенчмарков.",
+          "classical_crosswalk": "Дискретная дифференциальная геометрия.",
+          "proof_obligations": [
+            "Проверить размерности.",
+            "Обработать вырождения.",
+            "Latency измерять отдельно."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-DC",
+            "test_type": "algebraic_identity",
+            "assertion": "A=0 ⇒ κ=0",
+            "input": "p₀=(0,0); p₁=(1,1); p₂=(2,2)",
+            "expected": "A=0 ⇒ κ=0",
+            "scope_limit": "Геометрический пример."
+          },
+          "formal_contract": {
+            "carrier": "Точки pᵢ=(i,aᵢ) в евклидовой плоскости.",
+            "signature": "κ:NondegenerateTriangle→ℝ₊; κ=4A/(ℓ₁ℓ₂ℓ₃)",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Стороны положительны и A>0; коллинеарный предел обрабатывается отдельно.",
+            "open_obligation": "Зафиксировать единицы осей, края и веса интегральной кривизны."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "A=0 ⇒ κ=0",
+            "scope_limit": "Геометрический пример.",
+            "computed": {
+              "area": 0,
+              "curvature": 0
+            }
+          }
+        },
+        {
+          "id": "K3-MCF",
+          "title": "Многообразие канонических форм",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Конечное множество профилей Cₙ и отображение Φ:Cₙ→ℝᵈ.",
+          "definition": "Cₙ — конечное дискретное метрическое пространство; риманова структура требует дополнительного гладкого носителя.",
+          "formula": "d_H(a,b)=Σ1[aᵢ≠bᵢ]; dΦ=||Φ(a)−Φ(b)||₂ при инъективном Φ.",
+          "assumptions": [
+            "Длина фиксирована.",
+            "Φ инъективно.",
+            "Для римановой версии заданы manifold и g>0."
+          ],
+          "boundary": "Конечный набор сам по себе не даёт многообразия положительной размерности.",
+          "classical_crosswalk": "Метрические пространства и риманова геометрия.",
+          "proof_obligations": [
+            "Доказать аксиомы метрики.",
+            "Проверить инъективность.",
+            "Обосновать гладкую структуру."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-MCF",
+            "test_type": "algebraic_identity",
+            "assertion": "d_H=1",
+            "input": "a=[1,2]; b=[1,3]",
+            "expected": "d_H=1",
+            "scope_limit": "Конечная метрика."
+          },
+          "formal_contract": {
+            "carrier": "Конечное множество профилей Cₙ и отображение Φ:Cₙ→ℝᵈ.",
+            "signature": "d_H:Cₙ×Cₙ→ℕ₀; d_Φ(a,b)=||Φ(a)−Φ(b)||₂ only for injective Φ",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "d_H — метрика; d_Φ — метрика только при инъективности Φ.",
+            "open_obligation": "Построить инъективное embedding; риманову версию отделить."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "d_H=1",
+            "scope_limit": "Конечная метрика.",
+            "computed": {
+              "hamming": 1
+            }
+          }
+        },
+        {
+          "id": "K3-KT",
+          "title": "Теория узлов переноса",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Трасса переносов, явно отображённая в ориентированное замкнутое зацепление/косу.",
+          "definition": "Узловой инвариант применим после задания стренд, перекрёстков, ориентации и closure.",
+          "formula": "J(L)∈ℤ[t±1/2], L=Closure(Braid(trace)).",
+          "assumptions": [
+            "Отображение событий в диаграмму задано.",
+            "Ориентация и closure заданы.",
+            "Инвариантность доказана."
+          ],
+          "boundary": "Полином Джонса не применяется к произвольному списку переносов и не измеряет CPU cost.",
+          "classical_crosswalk": "Теория узлов/кос; движения Рейдемейстера.",
+          "proof_obligations": [
+            "Определить trace→link.",
+            "Проверить инвариантность.",
+            "Cost исследовать отдельно."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-KT",
+            "test_type": "algebraic_identity",
+            "assertion": "Jones polynomial undefined",
+            "input": "trace=carry events; closure=none",
+            "expected": "Jones polynomial undefined",
+            "scope_limit": "Открытая трасса не является замкнутым link."
+          },
+          "formal_contract": {
+            "carrier": "Трасса переносов, явно отображённая в ориентированное замкнутое зацепление/косу.",
+            "signature": "J:OrientedLink→ℤ[t^{±1/2}]; T:CarryTrace⇀OrientedLink",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Диаграмма, ориентация и closure заданы; нужна инвариантность по движениям Рейдемейстера.",
+            "open_obligation": "Определить carry-trace→oriented-link и доказать корректность."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "Jones polynomial undefined",
+            "scope_limit": "Открытая трасса не является замкнутым link.",
+            "computed": {
+              "closed_link": false,
+              "jones_polynomial_defined": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "LENS",
+      "code": "K3-LENS",
+      "title": "Операторы линзования и искажения",
+      "scope": "Взвешенные отображения и декомпозиции, отделённые от точной арифметики.",
+      "entries": [
+        {
+          "id": "K3-OM",
+          "title": "Оптическая метрика преломления",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Профиль a∈{0,…,999}ⁿ и веса ηᵢ>0.",
+          "definition": "Линза — оператор признаков или взвешенная метрика; исходное значение K3 остаётся неизменным.",
+          "formula": "Lη(a)ᵢ=ηᵢaᵢ; dη(a,b)=||Lη(a)−Lη(b)||₂.",
+          "assumptions": [
+            "ηᵢ конечны и >0.",
+            "i=0 — младшая группа.",
+            "Линза действует на признаки, не на каноническое слово."
+          ],
+          "boundary": "В общем случае ValK3(Lη(a))≠ValK3(a).",
+          "classical_crosswalk": "Взвешенные нормы и диагональные операторы.",
+          "proof_obligations": [
+            "Доказать обратимость.",
+            "Отдельно доказать сохранение Val, если заявлено.",
+            "Указать численную точность."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-OM",
+            "test_type": "algebraic_identity",
+            "assertion": "Lη(a)=[6,4]",
+            "input": "η=[2,1]; a=[3,4]",
+            "expected": "Lη(a)=[6,4]",
+            "scope_limit": "Обратимость признакового отображения."
+          },
+          "formal_contract": {
+            "carrier": "Профиль a∈{0,…,999}ⁿ и веса ηᵢ>0.",
+            "signature": "L_η:ℝⁿ→ℝⁿ, L_η=diag(η); η∈(0,∞)ⁿ",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Положительные конечные веса делают диагональный оператор обратимым; Val_K3 не сохраняется автоматически.",
+            "open_obligation": "Выбрать цель линзования и доказать любые дополнительные инварианты."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "Lη(a)=[6,4]",
+            "scope_limit": "Обратимость признакового отображения.",
+            "computed": {
+              "image": [
+                6,
+                4
+              ],
+              "determinant": 2
+            }
+          }
+        },
+        {
+          "id": "K3-HA",
+          "title": "Аберрация высоких частот",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Конечный сигнал с отдельным DFT/квантователем.",
+          "definition": "Соседний перепад — амплитудный контраст, не определение высокой частоты; поправка должна относиться к конкретному квантователю.",
+          "formula": "TV(a)=Σ|aᵢ₊₁−aᵢ|; nearest-level Qh: |x−Qh(x)|≤h/2.",
+          "assumptions": [
+            "Частотная сетка и границы заданы.",
+            "Квантователь и шаг h объявлены."
+          ],
+          "boundary": "В точной целочисленной арифметике нет неизбежной ошибки округления; Δaberr без Q не определён.",
+          "classical_crosswalk": "DFT, total variation, теория квантования.",
+          "proof_obligations": [
+            "Задать спектральный оператор.",
+            "Доказать границу ошибки.",
+            "Не выводить частоту из одного скачка."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-HA",
+            "test_type": "semantic_guard",
+            "assertion": "TV=10; нужен DFT",
+            "input": "a=[10,0,0,0]",
+            "expected": "TV=10; нужен DFT",
+            "scope_limit": "Амплитудный скачок не равен высокой частоте."
+          },
+          "formal_contract": {
+            "carrier": "Конечный сигнал с отдельным DFT/квантователем.",
+            "signature": "DFTₙ:𝕂ⁿ→𝕂ⁿ; Q_h:ℝ→hℤ; e_h=x−Q_h(x)",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Фиксируются sampling, DFT normalization и границы; nearest rounding даёт |e_h|≤h/2.",
+            "open_obligation": "Задать компрессор и доказать границу ошибки."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "TV=10; нужен DFT",
+            "scope_limit": "Амплитудный скачок не равен высокой частоте.",
+            "computed": {
+              "total_variation": 10
+            }
+          }
+        },
+        {
+          "id": "K3-GF",
+          "title": "Гравитационное поле значений",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Позиции i, массы mᵢ=φ(aᵢ)≥0, G≥0, α>0.",
+          "definition": "Дискретный потенциал — математическая аналогия, не физическое поле K3; latency-регрессия исследуется отдельно.",
+          "formula": "Uᵢ=−GΣⱼ≠ᵢmⱼ/|i−j|ᵅ.",
+          "assumptions": [
+            "φ≥0; позиции различны/регуляризованы."
+          ],
+          "boundary": "Потенциал не притягивает коэффициенты и не замедляет процессор сам по себе.",
+          "classical_crosswalk": "Дискретные потенциалы и графовые ядра.",
+          "proof_obligations": [
+            "Проверить конечность суммы.",
+            "Для latency контролировать confounders.",
+            "Воспроизвести эксперимент."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-GF",
+            "test_type": "algebraic_identity",
+            "assertion": "U₀=−2G",
+            "input": "m₀=1; m₁=2; dist=1",
+            "expected": "U₀=−2G",
+            "scope_limit": "Проверка определения, не физического действия."
+          },
+          "formal_contract": {
+            "carrier": "Позиции i, массы mᵢ=φ(aᵢ)≥0, G≥0, α>0.",
+            "signature": "U:I→ℝ, U(i)=−GΣ_{j≠i}m_j/|i−j|^α",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "I конечно, позиции различны; сумма потенциала конечна.",
+            "open_obligation": "Задать φ и отдельный измерительный протокол для latency."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "U₀=−2G",
+            "scope_limit": "Проверка определения, не физического действия.",
+            "computed": {
+              "U0": "-2G"
+            }
+          }
+        },
+        {
+          "id": "K3-CD",
+          "title": "Хроматическая декомпозиция",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Векторное пространство профилей и три линейных канала.",
+          "definition": "RGB — условные имена компонент; позиционные маски не означают спектр света.",
+          "formula": "Fr+Fg+Fb=I; для проекторов Fj²=Fj, FiFj=0.",
+          "assumptions": [
+            "Носитель и поле заданы."
+          ],
+          "boundary": "Разложение признаков не является оптическим явлением или новым синтаксисом K3.",
+          "classical_crosswalk": "Прямые суммы и линейные проекторы.",
+          "proof_obligations": [
+            "Проверить сумму операторов.",
+            "Доказать свойства проекторов.",
+            "Проверить реконструкцию."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-CD",
+            "test_type": "algebraic_identity",
+            "assertion": "Pr+Pg+Pb=I",
+            "input": "Ir⊔Ig⊔Ib=all indices",
+            "expected": "Pr+Pg+Pb=I",
+            "scope_limit": "Алгебраическое разложение."
+          },
+          "formal_contract": {
+            "carrier": "Векторное пространство профилей и три линейных канала.",
+            "signature": "Pᵣ,Pg,Pb∈End(V); Pⱼ²=Pⱼ; PᵢPⱼ=0; ΣPⱼ=I",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Проекторные тождества и Pᵣ+Pg+Pb=I выполняются на всём V.",
+            "open_obligation": "Построить проекторы из признаков K3 и доказать реконструкцию."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "Pr+Pg+Pb=I",
+            "scope_limit": "Алгебраическое разложение.",
+            "computed": {
+              "resolution": "P_r+P_g+P_b=I"
+            }
+          }
+        },
+        {
+          "id": "K3-SZ",
+          "title": "Сингулярность нулевой группы",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Профиль K3 и отдельный оператор стирания с маркером ⊥.",
+          "definition": "Нулевой коэффициент сохраняет позицию; потеря данных возникает при отдельном неинъективном erasure.",
+          "formula": "E_S:Aⁿ→(A∪{⊥})ⁿ; E_S(a)ᵢ=⊥ for i∈S; ⊥≠0.",
+          "assumptions": [
+            "S задано.",
+            "⊥ вне алфавита.",
+            "Критерий восстановления указан."
+          ],
+          "boundary": "У нулевой группы нет горизонта событий; она не стирает переносы.",
+          "classical_crosswalk": "Стирающие каналы и кодирование с потерями.",
+          "proof_obligations": [
+            "Описать волокна E_S.",
+            "Доказать неинъективность.",
+            "Отделить erasure от отсутствия данных."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-SZ",
+            "test_type": "semantic_guard",
+            "assertion": "Val=2000001; ⊥≠0",
+            "input": "a=[1,0,2]",
+            "expected": "Val=2000001; ⊥≠0",
+            "scope_limit": "Различие нуля и пропуска."
+          },
+          "formal_contract": {
+            "carrier": "Профиль K3 и отдельный оператор стирания с маркером ⊥.",
+            "signature": "E_S:Aⁿ→(A⊔{⊥})ⁿ; E_S(a)ᵢ=⊥ iff i∈S",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "S⊆{0,…,n−1}; ⊥ не принадлежит алфавиту коэффициентов.",
+            "open_obligation": "Задать recovery и side-information контракт."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "Val=2000001; ⊥≠0",
+            "scope_limit": "Различие нуля и пропуска.",
+            "computed": {
+              "value": "2000001",
+              "erasure_marker_distinct": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "DYN",
+      "code": "K3-DYN",
+      "title": "Динамика и эволюция",
+      "scope": "Нормализация, переносы и вероятностные каналы.",
+      "entries": [
+        {
+          "id": "K3-ED",
+          "title": "Энтропийный распад каскада",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Случайная величина A и цепочка каналов A→Y₀→Y₁…",
+          "definition": "Потерю информации измеряют взаимной информацией; для марковского канала действует data processing.",
+          "formula": "A→Yt→Yt+1 ⇒ I(A;Yt+1)≤I(A;Yt).",
+          "assumptions": [
+            "Совместный закон и каналы заданы."
+          ],
+          "boundary": "H(Yt) не обязана убывать; универсальный log(SNR)-закон не следует.",
+          "classical_crosswalk": "Теория информации и марковские каналы.",
+          "proof_obligations": [
+            "Задать вероятностную модель.",
+            "Доказать марковское условие.",
+            "Вывести закон скорости отдельно."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-ED",
+            "test_type": "algebraic_identity",
+            "assertion": "I(A;Y₂)≤I(A;Y₁)",
+            "input": "A→Y₁→Y₂ Markov",
+            "expected": "I(A;Y₂)≤I(A;Y₁)",
+            "scope_limit": "Не утверждает монотонность H(Yt)."
+          },
+          "formal_contract": {
+            "carrier": "Случайная величина A и цепочка каналов A→Y₀→Y₁…",
+            "signature": "A→Y_t→Y_{t+1}; I(A;Y_{t+1})≤I(A;Y_t) under Markov condition",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Совместный закон задан и выполнена марковская факторизация A→Y_t→Y_{t+1}.",
+            "open_obligation": "Задать распределение, канал шума и SNR-модель."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "I(A;Y₂)≤I(A;Y₁)",
+            "scope_limit": "Не утверждает монотонность H(Yt).",
+            "computed": {
+              "data_processing": "I(A;Y2)<=I(A;Y1) under Markov condition"
+            }
+          }
+        },
+        {
+          "id": "K3-NA",
+          "title": "Аттракторы нормализации",
+          "classification": "corrected_core",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Сырые целочисленные профили и канонические представители.",
+          "definition": "Канонизация Π сохраняет оценку и фиксирует канонические формы; при единственной нормальной форме идемпотентна.",
+          "formula": "Val(Π(a))=Val(a); Π(c)=c; Π²=Π.",
+          "assumptions": [
+            "Алгоритм определён."
+          ],
+          "boundary": "Нормализаций/канонических чисел бесконечно много; нет конечного набора глобальных аттракторов.",
+          "classical_crosswalk": "Нормальные формы и редукционные системы.",
+          "proof_obligations": [
+            "Доказать сохранение значения.",
+            "Доказать завершимость/конфлюэнтность.",
+            "Доказать единственность формы."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-NA",
+            "test_type": "algebraic_identity",
+            "assertion": "Π(raw)=[0,1]; Π²=Π",
+            "input": "raw=[1000]",
+            "expected": "Π(raw)=[0,1]; Π²=Π",
+            "scope_limit": "Конечный свидетель."
+          },
+          "formal_contract": {
+            "carrier": "Сырые целочисленные профили и канонические представители.",
+            "signature": "Π:RawK3Profile⇀CanonicalK3Profile; Π²=Π after normal-form proof",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Входной класс определён; сохранение значения, termination и уникальность формы доказаны.",
+            "open_obligation": "Доказать termination/confluence для точного входного класса."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "Π(raw)=[0,1]; Π²=Π",
+            "scope_limit": "Конечный свидетель.",
+            "computed": {
+              "normalized": [
+                0,
+                1
+              ],
+              "idempotent": true
+            }
+          }
+        },
+        {
+          "id": "K3-CC",
+          "title": "Хаос в цепях переноса",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Переносы при сложении двух канонических профилей.",
+          "definition": "Для двух операндов sᵢ=aᵢ+bᵢ+cᵢ, rᵢ=sᵢ mod B, cᵢ₊₁=floor(sᵢ/B).",
+          "formula": "c₀=0; sᵢ=aᵢ+bᵢ+cᵢ; rᵢ=sᵢ mod1000; cᵢ₊₁=floor(sᵢ/1000).",
+          "assumptions": [
+            "Два неотрицательных канонических операнда; обход LSD→MSD."
+          ],
+          "boundary": "Длинный carry не является хаосом без пространства состояний, метрики и критерия.",
+          "classical_crosswalk": "Позиционная арифметика и автоматы переноса.",
+          "proof_obligations": [
+            "Доказать баланс.",
+            "Оценить длину цепи.",
+            "Для хаоса задать строгий критерий."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-CC",
+            "test_type": "algebraic_identity",
+            "assertion": "carry=[1,1,1,1]",
+            "input": "a=[999,999,999,999]; b=[1,0,0,0]",
+            "expected": "carry=[1,1,1,1]",
+            "scope_limit": "Пример длинной цепи, не хаос."
+          },
+          "formal_contract": {
+            "carrier": "Переносы при сложении двух канонических профилей.",
+            "signature": "Add_K3:Cₙ×Cₙ→C_{n+1}; sᵢ=aᵢ+bᵢ+cᵢ; rᵢ=sᵢ mod 1000",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "c₀=0; операнды конечны и каноничны; последний перенос сохраняется.",
+            "open_obligation": "Доказать баланс, carry bounds и знаковую семантику."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "carry=[1,1,1,1]",
+            "scope_limit": "Пример длинной цепи, не хаос.",
+            "computed": {
+              "out": [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              "trace": [
+                1,
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "id": "K3-BR",
+          "title": "Резонанс основания",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Центрированный сигнал и DFT/автокорреляция.",
+          "definition": "Периодичность можно изучать спектрально; резонанс требует модели возбуждения и отклика.",
+          "formula": "X(ω)=Σᵢ(aᵢ−ā)e^(−2πiωi/n).",
+          "assumptions": [
+            "Частотная сетка и границы заданы."
+          ],
+          "boundary": "Основание 1000 — позиционный параметр, не собственная физическая частота.",
+          "classical_crosswalk": "DFT и теория линейных систем.",
+          "proof_obligations": [
+            "Задать нулевую гипотезу.",
+            "Построить динамику отклика."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-BR",
+            "test_type": "semantic_guard",
+            "assertion": "Пик DFT ≠ доказательство resonance",
+            "input": "n=8; xᵢ=aᵢ−ā",
+            "expected": "Пик DFT ≠ доказательство resonance",
+            "scope_limit": "Нужно уравнение отклика."
+          },
+          "formal_contract": {
+            "carrier": "Центрированный сигнал и DFT/автокорреляция.",
+            "signature": "DFTₙ:ℝⁿ→ℂⁿ; H(ω)=declared system response",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Заданы дискретизация, окно, нормировка, границы и передаточная функция.",
+            "open_obligation": "Задать возбуждение, демпфирование, отклик и критерий резонанса."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "Пик DFT ≠ доказательство resonance",
+            "scope_limit": "Нужно уравнение отклика.",
+            "computed": {
+              "response_model_required": true
+            }
+          }
+        },
+        {
+          "id": "K3-QF",
+          "title": "Квантование потока данных",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Коэффициенты K3 и позиционные веса Bᶦ; отдельно — квантователь аппроксимации.",
+          "definition": "Коэффициенты дискретны; единичная поправка в позиции i меняет значение на Bᶦ. Это не физические кванты и не запрет непрерывных приближений.",
+          "formula": "ΔValᵢ=Bᶦ=1000ᶦ; log₂(1000)≈9.965784 bits.",
+          "assumptions": [
+            "Позиция задана; коэффициент отличён от целого; квантователь задан отдельно."
+          ],
+          "boundary": "Непрерывные приближения допустимы при явной погрешности.",
+          "classical_crosswalk": "Позиционные системы, квантование и теория информации.",
+          "proof_obligations": [
+            "Вывести позиционный вес.",
+            "Разделить точную и приближённую модели."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-QF",
+            "test_type": "semantic_guard",
+            "assertion": "ΔVal=1000000",
+            "input": "i=2; Δa₂=1",
+            "expected": "ΔVal=1000000",
+            "scope_limit": "Позиционный вес, не физический квант."
+          },
+          "formal_contract": {
+            "carrier": "Коэффициенты K3 и позиционные веса Bᶦ; отдельно — квантователь аппроксимации.",
+            "signature": "Δᵢ:ℤⁿ→ℤ; Δᵢ(a)=Val(a+eᵢ)−Val(a)=1000ⁱ",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Val(a)=Σaᵢ·1000ⁱ; позиционное приращение вычисляется точно.",
+            "open_obligation": "Сформулировать отдельную физическую/информационную задачу квантования."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "ΔVal=1000000",
+            "scope_limit": "Позиционный вес, не физический квант.",
+            "computed": {
+              "delta_value": "1000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ALG",
+      "code": "K3-ALG",
+      "title": "Алгебраические расширения",
+      "scope": "Фактор-кольца, перестановки, переписывания и категории.",
+      "entries": [
+        {
+          "id": "K3-MT",
+          "title": "Кольцо модулярных теней",
+          "classification": "corrected_core",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Кольцо ℤ и фактор-кольцо ℤ/Bⁿℤ, n≥1.",
+          "definition": "Тень младших n групп есть класс вычета по модулю Bⁿ; это фактор-кольцо, не поле.",
+          "formula": "πn(x)=x mod Bⁿ; kerπn=Bⁿℤ.",
+          "assumptions": [
+            "n≥1; модуль фиксирован."
+          ],
+          "boundary": "ℤ/1000ⁿℤ имеет делители нуля и не является полем.",
+          "classical_crosswalk": "Фактор-кольца, идеалы, CRT, 1000-адические числа.",
+          "proof_obligations": [
+            "Доказать гомоморфизм и ядро.",
+            "Проверить совместимость уровней.",
+            "Для предела задать топологию."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-MT",
+            "test_type": "algebraic_identity",
+            "assertion": "π₂(x)=567234",
+            "input": "x=1002567234; n=2",
+            "expected": "π₂(x)=567234",
+            "scope_limit": "Проверка конечной проекции."
+          },
+          "formal_contract": {
+            "carrier": "Кольцо ℤ и фактор-кольцо ℤ/Bⁿℤ, n≥1.",
+            "signature": "πₙ:ℤ→ℤ/(1000ⁿℤ); πₙ(x)=[x]_{1000ⁿ}",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Модуль положителен; фактор-кольцо имеет делители нуля и не является полем.",
+            "open_obligation": "Доказать совместимость обратной системы и inverse-limit утверждение."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "π₂(x)=567234",
+            "scope_limit": "Проверка конечной проекции.",
+            "computed": {
+              "residue": "567234"
+            }
+          }
+        },
+        {
+          "id": "K3-SS",
+          "title": "Спинорное представление знака",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "ℤ со знаком; отдельно фаза U(1) и возможное Spin(d)-представление.",
+          "definition": "Знак — скаляр −1,0,+1; спинор требует Spin(d), модуля и заданного действия.",
+          "formula": "sgn:ℤ→{−1,0,+1}; ρ:Spin(d)→GL(S).",
+          "assumptions": [
+            "Ноль выделен; фаза самостоятельна; spin action задан."
+          ],
+          "boundary": "Фаза U(1) не является спинором; знак не порождает Spin(d) автоматически.",
+          "classical_crosswalk": "Функция знака и теория представлений Spin-групп.",
+          "proof_obligations": [
+            "Сохранить функцию знака.",
+            "Определить фазовое действие.",
+            "Задать спинорный модуль."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-SS",
+            "test_type": "semantic_guard",
+            "assertion": "sgn(x)=−1,0,+1",
+            "input": "x=−7,0,7",
+            "expected": "sgn(x)=−1,0,+1",
+            "scope_limit": "Проверка скалярного знака."
+          },
+          "formal_contract": {
+            "carrier": "ℤ со знаком; отдельно фаза U(1) и возможное Spin(d)-представление.",
+            "signature": "sgn:ℤ→{−1,0,+1}; spinor action ρ:Spin(d)→GL(S) requires separate definition",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Знак отделён от фазы; Spin(d), модуль и действие нужны отдельно.",
+            "open_obligation": "Задать Spin(d)-геометрию, модуль и групповое действие."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "sgn(x)=−1,0,+1",
+            "scope_limit": "Проверка скалярного знака.",
+            "computed": {
+              "sign_values": [
+                -1,
+                0,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "id": "K3-LP",
+          "title": "Алгебра перестановок групп",
+          "classification": "corrected_core",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Вектор длины n и действие симметрической группы Sₙ на индексах.",
+          "definition": "Перестановки образуют Sₙ и порождаются транспозициями; конечная дискретная группа Ли имеет нулевую алгебру Ли.",
+          "formula": "σ·a=(aσ⁻¹(0),…); Sₙ=⟨(ij)⟩.",
+          "assumptions": [
+            "n фиксировано; действие на позициях."
+          ],
+          "boundary": "Перестановка позиций обычно меняет значение K3; swap не есть нетривиальная алгебра Ли.",
+          "classical_crosswalk": "Симметрические группы и групповые алгебры.",
+          "proof_obligations": [
+            "Проверить групповое действие.",
+            "Задать поле групповой алгебры.",
+            "Исследовать орбиты."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-LP",
+            "test_type": "algebraic_identity",
+            "assertion": "|S₃|=6",
+            "input": "n=3",
+            "expected": "|S₃|=6",
+            "scope_limit": "Конечная группа, не Lie algebra."
+          },
+          "formal_contract": {
+            "carrier": "Вектор длины n и действие симметрической группы Sₙ на индексах.",
+            "signature": "act:Sₙ×Aⁿ→Aⁿ; (σ·a)ᵢ=a_{σ⁻¹(i)}",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Обратная индексация задаёт групповое действие; перестановки обычно меняют K3-значение.",
+            "open_obligation": "Определить подгруппу, сохраняющую нужную структуру K3."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "|S₃|=6",
+            "scope_limit": "Конечная группа, не Lie algebra.",
+            "computed": {
+              "s3_order": 6
+            }
+          }
+        },
+        {
+          "id": "K3-HE",
+          "title": "Гомотопия эквивалентных записей",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Граф переписываний конечных профилей, соединённых переносами.",
+          "definition": "Перенос кратного B из i в i+1 задаёт ребро графа и сохраняет оценку; конечный путь задаёт достижимость, не непрерывную гомотопию.",
+          "formula": "cᵢ'=cᵢ−Bq; cᵢ₊₁'=cᵢ₊₁+q; Σcᵢ'Bᶦ=ΣcᵢBᶦ.",
+          "assumptions": [
+            "Профиль конечен; q∈ℤ; rewrite rules заданы."
+          ],
+          "boundary": "Гомотопия требует топологической реализации; единственная форма требует завершимости/конфлюэнтности.",
+          "classical_crosswalk": "Переписывающие системы и конфлюэнтность.",
+          "proof_obligations": [
+            "Доказать инвариант переноса.",
+            "Доказать termination/confluence.",
+            "Для homotopy задать топологию."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-HE",
+            "test_type": "algebraic_identity",
+            "assertion": "−3000+3·1000=0",
+            "input": "Δc₀=−3000; Δc₁=3",
+            "expected": "−3000+3·1000=0",
+            "scope_limit": "Проверяется локальный инвариант."
+          },
+          "formal_contract": {
+            "carrier": "Граф переписываний конечных профилей, соединённых переносами.",
+            "signature": "→⊆ℤ⁽ᴺ⁾×ℤ⁽ᴺ⁾; ≡ is equivalence closure of declared rewrite moves",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Ходы имеют конечный носитель; directed normalization отделена от equivalence.",
+            "open_obligation": "Доказать termination/confluence и задать топологическую реализацию."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "−3000+3·1000=0",
+            "scope_limit": "Проверяется локальный инвариант.",
+            "computed": {
+              "valuation_delta": "0"
+            }
+          }
+        },
+        {
+          "id": "K3-CS",
+          "title": "Категориальная семантика K3",
+          "classification": "corrected_core",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Категория типизированных объектов и морфизмов K3.",
+          "definition": "Категория задаётся Ob, Hom, композицией и тождествами; функтор требует целевой категории и законов.",
+          "formula": "F(g∘f)=F(g)∘F(f); F(idX)=idF(X).",
+          "assumptions": [
+            "Типы объектов/морфизмов заданы; композиция ассоциативна."
+          ],
+          "boundary": "Метафора без Hom/композиции/тождеств не категория; не означает backend.",
+          "classical_crosswalk": "Теория категорий и функторы.",
+          "proof_obligations": [
+            "Определить Ob/Hom.",
+            "Доказать законы категории.",
+            "Доказать функториальность."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-CS",
+            "test_type": "algebraic_identity",
+            "assertion": "F(gf)=F(g)F(f); F(id)=id",
+            "input": "f:X→Y; g:Y→Z",
+            "expected": "F(gf)=F(g)F(f); F(id)=id",
+            "scope_limit": "Проверяется определение функтора."
+          },
+          "formal_contract": {
+            "carrier": "Категория типизированных объектов и морфизмов K3.",
+            "signature": "F:C_K3→C_M; F(g∘f)=F(g)∘F(f); F(id)=id",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Объекты, Hom, композиция, тождества и целевая категория определены.",
+            "open_obligation": "Построить обе категории и функтор на морфизмах."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "F(gf)=F(g)F(f); F(id)=id",
+            "scope_limit": "Проверяется определение функтора.",
+            "computed": {
+              "functor_laws": "composition and identity preservation"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "INFO",
+      "code": "K3-INFO",
+      "title": "Вычислительная физика и информация",
+      "scope": "Информационные модели с отделением физических аналогий.",
+      "entries": [
+        {
+          "id": "K3-TH",
+          "title": "Термодинамика вычислений",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Физическая реализация вычисления в памяти при температуре T.",
+          "definition": "Ландауэр ограничивает диссипацию при логически необратимом стирании; переносы не равны стёртым битам без физической модели.",
+          "formula": "Q≥Nerase·kBT ln2 в идеализированной изотермической постановке.",
+          "assumptions": [
+            "Заданы устройство и температура; определены стираемые биты."
+          ],
+          "boundary": "Переносы не выделяют фиксированное тепло; энтропия не обязана расти при каждом переносе.",
+          "classical_crosswalk": "Принцип Ландауэра и термодинамика информации.",
+          "proof_obligations": [
+            "Описать физическую память.",
+            "Определить Nerase.",
+            "Указать протокол и границы."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-TH",
+            "test_type": "semantic_guard",
+            "assertion": "Qmin=8·kB·T·ln2",
+            "input": "Nerase=8; T=T",
+            "expected": "Qmin=8·kB·T·ln2",
+            "scope_limit": "Физическое стирание, не carry count."
+          },
+          "formal_contract": {
+            "carrier": "Физическая реализация вычисления в памяти при температуре T.",
+            "signature": "Q_min(N_erase,T)=N_erase·k_B·T·ln2 under Landauer assumptions",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Устройство, протокол физического стирания, температура и число стертых бит заданы.",
+            "open_obligation": "Связать операцию K3 с физическим стиранием."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "Qmin=8·kB·T·ln2",
+            "scope_limit": "Физическое стирание, не carry count.",
+            "computed": {
+              "bound": "8*k_B*T*ln(2)"
+            }
+          }
+        },
+        {
+          "id": "K3-ID",
+          "title": "Информационная плотность группы",
+          "classification": "corrected_core",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "Случайная величина Aᵢ∈{0,…,999} с законом pᵢ.",
+          "definition": "Информация группы зависит от распределения; зависимые позиции требуют условной/совместной энтропии.",
+          "formula": "H(Aᵢ)=−Σpᵢlog₂pᵢ≤log₂(1000)≈9.965784 bits.",
+          "assumptions": [
+            "pᵢ нормировано; закон/датасет задан; log base указан."
+          ],
+          "boundary": "Одна группа не несёт фиксированное число бит; сумма marginal entropy равна joint только при независимости.",
+          "classical_crosswalk": "Энтропия Шеннона и условная энтропия.",
+          "proof_obligations": [
+            "Оценить pᵢ и неопределённость.",
+            "Различить entropy/code length/storage."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-ID",
+            "test_type": "algebraic_identity",
+            "assertion": "H=log₂(1000)≈9.9657842847",
+            "input": "pᵢ(x)=1/1000 on 0…999",
+            "expected": "H=log₂(1000)≈9.9657842847",
+            "scope_limit": "Верхняя граница алфавита."
+          },
+          "formal_contract": {
+            "carrier": "Случайная величина Aᵢ∈{0,…,999} с законом pᵢ.",
+            "signature": "H:Δ({0,…,999})→[0,log₂(1000)]; H(p)=−Σp(x)log₂p(x)",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "p нормировано; 0log₂0=0; зависимость учитывается условной энтропией.",
+            "open_obligation": "Задать датасет, оцениватель и статистическую неопределённость."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "H=log₂(1000)≈9.9657842847",
+            "scope_limit": "Верхняя граница алфавита.",
+            "computed": {
+              "uniform_entropy_bits": 9.965784284662087
+            }
+          }
+        },
+        {
+          "id": "K3-CP",
+          "title": "Когерентность параллельных потоков",
+          "classification": "formalizable_with_redefinition",
+          "epistemic_status": "proposed_formal_research_model",
+          "domain": "DAG задач, зависимости переносов и допустимые параллельные расписания.",
+          "definition": "Когерентность — равенство результата параллельного расписания последовательной семантике и отсутствие гонок; это не quantum decoherence.",
+          "formula": "G=(V,E) DAG; every valid σ: Resultσ(x)=Resultseq(x).",
+          "assumptions": [
+            "DAG ацикличен; read/write sets заданы; точная семантика фиксирована."
+          ],
+          "boundary": "Синхронизационная ошибка не является квантовой декогеренцией.",
+          "classical_crosswalk": "Параллельные алгоритмы, DAG scheduling, сериализуемость.",
+          "proof_obligations": [
+            "Построить DAG.",
+            "Проверить interleavings или доказать сериализуемость.",
+            "Фиксировать редукции."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-CP",
+            "test_type": "algebraic_identity",
+            "assertion": "schedule respects dependency",
+            "input": "carry_i→carry_i+1",
+            "expected": "schedule respects dependency",
+            "scope_limit": "Проверяется порядок зависимостей."
+          },
+          "formal_contract": {
+            "carrier": "DAG задач, зависимости переносов и допустимые параллельные расписания.",
+            "signature": "For every valid schedule σ: Result_σ(x)=Result_seq(x) on a declared DAG",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "DAG ацикличен; конфликтующие read/write операции контролируются.",
+            "open_obligation": "Определить memory model и доказать корректность всех расписаний."
+          },
+          "status_record": {
+            "research_status": "candidate_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "algebraic_identity",
+            "assertion": "schedule respects dependency",
+            "scope_limit": "Проверяется порядок зависимостей.",
+            "computed": {
+              "dependency_order_preserved": true
+            }
+          }
+        },
+        {
+          "id": "K3-ZT",
+          "title": "Туннелирование через нули",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Профиль и обратимое run-length encoding, включая нулевые серии.",
+          "definition": "Ноль — позиционное значение; обратимое RLE хранит значение и длину серии. Удаление нулей без смещений теряет данные.",
+          "formula": "RLE(a)=((v₁,ℓ₁),…); Σℓⱼ=n; Decode(RLE(a))=a.",
+          "assumptions": [
+            "Длины положительны; сумма равна n; формат однозначен."
+          ],
+          "boundary": "Нет туннелирования без вероятностной модели; сохранение следует из декодирования.",
+          "classical_crosswalk": "Run-length encoding и позиционная арифметика.",
+          "proof_obligations": [
+            "Доказать Decode∘RLE=id.",
+            "Оценить стоимость хранения.",
+            "Показать потерю при удалении нулей."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-ZT",
+            "test_type": "semantic_guard",
+            "assertion": "RLE=[(1,1),(0,3),(4,1)]; Decode(RLE)=a",
+            "input": "a=[1,0,0,0,4]",
+            "expected": "RLE=[(1,1),(0,3),(4,1)]; Decode(RLE)=a",
+            "scope_limit": "Проверяется обратимое сжатие."
+          },
+          "formal_contract": {
+            "carrier": "Профиль и обратимое run-length encoding, включая нулевые серии.",
+            "signature": "RLE:A*→(A×ℕ₊)*; Decode∘RLE=id",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Длины серий положительны, сумма длин равна длине слова, декодирование однозначно.",
+            "open_obligation": "Определить сериализованный формат и round-trip/стоимость."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "RLE=[(1,1),(0,3),(4,1)]; Decode(RLE)=a",
+            "scope_limit": "Проверяется обратимое сжатие.",
+            "computed": {
+              "runs": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  0,
+                  3
+                ],
+                [
+                  4,
+                  1
+                ]
+              ],
+              "round_trip": true
+            }
+          }
+        },
+        {
+          "id": "K3-HP",
+          "title": "Голографический принцип K3",
+          "classification": "rejected_as_stated",
+          "epistemic_status": "rejected",
+          "domain": "Отображение профиля на крайние группы и параметры генератора θ.",
+          "definition": "Два крайних коэффициента не определяют середину в общем случае; реконструкция требует инъективного генератора или нулевой условной энтропии середины.",
+          "formula": "∂a=(a₀,aₙ₋₁); injective a↦(∂a,θ); H(interior|boundary,Θ)=0.",
+          "assumptions": [
+            "n≥3; класс профилей и θ объявлены; вероятностная версия задаёт joint law."
+          ],
+          "boundary": "(1,0,2) и (1,7,2) имеют одинаковые края, но значения отличаются на 7000.",
+          "classical_crosswalk": "Инъективность кодирования, достаточная статистика, условная энтропия.",
+          "proof_obligations": [
+            "Доказать/опровергнуть инъективность.",
+            "Задать генератор.",
+            "Не переносить физическую голографию по аналогии."
+          ],
+          "conformance_case": {
+            "id": "K3-ETM-C-HP",
+            "test_type": "semantic_guard",
+            "assertion": "∂a=∂b=(1,2), Val differs by 7000",
+            "input": "a=[1,0,2]; b=[1,7,2]",
+            "expected": "∂a=∂b=(1,2), Val differs by 7000",
+            "scope_limit": "Контрпример отвергает безусловную реконструкцию."
+          },
+          "formal_contract": {
+            "carrier": "Отображение профиля на крайние группы и параметры генератора θ.",
+            "signature": "∂:C→A×A; reconstruction requires injectivity of a↦(∂a,θ)",
+            "codomain": "Задаётся сигнатурой; частичность/условия приведены в well_definedness.",
+            "well_definedness": "Реконструкция возможна только на ограниченном классе, где генератор инъективен.",
+            "open_obligation": "Задать класс генерации и доказать инъективность."
+          },
+          "status_record": {
+            "research_status": "original_claim_rejected_replacement_open",
+            "proof_status": "not_proved",
+            "implementation_status": "not_implemented",
+            "independent_review_status": "not_reviewed"
+          },
+          "finite_check": {
+            "kind": "semantic_guard",
+            "assertion": "∂a=∂b=(1,2), Val differs by 7000",
+            "scope_limit": "Контрпример отвергает безусловную реконструкцию.",
+            "computed": {
+              "boundary_a": [
+                1,
+                2
+              ],
+              "boundary_b": [
+                1,
+                2
+              ],
+              "value_a": "2000001",
+              "value_b": "2007001",
+              "difference": "7000"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "execution_policy": {
+    "evidence_scope": "preliminary_typed_contracts_and_finite_examples",
+    "theorem_promotion": "requires_separate_claim_proof_dependency_audit_and_independent_review",
+    "base_invariants_immutable": true,
+    "statuses_are_orthogonal": [
+      "research_status",
+      "proof_status",
+      "implementation_status",
+      "independent_review_status"
+    ]
+  }
+}
