@@ -101,9 +101,6 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 	}
 
 	seen := make(map[string]struct{}, len(providers))
-	if !containsString([]string{"chat", "reasoning", "coding", "vision", "audio", "video", "search", "agent", "embedding", "reranking", "summarization"}, request.Task) {
-		return deny("task is not registered")
-	}
 	requiredCapability := taskCapability(request.Task)
 	bestIndex := -1
 	bestPriority := 101
