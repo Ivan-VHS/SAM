@@ -119,3 +119,28 @@ SAM does not accept repository names, merge methods or branch targets from untru
 - It requires a human approval and a non-empty successful check set before requesting auto-merge.
 - A missing credential, malformed config, API failure, missing check suite, or ambiguous state is a hard failure / skip, not permission.
 - Malbolge is not executed by CI; it is an isolated source artifact.
+
+## Neuro control plane (RVoid and portfolio integration)
+
+SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kaskad, VentuSample, OPlague and the MEMENTO local-first design constraints. The complete adoption map is in [neuro/docs/NEURO_INTEGRATION_MAP.md](neuro/docs/NEURO_INTEGRATION_MAP.md); copied-source provenance and license boundaries are in [neuro/UPSTREAM_COMPONENTS.md](neuro/UPSTREAM_COMPONENTS.md).
+
+### Implemented surfaces
+
+- **RVoid route planning:** provider registry, capability/modality matching, local-only default, explicit remote consent, verified remote trust, context/token budgets and deterministic priority selection. Go and TypeScript have executable routers; the canonical Reaper source and fixtures are preserved under `neuro/reaper/`.
+- **Native dense runtime:** Pytyliki's C11 Sokk / Above AL / Jumpju / Diogo / Ghostery / SELITOL implementation is integrated with its regression tests. It supports bounded dense feed-forward inference, opt-in one-step SGD, batch inference, privacy-policy validation and federation metadata/quorum validation. The linked memory arena provides typed views, checked slices, bounded allocation and secure wipe primitives.
+- **Transformer descriptor:** the RVoid decoder-only Transformer v1 contract (RMSNorm, RoPE, GQA, SwiGLU) and parameter estimator are included. They validate architecture and artifact metadata; they do not load weights or execute Transformer inference.
+- **Cognitive/evidence operations:** Rust implements bounded numeric feature extraction, typed composition, evidence-backed inference, model prediction as a hypothesis, and counterexample-driven append-only revision. Kaskad AXIOM and Vyunenko references remain explicit research specifications.
+- **Memory ledger:** Go and PostgreSQL keep only opaque local payload references, hashes, source provenance, explicit consent, purpose and expiry. Revocation/expiry produces a tombstone plus a payload-deletion request; physical deletion is not claimed until a trusted local storage adapter confirms it.
+- **Domain policies:** Reaper fixtures cover DAK user-mode neural admission, VentuSample offline worker-only audio processing, and OPlague local read-only device evidence.
+
+### Run the native neuro tests
+
+```sh
+bash scripts/test_neuro_native.sh
+```
+
+The full matrix also runs C11, Go, Rust, TypeScript, SQL and Reaper neural fixtures in `.github/workflows/polyglot-contracts.yml`.
+
+### Maturity and safety boundaries
+
+SAM does not contain trained RVoid weights, a tokenizer, an executable Transformer tensor runtime, GPU backend, multimodal foundation model or secure federated weight-aggregation transport. Pytyliki's C11 code is a bounded dense-network runtime, not a Transformer. SELITOL validates peer metadata only; Ghostery is a policy gate, not an OS sandbox. Kaskad's cognitive terms describe computational operations over typed data and evidence, not human consciousness. Tool calls remain proposals and require a separately granted trusted-host adapter. Remote inference, telemetry, memory persistence and training remain disabled unless an explicit versioned contract and trusted adapter permit them.
