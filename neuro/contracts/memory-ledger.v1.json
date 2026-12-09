@@ -37,7 +37,9 @@
   "consent": {
     "required": true,
     "revocable": true,
-    "implicit_consent": false
+    "implicit_consent": false,
+    "receipt_verification": "trusted_local_consent_adapter",
+    "unverified_receipt": "reject"
   },
   "provenance": {
     "content_digest": "sha256",
