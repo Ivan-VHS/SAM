@@ -1,0 +1,13 @@
+{
+  "name": "sam-polyglot-contracts",
+  "private": true,
+  "version": "11.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test merge-gate.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3"
+  }
+}
