@@ -1,0 +1,48 @@
+# Reaper NeuroC domain contract fixture. No live host dispatch or physical effects.
+import "../frameworks/banka/languages/neuroc.rpr" as neuroc
+
+make request := [
+    "REQ-NEUROC-1",
+    "asset:dataset-neuro-1",
+    "inspect neurodata dataset metadata",
+    "consent:review-scope-1",
+    ["evidence:snapshot-1"],
+    "inspect"
+]
+
+make record := [
+    "banka.neuroc.dataset-metadata.v1",
+    "dataset:neuro-1",
+    "owner:pseudonymous-01",
+    "consent:neurodata-review-01",
+    "profile:read-only",
+    "evidence:snapshot-1"
+]
+
+assert(neuroc["framework_manifest"]()[0] == "banka.neuroc.v1", "NeuroC identity must remain stable")
+assert(neuroc["validate_request"](request)[0], "read-only inspect request must validate")
+assert(neuroc["validate_record"](record) == "", "neurodata metadata record must validate")
+assert(neuroc["check_effect"]("plan.create")[0], "review-plan creation must remain available")
+assert(not neuroc["check_effect"]("neural.write")[0], "neural writes must be denied")
+assert(not neuroc["check_effect"]("neural_stimulation")[0], "neural stimulation must be denied")
+assert(not neuroc["check_effect"]("synaptic_injection")[0], "synaptic injection must be denied")
+assert(not neuroc["check_effect"]("motor_pattern_write")[0], "motor pattern writes must be denied")
+
+make review_plan := neuroc["build_plan"](request, record)
+assert(review_plan[0], "NeuroC review plan must be constructed")
+assert(review_plan[1][9] == "review-required", "NeuroC plan must require human review")
+assert(review_plan[1][10] == "no-execution", "NeuroC plan must not execute")
+assert(review_plan[1][11] == "no-host-dispatch", "NeuroC plan must not dispatch to a host")
+assert(review_plan[1][12] == "no-physical-side-effects", "NeuroC plan must not cause physical effects")
+
+make execute_request := [
+    "REQ-NEUROC-2",
+    "asset:dataset-neuro-1",
+    "attempt execution",
+    "consent:review-scope-1",
+    ["evidence:snapshot-1"],
+    "execute"
+]
+assert(not neuroc["validate_request"](execute_request)[0], "execute mode must be rejected")
+
+emit "BANKA_NEUROC_V1:PASS"
