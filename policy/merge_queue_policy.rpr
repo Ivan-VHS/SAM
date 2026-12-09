@@ -1,0 +1,12 @@
+# Reaper Policy v10.0.0: Hardened Green Trunk & Fleet Auto-Merge
+
+contract merge_queue_policy_v10 {
+  invariant green_trunk = true
+  require_signed_commits = true
+  block_force_push = true
+  block_branch_deletion = true
+  max_entries_to_build = 5
+  max_entries_to_merge = 5
+  min_entries_to_merge_wait_minutes = 2
+  fleet_automerge_enabled = true
+}
