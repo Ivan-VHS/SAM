@@ -19,7 +19,7 @@ test-kotlin:
 
 test-swift:
 	swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o /tmp/sam-swift-contracts
-	/tmp/sam-swift-contracts
+	/ tmp/sam-swift-contracts
 
 test-php:
 	php -l src/php/WebhookArbiter.php
@@ -30,7 +30,7 @@ test-sql:
 	psql "$$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
 
 test-bash:
-	bash -n scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh
+	for script in scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh; do bash -n "$$script"; done
 	bash scripts/test_fleet_automerge.sh
 
 test-lua:
