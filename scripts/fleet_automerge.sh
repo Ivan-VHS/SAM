@@ -60,7 +60,8 @@ while IFS= read -r repo; do
       continue
     fi
 
-    if ! [[ "$title" =~ ^(feat|fix|chore|perf|refactor|test|docs|ci|revert)(\([^)]*\))?!?:[[:space:]].+ ]]; then
+    conventional_title_re='^(feat|fix|chore|perf|refactor|test|docs|ci|revert)(\([^)]*\))?!?:[[:space:]].+'
+    if [[ ! "$title" =~ $conventional_title_re ]]; then
       echo "  -> #$number title is not Conventional Commits; skipped."
       continue
     fi
