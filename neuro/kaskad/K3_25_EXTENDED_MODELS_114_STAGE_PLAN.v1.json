@@ -1,0 +1,1864 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "K3-ETM-114",
+  "catalogue_id": "K3-ETM-25",
+  "project": "Kaskad",
+  "purpose": "114-stage research-to-release pipeline, applied independently to each of the 25 models.",
+  "stage_count": 114,
+  "workstream_count": 19,
+  "models_count": 25,
+  "total_model_stage_cells": 2850,
+  "status_vocabulary": [
+    "complete",
+    "captured_pending_review",
+    "in_progress",
+    "blocked",
+    "not_started",
+    "not_applicable"
+  ],
+  "transition_policy": "An ordinal stage becomes complete only when its declared exit criterion is supported by a model-scoped artifact tied to a repository revision. Proof, implementation, conformance and independent review remain orthogonal.",
+  "stages": [
+    {
+      "stage_id": "K3-ETM-S001",
+      "ordinal": 1,
+      "workstream": "Source intake",
+      "title": "Capture source provenance",
+      "action": "Выполнить этап «Capture source provenance» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S001",
+      "exit_criterion": "Критерий выхода этапа «Capture source provenance» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S002",
+      "ordinal": 2,
+      "workstream": "Source intake",
+      "title": "Decompose atomic claims",
+      "action": "Выполнить этап «Decompose atomic claims» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S002",
+      "exit_criterion": "Критерий выхода этапа «Decompose atomic claims» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S003",
+      "ordinal": 3,
+      "workstream": "Source intake",
+      "title": "Assign stable identifiers",
+      "action": "Выполнить этап «Assign stable identifiers» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S003",
+      "exit_criterion": "Критерий выхода этапа «Assign stable identifiers» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S004",
+      "ordinal": 4,
+      "workstream": "Source intake",
+      "title": "Establish five-block taxonomy",
+      "action": "Выполнить этап «Establish five-block taxonomy» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S004",
+      "exit_criterion": "Критерий выхода этапа «Establish five-block taxonomy» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S005",
+      "ordinal": 5,
+      "workstream": "Source intake",
+      "title": "Freeze canonical K3 baseline",
+      "action": "Выполнить этап «Freeze canonical K3 baseline» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S005",
+      "exit_criterion": "Критерий выхода этапа «Freeze canonical K3 baseline» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S006",
+      "ordinal": 6,
+      "workstream": "Source intake",
+      "title": "Perform epistemic triage",
+      "action": "Выполнить этап «Perform epistemic triage» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S006",
+      "exit_criterion": "Критерий выхода этапа «Perform epistemic triage» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S007",
+      "ordinal": 7,
+      "workstream": "Scope and types",
+      "title": "Declare object carriers",
+      "action": "Выполнить этап «Declare object carriers» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S007",
+      "exit_criterion": "Критерий выхода этапа «Declare object carriers» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S008",
+      "ordinal": 8,
+      "workstream": "Scope and types",
+      "title": "Declare typed signatures",
+      "action": "Выполнить этап «Declare typed signatures» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S008",
+      "exit_criterion": "Критерий выхода этапа «Declare typed signatures» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S009",
+      "ordinal": 9,
+      "workstream": "Scope and types",
+      "title": "Build symbol tables",
+      "action": "Выполнить этап «Build symbol tables» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S009",
+      "exit_criterion": "Критерий выхода этапа «Build symbol tables» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S010",
+      "ordinal": 10,
+      "workstream": "Scope and types",
+      "title": "Set domains and codomains",
+      "action": "Выполнить этап «Set domains and codomains» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S010",
+      "exit_criterion": "Критерий выхода этапа «Set domains and codomains» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S011",
+      "ordinal": 11,
+      "workstream": "Scope and types",
+      "title": "Declare parameters and quantifiers",
+      "action": "Выполнить этап «Declare parameters and quantifiers» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S011",
+      "exit_criterion": "Критерий выхода этапа «Declare parameters and quantifiers» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S012",
+      "ordinal": 12,
+      "workstream": "Scope and types",
+      "title": "Separate exact and approximate regimes",
+      "action": "Выполнить этап «Separate exact and approximate regimes» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S012",
+      "exit_criterion": "Критерий выхода этапа «Separate exact and approximate regimes» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S013",
+      "ordinal": 13,
+      "workstream": "Formal semantics",
+      "title": "Normalize definitions",
+      "action": "Выполнить этап «Normalize definitions» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S013",
+      "exit_criterion": "Критерий выхода этапа «Normalize definitions» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S014",
+      "ordinal": 14,
+      "workstream": "Formal semantics",
+      "title": "Define denotational semantics",
+      "action": "Выполнить этап «Define denotational semantics» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S014",
+      "exit_criterion": "Критерий выхода этапа «Define denotational semantics» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S015",
+      "ordinal": 15,
+      "workstream": "Formal semantics",
+      "title": "Specify evaluation maps",
+      "action": "Выполнить этап «Specify evaluation maps» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S015",
+      "exit_criterion": "Критерий выхода этапа «Specify evaluation maps» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S016",
+      "ordinal": 16,
+      "workstream": "Formal semantics",
+      "title": "Define equality layers",
+      "action": "Выполнить этап «Define equality layers» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S016",
+      "exit_criterion": "Критерий выхода этапа «Define equality layers» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S017",
+      "ordinal": 17,
+      "workstream": "Formal semantics",
+      "title": "Define equivalence relations",
+      "action": "Выполнить этап «Define equivalence relations» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S017",
+      "exit_criterion": "Критерий выхода этапа «Define equivalence relations» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S018",
+      "ordinal": 18,
+      "workstream": "Formal semantics",
+      "title": "Fix topology metrics and units",
+      "action": "Выполнить этап «Fix topology metrics and units» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S018",
+      "exit_criterion": "Критерий выхода этапа «Fix topology metrics and units» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S019",
+      "ordinal": 19,
+      "workstream": "Well-definedness",
+      "title": "Prove operations well-defined",
+      "action": "Выполнить этап «Prove operations well-defined» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S019",
+      "exit_criterion": "Критерий выхода этапа «Prove operations well-defined» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S020",
+      "ordinal": 20,
+      "workstream": "Well-definedness",
+      "title": "Prove existence",
+      "action": "Выполнить этап «Prove existence» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S020",
+      "exit_criterion": "Критерий выхода этапа «Prove existence» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S021",
+      "ordinal": 21,
+      "workstream": "Well-definedness",
+      "title": "Prove uniqueness",
+      "action": "Выполнить этап «Prove uniqueness» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S021",
+      "exit_criterion": "Критерий выхода этапа «Prove uniqueness» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S022",
+      "ordinal": 22,
+      "workstream": "Well-definedness",
+      "title": "Prove invariant preservation",
+      "action": "Выполнить этап «Prove invariant preservation» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S022",
+      "exit_criterion": "Критерий выхода этапа «Prove invariant preservation» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S023",
+      "ordinal": 23,
+      "workstream": "Well-definedness",
+      "title": "Audit boundary cases",
+      "action": "Выполнить этап «Audit boundary cases» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S023",
+      "exit_criterion": "Критерий выхода этапа «Audit boundary cases» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S024",
+      "ordinal": 24,
+      "workstream": "Well-definedness",
+      "title": "Audit degenerate and singular cases",
+      "action": "Выполнить этап «Audit degenerate and singular cases» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S024",
+      "exit_criterion": "Критерий выхода этапа «Audit degenerate and singular cases» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S025",
+      "ordinal": 25,
+      "workstream": "Structural lemmas",
+      "title": "Derive base lemmas",
+      "action": "Выполнить этап «Derive base lemmas» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S025",
+      "exit_criterion": "Критерий выхода этапа «Derive base lemmas» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S026",
+      "ordinal": 26,
+      "workstream": "Structural lemmas",
+      "title": "Prove closure properties",
+      "action": "Выполнить этап «Prove closure properties» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S026",
+      "exit_criterion": "Критерий выхода этапа «Prove closure properties» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S027",
+      "ordinal": 27,
+      "workstream": "Structural lemmas",
+      "title": "Prove composition laws",
+      "action": "Выполнить этап «Prove composition laws» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S027",
+      "exit_criterion": "Критерий выхода этапа «Prove composition laws» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S028",
+      "ordinal": 28,
+      "workstream": "Structural lemmas",
+      "title": "Prove order and monotonicity",
+      "action": "Выполнить этап «Prove order and monotonicity» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S028",
+      "exit_criterion": "Критерий выхода этапа «Prove order and monotonicity» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S029",
+      "ordinal": 29,
+      "workstream": "Structural lemmas",
+      "title": "Prove continuity or convergence",
+      "action": "Выполнить этап «Prove continuity or convergence» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S029",
+      "exit_criterion": "Критерий выхода этапа «Prove continuity or convergence» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S030",
+      "ordinal": 30,
+      "workstream": "Structural lemmas",
+      "title": "Prove symmetry and equivariance",
+      "action": "Выполнить этап «Prove symmetry and equivariance» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S030",
+      "exit_criterion": "Критерий выхода этапа «Prove symmetry and equivariance» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S031",
+      "ordinal": 31,
+      "workstream": "Theorem and proof",
+      "title": "Write exact theorem statements",
+      "action": "Выполнить этап «Write exact theorem statements» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S031",
+      "exit_criterion": "Критерий выхода этапа «Write exact theorem statements» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S032",
+      "ordinal": 32,
+      "workstream": "Theorem and proof",
+      "title": "Build proof dependency graph",
+      "action": "Выполнить этап «Build proof dependency graph» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S032",
+      "exit_criterion": "Критерий выхода этапа «Build proof dependency graph» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S033",
+      "ordinal": 33,
+      "workstream": "Theorem and proof",
+      "title": "Produce proof skeletons",
+      "action": "Выполнить этап «Produce proof skeletons» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S033",
+      "exit_criterion": "Критерий выхода этапа «Produce proof skeletons» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S034",
+      "ordinal": 34,
+      "workstream": "Theorem and proof",
+      "title": "Complete detailed proofs",
+      "action": "Выполнить этап «Complete detailed proofs» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S034",
+      "exit_criterion": "Критерий выхода этапа «Complete detailed proofs» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S035",
+      "ordinal": 35,
+      "workstream": "Theorem and proof",
+      "title": "Run alternative proof audit",
+      "action": "Выполнить этап «Run alternative proof audit» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S035",
+      "exit_criterion": "Критерий выхода этапа «Run alternative proof audit» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S036",
+      "ordinal": 36,
+      "workstream": "Theorem and proof",
+      "title": "Freeze revision-scoped proof evidence",
+      "action": "Выполнить этап «Freeze revision-scoped proof evidence» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S036",
+      "exit_criterion": "Критерий выхода этапа «Freeze revision-scoped proof evidence» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S037",
+      "ordinal": 37,
+      "workstream": "Counterexample audit",
+      "title": "Predeclare falsifiers",
+      "action": "Выполнить этап «Predeclare falsifiers» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S037",
+      "exit_criterion": "Критерий выхода этапа «Predeclare falsifiers» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S038",
+      "ordinal": 38,
+      "workstream": "Counterexample audit",
+      "title": "Design finite search spaces",
+      "action": "Выполнить этап «Design finite search spaces» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S038",
+      "exit_criterion": "Критерий выхода этапа «Design finite search spaces» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S039",
+      "ordinal": 39,
+      "workstream": "Counterexample audit",
+      "title": "Enumerate edge cases",
+      "action": "Выполнить этап «Enumerate edge cases» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S039",
+      "exit_criterion": "Критерий выхода этапа «Enumerate edge cases» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S040",
+      "ordinal": 40,
+      "workstream": "Counterexample audit",
+      "title": "Find minimal counterexamples",
+      "action": "Выполнить этап «Find minimal counterexamples» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S040",
+      "exit_criterion": "Критерий выхода этапа «Find minimal counterexamples» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S041",
+      "ordinal": 41,
+      "workstream": "Counterexample audit",
+      "title": "Repair or reject false claims",
+      "action": "Выполнить этап «Repair or reject false claims» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S041",
+      "exit_criterion": "Критерий выхода этапа «Repair or reject false claims» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S042",
+      "ordinal": 42,
+      "workstream": "Counterexample audit",
+      "title": "Prove sufficiency of repairs",
+      "action": "Выполнить этап «Prove sufficiency of repairs» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S042",
+      "exit_criterion": "Критерий выхода этапа «Prove sufficiency of repairs» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S043",
+      "ordinal": 43,
+      "workstream": "Classical crosswalk",
+      "title": "Identify classical results",
+      "action": "Выполнить этап «Identify classical results» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S043",
+      "exit_criterion": "Критерий выхода этапа «Identify classical results» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S044",
+      "ordinal": 44,
+      "workstream": "Classical crosswalk",
+      "title": "Classify equivalence or analogy",
+      "action": "Выполнить этап «Classify equivalence or analogy» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S044",
+      "exit_criterion": "Критерий выхода этапа «Classify equivalence or analogy» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S045",
+      "ordinal": 45,
+      "workstream": "Classical crosswalk",
+      "title": "Construct explicit translations",
+      "action": "Выполнить этап «Construct explicit translations» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S045",
+      "exit_criterion": "Критерий выхода этапа «Construct explicit translations» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S046",
+      "ordinal": 46,
+      "workstream": "Classical crosswalk",
+      "title": "Prove equivalence when claimed",
+      "action": "Выполнить этап «Prove equivalence when claimed» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S046",
+      "exit_criterion": "Критерий выхода этапа «Prove equivalence when claimed» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S047",
+      "ordinal": 47,
+      "workstream": "Classical crosswalk",
+      "title": "Prove distinctions when needed",
+      "action": "Выполнить этап «Prove distinctions when needed» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S047",
+      "exit_criterion": "Критерий выхода этапа «Prove distinctions when needed» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S048",
+      "ordinal": 48,
+      "workstream": "Classical crosswalk",
+      "title": "Audit novelty and attribution",
+      "action": "Выполнить этап «Audit novelty and attribution» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S048",
+      "exit_criterion": "Критерий выхода этапа «Audit novelty and attribution» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S049",
+      "ordinal": 49,
+      "workstream": "Generalization",
+      "title": "Introduce parameterized forms",
+      "action": "Выполнить этап «Introduce parameterized forms» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S049",
+      "exit_criterion": "Критерий выхода этапа «Introduce parameterized forms» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S050",
+      "ordinal": 50,
+      "workstream": "Generalization",
+      "title": "Analyze limiting regimes",
+      "action": "Выполнить этап «Analyze limiting regimes» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S050",
+      "exit_criterion": "Критерий выхода этапа «Analyze limiting regimes» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S051",
+      "ordinal": 51,
+      "workstream": "Generalization",
+      "title": "Prove specialization recovery",
+      "action": "Выполнить этап «Prove specialization recovery» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S051",
+      "exit_criterion": "Критерий выхода этапа «Prove specialization recovery» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S052",
+      "ordinal": 52,
+      "workstream": "Generalization",
+      "title": "State transfer conditions",
+      "action": "Выполнить этап «State transfer conditions» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S052",
+      "exit_criterion": "Критерий выхода этапа «State transfer conditions» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S053",
+      "ordinal": 53,
+      "workstream": "Generalization",
+      "title": "Check independence and consistency",
+      "action": "Выполнить этап «Check independence and consistency» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S053",
+      "exit_criterion": "Критерий выхода этапа «Check independence and consistency» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S054",
+      "ordinal": 54,
+      "workstream": "Generalization",
+      "title": "Analyze model interactions",
+      "action": "Выполнить этап «Analyze model interactions» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S054",
+      "exit_criterion": "Критерий выхода этапа «Analyze model interactions» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S055",
+      "ordinal": 55,
+      "workstream": "Computational specification",
+      "title": "Define finite reference oracle",
+      "action": "Выполнить этап «Define finite reference oracle» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S055",
+      "exit_criterion": "Критерий выхода этапа «Define finite reference oracle» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S056",
+      "ordinal": 56,
+      "workstream": "Computational specification",
+      "title": "Construct exact reference vectors",
+      "action": "Выполнить этап «Construct exact reference vectors» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S056",
+      "exit_criterion": "Критерий выхода этапа «Construct exact reference vectors» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S057",
+      "ordinal": 57,
+      "workstream": "Computational specification",
+      "title": "Analyze numerical stability",
+      "action": "Выполнить этап «Analyze numerical stability» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S057",
+      "exit_criterion": "Критерий выхода этапа «Analyze numerical stability» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S058",
+      "ordinal": 58,
+      "workstream": "Computational specification",
+      "title": "Derive complexity upper bounds",
+      "action": "Выполнить этап «Derive complexity upper bounds» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S058",
+      "exit_criterion": "Критерий выхода этапа «Derive complexity upper bounds» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S059",
+      "ordinal": 59,
+      "workstream": "Computational specification",
+      "title": "Investigate lower bounds",
+      "action": "Выполнить этап «Investigate lower bounds» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S059",
+      "exit_criterion": "Критерий выхода этапа «Investigate lower bounds» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S060",
+      "ordinal": 60,
+      "workstream": "Computational specification",
+      "title": "Define resource accounting",
+      "action": "Выполнить этап «Define resource accounting» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S060",
+      "exit_criterion": "Критерий выхода этапа «Define resource accounting» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S061",
+      "ordinal": 61,
+      "workstream": "Algorithmic construction",
+      "title": "Specify reference algorithm",
+      "action": "Выполнить этап «Specify reference algorithm» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S061",
+      "exit_criterion": "Критерий выхода этапа «Specify reference algorithm» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S062",
+      "ordinal": 62,
+      "workstream": "Algorithmic construction",
+      "title": "State loop and transition invariants",
+      "action": "Выполнить этап «State loop and transition invariants» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S062",
+      "exit_criterion": "Критерий выхода этапа «State loop and transition invariants» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S063",
+      "ordinal": 63,
+      "workstream": "Algorithmic construction",
+      "title": "Prove termination",
+      "action": "Выполнить этап «Prove termination» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S063",
+      "exit_criterion": "Критерий выхода этапа «Prove termination» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S064",
+      "ordinal": 64,
+      "workstream": "Algorithmic construction",
+      "title": "Prove total and partial correctness",
+      "action": "Выполнить этап «Prove total and partial correctness» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S064",
+      "exit_criterion": "Критерий выхода этапа «Prove total and partial correctness» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S065",
+      "ordinal": 65,
+      "workstream": "Algorithmic construction",
+      "title": "Specify canonical serialization",
+      "action": "Выполнить этап «Specify canonical serialization» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S065",
+      "exit_criterion": "Критерий выхода этапа «Specify canonical serialization» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S066",
+      "ordinal": 66,
+      "workstream": "Algorithmic construction",
+      "title": "Specify errors and failure states",
+      "action": "Выполнить этап «Specify errors and failure states» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S066",
+      "exit_criterion": "Критерий выхода этапа «Specify errors and failure states» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S067",
+      "ordinal": 67,
+      "workstream": "Implementation architecture",
+      "title": "Map typed mathematical modules",
+      "action": "Выполнить этап «Map typed mathematical modules» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S067",
+      "exit_criterion": "Критерий выхода этапа «Map typed mathematical modules» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S068",
+      "ordinal": 68,
+      "workstream": "Implementation architecture",
+      "title": "Define input and parser contracts",
+      "action": "Выполнить этап «Define input and parser contracts» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S068",
+      "exit_criterion": "Критерий выхода этапа «Define input and parser contracts» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S069",
+      "ordinal": 69,
+      "workstream": "Implementation architecture",
+      "title": "Implement exact arithmetic kernel",
+      "action": "Выполнить этап «Implement exact arithmetic kernel» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S069",
+      "exit_criterion": "Критерий выхода этапа «Implement exact arithmetic kernel» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S070",
+      "ordinal": 70,
+      "workstream": "Implementation architecture",
+      "title": "Define data and memory representation",
+      "action": "Выполнить этап «Define data and memory representation» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S070",
+      "exit_criterion": "Критерий выхода этапа «Define data and memory representation» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S071",
+      "ordinal": 71,
+      "workstream": "Implementation architecture",
+      "title": "Implement deterministic evaluation",
+      "action": "Выполнить этап «Implement deterministic evaluation» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S071",
+      "exit_criterion": "Критерий выхода этапа «Implement deterministic evaluation» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S072",
+      "ordinal": 72,
+      "workstream": "Implementation architecture",
+      "title": "Add observability and provenance",
+      "action": "Выполнить этап «Add observability and provenance» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S072",
+      "exit_criterion": "Критерий выхода этапа «Add observability and provenance» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S073",
+      "ordinal": 73,
+      "workstream": "Executable verification",
+      "title": "Prove implementation parity",
+      "action": "Выполнить этап «Prove implementation parity» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S073",
+      "exit_criterion": "Критерий выхода этапа «Prove implementation parity» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S074",
+      "ordinal": 74,
+      "workstream": "Executable verification",
+      "title": "Run adversarial boundary suites",
+      "action": "Выполнить этап «Run adversarial boundary suites» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S074",
+      "exit_criterion": "Критерий выхода этапа «Run adversarial boundary suites» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S075",
+      "ordinal": 75,
+      "workstream": "Executable verification",
+      "title": "Add property-based tests",
+      "action": "Выполнить этап «Add property-based tests» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S075",
+      "exit_criterion": "Критерий выхода этапа «Add property-based tests» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S076",
+      "ordinal": 76,
+      "workstream": "Executable verification",
+      "title": "Fuzz parser and serialization",
+      "action": "Выполнить этап «Fuzz parser and serialization» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S076",
+      "exit_criterion": "Критерий выхода этапа «Fuzz parser and serialization» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S077",
+      "ordinal": 77,
+      "workstream": "Executable verification",
+      "title": "Add regression tests",
+      "action": "Выполнить этап «Add regression tests» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S077",
+      "exit_criterion": "Критерий выхода этапа «Add regression tests» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S078",
+      "ordinal": 78,
+      "workstream": "Executable verification",
+      "title": "Test cross-platform determinism",
+      "action": "Выполнить этап «Test cross-platform determinism» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S078",
+      "exit_criterion": "Критерий выхода этапа «Test cross-platform determinism» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S079",
+      "ordinal": 79,
+      "workstream": "API and interoperability",
+      "title": "Define stable API contracts",
+      "action": "Выполнить этап «Define stable API contracts» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S079",
+      "exit_criterion": "Критерий выхода этапа «Define stable API contracts» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S080",
+      "ordinal": 80,
+      "workstream": "API and interoperability",
+      "title": "Version schemas and formats",
+      "action": "Выполнить этап «Version schemas and formats» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S080",
+      "exit_criterion": "Критерий выхода этапа «Version schemas and formats» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S081",
+      "ordinal": 81,
+      "workstream": "API and interoperability",
+      "title": "Check cross-module compatibility",
+      "action": "Выполнить этап «Check cross-module compatibility» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S081",
+      "exit_criterion": "Критерий выхода этапа «Check cross-module compatibility» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S082",
+      "ordinal": 82,
+      "workstream": "API and interoperability",
+      "title": "Standardize diagnostics",
+      "action": "Выполнить этап «Standardize diagnostics» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S082",
+      "exit_criterion": "Критерий выхода этапа «Standardize diagnostics» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S083",
+      "ordinal": 83,
+      "workstream": "API and interoperability",
+      "title": "Apply resource and safety limits",
+      "action": "Выполнить этап «Apply resource and safety limits» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S083",
+      "exit_criterion": "Критерий выхода этапа «Apply resource and safety limits» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S084",
+      "ordinal": 84,
+      "workstream": "API and interoperability",
+      "title": "Write executable examples",
+      "action": "Выполнить этап «Write executable examples» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S084",
+      "exit_criterion": "Критерий выхода этапа «Write executable examples» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S085",
+      "ordinal": 85,
+      "workstream": "Conformance design",
+      "title": "Define conformance classes",
+      "action": "Выполнить этап «Define conformance classes» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S085",
+      "exit_criterion": "Критерий выхода этапа «Define conformance classes» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S086",
+      "ordinal": 86,
+      "workstream": "Conformance design",
+      "title": "Add positive conformance cases",
+      "action": "Выполнить этап «Add positive conformance cases» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S086",
+      "exit_criterion": "Критерий выхода этапа «Add positive conformance cases» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S087",
+      "ordinal": 87,
+      "workstream": "Conformance design",
+      "title": "Add negative conformance cases",
+      "action": "Выполнить этап «Add negative conformance cases» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S087",
+      "exit_criterion": "Критерий выхода этапа «Add negative conformance cases» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S088",
+      "ordinal": 88,
+      "workstream": "Conformance design",
+      "title": "Add metamorphic relations",
+      "action": "Выполнить этап «Add metamorphic relations» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S088",
+      "exit_criterion": "Критерий выхода этапа «Add metamorphic relations» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S089",
+      "ordinal": 89,
+      "workstream": "Conformance design",
+      "title": "Run differential verification",
+      "action": "Выполнить этап «Run differential verification» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S089",
+      "exit_criterion": "Критерий выхода этапа «Run differential verification» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S090",
+      "ordinal": 90,
+      "workstream": "Conformance design",
+      "title": "Obtain independent conformance review",
+      "action": "Выполнить этап «Obtain independent conformance review» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S090",
+      "exit_criterion": "Критерий выхода этапа «Obtain independent conformance review» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S091",
+      "ordinal": 91,
+      "workstream": "Repository integration",
+      "title": "Integrate with canonical K3 contracts",
+      "action": "Выполнить этап «Integrate with canonical K3 contracts» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S091",
+      "exit_criterion": "Критерий выхода этапа «Integrate with canonical K3 contracts» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S092",
+      "ordinal": 92,
+      "workstream": "Repository integration",
+      "title": "Link claims proofs and counterexamples",
+      "action": "Выполнить этап «Link claims proofs and counterexamples» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S092",
+      "exit_criterion": "Критерий выхода этапа «Link claims proofs and counterexamples» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S093",
+      "ordinal": 93,
+      "workstream": "Repository integration",
+      "title": "Update dependency graphs",
+      "action": "Выполнить этап «Update dependency graphs» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S093",
+      "exit_criterion": "Критерий выхода этапа «Update dependency graphs» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S094",
+      "ordinal": 94,
+      "workstream": "Repository integration",
+      "title": "Audit cross-repository dependencies",
+      "action": "Выполнить этап «Audit cross-repository dependencies» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S094",
+      "exit_criterion": "Критерий выхода этапа «Audit cross-repository dependencies» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S095",
+      "ordinal": 95,
+      "workstream": "Repository integration",
+      "title": "Integrate CI gates",
+      "action": "Выполнить этап «Integrate CI gates» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S095",
+      "exit_criterion": "Критерий выхода этапа «Integrate CI gates» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S096",
+      "ordinal": 96,
+      "workstream": "Repository integration",
+      "title": "Make builds and reports reproducible",
+      "action": "Выполнить этап «Make builds and reports reproducible» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S096",
+      "exit_criterion": "Критерий выхода этапа «Make builds and reports reproducible» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S097",
+      "ordinal": 97,
+      "workstream": "Performance validation",
+      "title": "Predeclare benchmark design",
+      "action": "Выполнить этап «Predeclare benchmark design» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S097",
+      "exit_criterion": "Критерий выхода этапа «Predeclare benchmark design» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S098",
+      "ordinal": 98,
+      "workstream": "Performance validation",
+      "title": "Collect reproducible measurements",
+      "action": "Выполнить этап «Collect reproducible measurements» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S098",
+      "exit_criterion": "Критерий выхода этапа «Collect reproducible measurements» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S099",
+      "ordinal": 99,
+      "workstream": "Performance validation",
+      "title": "Profile measured bottlenecks",
+      "action": "Выполнить этап «Profile measured bottlenecks» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S099",
+      "exit_criterion": "Критерий выхода этапа «Profile measured bottlenecks» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S100",
+      "ordinal": 100,
+      "workstream": "Performance validation",
+      "title": "Optimize with regression protection",
+      "action": "Выполнить этап «Optimize with regression protection» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S100",
+      "exit_criterion": "Критерий выхода этапа «Optimize with regression protection» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S101",
+      "ordinal": 101,
+      "workstream": "Performance validation",
+      "title": "Compare complexity and measurements",
+      "action": "Выполнить этап «Compare complexity and measurements» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S101",
+      "exit_criterion": "Критерий выхода этапа «Compare complexity and measurements» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S102",
+      "ordinal": 102,
+      "workstream": "Performance validation",
+      "title": "Audit performance claims",
+      "action": "Выполнить этап «Audit performance claims» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S102",
+      "exit_criterion": "Критерий выхода этапа «Audit performance claims» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S103",
+      "ordinal": 103,
+      "workstream": "Independent scientific audit",
+      "title": "Obtain independent mathematical review",
+      "action": "Выполнить этап «Obtain independent mathematical review» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S103",
+      "exit_criterion": "Критерий выхода этапа «Obtain independent mathematical review» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S104",
+      "ordinal": 104,
+      "workstream": "Independent scientific audit",
+      "title": "Obtain adversarial counterexample review",
+      "action": "Выполнить этап «Obtain adversarial counterexample review» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S104",
+      "exit_criterion": "Критерий выхода этапа «Obtain adversarial counterexample review» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S105",
+      "ordinal": 105,
+      "workstream": "Independent scientific audit",
+      "title": "Obtain implementation review",
+      "action": "Выполнить этап «Obtain implementation review» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S105",
+      "exit_criterion": "Критерий выхода этапа «Obtain implementation review» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S106",
+      "ordinal": 106,
+      "workstream": "Independent scientific audit",
+      "title": "Audit sources and attribution",
+      "action": "Выполнить этап «Audit sources and attribution» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S106",
+      "exit_criterion": "Критерий выхода этапа «Audit sources and attribution» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S107",
+      "ordinal": 107,
+      "workstream": "Independent scientific audit",
+      "title": "Audit reproducibility and completeness",
+      "action": "Выполнить этап «Audit reproducibility and completeness» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S107",
+      "exit_criterion": "Критерий выхода этапа «Audit reproducibility and completeness» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S108",
+      "ordinal": 108,
+      "workstream": "Independent scientific audit",
+      "title": "Record independent sign-off",
+      "action": "Выполнить этап «Record independent sign-off» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S108",
+      "exit_criterion": "Критерий выхода этапа «Record independent sign-off» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S109",
+      "ordinal": 109,
+      "workstream": "Release lifecycle",
+      "title": "Assemble release dossier",
+      "action": "Выполнить этап «Assemble release dossier» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S109",
+      "exit_criterion": "Критерий выхода этапа «Assemble release dossier» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S110",
+      "ordinal": 110,
+      "workstream": "Release lifecycle",
+      "title": "Evaluate evidence gates",
+      "action": "Выполнить этап «Evaluate evidence gates» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S110",
+      "exit_criterion": "Критерий выхода этапа «Evaluate evidence gates» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S111",
+      "ordinal": 111,
+      "workstream": "Release lifecycle",
+      "title": "Version and publish",
+      "action": "Выполнить этап «Version and publish» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S111",
+      "exit_criterion": "Критерий выхода этапа «Version and publish» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S112",
+      "ordinal": 112,
+      "workstream": "Release lifecycle",
+      "title": "Monitor errata and regressions",
+      "action": "Выполнить этап «Monitor errata and regressions» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S112",
+      "exit_criterion": "Критерий выхода этапа «Monitor errata and regressions» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S113",
+      "ordinal": 113,
+      "workstream": "Release lifecycle",
+      "title": "Schedule maintenance review",
+      "action": "Выполнить этап «Schedule maintenance review» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S113",
+      "exit_criterion": "Критерий выхода этапа «Schedule maintenance review» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    },
+    {
+      "stage_id": "K3-ETM-S114",
+      "ordinal": 114,
+      "workstream": "Release lifecycle",
+      "title": "Archive and open the next cycle",
+      "action": "Выполнить этап «Archive and open the next cycle» отдельно для каждой модели, зафиксировать предпосылки, результат, исключения и ревизию входных артефактов.",
+      "deliverable": "model-scoped evidence record for K3-ETM-S114",
+      "exit_criterion": "Критерий выхода этапа «Archive and open the next cycle» выполнен и подтверждён артефактом с привязкой к commit SHA; отсутствие артефакта означает незакрытый этап.",
+      "required_for_all_models": true
+    }
+  ],
+  "model_progress": [
+    {
+      "model_id": "K3-FD",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не определён бесконечный носитель/IFS и не доказан предел размерности.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-TS",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет канонического отображения профиля в граф/комплекс.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-DC",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не зафиксированы единицы осей, граничные индексы и веса интегральной кривизны.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-MCF",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не выбран окончательный инъективный embedding; риманова версия не построена.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-KT",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет отображения трассы переносов в ориентированный замкнутый link.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-OM",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не выбраны операционные веса и цель линзования; сохранение Val не установлено.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-HA",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не задан конкретный компрессор/квантователь и полный спектральный протокол.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-GF",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не заданы масса φ и эмпирическая модель latency.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CD",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не построены конкретные проекторы и доказательство реконструкции.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-SZ",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет erasure-канала, side-information модели и recovery-контракта.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-ED",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет совместного закона, шумового канала и SNR-модели.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-NA",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет доказательства termination/confluence нормализации на выбранном входном классе.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CC",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Требуется доказать общий баланс, carry bounds и поведение знаковых/overflow случаев.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-BR",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет динамической модели возбуждения/отклика и критерия резонанса.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-QF",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет отдельной физической или информационной модели квантования сверх позиционного шага.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-MT",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Требуется доказать совместимость обратной системы и 1000-адическое пополнение.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-SS",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не заданы Spin(d)-геометрия, модуль и действие группы.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-LP",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не выбрана группа симметрий, сохраняющая объявленные свойства K3.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-HE",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет termination/confluence доказательств и топологической реализации rewrite-графа.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CS",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не построены исходная и целевая категории и функтор на морфизмах.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-TH",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет физического устройства, протокола стирания и числа реально стираемых бит.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-ID",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет распределения/датасета, оценивателя и статистической неопределённости.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CP",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет модели памяти, read/write sets и доказательства всех допустимых расписаний.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-ZT",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет сериализованного формата, декодера и измерений стоимости RLE.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-HP",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не задан класс генерации с доказуемой инъективностью.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    }
+  ]
+}
