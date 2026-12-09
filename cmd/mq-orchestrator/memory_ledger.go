@@ -181,6 +181,9 @@ func (ledger *MemoryLedger) RecordPhysicalDeletion(id string, success bool, comp
 	if tombstone.PhysicalDeleteState != "requested" {
 		return errors.New("physical deletion is already finalized")
 	}
+	if completedAt.Before(tombstone.CreatedAt) {
+		return errors.New("physical deletion completion cannot predate the deletion request")
+	}
 	tombstone.CompletedAt = completedAt
 	if success {
 		tombstone.PhysicalDeleteState = "confirmed"
