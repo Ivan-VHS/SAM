@@ -65,6 +65,8 @@ test-reaper:
 	python -m reaper --check policy/merge_queue_policy.rpr
 	python -m reaper --check neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
+	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
+	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
 
 test-all: test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
