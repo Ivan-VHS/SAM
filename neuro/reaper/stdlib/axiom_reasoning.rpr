@@ -1,0 +1,324 @@
+# AXIOM computational reasoning contracts v1.
+# All functions are deterministic and side-effect free.
+# Record layouts are stable positional contracts until typed records are standardized.
+
+export make AXIOM_VALUE_SCHEMA := "axiom.probabilistic-value.v1"
+export make AXIOM_INTERVAL_SCHEMA := "axiom.interval-evidence.v1"
+export make AXIOM_SCENARIO_SCHEMA := "axiom.what-if-scenario.v1"
+export make AXIOM_PRECISION_SCHEMA := "axiom.precision-decision.v1"
+
+# Value = [schema, value_id, family, mean, variance, unit,
+#          provenance, status, parent_value_ids, parameters]
+# Provenance = [source_id, source_revision, model_id, model_version, observed_at_utc]
+export craft axiom_value_valid(value) {
+    when kind(value) != "list" or size(value) != 10 { yield false }
+    when value[0] != AXIOM_VALUE_SCHEMA { yield false }
+    when kind(value[1]) != "text" or size(value[1]) == 0 { yield false }
+    when not contains(["normal", "uniform", "empirical", "discrete", "convolution", "moment_only", "degenerate", "unknown"], value[2]) { yield false }
+    when value[3] != nothing and kind(value[3]) != "number" { yield false }
+    when value[4] != nothing and kind(value[4]) != "number" { yield false }
+    when value[4] != nothing and value[4] < 0 { yield false }
+    when value[2] == "normal" and (value[3] == nothing or value[4] == nothing or value[4] <= 0) { yield false }
+    when kind(value[5]) != "text" or size(value[5]) == 0 { yield false }
+    when kind(value[6]) != "list" or size(value[6]) != 5 { yield false }
+    when kind(value[6][0]) != "text" or size(value[6][0]) == 0 { yield false }
+    when kind(value[6][1]) != "text" or size(value[6][1]) == 0 { yield false }
+    when value[6][2] != nothing and (kind(value[6][2]) != "text" or size(value[6][2]) == 0) { yield false }
+    when value[6][3] != nothing and (kind(value[6][3]) != "text" or size(value[6][3]) == 0) { yield false }
+    when value[6][4] != nothing and kind(value[6][4]) != "text" { yield false }
+    when not contains(["measured", "estimated", "assumed", "simulated", "derived", "unknown"], value[7]) { yield false }
+    when kind(value[8]) != "list" or kind(value[9]) != "list" { yield false }
+    each parent in value[8] {
+        when kind(parent) != "text" or size(parent) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft axiom_value(value_id, family, mean, variance, unit, provenance, epistemic_status, parents, parameters) {
+    make item := [AXIOM_VALUE_SCHEMA, value_id, family, mean, variance, unit, provenance, epistemic_status, parents, parameters]
+    when not axiom_value_valid(item) { yield nothing }
+    yield item
+}
+
+# dependence = independent | joint-normal | declared-covariance.
+# Zero covariance is not silently interpreted as independence.
+export craft axiom_add(left, right, covariance, dependence, value_id, provenance) {
+    when not axiom_value_valid(left) or not axiom_value_valid(right) { yield nothing }
+    when kind(left[3]) != "number" or kind(right[3]) != "number" { yield nothing }
+    when kind(left[4]) != "number" or kind(right[4]) != "number" { yield nothing }
+    when left[5] != right[5] { yield nothing }
+    when kind(covariance) != "number" { yield nothing }
+    when not contains(["independent", "joint-normal", "declared-covariance"], dependence) { yield nothing }
+    when covariance * covariance > left[4] * right[4] { yield nothing }
+    when dependence == "independent" and covariance != 0 { yield nothing }
+    when dependence == "joint-normal" and (left[2] != "normal" or right[2] != "normal") { yield nothing }
+
+    vary family := "moment_only"
+    when dependence == "independent" and left[2] == "normal" and right[2] == "normal" {
+        change family := "normal"
+    }
+    when dependence == "joint-normal" {
+        change family := "normal"
+    }
+
+    make mean := left[3] + right[3]
+    make variance := left[4] + right[4] + 2 * covariance
+    when variance < 0 { yield nothing }
+    make parents := [left[1], right[1]]
+    make parameters := [covariance, dependence, left[2], right[2]]
+    yield axiom_value(value_id, family, mean, variance, left[5], provenance, "derived", parents, parameters)
+}
+
+export craft axiom_scale(value, factor, output_unit, value_id, provenance) {
+    when not axiom_value_valid(value) { yield nothing }
+    when kind(value[3]) != "number" or kind(value[4]) != "number" { yield nothing }
+    when kind(factor) != "number" { yield nothing }
+    when kind(output_unit) != "text" or size(output_unit) == 0 { yield nothing }
+    vary family := value[2]
+    when factor == 0 { change family := "degenerate" }
+    make parents := [value[1]]
+    make parameters := [factor, value[2]]
+    yield axiom_value(value_id, family, value[3] * factor, value[4] * factor * factor, output_unit, provenance, "derived", parents, parameters)
+}
+
+# Product moments are supported only for explicitly independent inputs.
+# The output family is moment_only: moments do not determine the product law.
+export craft axiom_multiply(left, right, dependence, output_unit, value_id, provenance) {
+    when not axiom_value_valid(left) or not axiom_value_valid(right) { yield nothing }
+    when kind(left[3]) != "number" or kind(right[3]) != "number" { yield nothing }
+    when kind(left[4]) != "number" or kind(right[4]) != "number" { yield nothing }
+    when dependence != "independent" { yield nothing }
+    when kind(output_unit) != "text" or size(output_unit) == 0 { yield nothing }
+    make mean := left[3] * right[3]
+    make variance := left[4] * right[4] + left[4] * right[3] * right[3] + right[4] * left[3] * left[3]
+    when variance < 0 { yield nothing }
+    make parents := [left[1], right[1]]
+    make parameters := ["independence-assumed", left[2], right[2]]
+    yield axiom_value(value_id, "moment_only", mean, variance, output_unit, provenance, "derived", parents, parameters)
+}
+
+# Interval = [schema, lower, upper, level, kind, method, unit, source_id, source_revision].
+# Statistical kinds require 0 < level < 1; deterministic bounds require level = 0.
+export craft axiom_interval_valid(interval) {
+    when kind(interval) != "list" or size(interval) != 9 { yield false }
+    when interval[0] != AXIOM_INTERVAL_SCHEMA { yield false }
+    when kind(interval[1]) != "number" or kind(interval[2]) != "number" or interval[1] > interval[2] { yield false }
+    when kind(interval[3]) != "number" { yield false }
+    when not contains(["confidence", "credible", "prediction", "coverage", "engineering-bound", "deterministic-bound"], interval[4]) { yield false }
+    when kind(interval[5]) != "text" or size(interval[5]) == 0 { yield false }
+    when kind(interval[6]) != "text" or size(interval[6]) == 0 { yield false }
+    when kind(interval[7]) != "text" or size(interval[7]) == 0 { yield false }
+    when kind(interval[8]) != "text" or size(interval[8]) == 0 { yield false }
+    when contains(["confidence", "credible", "prediction", "coverage"], interval[4]) and (interval[3] <= 0 or interval[3] >= 1) { yield false }
+    when contains(["engineering-bound", "deterministic-bound"], interval[4]) and interval[3] != 0 { yield false }
+    yield true
+}
+
+export craft axiom_interval(lower, upper, level, interpretation, method, unit, source_id, source_revision) {
+    make item := [AXIOM_INTERVAL_SCHEMA, lower, upper, level, interpretation, method, unit, source_id, source_revision]
+    when not axiom_interval_valid(item) { yield nothing }
+    yield item
+}
+
+export craft axiom_interval_contains(interval, value, unit) {
+    when not axiom_interval_valid(interval) or kind(value) != "number" { yield false }
+    when unit != interval[6] { yield false }
+    yield value >= interval[1] and value <= interval[2]
+}
+
+export craft axiom_interval_add_bound(left, right) {
+    when not axiom_interval_valid(left) or not axiom_interval_valid(right) { yield nothing }
+    when not contains(["engineering-bound", "deterministic-bound"], left[4]) { yield nothing }
+    when not contains(["engineering-bound", "deterministic-bound"], right[4]) { yield nothing }
+    when left[6] != right[6] { yield nothing }
+    yield axiom_interval(
+        left[1] + right[1], left[2] + right[2], 0,
+        "deterministic-bound", "minkowski-sum.v1", left[6],
+        left[7] ++ "+" ++ right[7], left[8] ++ "+" ++ right[8]
+    )
+}
+
+craft axiom_find_value(values, wanted) {
+    when kind(values) != "list" { yield nothing }
+    each item in values {
+        when kind(item) == "list" and size(item) == 3 and item[0] == wanted {
+            yield item
+        }
+    }
+    yield nothing
+}
+
+craft axiom_named_values_valid(values) {
+    when kind(values) != "list" { yield false }
+    vary names := []
+    each item in values {
+        when kind(item) != "list" or size(item) != 3 { yield false }
+        when kind(item[0]) != "text" or size(item[0]) == 0 { yield false }
+        when kind(item[1]) != "number" { yield false }
+        when kind(item[2]) != "text" or size(item[2]) == 0 { yield false }
+        when contains(names, item[0]) { yield false }
+        change names := push(names, item[0])
+    }
+    yield true
+}
+
+craft axiom_constraints_valid(constraints) {
+    when kind(constraints) != "list" { yield false }
+    vary names := []
+    each constraint in constraints {
+        when kind(constraint) != "list" or size(constraint) != 4 { yield false }
+        when kind(constraint[0]) != "text" or size(constraint[0]) == 0 { yield false }
+        when not contains(["lt", "le", "eq", "ne", "ge", "gt"], constraint[1]) { yield false }
+        when kind(constraint[2]) != "number" { yield false }
+        when kind(constraint[3]) != "text" or size(constraint[3]) == 0 { yield false }
+        when contains(names, constraint[0]) { yield false }
+        change names := push(names, constraint[0])
+    }
+    yield true
+}
+
+export craft axiom_constraints_satisfied(values, constraints) {
+    when not axiom_named_values_valid(values) or not axiom_constraints_valid(constraints) { yield false }
+    each constraint in constraints {
+        make value := axiom_find_value(values, constraint[0])
+        when value == nothing { yield false }
+        when kind(value[1]) != "number" or value[2] != constraint[3] { yield false }
+        when constraint[1] == "lt" and not (value[1] < constraint[2]) { yield false }
+        when constraint[1] == "le" and not (value[1] <= constraint[2]) { yield false }
+        when constraint[1] == "eq" and value[1] != constraint[2] { yield false }
+        when constraint[1] == "ne" and value[1] == constraint[2] { yield false }
+        when constraint[1] == "ge" and not (value[1] >= constraint[2]) { yield false }
+        when constraint[1] == "gt" and not (value[1] > constraint[2]) { yield false }
+    }
+    yield true
+}
+
+export craft axiom_pareto_dominates(left, right, directions) {
+    when kind(left) != "list" or kind(right) != "list" or kind(directions) != "list" { yield false }
+    when size(left) == 0 or size(left) != size(right) or size(left) != size(directions) { yield false }
+    vary no_worse := true
+    vary strictly_better := false
+    each index in range(0, size(left)) {
+        when kind(left[index]) != "number" or kind(right[index]) != "number" { yield false }
+        when directions[index] == "min" {
+            when left[index] > right[index] { change no_worse := false }
+            when left[index] < right[index] { change strictly_better := true }
+        }
+        when directions[index] == "max" {
+            when left[index] < right[index] { change no_worse := false }
+            when left[index] > right[index] { change strictly_better := true }
+        }
+        when not contains(["min", "max"], directions[index]) { yield false }
+    }
+    yield no_worse and strictly_better
+}
+
+export craft axiom_pareto_front(points, directions) {
+    when kind(points) != "list" or kind(directions) != "list" { yield nothing }
+    when size(points) == 0 { yield [] }
+    when size(directions) == 0 { yield nothing }
+    vary identifiers := []
+    each point in points {
+        when kind(point) != "list" or size(point) != 2 { yield nothing }
+        when kind(point[0]) != "text" or size(point[0]) == 0 { yield nothing }
+        when kind(point[1]) != "list" or size(point[1]) != size(directions) { yield nothing }
+        when contains(identifiers, point[0]) { yield nothing }
+        each objective in point[1] {
+            when kind(objective) != "number" { yield nothing }
+        }
+        change identifiers := push(identifiers, point[0])
+    }
+    each direction in directions {
+        when not contains(["min", "max"], direction) { yield nothing }
+    }
+    vary front := []
+    each point in points {
+        vary dominated := false
+        each candidate in points {
+            when candidate[0] != point[0] and axiom_pareto_dominates(candidate[1], point[1], directions) {
+                change dominated := true
+            }
+        }
+        when not dominated {
+            change front := push(front, point)
+        }
+    }
+    yield front
+}
+
+# Bounds = [name, lower, upper, unit]; observations = [name, value, unit].
+# Screening produces a candidate, never a statistical diagnosis.
+export craft axiom_drift_check(bounds, observations) {
+    when kind(bounds) != "list" or not axiom_named_values_valid(observations) { yield nothing }
+    vary bound_names := []
+    each candidate_bound in bounds {
+        when kind(candidate_bound) != "list" or size(candidate_bound) != 4 { yield nothing }
+        when kind(candidate_bound[0]) != "text" or size(candidate_bound[0]) == 0 or contains(bound_names, candidate_bound[0]) { yield nothing }
+        change bound_names := push(bound_names, candidate_bound[0])
+    }
+    vary report := []
+    each bound in bounds {
+        when kind(bound) != "list" or size(bound) != 4 { yield nothing }
+        when kind(bound[0]) != "text" or kind(bound[1]) != "number" or kind(bound[2]) != "number" or bound[1] > bound[2] { yield nothing }
+        when kind(bound[3]) != "text" or size(bound[3]) == 0 { yield nothing }
+        make observed := axiom_find_value(observations, bound[0])
+        when observed == nothing or kind(observed[1]) != "number" or observed[2] != bound[3] { yield nothing }
+        vary status := "within-bound"
+        when observed[1] < bound[1] or observed[1] > bound[2] {
+            change status := "drift-candidate"
+        }
+        change report := push(report, [bound[0], status, observed[1], bound[1], bound[2], bound[3]])
+    }
+    yield report
+}
+
+# Scenarios are prepared, not solved.
+export craft axiom_scenario_valid(scenario) {
+    when kind(scenario) != "list" or size(scenario) != 8 { yield false }
+    when scenario[0] != AXIOM_SCENARIO_SCHEMA { yield false }
+    when kind(scenario[1]) != "text" or size(scenario[1]) == 0 { yield false }
+    when kind(scenario[2]) != "list" or kind(scenario[3]) != "list" { yield false }
+    when not axiom_constraints_valid(scenario[4]) { yield false }
+    when kind(scenario[5]) != "text" or size(scenario[5]) == 0 { yield false }
+    when kind(scenario[6]) != "text" or size(scenario[6]) == 0 { yield false }
+    when scenario[7] != "prepared-not-solved" { yield false }
+    vary frozen_names := []
+    each item in scenario[2] {
+        when kind(item) != "list" or size(item) != 3 or kind(item[0]) != "text" or kind(item[1]) != "number" or kind(item[2]) != "text" { yield false }
+        when contains(frozen_names, item[0]) { yield false }
+        change frozen_names := push(frozen_names, item[0])
+    }
+    vary varied_names := []
+    each name in scenario[3] {
+        when kind(name) != "text" or size(name) == 0 or contains(varied_names, name) or contains(frozen_names, name) { yield false }
+        change varied_names := push(varied_names, name)
+    }
+    each constraint in scenario[4] {
+        when not contains(frozen_names, constraint[0]) and not contains(varied_names, constraint[0]) { yield false }
+    }
+    yield size(varied_names) > 0
+}
+
+export craft axiom_scenario(identifier, frozen_values, varied_names, constraints, model_id, model_revision) {
+    make item := [AXIOM_SCENARIO_SCHEMA, identifier, frozen_values, varied_names, constraints, model_id, model_revision, "prepared-not-solved"]
+    when not axiom_scenario_valid(item) { yield nothing }
+    yield item
+}
+
+# Error values are dimensionless/normalized by the caller; this policy does not execute a solver.
+export craft axiom_precision_decision(mode, target_error, observed_error, near_decision_boundary) {
+    when not contains(["rough", "standard", "critical"], mode) { yield nothing }
+    when kind(target_error) != "number" or target_error <= 0 { yield nothing }
+    when kind(observed_error) != "number" or observed_error < 0 { yield nothing }
+    when kind(near_decision_boundary) != "boolean" { yield nothing }
+    when observed_error <= target_error and not near_decision_boundary {
+        yield [AXIOM_PRECISION_SCHEMA, mode, true, mode, "within-budget"]
+    }
+    when mode == "rough" {
+        yield [AXIOM_PRECISION_SCHEMA, mode, false, "standard", "escalate-error-or-boundary"]
+    }
+    when mode == "standard" {
+        yield [AXIOM_PRECISION_SCHEMA, mode, false, "critical", "escalate-error-or-boundary"]
+    }
+    yield [AXIOM_PRECISION_SCHEMA, mode, false, "critical", "critical-budget-exhausted-review-inputs-or-method"]
+}
