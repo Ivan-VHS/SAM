@@ -1,0 +1,161 @@
+# RVoid Transformer Contract v1.
+# Reaper owns the architecture descriptor and deterministic admission checks.
+# This module does not allocate tensors, tokenize text, load weights or execute attention.
+
+export make RVOID_TRANSFORMER_SCHEMA := "rvoid.transformer.v1"
+export make RVOID_MAX_MODEL_PARAMETERS := 500000000000
+export make RVOID_MAX_VOCAB := 262144
+export make RVOID_MAX_MODEL_CONTEXT := 262144
+export make RVOID_MAX_HIDDEN := 8192
+export make RVOID_MAX_LAYERS := 128
+
+# Transformer record:
+# [schema, model_id, vocab_size, context, hidden, layers, query_heads,
+#  kv_heads, ffn_width, dtype, norm, position, mlp, tokenizer_id,
+#  tied_embeddings, quantization, lifecycle, artifact_ref,
+#  artifact_sha256, tokenizer_sha256]
+export craft transformer(model_id, vocab_size, context_tokens, hidden_size, layer_count, query_heads, kv_heads, ffn_width, dtype, normalization, position_encoding, mlp, tokenizer_id, tied_embeddings, quantization, lifecycle, artifact_ref, artifact_sha256, tokenizer_sha256) {
+    yield [
+        RVOID_TRANSFORMER_SCHEMA, model_id, vocab_size, context_tokens,
+        hidden_size, layer_count, query_heads, kv_heads, ffn_width,
+        dtype, normalization, position_encoding, mlp, tokenizer_id,
+        tied_embeddings, quantization, lifecycle, artifact_ref,
+        artifact_sha256, tokenizer_sha256
+    ]
+}
+
+craft _rvmodel_text(value, maximum) {
+    yield kind(value) == "text" and size(value) > 0 and size(value) <= maximum
+}
+
+craft _rvmodel_integer_range(value, minimum, maximum) {
+    yield kind(value) == "number" and value % 1 == 0 and value >= minimum and value <= maximum
+}
+
+craft _rvmodel_digest_shape(value) {
+    # Digest length is checked here. Cryptographic verification belongs to the trusted loader.
+    yield kind(value) == "text" and size(value) == 64
+}
+
+export craft estimate_parameters(config) {
+    when kind(config) != "list" or size(config) != 20 or config[0] != RVOID_TRANSFORMER_SCHEMA {
+        yield ["ERR", "RVOID-TRANSFORMER-0001: unsupported transformer descriptor"]
+    }
+    when not _rvmodel_integer_range(config[2], 1024, RVOID_MAX_VOCAB) or
+        not _rvmodel_integer_range(config[4], 128, RVOID_MAX_HIDDEN) or
+        not _rvmodel_integer_range(config[5], 1, RVOID_MAX_LAYERS) or
+        not _rvmodel_integer_range(config[6], 1, 128) or
+        not _rvmodel_integer_range(config[7], 1, 128) or
+        not _rvmodel_integer_range(config[8], 128, RVOID_MAX_HIDDEN * 8) {
+        yield ["ERR", "RVOID-TRANSFORMER-0002: dimensions are outside the estimator bounds"]
+    }
+    when config[4] % config[6] != 0 or config[6] % config[7] != 0 {
+        yield ["ERR", "RVOID-TRANSFORMER-0003: hidden, query-head and KV-head dimensions are incompatible"]
+    }
+    make head_width := config[4] // config[6]
+    make kv_width := config[7] * head_width
+    make attention_parameters := 2 * config[4] * config[4] + 2 * config[4] * kv_width
+    make mlp_parameters := 3 * config[4] * config[8]
+    make norm_parameters := 2 * config[4]
+    make layer_parameters := attention_parameters + mlp_parameters + norm_parameters
+    make token_embedding_parameters := config[2] * config[4]
+    make output_projection_parameters := 0
+    when not config[14] {
+        change output_projection_parameters := token_embedding_parameters
+    }
+    make total := token_embedding_parameters + output_projection_parameters + config[4] +
+        config[5] * layer_parameters
+    when total <= 0 or total > RVOID_MAX_MODEL_PARAMETERS {
+        yield ["ERR", "RVOID-TRANSFORMER-0004: estimated parameter count exceeds the declared model envelope"]
+    }
+    yield ["OK", total]
+}
+
+export craft validate_transformer(config) {
+    when kind(config) != "list" or size(config) != 20 {
+        yield "RVOID-TRANSFORMER-0005: descriptor must contain 20 fields"
+    }
+    when config[0] != RVOID_TRANSFORMER_SCHEMA {
+        yield "RVOID-TRANSFORMER-0006: transformer schema is unsupported"
+    }
+    when not _rvmodel_text(config[1], 128) or not _rvmodel_text(config[13], 128) {
+        yield "RVOID-TRANSFORMER-0007: model and tokenizer IDs are required"
+    }
+    when not _rvmodel_integer_range(config[2], 1024, RVOID_MAX_VOCAB) {
+        yield "RVOID-TRANSFORMER-0008: vocabulary size is outside 1024..262144"
+    }
+    when not _rvmodel_integer_range(config[3], 128, RVOID_MAX_MODEL_CONTEXT) {
+        yield "RVOID-TRANSFORMER-0009: context size is outside 128..262144"
+    }
+    when not _rvmodel_integer_range(config[4], 128, RVOID_MAX_HIDDEN) {
+        yield "RVOID-TRANSFORMER-0010: hidden size is outside 128..8192"
+    }
+    when not _rvmodel_integer_range(config[5], 1, RVOID_MAX_LAYERS) {
+        yield "RVOID-TRANSFORMER-0011: layer count is outside 1..128"
+    }
+    when not _rvmodel_integer_range(config[6], 1, 128) or not _rvmodel_integer_range(config[7], 1, 128) {
+        yield "RVOID-TRANSFORMER-0012: attention head counts are invalid"
+    }
+    when config[4] % config[6] != 0 or config[6] % config[7] != 0 {
+        yield "RVOID-TRANSFORMER-0013: query heads must divide hidden size and be divisible by KV heads"
+    }
+    when not _rvmodel_integer_range(config[8], config[4], config[4] * 8) {
+        yield "RVOID-TRANSFORMER-0014: SwiGLU intermediate width must be between hidden size and 8x hidden size"
+    }
+    when not contains(["f16", "bf16", "f32"], config[9]) {
+        yield "RVOID-TRANSFORMER-0015: unsupported storage precision"
+    }
+    when config[10] != "rmsnorm" or config[11] != "rope" or config[12] != "swiglu" {
+        yield "RVOID-TRANSFORMER-0016: v1 requires RMSNorm, RoPE and SwiGLU"
+    }
+    when kind(config[14]) != "boolean" {
+        yield "RVOID-TRANSFORMER-0017: tied_embeddings must be boolean"
+    }
+    when not contains(["none", "int8", "int4"], config[15]) {
+        yield "RVOID-TRANSFORMER-0018: quantization mode is unsupported"
+    }
+    when not contains(["contract_only", "validated", "bound", "disabled"], config[16]) {
+        yield "RVOID-TRANSFORMER-0019: model lifecycle state is invalid"
+    }
+    when kind(config[17]) != "text" or kind(config[18]) != "text" or kind(config[19]) != "text" {
+        yield "RVOID-TRANSFORMER-0020: artifact and tokenizer provenance fields must be text"
+    }
+    when config[16] == "contract_only" and (config[17] != "" or config[18] != "" or config[19] != "") {
+        yield "RVOID-TRANSFORMER-0021: contract-only models cannot claim bound artifacts"
+    }
+    when (config[16] == "validated" or config[16] == "bound") and (
+        not _rvmodel_text(config[17], 512) or
+        not _rvmodel_digest_shape(config[18]) or
+        not _rvmodel_digest_shape(config[19])
+    ) {
+        yield "RVOID-TRANSFORMER-0022: validated models require artifact and tokenizer digests"
+    }
+    when config[16] == "disabled" and (
+        (config[17] == "" and (config[18] != "" or config[19] != "")) or
+        (config[17] != "" and (not _rvmodel_digest_shape(config[18]) or not _rvmodel_digest_shape(config[19])))
+    ) {
+        yield "RVOID-TRANSFORMER-0023: disabled model provenance is incomplete"
+    }
+    make parameter_report := estimate_parameters(config)
+    when parameter_report[0] != "OK" {
+        yield parameter_report[1]
+    }
+    yield ""
+}
+
+export craft model_admit(config, input_tokens, output_tokens) {
+    make problem := validate_transformer(config)
+    when problem != "" {
+        yield ["deny", problem]
+    }
+    when config[16] != "bound" {
+        yield ["deny", "RVOID-TRANSFORMER-0024: model artifact is not bound to a trusted runtime"]
+    }
+    when not _rvmodel_integer_range(input_tokens, 0, config[3]) or
+        not _rvmodel_integer_range(output_tokens, 1, config[3]) or
+        input_tokens + output_tokens > config[3] {
+        yield ["deny", "RVOID-TRANSFORMER-0025: request exceeds the model context window"]
+    }
+    make parameter_report := estimate_parameters(config)
+    yield ["admit", config[1], input_tokens + output_tokens, parameter_report[1]]
+}
