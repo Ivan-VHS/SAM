@@ -1,3 +1,5 @@
+pub mod cognitive;
+
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
 #[derive(Default)]
