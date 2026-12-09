@@ -314,6 +314,30 @@
       "source_blob_sha": "4dad55f78b75015060f6a18f8ad234b9684dc33315561c713a2369f9656893f5",
       "license_status": "not_assessed",
       "role": "engineering_reference"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "examples/neural/neural-contract.v1.json",
+      "sam_path": "neuro/contracts/reaper-neural-contract.v1.json",
+      "source_blob_sha": "84715841f80ff54b7e1ad8c1dce2b5c16de6f687",
+      "license_status": "Apache-2.0",
+      "role": "contract fixture"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "schemas/neural-system-contract.v1.schema.json",
+      "sam_path": "neuro/schemas/neural-system-contract.v1.schema.json",
+      "source_blob_sha": "5f6c60bcbb5bce86886d0f3cad4e6832590cd637",
+      "license_status": "Apache-2.0",
+      "role": "schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/NEURAL_SYSTEMS_CONTRACT_V1.md",
+      "sam_path": "neuro/docs/REAPER_NEURAL_SYSTEMS_CONTRACT_V1.md",
+      "source_blob_sha": "5d83ff2744cea4663106e277cd9ad1ee364e5b41",
+      "license_status": "Apache-2.0",
+      "role": "neural-systems documentation"
     }
   ],
   "license_notes": [
