@@ -122,7 +122,7 @@ SAM does not accept repository names, merge methods or branch targets from untru
 
 ## Neuro control plane (RVoid and portfolio integration)
 
-SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kaskad, VentuSample, OPlague and the MEMENTO local-first design constraints. The complete adoption map is in [neuro/docs/NEURO_INTEGRATION_MAP.md](neuro/docs/NEURO_INTEGRATION_MAP.md); copied-source provenance and license boundaries are in [neuro/UPSTREAM_COMPONENTS.md](neuro/UPSTREAM_COMPONENTS.md).
+SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kaskad, VentuSample, OPlague and the MEMENTO local-first design constraints. The complete adoption map is in [neuro/docs/NEURO_INTEGRATION_MAP.md](neuro/docs/NEURO_INTEGRATION_MAP.md); copied-source provenance and license boundaries are in [neuro/UPSTREAM_COMPONENTS.md](neuro/UPSTREAM_COMPONENTS.md), with exact source blob pins in [neuro/UPSTREAM_MANIFEST.json](neuro/UPSTREAM_MANIFEST.json).
 
 ### Implemented surfaces
 
