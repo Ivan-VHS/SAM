@@ -443,6 +443,87 @@
       "source_digest_format": "40-hex-source-sha",
       "license_status": "not_assessed",
       "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS.v1.json",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json",
+      "source_digest": "701f2c8cc8415a4e84d52595d90d54fb09f7f4e8",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-25-extended-models.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-25-extended-models.v1.schema.json",
+      "source_digest": "ce27999fdf5b9e2eec9b603318c4a9bf957df241",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_REFERENCE_VECTORS.json",
+      "sam_path": "neuro/kaskad/K3_REFERENCE_VECTORS.json",
+      "source_digest": "47c13101dfe432e186241d0ada3f08e1dcc7b7e9",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-reference-vectors.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-reference-vectors.v1.schema.json",
+      "source_digest": "0e5249e4396f853e93574d835bfbd1be632a458f",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "tests/vectors/k3-vectors.json",
+      "sam_path": "neuro/kaskad/k3-vectors.json",
+      "source_digest": "9206016de8ede96bcb0b3d371b5e8ec455221666",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS_CONFORMANCE.md",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS_CONFORMANCE.md",
+      "source_digest": "d554bf5c2b6992bf080da14b52279292e1b1a040",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "research/hc_crg_resilience_model.v1.json",
+      "sam_path": "neuro/kaskad/hc-crg-resilience-model.v1.json",
+      "source_digest": "393a8b6c247fe374ab8c338bb5e5ffb7552732c3",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/AXIOM_COMPUTATIONAL_RESEARCH_MODEL.md",
+      "sam_path": "neuro/docs/KASKAD_AXIOM_COMPUTATIONAL_RESEARCH_MODEL.md",
+      "source_digest": "dacd3754e53aa55615c9fa48a78b705dcbf66276",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "LICENSE",
+      "sam_path": "neuro/licenses/KASKAD-APACHE-2.0.txt",
+      "source_digest": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
     }
   ],
   "license_notes": [
