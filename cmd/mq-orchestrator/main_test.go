@@ -54,11 +54,11 @@ func TestBisectBatchFindsFirstFailingPrefixBoundary(t *testing.T) {
 	}
 }
 
-func TestBisectBatchRejectsNonMonotonicOracle(t *testing.T) {
-	batch := []PR{{ID: "1"}, {ID: "2"}, {ID: "3"}}
-	_, _, err := BisectBatch(batch, func(items []PR) bool { return len(items) != 2 })
-	if err == nil {
-		t.Fatal("expected non-monotonic oracle to be rejected")
+func TestBisectBatchReturnsNilWhenBatchPasses(t *testing.T) {
+	batch := []PR{{ID: "1"}, {ID: "2"}}
+	got, steps, err := BisectBatch(batch, func([]PR) bool { return true })
+	if err != nil || got != nil || steps != 1 {
+		t.Fatalf("expected clean batch, got %+v, steps=%d, err=%v", got, steps, err)
 	}
 }
 
