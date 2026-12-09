@@ -100,6 +100,33 @@ def validate_memory_and_cognitive_contracts() -> None:
         raise ValueError("cognitive revisions must preserve history")
 
 
+def validate_neuroc_policy_source() -> None:
+    common_path = ROOT / "neuro/reaper/frameworks/banka/common.rpr"
+    neuroc_path = ROOT / "neuro/reaper/frameworks/banka/languages/neuroc.rpr"
+    common = common_path.read_text(encoding="utf-8")
+    neuroc = neuroc_path.read_text(encoding="utf-8")
+    required_common = (
+        '"neural.write"', '"neural.stimulate"', '"memory.overwrite"',
+        '"identity.mutate"', '"network.remote-control"',
+        'request[5] != "inspect"', 'request[5] != "plan"', 'request[5] != "simulate"',
+        '"no-execution"', '"no-host-dispatch"', '"no-physical-side-effects"',
+    )
+    for token in required_common:
+        if token not in common:
+            raise ValueError(f"BANKA common policy lost hard-deny token: {token}")
+    required_neuroc = (
+        '"banka.neuroc.v1"', '"reference-runtime-only"', '"plan-only-no-host-dispatch"',
+        '"banka.neuroc.dataset-metadata.v1"', '"neural.write", "denied"',
+        '"neural_stimulation"', '"synaptic_injection"', '"motor_pattern_write"',
+        '"pseudonymous-or-asset-references-only"', '"evidence-required"',
+    )
+    for token in required_neuroc:
+        if token not in neuroc:
+            raise ValueError(f"NeuroC read-only contract lost safety token: {token}")
+    if "neural.write" in neuroc.split("export craft blocked_operations() {", 1)[0].split("export craft capability_allowlist() {", 1)[-1].split("}", 1)[0]:
+        raise ValueError("NeuroC capability allow-list must not grant neural writes")
+
+
 def validate_kaskad_research_assets() -> int:
     catalogue = load_json("neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json")
     if catalogue.get("catalogue_id") != "K3-ETM-25":
@@ -239,6 +266,9 @@ def validate_k3_114_stage_assets() -> int:
     for key, value in expected.items():
         if summary.get(key) != value or calculated[key] != value:
             raise ValueError(f"K3-ETM-114 summary mismatch for {key}")
+    expected_fraction = completed / (len(stages) * len(planned_by_model))
+    if abs(float(summary.get("completed_fraction", -1)) - expected_fraction) > 1e-12:
+        raise ValueError("K3-ETM-114 completion fraction does not match the stage records")
 
     vector_suite = load_json("neuro/kaskad/k3-25-extended-models.v1.json")
     if vector_suite.get("status") != "fixtures_defined_domain_execution_pending":
@@ -309,6 +339,7 @@ def main() -> int:
         validate_gui_profile(path)
 
     validate_memory_and_cognitive_contracts()
+    validate_neuroc_policy_source()
     k3_models = validate_kaskad_research_assets()
     k3_stage_cells = validate_k3_114_stage_assets()
     entries = validate_upstream_manifest()
