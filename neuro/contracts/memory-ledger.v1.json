@@ -1,0 +1,55 @@
+{
+  "schema": "sam.memory-ledger.v1",
+  "version": 1,
+  "storage_mode": "local_only",
+  "payload_policy": "opaque_local_reference_only",
+  "store_raw_content_in_ledger": false,
+  "required_fields": [
+    "memory_id",
+    "scope",
+    "category",
+    "payload_ref",
+    "content_sha256",
+    "source_ref",
+    "source_sha256",
+    "consent_ref",
+    "purpose",
+    "created_at",
+    "expires_at"
+  ],
+  "scopes": [
+    "session",
+    "project",
+    "profile"
+  ],
+  "categories": [
+    "preference",
+    "project_context",
+    "episodic",
+    "semantic"
+  ],
+  "max_retention_days": 365,
+  "lifecycle": [
+    "active",
+    "expired",
+    "revoked"
+  ],
+  "consent": {
+    "required": true,
+    "revocable": true,
+    "implicit_consent": false
+  },
+  "provenance": {
+    "content_digest": "sha256",
+    "source_digest": "sha256",
+    "source_ref_required": true
+  },
+  "deletion": {
+    "tombstone_required": true,
+    "physical_erasure_adapter": "trusted_local_store",
+    "ledger_claims_physical_erasure": false
+  },
+  "network_export": "deny_by_default",
+  "telemetry": "disabled",
+  "secrets": "unavailable"
+}
