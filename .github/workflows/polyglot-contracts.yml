@@ -49,7 +49,7 @@ jobs:
       - name: Run deterministic cognitive conformance tests
         env:
           PYTHONPATH: neuro
-        run: python -m unittest discover -s neuro/tests -p "test_kontexa_cognition.py" -v
+        run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
 
   go:
     name: Go queue coordinator
