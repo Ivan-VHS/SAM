@@ -21,15 +21,19 @@ The following sources were copied from `Ivan-VHS/Reaper`: RVoid routing and Tran
 
 The SAM paths are under `neuro/reaper/`, `neuro/schemas/`, `neuro/contracts/` and `neuro/docs/`. The source digest for every imported item is pinned in [UPSTREAM_MANIFEST.json](UPSTREAM_MANIFEST.json). The original source repository remains authoritative for future changes.
 
+## Kaskad research registry
+
+Kaskad's K3-ETM-25 research catalogue, its schema, K3 reference vectors, conformance fixtures, facility availability example and AXIOM computational research model are preserved under `neuro/kaskad/` and `neuro/docs/`. Kaskad's Apache-2.0 license is preserved in [KASKAD-APACHE-2.0.txt](licenses/KASKAD-APACHE-2.0.txt). The catalogue explicitly describes itself as a research-model catalogue, not a theorem registry; all 25 imported entries remain unproved, unimplemented and unreviewed.
+
 ## First-party policy and research specifications
 
 The DAK neural catalogue, neural-system contract, GUI neuro profile and neural-service admission fixture were copied from `Ivan-VHS/DAK`. DAK's current `LICENSE` explicitly states that no general reuse license has been granted for original repository content. Their inclusion here is an owner-directed internal portfolio integration, not a claim that these files are permissively licensed or may be redistributed independently. Obtain separate written permission before external redistribution.
 
 The following policy/reference documents and fixtures were also integrated from first-party portfolio repositories:
-- Pytyliki's Neuro Suite, memory arena notes, neuro-suite schema and contract.
+- Pytyliki's Neuro Suite, memory arena notes, neuro-suite schema, capacity-evidence contract and read-only resource-budget Reaper fixture.
 - VentuSample's offline neural-audio worker policy.
 - OPlague's local read-only neural-device evidence policy.
-- Kaskad's cognitive-functions and AXIOM computational-reasoning research specifications.
+- Kaskad's cognitive-functions, AXIOM computational-reasoning and K3-ETM-25 research specifications (Apache-2.0).
 - MEMENTO's local-first persistence and recovery engineering notes.
 
 These documents are retained as source references. Their presence does not transfer ownership or alter the source repositories' licensing terms.
