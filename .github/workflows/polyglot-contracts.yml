@@ -141,6 +141,8 @@ jobs:
         run: |
           psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema.sql
           psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
 
   bash-lua:
     name: Bash fleet adapter and Lua rate limiter
@@ -230,7 +232,9 @@ jobs:
             neuro/reaper/examples/neural_contract_system.rpr \
             neuro/reaper/examples/dak_neural_service.rpr \
             neuro/reaper/examples/ventusample_neural_audio.rpr \
-            neuro/reaper/examples/oplague_neural_device.rpr; do
+            neuro/reaper/examples/oplague_neural_device.rpr \
+            neuro/reaper/examples/neural_systems.rpr \
+            neuro/reaper/examples/axiom_reasoning.rpr; do
             python -m reaper --check "$file"
           done
       - name: Execute RVoid routing and Transformer contract fixtures
@@ -249,3 +253,5 @@ jobs:
           python -m reaper neuro/reaper/examples/dak_neural_service.rpr | grep -qx "DAK_REAPER_NEURAL_SERVICE:PASS"
           python -m reaper neuro/reaper/examples/ventusample_neural_audio.rpr | grep -qx "VENTUSAMPLE_REAPER_NEURAL_AUDIO:PASS"
           python -m reaper neuro/reaper/examples/oplague_neural_device.rpr | grep -qx "OPLAGUE_REAPER_NEURAL_POLICY:PASS"
+          python -m reaper neuro/reaper/examples/neural_systems.rpr | grep -qx "REAPER_NEURAL_SYSTEMS:PASS"
+          python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
