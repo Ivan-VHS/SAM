@@ -23,3 +23,12 @@ python scripts/validate_neuro_contracts.py
 ```
 
 The validator checks both K3 schemas, model maturity states, reference-vector maturity markers and the finite infrastructure availability calculation. It does not promote any research statement to a theorem.
+
+
+## K3-ETM-114 lifecycle plan
+
+The imported plan describes 114 review stages for each of 25 research models (2,850 cells). Its pinned 2026-12-02 status snapshot records 150 intake cells complete, 150 captured pending review and 2,550 not started. The stage counter is a project workflow status, not a model-proof counter.
+
+The snapshot explicitly reports zero proven models, zero implemented models and zero independently reviewed models. SAM validates the plan schema, status schema, per-model parity, contiguous stage IDs, arithmetic totals and maturity labels. It does not mark any stage complete or change the upstream research status.
+
+`K3_25_EXTENDED_MODELS_114_STAGE_PLAN.v1.json` and `K3_25_EXTENDED_MODELS_114_STAGE_STATUS.v1.json` should be updated only with model-scoped artifacts and source commit references that satisfy the declared stage exit criteria.
