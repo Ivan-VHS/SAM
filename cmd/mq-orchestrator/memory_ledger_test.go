@@ -12,7 +12,8 @@ func validMemoryRecord() MemoryRecord {
 		ID: "mem-1", Scope: MemoryScopeProject, Category: "project_context",
 		PayloadRef: "local://memory/mem-1", ContentSHA256: strings.Repeat("a", 64),
 		SourceRef: "repo:Ivan-VHS/SAM/docs/README.md", SourceSHA256: strings.Repeat("b", 64),
-		ConsentRef: "consent:project-memory-01", Purpose: "remember explicit project context",
+		ConsentRef: "consent:project-memory-01", ConsentReceiptVerified: true,
+		Purpose: "remember explicit project context",
 		CreatedAt: now, ExpiresAt: now.Add(30 * 24 * time.Hour),
 	}
 }
@@ -22,6 +23,9 @@ func TestMemoryLedgerRequiresConsentAndLocalOpaquePayload(t *testing.T) {
 	record := validMemoryRecord()
 	record.ConsentRef = ""
 	if err := ledger.Store(record); err == nil { t.Fatal("missing consent must be rejected") }
+	record = validMemoryRecord()
+	record.ConsentReceiptVerified = false
+	if err := ledger.Store(record); err == nil { t.Fatal("unverified consent receipt must be rejected") }
 	record = validMemoryRecord()
 	record.PayloadRef = "https://remote.example/memory"
 	if err := ledger.Store(record); err == nil { t.Fatal("remote payload must be rejected") }
@@ -60,6 +64,9 @@ func TestMemoryLedgerExpiryAndRevocationAreTerminal(t *testing.T) {
 		t.Fatal("revocation must remain pending until the local store confirms deletion")
 	}
 	completedAt := record.CreatedAt.Add(3 * time.Hour)
+	if err := ledger.RecordPhysicalDeletion(record.ID, true, record.CreatedAt.Add(-time.Second)); err == nil {
+		t.Fatal("physical deletion completion cannot predate the revocation request")
+	}
 	if err := ledger.RecordPhysicalDeletion(record.ID, true, completedAt); err != nil {
 		t.Fatal(err)
 	}
