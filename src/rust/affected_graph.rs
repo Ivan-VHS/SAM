@@ -1,3 +1,4 @@
+#[path = "cognitive.rs"]
 pub mod cognitive;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
