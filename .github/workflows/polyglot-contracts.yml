@@ -1,0 +1,285 @@
+name: SAM Polyglot Contracts
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-polyglot-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  neuro-native:
+    name: C11 bounded neural runtime and secure memory arena
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up C toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake
+      - name: Build and test native neural subsystems
+        run: bash scripts/test_neuro_native.sh
+
+  neuro-contracts:
+    name: Neural schemas, provenance and autonomy profiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install "jsonschema==4.23.0"
+      - name: Validate neural catalogs, contracts, profiles and provenance
+        run: python scripts/validate_neuro_contracts.py
+
+  kontexa-cognition:
+    name: Kontexa deterministic cognition
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic cognitive conformance tests
+        env:
+          PYTHONPATH: neuro
+        run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
+
+  go:
+    name: Go queue coordinator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: cmd/mq-orchestrator/go.mod
+      - name: Test queue gate and batch bisection
+        working-directory: cmd/mq-orchestrator
+        run: go test -race -count=1 ./...
+
+  rust:
+    name: Rust affected graph
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test queue gate and dependency graph
+        run: cargo test --manifest-path src/rust/Cargo.toml
+
+  typescript:
+    name: TypeScript gate and speculative planner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: src/ts
+        run: npm install --no-audit --no-fund
+      - name: Compile and test
+        working-directory: src/ts
+        run: npm test
+
+  csharp:
+    name: C# repository policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build and execute contract probe
+        run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
+
+  kotlin:
+    name: Kotlin PR state machine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10"
+      - name: Compile and execute contract probe
+        run: gradle -p src/kotlin --no-daemon run
+
+  swift:
+    name: Swift policy evaluator
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and execute contract probe
+        run: |
+          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
+          "$RUNNER_TEMP/sam-swift"
+
+  php:
+    name: PHP webhook arbiter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+      - name: Lint and test
+        run: |
+          php -l src/php/WebhookArbiter.php
+          php -l src/php/contract_test.php
+          php src/php/contract_test.php
+
+  sql:
+    name: PostgreSQL merge receipts and audit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sam
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sam"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SAM_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sam
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply schema and verify idempotency
+        run: |
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
+
+  bash-lua:
+    name: Bash fleet adapter and Lua rate limiter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shell dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq shellcheck
+      - name: Check Bash syntax and policy tests
+        run: |
+          for script in scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh; do bash -n "$script"; done
+          bash scripts/test_fleet_automerge.sh
+          shellcheck scripts/fleet_automerge.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh
+      - uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: "5.4"
+      - name: Test rate limiter
+        run: lua lua/queue_rate_limiter_test.lua
+
+  zig:
+    name: Zig speculative slot scheduler
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: "0.13.0"
+      - run: zig test src/zig/ring_slot_scheduler.zig
+
+  haskell:
+    name: Haskell pure merge guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: haskell-actions/setup@v2
+        with:
+          ghc-version: "9.6.7"
+          cabal-version: "3.10.3.0"
+      - run: runghc -isrc/haskell src/haskell/Main.hs
+
+  erlang:
+    name: Erlang isolated merge worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.2"
+          rebar3-version: "3.24.0"
+      - name: Compile and run EUnit
+        run: |
+          mkdir -p "$RUNNER_TEMP/sam-erlang"
+          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl
+          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
+
+  malbolge:
+    name: Malbolge static sentinel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/validate_malbolge.sh
+
+  reaper:
+    name: Reaper canonical policy parser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: external/Reaper
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Reaper reference package
+        run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
+      - name: Validate canonical SAM policy
+        run: python -m reaper --check policy/merge_queue_policy.rpr
+      - name: Validate copied Reaper neural and RVoid fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            neuro/reaper/examples/rvoid_core.rpr \
+            neuro/reaper/examples/rvoid_model.rpr \
+            neuro/reaper/examples/neural_contract_system.rpr \
+            neuro/reaper/examples/dak_neural_service.rpr \
+            neuro/reaper/examples/ventusample_neural_audio.rpr \
+            neuro/reaper/examples/oplague_neural_device.rpr \
+            neuro/reaper/examples/neural_systems.rpr \
+            neuro/reaper/examples/axiom_reasoning.rpr \
+            neuro/reaper/examples/pytyliki_neural_metrics.rpr \
+            neuro/reaper/examples/neuroc_smoke.rpr; do
+            python -m reaper --check "$file"
+          done
+      - name: Execute RVoid routing and Transformer contract fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
+          python -m reaper --engine vm neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
+          python -m reaper neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
+          python -m reaper --engine vm neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
+      - name: Execute neural admission and domain policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper neuro/reaper/examples/neural_contract_system.rpr | grep -qx "REAPER_NEURAL_CONTRACT_OK"
+          python -m reaper neuro/reaper/examples/dak_neural_service.rpr | grep -qx "DAK_REAPER_NEURAL_SERVICE:PASS"
+          python -m reaper neuro/reaper/examples/ventusample_neural_audio.rpr | grep -qx "VENTUSAMPLE_REAPER_NEURAL_AUDIO:PASS"
+          python -m reaper neuro/reaper/examples/oplague_neural_device.rpr | grep -qx "OPLAGUE_REAPER_NEURAL_POLICY:PASS"
+          python -m reaper neuro/reaper/examples/neural_systems.rpr | grep -qx "REAPER_NEURAL_SYSTEMS:PASS"
+          python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
+          python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
+          python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"

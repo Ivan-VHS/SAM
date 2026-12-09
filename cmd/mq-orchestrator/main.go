@@ -1,9 +1,89 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"sort"
 	"strings"
 )
+
+type PullRequest struct {
+	Repo             string
+	ID               string
+	Title            string
+	Draft            bool
+	Open             bool
+	CIGreen          bool
+	ChecksPresent    bool
+	Approvals        int
+	RequiredApprovals int
+	ThreadsResolved  bool
+	AutoMergeIntent  bool
+	Labels           []string
+}
+
+type GateDecision struct {
+	Allowed bool
+	Reason  string
+}
+
+var blockingLabels = map[string]struct{}{
+	"do-not-merge": {}, "wip": {}, "hold": {}, "security-review-pending": {},
+}
+
+func EvaluateCanQueue(pr PullRequest) GateDecision {
+	switch {
+	case !pr.Open:
+		return GateDecision{Reason: "pull request is not open"}
+	case pr.Draft:
+		return GateDecision{Reason: "draft pull request"}
+	case !pr.ChecksPresent:
+		return GateDecision{Reason: "required checks are missing"}
+	case !pr.CIGreen:
+		return GateDecision{Reason: "required checks are not green"}
+	case !pr.ThreadsResolved:
+		return GateDecision{Reason: "review threads are unresolved"}
+	case pr.Approvals < max(1, pr.RequiredApprovals):
+		return GateDecision{Reason: "human approval threshold not met"}
+	case !pr.AutoMergeIntent:
+		return GateDecision{Reason: "auto-merge intent is missing"}
+	}
+	for _, label := range pr.Labels {
+		if _, blocked := blockingLabels[strings.ToLower(label)]; blocked {
+			return GateDecision{Reason: "blocked by label: " + label}
+		}
+	}
+	if !isConventionalTitle(pr.Title) {
+		return GateDecision{Reason: "title does not follow Conventional Commits"}
+	}
+	return GateDecision{Allowed: true, Reason: "all queue gates passed"}
+}
+
+func isConventionalTitle(title string) bool {
+	if strings.TrimSpace(title) != title || len(title) == 0 {
+		return false
+	}
+	colon := strings.Index(title, ":")
+	if colon < 1 || colon == len(title)-1 {
+		return false
+	}
+	header := title[:colon]
+	if strings.HasSuffix(header, "!") {
+		header = strings.TrimSuffix(header, "!")
+	}
+	if open := strings.IndexByte(header, '('); open >= 0 {
+		if !strings.HasSuffix(header, ")") || open == 0 || open == len(header)-2 {
+			return false
+		}
+		header = header[:open]
+	}
+	switch header {
+	case "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert":
+		return true
+	default:
+		return false
+	}
+}
 
 type PR struct {
 	Repo  string
@@ -11,38 +91,46 @@ type PR struct {
 	Title string
 }
 
-func BisectBatch(prs []PR, testFn func(batch []PR) bool) (*PR, int) {
-	if len(prs) == 0 || testFn(prs) {
-		return nil, 1
+// BisectBatch isolates one failing item when testFn is monotonic for queue prefixes.
+// It returns an error instead of guessing when the input or oracle is invalid.
+func BisectBatch(prs []PR, testFn func(batch []PR) bool) (*PR, int, error) {
+	if testFn == nil {
+		return nil, 0, errors.New("test function is required")
 	}
-	steps := 1
-	low, high := 0, len(prs)-1
+	if len(prs) == 0 {
+		return nil, 0, nil
+	}
+	if testFn(prs) {
+		return nil, 1, nil
+	}
+	low, high, steps := 0, len(prs)-1, 1
 	for low < high {
-		steps++
 		mid := low + (high-low)/2
-		if testFn(prs[low : mid+1]) {
+		steps++
+		if testFn(prs[:mid+1]) {
 			low = mid + 1
 		} else {
 			high = mid
 		}
 	}
-	return &prs[low], steps
+	// Verify the isolated prefix boundary; a non-monotonic oracle must not be trusted.
+	if !testFn(prs[:low]) || testFn(prs[:low+1]) {
+		return nil, steps, errors.New("test oracle is not monotonic across queue prefixes")
+	}
+	return &prs[low], steps, nil
+}
+
+func sortedLabels(labels []string) []string {
+	result := append([]string(nil), labels...)
+	sort.Strings(result)
+	return result
 }
 
 func main() {
-	batch := []PR{
-		{Repo: "Ivan-VHS/DAK", ID: "PR-1001", Title: "feat(shell): harden main ruleset"},
-		{Repo: "Ivan-VHS/Reaper", ID: "PR-1002", Title: "fix(policy): enforce signed commits"},
+	policy := PullRequest{
+		Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
+		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
+		Title: "feat(queue): add speculative planner",
 	}
-	culprit, steps := BisectBatch(batch, func(sub []PR) bool {
-		for _, p := range sub {
-			if strings.Contains(p.ID, "PR-1002") {
-				return false
-			}
-		}
-		return true
-	})
-	if culprit != nil {
-		fmt.Printf("Culprit %s in %s isolated in %d step(s)\n", culprit.ID, culprit.Repo, steps)
-	}
+	fmt.Printf("SAM queue gate: %+v\n", EvaluateCanQueue(policy))
 }

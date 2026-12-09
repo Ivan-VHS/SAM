@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/Kaskad/blob/main/schemas/k3-25-extended-models-114-stage-status.v1.schema.json",
+  "title": "K3-ETM 114-stage status snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status_id",
+    "plan_id",
+    "catalogue_id",
+    "completion_summary",
+    "model_progress"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status_id": {
+      "const": "K3-ETM-114-STATUS"
+    },
+    "plan_id": {
+      "const": "K3-ETM-114"
+    },
+    "catalogue_id": {
+      "const": "K3-ETM-25"
+    },
+    "completion_summary": {
+      "type": "object",
+      "required": [
+        "models",
+        "stages_per_model",
+        "total_model_stage_cells",
+        "completed_cells",
+        "captured_pending_review_cells",
+        "not_started_cells",
+        "proven_models",
+        "implemented_models",
+        "independently_reviewed_models"
+      ],
+      "properties": {
+        "models": {
+          "const": 25
+        },
+        "stages_per_model": {
+          "const": 114
+        },
+        "total_model_stage_cells": {
+          "const": 2850
+        },
+        "completed_cells": {
+          "const": 150
+        },
+        "captured_pending_review_cells": {
+          "const": 150
+        },
+        "not_started_cells": {
+          "const": 2550
+        },
+        "proven_models": {
+          "const": 0
+        },
+        "implemented_models": {
+          "const": 0
+        },
+        "independently_reviewed_models": {
+          "const": 0
+        }
+      }
+    },
+    "model_progress": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25
+    }
+  }
+}

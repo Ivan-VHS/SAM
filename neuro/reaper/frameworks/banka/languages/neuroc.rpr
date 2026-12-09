@@ -1,0 +1,51 @@
+# NeuroC domain framework v1. Canonical source language: Reaper.
+# Pure validation and review-plan construction. No host dispatch or live effects.
+import "../common.rpr" as common
+export make BANKA_FRAMEWORK_ID := "banka.neuroc.v1"
+export make BANKA_FRAMEWORK_NAME := "NeuroC"
+export make BANKA_FRAMEWORK_VERSION := "1.0.0"
+export make BANKA_FRAMEWORK_DOMAIN := "Read-only neurodata dataset and consent metadata"
+export make BANKA_FRAMEWORK_LEVELS := "Hippocampus / Archive / Servernaya"
+export make BANKA_RECORD_SCHEMA := "banka.neuroc.dataset-metadata.v1"
+export make BANKA_MATURITY := "reference-runtime-only"
+export make BANKA_EXECUTION_MODE := "plan-only-no-host-dispatch"
+export craft framework_manifest() {
+ yield [BANKA_FRAMEWORK_ID, BANKA_FRAMEWORK_NAME, BANKA_FRAMEWORK_VERSION, BANKA_FRAMEWORK_DOMAIN, BANKA_FRAMEWORK_LEVELS, "reaper-native-source", BANKA_MATURITY, BANKA_EXECUTION_MODE]
+}
+export craft domain_contract() {
+ yield [BANKA_RECORD_SCHEMA, ["schema","dataset_ref","owner_ref","consent_ref","channel_profile_ref","evidence_ref"], "pseudonymous-or-asset-references-only", "evidence-required", "no-execution"]
+}
+export craft operation_catalog() {
+ yield [
+  ["inspect_record", "data.read", "implemented"],
+  ["validate_domain_record", "evidence.validate", "implemented"],
+  ["build_review_plan", "plan.create", "plan-only"],
+  ["neural_write", "neural.write", "denied"]
+ ]
+}
+export craft capability_allowlist() {
+ yield ["data.read", "evidence.read", "evidence.validate", "research.read", "archive.read", "plan.create"]
+}
+export craft blocked_operations() {
+ yield ["neural_write", "neural_stimulation", "synaptic_injection", "motor_pattern_write"]
+}
+export craft validate_request(request) {
+ yield common["validate_request"](request)
+}
+export craft validate_record(record) {
+when not common["record_shape"](record, 6) { yield "ERR_NEUROC_RECORD_SHAPE" }
+when record[0] != "banka.neuroc.dataset-metadata.v1" { yield "ERR_NEUROC_SCHEMA" }
+when not common["text_nonempty"](record[1]) or not common["text_nonempty"](record[2]) or not common["text_nonempty"](record[3]) or not common["text_nonempty"](record[4]) or not common["text_nonempty"](record[5]) { yield "ERR_NEUROC_REQUIRED_FIELDS" }
+yield ""
+}
+export craft check_effect(effect) {
+ yield common["effect_allowed"](effect, capability_allowlist())
+}
+export craft build_plan(request, record) {
+ make request_result := validate_request(request)
+ when not request_result[0] { yield [false, nothing, request_result[1]] }
+ make record_result := validate_record(record)
+ when record_result != "" { yield [false, nothing, record_result] }
+ when not check_effect("plan.create")[0] { yield [false, nothing, "BANKA_PLAN_DENIED"] }
+ yield common["make_review_plan"](BANKA_FRAMEWORK_ID, request, record, "review-only")
+}

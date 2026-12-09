@@ -1,0 +1,731 @@
+{
+  "schema_version": "1.0.0",
+  "status_id": "K3-ETM-114-STATUS",
+  "plan_id": "K3-ETM-114",
+  "catalogue_id": "K3-ETM-25",
+  "snapshot_date": "2026-12-02",
+  "snapshot_branch": "research/k3-25-extended-models",
+  "snapshot_commit": "dc98b6b9e238c02acd0817f6ef20f7b03c764691",
+  "completion_summary": {
+    "models": 25,
+    "stages_per_model": 114,
+    "total_model_stage_cells": 2850,
+    "completed_cells": 150,
+    "captured_pending_review_cells": 150,
+    "not_started_cells": 2550,
+    "completed_fraction": 0.05263157894736842,
+    "proven_models": 0,
+    "implemented_models": 0,
+    "independently_reviewed_models": 0
+  },
+  "status_semantics": {
+    "complete": "The intake and registry task is complete; this does not mean the mathematical model is proved.",
+    "captured_pending_review": "A corresponding textual field exists in the catalogue; formal correctness and independent review remain open.",
+    "not_started": "No stage-specific model evidence is registered.",
+    "proof_status": "All models remain not_proved.",
+    "implementation_status": "All models remain not_implemented.",
+    "independent_review_status": "All models remain not_reviewed."
+  },
+  "model_progress": [
+    {
+      "model_id": "K3-FD",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не определён бесконечный носитель/IFS и не доказан предел размерности.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-TS",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет канонического отображения профиля в граф/комплекс.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-DC",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не зафиксированы единицы осей, граничные индексы и веса интегральной кривизны.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-MCF",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не выбран окончательный инъективный embedding; риманова версия не построена.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-KT",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет отображения трассы переносов в ориентированный замкнутый link.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-OM",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не выбраны операционные веса и цель линзования; сохранение Val не установлено.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-HA",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не задан конкретный компрессор/квантователь и полный спектральный протокол.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-GF",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не заданы масса φ и эмпирическая модель latency.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CD",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не построены конкретные проекторы и доказательство реконструкции.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-SZ",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет erasure-канала, side-information модели и recovery-контракта.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-ED",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет совместного закона, шумового канала и SNR-модели.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-NA",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет доказательства termination/confluence нормализации на выбранном входном классе.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CC",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Требуется доказать общий баланс, carry bounds и поведение знаковых/overflow случаев.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-BR",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет динамической модели возбуждения/отклика и критерия резонанса.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-QF",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет отдельной физической или информационной модели квантования сверх позиционного шага.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-MT",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Требуется доказать совместимость обратной системы и 1000-адическое пополнение.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-SS",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не заданы Spin(d)-геометрия, модуль и действие группы.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-LP",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не выбрана группа симметрий, сохраняющая объявленные свойства K3.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-HE",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет termination/confluence доказательств и топологической реализации rewrite-графа.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CS",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не построены исходная и целевая категории и функтор на морфизмах.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-TH",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет физического устройства, протокола стирания и числа реально стираемых бит.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-ID",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет распределения/датасета, оценивателя и статистической неопределённости.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-CP",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет модели памяти, read/write sets и доказательства всех допустимых расписаний.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-ZT",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Нет сериализованного формата, декодера и измерений стоимости RLE.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    },
+    {
+      "model_id": "K3-HP",
+      "completed_stage_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "captured_pending_review_stage_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "not_started_stage_range": [
+        13,
+        114
+      ],
+      "next_stage_id": "K3-ETM-S013",
+      "model_specific_blockers": "Не задан класс генерации с доказуемой инъективностью.",
+      "proof_status": "not_proved",
+      "implementation_status": "not_implemented",
+      "independent_review_status": "not_reviewed"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# Banka shared validation and review-plan contracts v1.
+export make BANKA_COMMON_SCHEMA := "reaper.banka.common.v1"
+export make BANKA_PLAN_SCHEMA := "reaper.banka.review-plan.v1"
+export make BANKA_BLOCKED_EFFECTS := ["device.write", "device.command", "hardware.execute", "fluid.transfer", "medical.intervention", "medical.prescribe", "bio.administer", "genome.edit", "genome.synthesize", "neural.write", "neural.stimulate", "memory.overwrite", "identity.mutate", "person.move", "population.assign", "population.rank", "people.coerce", "military.reassign", "sensitive.classify", "safety.certify", "network.remote-control"]
+export craft text_nonempty(value) {
+ when kind(value) != "text" {
+  yield false
+ }
+ yield size(trim(value)) > 0
+}
+export craft record_shape(value, expected_size) { yield kind(value) == "list" and size(value) == expected_size }
+# Request: request ID, pseudonymous subject/asset reference, purpose, authority/consent reference, evidence references, mode.
+# Modes are inspect, plan and simulate; execution is deliberately absent.
+export craft validate_request(request) {
+ when not record_shape(request, 6) { yield [false, "BANKA_ERR_REQUEST_SHAPE"] }
+ when not text_nonempty(request[0]) or not text_nonempty(request[1]) or not text_nonempty(request[2]) or not text_nonempty(request[3]) { yield [false, "BANKA_ERR_REQUEST_FIELDS"] }
+ when kind(request[4]) != "list" or size(request[4]) == 0 { yield [false, "BANKA_ERR_EVIDENCE_REQUIRED"] }
+ each evidence_ref in request[4] { when not text_nonempty(evidence_ref) { yield [false, "BANKA_ERR_EVIDENCE_REFERENCE"] } }
+ when request[5] != "inspect" and request[5] != "plan" and request[5] != "simulate" { yield [false, "BANKA_ERR_EXECUTION_MODE"] }
+ when request[1] == "population" or request[1] == "all-people" or request[1] == "civilian" or request[1] == "combat-personnel" or request[1] == "military-unit" { yield [false, "BANKA_ERR_HUMAN_GROUP_TARGETING"] }
+ yield [true, "OK"]
+}
+export craft effect_allowed(effect, allowlist) {
+ when not text_nonempty(effect) or kind(allowlist) != "list" { yield [false, "BANKA_ERR_EFFECT_DESCRIPTOR"] }
+ when contains(BANKA_BLOCKED_EFFECTS, trim(effect)) { yield [false, "BANKA_EFFECT_HARD_DENY"] }
+ when contains(allowlist, trim(effect)) { yield [true, "BANKA_EFFECT_ALLOWLISTED_FOR_PLAN_ONLY"] }
+ yield [false, "BANKA_EFFECT_NOT_ALLOWLISTED"]
+}
+export craft make_review_plan(module_id, request, domain_record, effect_class) {
+ yield [true, [BANKA_PLAN_SCHEMA, module_id, request[0], request[1], request[2], request[3], request[4], domain_record[0], effect_class, "review-required", "no-execution", "no-host-dispatch", "no-physical-side-effects"], "BANKA_PLAN_ONLY"]
+}

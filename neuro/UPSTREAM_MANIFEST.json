@@ -1,0 +1,679 @@
+{
+  "schema": "sam.neuro.upstream-manifest.v1",
+  "version": 1,
+  "generated_from": "User-directed first-party repository integration",
+  "entries": [
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "src/neuro_suite.h",
+      "sam_path": "neuro/native/neuro_suite.h",
+      "license_status": "MIT",
+      "role": "executable",
+      "source_digest": "927b329eaf71e4010869f7116674cff892be23c8",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "src/neuro_suite.c",
+      "sam_path": "neuro/native/neuro_suite.c",
+      "license_status": "MIT",
+      "role": "executable",
+      "source_digest": "8481646cbe23f889ceff55fccf1e4964cd233daa",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "tests/test_neuro_suite.c",
+      "sam_path": "neuro/tests/test_neuro_suite.c",
+      "license_status": "MIT",
+      "role": "test",
+      "source_digest": "6c37b7f9f7239422e3d90546937fff9a1068158a",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "modules/memory/include/pytyliki/memory.h",
+      "sam_path": "neuro/native/include/pytyliki/memory.h",
+      "license_status": "MIT",
+      "role": "executable",
+      "source_digest": "a18e588bc73fbde61c82b36c511c032f8a91d3b8",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "modules/memory/src/memory.c",
+      "sam_path": "neuro/native/memory.c",
+      "license_status": "MIT",
+      "role": "executable",
+      "source_digest": "bb61becaefa81da8d12c173b627a519f043964ff",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "tests/test_memory.c",
+      "sam_path": "neuro/tests/test_memory.c",
+      "license_status": "MIT",
+      "role": "test",
+      "source_digest": "70378e77ccd866a251a6607e9b48563cefa507c6",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "contracts/neuro-suite.v1.json",
+      "sam_path": "neuro/contracts/pytyliki-neuro-suite.v1.json",
+      "license_status": "MIT",
+      "role": "contract",
+      "source_digest": "fa1dbe271e27f73e708bbd9f4d1373f2a2ad771c",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "schemas/neuro-suite.v1.schema.json",
+      "sam_path": "neuro/schemas/neuro-suite.v1.schema.json",
+      "license_status": "MIT",
+      "role": "schema",
+      "source_digest": "d0b97aea4d8bdc5afbedeaeae40321b1f5a70a10",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "docs/NEURO_SUITE.md",
+      "sam_path": "neuro/docs/PYTYLIKI_NEURO_SUITE.md",
+      "license_status": "MIT",
+      "role": "documentation",
+      "source_digest": "ff28f338c5d70ac2860dfca12154fcc19d2d92d1",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "neural-system-contract.v1.json",
+      "sam_path": "neuro/contracts/pytyliki-neural-system-contract.v1.json",
+      "license_status": "MIT",
+      "role": "contract",
+      "source_digest": "a3a22bee337c8bd62bb4cb9977772ea0a63954c6",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "docs/MEMORY_ARENA.md",
+      "sam_path": "neuro/docs/PYTYLIKI_MEMORY_ARENA.md",
+      "license_status": "MIT",
+      "role": "documentation",
+      "source_digest": "801fb5d9549cceee20a1f4179293a9137ea16cb8",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "LICENSE",
+      "sam_path": "neuro/licenses/PYTYLIKI-MIT.txt",
+      "license_status": "MIT",
+      "role": "license",
+      "source_digest": "022a4d2cee12b0e5de7fd8b3c0036adc9c2a8f2a",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "domains/rvoid/README.md",
+      "sam_path": "neuro/docs/RVOID_README.md",
+      "license_status": "Apache-2.0",
+      "role": "documentation",
+      "source_digest": "1667edb9d817b6740eb5c985ffaf9ea2f56d7dbc",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "domains/rvoid/docs/TRANSFORMER_ARCHITECTURE_V1.md",
+      "sam_path": "neuro/docs/RVOID_TRANSFORMER_ARCHITECTURE_V1.md",
+      "license_status": "Apache-2.0",
+      "role": "documentation",
+      "source_digest": "8e72fe41d6c3289f2ea3cdad7e804aba992c29f9",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "domains/rvoid/stdlib/rvoid_core.rpr",
+      "sam_path": "neuro/reaper/stdlib/rvoid_core.rpr",
+      "license_status": "Apache-2.0",
+      "role": "contract_source",
+      "source_digest": "4ee004167645f5031d3a023e381f3d45ac4ef59d",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "domains/rvoid/stdlib/rvoid_model.rpr",
+      "sam_path": "neuro/reaper/stdlib/rvoid_model.rpr",
+      "license_status": "Apache-2.0",
+      "role": "contract_source",
+      "source_digest": "37db1d6838acc975ef9406646a09c1ce90847581",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "stdlib/neural_contract.rpr",
+      "sam_path": "neuro/reaper/stdlib/neural_contract.rpr",
+      "license_status": "Apache-2.0",
+      "role": "contract_source",
+      "source_digest": "650612d91e3f7ed55d0dcc678ad59000f292ce7a",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "stdlib/neural_systems.rpr",
+      "sam_path": "neuro/reaper/stdlib/neural_systems.rpr",
+      "license_status": "Apache-2.0",
+      "role": "contract_source",
+      "source_digest": "f278daed30b1d71ffd3da49873482e2fc4eee51c",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "stdlib/axiom_reasoning.rpr",
+      "sam_path": "neuro/reaper/stdlib/axiom_reasoning.rpr",
+      "license_status": "Apache-2.0",
+      "role": "contract_source",
+      "source_digest": "4876bb40a55403cd4d1a3e25ec0675e81f40edd9",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "domains/rvoid/examples/rvoid_core.rpr",
+      "sam_path": "neuro/reaper/examples/rvoid_core.rpr",
+      "license_status": "Apache-2.0",
+      "role": "test_fixture",
+      "source_digest": "926e9f5864de9b064309547f092c2d3cdac65e05",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "domains/rvoid/examples/rvoid_model.rpr",
+      "sam_path": "neuro/reaper/examples/rvoid_model.rpr",
+      "license_status": "Apache-2.0",
+      "role": "test_fixture",
+      "source_digest": "31918f5f5e0d709e3554a3767890104cacdb4dea",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "examples/neural_contract_system.rpr",
+      "sam_path": "neuro/reaper/examples/neural_contract_system.rpr",
+      "license_status": "Apache-2.0",
+      "role": "test_fixture",
+      "source_digest": "a0e68a679cb5c7237a2cf08fa450366a60f50fd7",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "examples/neural_systems.rpr",
+      "sam_path": "neuro/reaper/examples/neural_systems.rpr",
+      "license_status": "Apache-2.0",
+      "role": "test_fixture",
+      "source_digest": "e33178b135dd96952cb0303d78eff840141f4d27",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "examples/axiom_reasoning.rpr",
+      "sam_path": "neuro/reaper/examples/axiom_reasoning.rpr",
+      "license_status": "Apache-2.0",
+      "role": "test_fixture",
+      "source_digest": "5372dd1d3694973cef6e918801fd9a84dae18033",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "schemas/neural-contract.v1.schema.json",
+      "sam_path": "neuro/schemas/neural-contract.v1.schema.json",
+      "license_status": "Apache-2.0",
+      "role": "schema",
+      "source_digest": "df6b0ca5f30c2cd9a3ce4c2a803e04ed279161ab",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "neural-system-contract.v1.json",
+      "sam_path": "neuro/contracts/reaper-neural-system-contract.v1.json",
+      "license_status": "Apache-2.0",
+      "role": "contract",
+      "source_digest": "06740ab2031fb8a530b6cc9d81ad597b0ff12a12",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "gui-neuro-profile.v1.json",
+      "sam_path": "neuro/contracts/reaper-gui-neuro-profile.v1.json",
+      "license_status": "Apache-2.0",
+      "role": "contract",
+      "source_digest": "f462e81170a7a25a046c14133b3e6b2acd0b6f35",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/KONTEXA_COGNITIVE_LAYER_V1.md",
+      "sam_path": "neuro/docs/KONTEXA_COGNITIVE_LAYER_V1.md",
+      "license_status": "Apache-2.0",
+      "role": "documentation",
+      "source_digest": "ba6006794252a9c7e308e6f234635937dc405c99",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "LICENSE",
+      "sam_path": "neuro/licenses/REAPER-APACHE-2.0.txt",
+      "license_status": "Apache-2.0",
+      "role": "license",
+      "source_digest": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "ecosystem/neural/neural-system-catalog.v1.json",
+      "sam_path": "neuro/catalog/neural-system-catalog.v1.json",
+      "license_status": "no_general_license",
+      "role": "owner_directed_internal_integration",
+      "source_digest": "ac5c065bbbd377c5c70cafd4d29878cfc842077c",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "ecosystem/neural/neural-system-contract.v1.json",
+      "sam_path": "neuro/contracts/dak-neural-system-contract.v1.json",
+      "license_status": "no_general_license",
+      "role": "owner_directed_internal_integration",
+      "source_digest": "966041ba9b4ed48802fc45256ca46a64e8d306e9",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "ecosystem/neural/gui-neuro-profile.v1.json",
+      "sam_path": "neuro/contracts/dak-gui-neuro-profile.v1.json",
+      "license_status": "no_general_license",
+      "role": "owner_directed_internal_integration",
+      "source_digest": "4b64d26c0ef64a371756d7d49149ea984da87590",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "ecosystem/neural/policy/neural_service.rpr",
+      "sam_path": "neuro/reaper/examples/dak_neural_service.rpr",
+      "license_status": "no_general_license",
+      "role": "owner_directed_internal_integration",
+      "source_digest": "d890727a2973c056fd9bf365cc46c2511ba9715a",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "LICENSE",
+      "sam_path": "not_copied",
+      "license_status": "no_general_license",
+      "role": "rights_notice_only",
+      "source_digest": "b09aa9762c86aafb171874c15865c9cb0d2cfcea",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/VentuSample",
+      "source_path": "integrations/reaper/neural_audio_contract.rpr",
+      "sam_path": "neuro/reaper/examples/ventusample_neural_audio.rpr",
+      "license_status": "not_assessed",
+      "role": "source_notice_required",
+      "source_digest": "703010682cd3693de2cc59096a887b586d1295c5",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/OPlague",
+      "source_path": "integrations/reaper/neural_driver_policy.rpr",
+      "sam_path": "neuro/reaper/examples/oplague_neural_device.rpr",
+      "license_status": "not_assessed",
+      "role": "source_notice_required",
+      "source_digest": "a6e750230e68e5b1ac030795b154abd76e9e5c45",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/VYUNENKO_COGNITIVE_FUNCTIONS.md",
+      "sam_path": "neuro/docs/KASKAD_COGNITIVE_FUNCTIONS.md",
+      "license_status": "not_assessed",
+      "role": "research_specification",
+      "source_digest": "a8a18906fb3049fb0e9755440f5991452ff866cd",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/AXIOM_COMPUTATIONAL_REASONING_V1.md",
+      "sam_path": "neuro/docs/KASKAD_AXIOM_COMPUTATIONAL_REASONING_V1.md",
+      "license_status": "not_assessed",
+      "role": "research_specification",
+      "source_digest": "e1d1a4bc57ead958884d3328b7d7a661bdd33c3f",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/MEMENTO",
+      "source_path": "AGENTS.md",
+      "sam_path": "neuro/docs/MEMENTO_LOCAL_FIRST_ADOPTION_NOTES.md",
+      "license_status": "not_assessed",
+      "role": "engineering_reference",
+      "source_digest": "4dad55f78b75015060f6a18f8ad234b9684dc33315561c713a2369f9656893f5",
+      "source_digest_format": "64-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "examples/neural/neural-contract.v1.json",
+      "sam_path": "neuro/contracts/reaper-neural-contract.v1.json",
+      "license_status": "Apache-2.0",
+      "role": "contract fixture",
+      "source_digest": "84715841f80ff54b7e1ad8c1dce2b5c16de6f687",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "schemas/neural-system-contract.v1.schema.json",
+      "sam_path": "neuro/schemas/neural-system-contract.v1.schema.json",
+      "license_status": "Apache-2.0",
+      "role": "schema",
+      "source_digest": "5f6c60bcbb5bce86886d0f3cad4e6832590cd637",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/NEURAL_SYSTEMS_CONTRACT_V1.md",
+      "sam_path": "neuro/docs/REAPER_NEURAL_SYSTEMS_CONTRACT_V1.md",
+      "license_status": "Apache-2.0",
+      "role": "neural-systems documentation",
+      "source_digest": "5d83ff2744cea4663106e277cd9ad1ee364e5b41",
+      "source_digest_format": "40-hex-source-sha"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "kontexa/cognition.py",
+      "sam_path": "neuro/kontexa/cognition.py",
+      "source_digest": "eb1a94690d9323c8aa6be5b83759299f7540f881",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "automation/reaper/neural_metrics.rpr",
+      "sam_path": "neuro/reaper/examples/pytyliki_neural_metrics.rpr",
+      "source_digest": "45a864c2a57895d5fd2357c46dd36ff408c493f6",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "MIT",
+      "role": "policy_fixture"
+    },
+    {
+      "source_repository": "Ivan-VHS/Pytyliki",
+      "source_path": "docs/REAPER_NEURAL_CAPACITY_EVIDENCE_V1.md",
+      "sam_path": "neuro/docs/PYTYLIKI_NEURAL_CAPACITY_EVIDENCE_V1.md",
+      "source_digest": "7d310d69b671a820013eea952d9ea4c09f8dfa63",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "MIT",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/GUI_NEURO_AUTOIMPROVEMENT.md",
+      "sam_path": "neuro/docs/REAPER_GUI_NEURO_AUTOIMPROVEMENT.md",
+      "source_digest": "904f8e12656721a42e43b64621dcaedc46d76a24",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "docs/GUI_NEURO_AUTOIMPROVEMENT.md",
+      "sam_path": "neuro/docs/DAK_GUI_NEURO_AUTOIMPROVEMENT.md",
+      "source_digest": "425563ccb06669a1f709d2ec88f81e08f5b6189b",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "no_general_license",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/DAK",
+      "source_path": "agent/README.md",
+      "sam_path": "neuro/docs/DAK_READ_ONLY_HARDWARE_AGENT.md",
+      "source_digest": "6c2a04a9d69ff5d649e9be154bd9cedcba868a55",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "no_general_license",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/OPlague",
+      "source_path": "docs/SECURITY_MODEL.md",
+      "sam_path": "neuro/docs/OPLAGUE_SECURITY_MODEL.md",
+      "source_digest": "78912f902e1b31458aa31f83703bd83da44be3bc",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "not_assessed",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS.v1.json",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json",
+      "source_digest": "701f2c8cc8415a4e84d52595d90d54fb09f7f4e8",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-25-extended-models.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-25-extended-models.v1.schema.json",
+      "source_digest": "ce27999fdf5b9e2eec9b603318c4a9bf957df241",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_REFERENCE_VECTORS.json",
+      "sam_path": "neuro/kaskad/K3_REFERENCE_VECTORS.json",
+      "source_digest": "47c13101dfe432e186241d0ada3f08e1dcc7b7e9",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-reference-vectors.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-reference-vectors.v1.schema.json",
+      "source_digest": "0e5249e4396f853e93574d835bfbd1be632a458f",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "tests/vectors/k3-vectors.json",
+      "sam_path": "neuro/kaskad/k3-vectors.json",
+      "source_digest": "9206016de8ede96bcb0b3d371b5e8ec455221666",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS_CONFORMANCE.md",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS_CONFORMANCE.md",
+      "source_digest": "d554bf5c2b6992bf080da14b52279292e1b1a040",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "research/hc_crg_resilience_model.v1.json",
+      "sam_path": "neuro/kaskad/hc-crg-resilience-model.v1.json",
+      "source_digest": "393a8b6c247fe374ab8c338bb5e5ffb7552732c3",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_data_or_schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/AXIOM_COMPUTATIONAL_RESEARCH_MODEL.md",
+      "sam_path": "neuro/docs/KASKAD_AXIOM_COMPUTATIONAL_RESEARCH_MODEL.md",
+      "source_digest": "dacd3754e53aa55615c9fa48a78b705dcbf66276",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "LICENSE",
+      "sam_path": "neuro/licenses/KASKAD-APACHE-2.0.txt",
+      "source_digest": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "kontexa/engine.py",
+      "sam_path": "neuro/kontexa/engine.py",
+      "source_digest": "1f24a1d917e9084136efcd334165b77d38dd2c8b",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "kontexa/provider.py",
+      "sam_path": "neuro/kontexa/provider.py",
+      "source_digest": "8d0df2fe45e70815e0154e14749f560ac624b8be",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "tests/test_kontexa.py",
+      "sam_path": "neuro/tests/test_kontexa_engine.py",
+      "source_digest": "67fa5565d08e7c24d880fa729e13962d9cc529ae",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "test"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "tests/test_kontexa_provider.py",
+      "sam_path": "neuro/tests/test_kontexa_provider.py",
+      "source_digest": "d21911063675da376e238205856e17faed47078e",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "test"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS_114_STAGE_PLAN.v1.json",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_PLAN.v1.json",
+      "source_digest": "dac7031ffaf9bf622518d8af345c05d2378e45b4",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_plan"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS_114_STAGE_STATUS.v1.json",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_STATUS.v1.json",
+      "source_digest": "ec9685b0caaff29ed015dfb731e043471af0c257",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "research_status"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-25-extended-models-114-stage.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-25-extended-models-114-stage.v1.schema.json",
+      "source_digest": "8ef0d5413938cbae5869b404d6fe76bd0e059291",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-25-extended-models-114-stage-status.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-25-extended-models-114-stage-status.v1.schema.json",
+      "source_digest": "241c9048f166954133ebaf020de77b59cb40214c",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "schemas/k3-25-extended-model-conformance.v1.schema.json",
+      "sam_path": "neuro/kaskad/schemas/k3-25-extended-model-conformance.v1.schema.json",
+      "source_digest": "725bb1cf889ee26fe40511bdff3c02ebdfe0e626",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "schema"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "tests/vectors/k3-25-extended-models.v1.json",
+      "sam_path": "neuro/kaskad/k3-25-extended-models.v1.json",
+      "source_digest": "44f7e5d999f0e6da2c6642046f3a4e3160f97f84",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "reference_vectors"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS_114_STAGE_EXECUTION.md",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_EXECUTION.md",
+      "source_digest": "ee6b6c16cc3a9913b1615d86c376d204138da0fb",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Kaskad",
+      "source_path": "docs/K3_25_EXTENDED_MODELS_MATHEMATICAL_AUDIT.md",
+      "sam_path": "neuro/kaskad/K3_25_EXTENDED_MODELS_MATHEMATICAL_AUDIT.md",
+      "source_digest": "a7d2fcc3477747a2008a429b5de8f7e9d32fa68a",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "frameworks/banka/common.rpr",
+      "sam_path": "neuro/reaper/frameworks/banka/common.rpr",
+      "source_digest": "6dede93ae786cabdc06b7f5c98185320bbd29d5f",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime_contract"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "frameworks/banka/languages/neuroc.rpr",
+      "sam_path": "neuro/reaper/frameworks/banka/languages/neuroc.rpr",
+      "source_digest": "60a5802e79ef945cd4b5f1835ccf1ea21401e8a3",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime_contract"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/NEURAL_CONTRACT_SYSTEM.md",
+      "sam_path": "neuro/docs/REAPER_NEURAL_CONTRACT_SYSTEM.md",
+      "source_digest": "9fae5681563ed09361788d10aa69bc639cc6150f",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "docs/BANKA_DOMAIN_FRAMEWORKS_V1.md",
+      "sam_path": "neuro/docs/REAPER_BANKA_DOMAIN_FRAMEWORKS_V1.md",
+      "source_digest": "b6c6062e9c7d90db5710351633f5377dadf89555",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "documentation"
+    }
+  ],
+  "license_notes": [
+    "Pytyliki executable source imports are MIT and the complete notice is stored at neuro/licenses/PYTYLIKI-MIT.txt.",
+    "Reaper source imports are Apache-2.0 and the complete notice is stored at neuro/licenses/REAPER-APACHE-2.0.txt.",
+    "DAK original content has no general reuse license according to its LICENSE; this is an owner-directed internal integration only, not an independent redistribution grant.",
+    "Kaskad, VentuSample, OPlague and MEMENTO license status is not assessed here. Do not infer permission from repository ownership; preserve source provenance and verify the current license before external redistribution."
+  ]
+}

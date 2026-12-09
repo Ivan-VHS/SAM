@@ -1,0 +1,375 @@
+# RVoid Core v1 — deterministic request governance and model routing.
+# This module validates contracts and creates route plans only.
+# It does NOT load weights, tokenize prompts, open sockets, call tools or run inference.
+
+export make RVOID_REQUEST_SCHEMA := "rvoid.request.v1"
+export make RVOID_PROVIDER_SCHEMA := "rvoid.provider.v1"
+export make RVOID_RESPONSE_SCHEMA := "rvoid.response.v1"
+
+export make RVOID_MAX_PROVIDERS := 64
+export make RVOID_MAX_CONTEXT_TOKENS := 1048576
+export make RVOID_MAX_OUTPUT_TOKENS := 65536
+export make RVOID_MAX_ARTIFACTS := 32
+export make RVOID_MAX_TOOLS := 32
+export make RVOID_MAX_CITATIONS := 256
+
+export make RVOID_MODALITIES := ["text", "image", "audio", "video", "document", "code"]
+export make RVOID_TASKS := ["chat", "reasoning", "coding", "vision", "audio", "video", "search", "agent", "embedding", "reranking", "summarization"]
+export make RVOID_CAPABILITIES := ["chat", "reasoning", "coding", "vision", "audio_input", "audio_output", "video", "web_search", "tool_call", "json_mode", "streaming", "long_context", "embeddings", "reranking"]
+export make RVOID_ADAPTERS := ["ollama", "llama_cpp", "openai_compatible", "gemini_api", "qwen_api"]
+export make RVOID_TOOLS := ["web_search", "file_search", "read_project", "run_tests", "write_project", "image_generation", "audio_transcription"]
+export make RVOID_PRIVACY_MODES := ["local_only", "remote_allowed"]
+export make RVOID_LIFECYCLE_STATES := ["contract_only", "validated", "bound", "disabled"]
+
+# Provider record:
+# [schema, provider_id, family, adapter, model_id, modalities, capabilities,
+#  max_context_tokens, max_output_tokens, trust, lifecycle, priority]
+export craft provider(provider_id, family, adapter, model_id, modalities, capabilities, max_context_tokens, max_output_tokens, trust, lifecycle, priority) {
+    yield [
+        RVOID_PROVIDER_SCHEMA, provider_id, family, adapter, model_id,
+        modalities, capabilities, max_context_tokens, max_output_tokens,
+        trust, lifecycle, priority
+    ]
+}
+
+# Request record:
+# [schema, request_id, session_id, task, modalities, prompt_text,
+#  input_tokens, output_tokens, privacy, requested_tools, artifact_refs,
+#  stream, deadline_ms]
+# input_tokens is the complete assembled prompt/context count supplied by the host.
+# Artifact references are opaque host handles; raw media bytes never enter this record.
+export craft request(request_id, session_id, task, modalities, prompt_text, input_tokens, output_tokens, privacy, requested_tools, artifact_refs, stream, deadline_ms) {
+    yield [
+        RVOID_REQUEST_SCHEMA, request_id, session_id, task, modalities,
+        prompt_text, input_tokens, output_tokens, privacy, requested_tools,
+        artifact_refs, stream, deadline_ms
+    ]
+}
+
+# Response record:
+# [schema, request_id, model_id, text, finish_reason, input_tokens,
+#  output_tokens, citations, tool_calls, safety_state]
+# Each tool call is [tool_id, args_json_text]. Execution belongs to a host adapter.
+export craft response(request_id, model_id, text, finish_reason, input_tokens, output_tokens, citations, tool_calls, safety_state) {
+    yield [
+        RVOID_RESPONSE_SCHEMA, request_id, model_id, text, finish_reason,
+        input_tokens, output_tokens, citations, tool_calls, safety_state
+    ]
+}
+
+craft _rvoid_text(value, maximum) {
+    yield kind(value) == "text" and size(value) > 0 and size(value) <= maximum
+}
+
+craft _rvoid_integer(value) {
+    yield kind(value) == "number" and value % 1 == 0
+}
+
+craft _rvoid_nonnegative_integer(value, maximum) {
+    yield _rvoid_integer(value) and value >= 0 and value <= maximum
+}
+
+craft _rvoid_positive_integer(value, maximum) {
+    yield _rvoid_integer(value) and value > 0 and value <= maximum
+}
+
+craft _rvoid_unique_allowed(values, allowed, maximum) {
+    when kind(values) != "list" or size(values) > maximum {
+        yield false
+    }
+    vary seen := []
+    each value in values {
+        when not _rvoid_text(value, 96) or not contains(allowed, value) or contains(seen, value) {
+            yield false
+        }
+        change seen := push(seen, value)
+    }
+    yield true
+}
+
+craft _rvoid_artifact_refs_valid(values) {
+    when kind(values) != "list" or size(values) > RVOID_MAX_ARTIFACTS {
+        yield false
+    }
+    vary seen := []
+    each value in values {
+        when not _rvoid_text(value, 512) or contains(seen, value) {
+            yield false
+        }
+        change seen := push(seen, value)
+    }
+    yield true
+}
+
+craft _rvoid_task_capability(task) {
+    when task == "chat" or task == "summarization" { yield "chat" }
+    when task == "reasoning" { yield "reasoning" }
+    when task == "coding" { yield "coding" }
+    when task == "vision" { yield "vision" }
+    when task == "audio" { yield "audio_input" }
+    when task == "video" { yield "video" }
+    when task == "search" { yield "web_search" }
+    when task == "agent" { yield "tool_call" }
+    when task == "embedding" { yield "embeddings" }
+    when task == "reranking" { yield "reranking" }
+    yield nothing
+}
+
+export craft validate_provider(item) {
+    when kind(item) != "list" or size(item) != 12 {
+        yield "RVOID-MODEL-0001: provider record must contain 12 fields"
+    }
+    when item[0] != RVOID_PROVIDER_SCHEMA {
+        yield "RVOID-MODEL-0002: provider schema is unsupported"
+    }
+    when not _rvoid_text(item[1], 96) or not _rvoid_text(item[4], 128) {
+        yield "RVOID-MODEL-0003: provider and model identifiers must be non-empty text"
+    }
+    when not contains(["local", "remote"], item[2]) {
+        yield "RVOID-MODEL-0004: provider family must be local or remote"
+    }
+    when not contains(RVOID_ADAPTERS, item[3]) {
+        yield "RVOID-MODEL-0005: adapter is not registered"
+    }
+    when not _rvoid_unique_allowed(item[5], RVOID_MODALITIES, 6) or size(item[5]) == 0 {
+        yield "RVOID-MODEL-0006: modality declaration is invalid"
+    }
+    when not _rvoid_unique_allowed(item[6], RVOID_CAPABILITIES, 14) or size(item[6]) == 0 {
+        yield "RVOID-MODEL-0007: capability declaration is invalid"
+    }
+    when not _rvoid_positive_integer(item[7], RVOID_MAX_CONTEXT_TOKENS) {
+        yield "RVOID-MODEL-0008: context limit is outside the supported envelope"
+    }
+    when not _rvoid_positive_integer(item[8], RVOID_MAX_OUTPUT_TOKENS) or item[8] > item[7] {
+        yield "RVOID-MODEL-0009: output limit is invalid"
+    }
+    when item[2] == "local" and item[9] != "local" {
+        yield "RVOID-MODEL-0010: local providers must carry local trust"
+    }
+    when item[2] == "remote" and not contains(["verified_remote", "untrusted_remote"], item[9]) {
+        yield "RVOID-MODEL-0011: remote trust state is invalid"
+    }
+    when contains(["ollama", "llama_cpp"], item[3]) and item[2] != "local" {
+        yield "RVOID-MODEL-0012: Ollama and llama.cpp adapters must be local"
+    }
+    when contains(["gemini_api", "qwen_api"], item[3]) and item[2] != "remote" {
+        yield "RVOID-MODEL-0013: vendor API adapters must be remote"
+    }
+    when not contains(RVOID_LIFECYCLE_STATES, item[10]) {
+        yield "RVOID-MODEL-0014: provider lifecycle state is invalid"
+    }
+    when not _rvoid_nonnegative_integer(item[11], 100) {
+        yield "RVOID-MODEL-0015: routing priority must be in 0..100"
+    }
+    yield ""
+}
+
+export craft validate_registry(providers) {
+    when kind(providers) != "list" or size(providers) < 1 or size(providers) > RVOID_MAX_PROVIDERS {
+        yield "RVOID-REGISTRY-0001: provider count must be in 1..64"
+    }
+    vary identifiers := []
+    each item in providers {
+        make problem := validate_provider(item)
+        when problem != "" { yield problem }
+        when contains(identifiers, item[1]) {
+            yield "RVOID-REGISTRY-0002: provider identifiers must be unique"
+        }
+        change identifiers := push(identifiers, item[1])
+    }
+    yield ""
+}
+
+export craft validate_request(item) {
+    when kind(item) != "list" or size(item) != 13 {
+        yield "RVOID-REQUEST-0001: request record must contain 13 fields"
+    }
+    when item[0] != RVOID_REQUEST_SCHEMA {
+        yield "RVOID-REQUEST-0002: request schema is unsupported"
+    }
+    when not _rvoid_text(item[1], 96) or not _rvoid_text(item[2], 96) {
+        yield "RVOID-REQUEST-0003: request and session identifiers are required"
+    }
+    when not contains(RVOID_TASKS, item[3]) {
+        yield "RVOID-REQUEST-0004: task is not registered"
+    }
+    when not _rvoid_unique_allowed(item[4], RVOID_MODALITIES, 6) or size(item[4]) == 0 {
+        yield "RVOID-REQUEST-0005: requested modalities are invalid"
+    }
+    when not _rvoid_text(item[5], 1048576) {
+        yield "RVOID-REQUEST-0006: prompt text is empty or exceeds the input bound"
+    }
+    when not _rvoid_nonnegative_integer(item[6], RVOID_MAX_CONTEXT_TOKENS) {
+        yield "RVOID-REQUEST-0007: assembled input token count is invalid"
+    }
+    when not _rvoid_positive_integer(item[7], RVOID_MAX_OUTPUT_TOKENS) {
+        yield "RVOID-REQUEST-0008: output token budget is invalid"
+    }
+    when item[6] + item[7] > RVOID_MAX_CONTEXT_TOKENS {
+        yield "RVOID-REQUEST-0009: requested total context exceeds the global bound"
+    }
+    when not contains(RVOID_PRIVACY_MODES, item[8]) {
+        yield "RVOID-REQUEST-0010: privacy mode must be local_only or remote_allowed"
+    }
+    when not _rvoid_unique_allowed(item[9], RVOID_TOOLS, RVOID_MAX_TOOLS) {
+        yield "RVOID-REQUEST-0011: requested tools are invalid or duplicated"
+    }
+    when not _rvoid_artifact_refs_valid(item[10]) {
+        yield "RVOID-REQUEST-0012: artifact references are invalid"
+    }
+    when kind(item[11]) != "boolean" {
+        yield "RVOID-REQUEST-0013: stream must be boolean"
+    }
+    when not _rvoid_positive_integer(item[12], 600000) or item[12] < 100 {
+        yield "RVOID-REQUEST-0014: deadline must be in 100..600000 milliseconds"
+    }
+    when (contains(item[4], "image") or contains(item[4], "audio") or contains(item[4], "video") or contains(item[4], "document")) and size(item[10]) == 0 {
+        yield "RVOID-REQUEST-0015: non-text input requires at least one opaque artifact reference"
+    }
+    yield ""
+}
+
+craft _rvoid_provider_matches(item, provider_value) {
+    when provider_value[10] != "bound" { yield false }
+    make required_capability := _rvoid_task_capability(item[3])
+    when required_capability == nothing or not contains(provider_value[6], required_capability) {
+        yield false
+    }
+    each modality in item[4] {
+        when not contains(provider_value[5], modality) { yield false }
+    }
+    when item[6] + item[7] > provider_value[7] { yield false }
+    when item[7] > provider_value[8] { yield false }
+    when item[8] == "local_only" and provider_value[2] != "local" { yield false }
+    when item[8] == "remote_allowed" and provider_value[2] == "remote" and provider_value[9] != "verified_remote" {
+        yield false
+    }
+    when size(item[9]) > 0 and not contains(provider_value[6], "tool_call") {
+        yield false
+    }
+    when item[11] and not contains(provider_value[6], "streaming") {
+        yield false
+    }
+    when item[6] > 32768 and not contains(provider_value[6], "long_context") {
+        yield false
+    }
+    yield true
+}
+
+# Lower numeric priority wins. Equal priorities preserve registry order.
+# A route plan is not an inference result and never invokes the selected adapter.
+export craft route_request(providers, request_value) {
+    make request_problem := validate_request(request_value)
+    when request_problem != "" {
+        yield ["deny", request_problem]
+    }
+    make registry_problem := validate_registry(providers)
+    when registry_problem != "" {
+        yield ["deny", registry_problem]
+    }
+
+    vary selected := nothing
+    vary selected_priority := 101
+    each candidate in providers {
+        when _rvoid_provider_matches(request_value, candidate) and candidate[11] < selected_priority {
+            change selected := candidate
+            change selected_priority := candidate[11]
+        }
+    }
+    when selected == nothing {
+        yield ["deny", "RVOID-ROUTE-0001: no bound provider satisfies task, modality, privacy and resource constraints"]
+    }
+    yield [
+        "admit",
+        request_value[1],
+        selected[1],
+        selected[2],
+        selected[3],
+        selected[4],
+        selected[7],
+        selected[8],
+        selected[11],
+        request_value[8],
+        "host_adapter_required"
+    ]
+}
+
+craft _rvoid_tool_calls_valid(calls, requested_tools) {
+    when kind(calls) != "list" or size(calls) > RVOID_MAX_TOOLS {
+        yield false
+    }
+    each call in calls {
+        when kind(call) != "list" or size(call) != 2 {
+            yield false
+        }
+        when not _rvoid_text(call[0], 96) or not contains(requested_tools, call[0]) {
+            yield false
+        }
+        when not _rvoid_text(call[1], 65536) {
+            yield false
+        }
+    }
+    yield true
+}
+
+craft _rvoid_citations_valid(citations) {
+    when kind(citations) != "list" or size(citations) > RVOID_MAX_CITATIONS {
+        yield false
+    }
+    each citation in citations {
+        when not _rvoid_text(citation, 512) { yield false }
+    }
+    yield true
+}
+
+# Validates a host adapter's response envelope. Tool execution and source verification
+# remain separate host responsibilities; this function never trusts a model to self-certify.
+export craft validate_response(request_value, route_plan, response_value) {
+    make request_problem := validate_request(request_value)
+    when request_problem != "" {
+        yield ["ERR", request_problem]
+    }
+    when kind(route_plan) != "list" or size(route_plan) != 11 or route_plan[0] != "admit" {
+        yield ["ERR", "RVOID-RESPONSE-0001: route plan is missing or invalid"]
+    }
+    when kind(response_value) != "list" or size(response_value) != 10 {
+        yield ["ERR", "RVOID-RESPONSE-0002: response envelope must contain 10 fields"]
+    }
+    when response_value[0] != RVOID_RESPONSE_SCHEMA or response_value[1] != request_value[1] {
+        yield ["ERR", "RVOID-RESPONSE-0003: response identity does not match the request"]
+    }
+    when response_value[2] != route_plan[5] or not _rvoid_text(response_value[2], 128) {
+        yield ["ERR", "RVOID-RESPONSE-0004: response model does not match the selected route"]
+    }
+    when kind(response_value[3]) != "text" or size(response_value[3]) > 1048576 {
+        yield ["ERR", "RVOID-RESPONSE-0005: response text is invalid or oversized"]
+    }
+    when not contains(["stop", "length", "tool_calls", "content_filter"], response_value[4]) {
+        yield ["ERR", "RVOID-RESPONSE-0006: finish reason is invalid"]
+    }
+    when not _rvoid_nonnegative_integer(response_value[5], request_value[6]) {
+        yield ["ERR", "RVOID-RESPONSE-0007: response input usage exceeds the request envelope"]
+    }
+    when not _rvoid_nonnegative_integer(response_value[6], request_value[7]) {
+        yield ["ERR", "RVOID-RESPONSE-0008: response output usage exceeds the declared budget"]
+    }
+    when not _rvoid_citations_valid(response_value[7]) {
+        yield ["ERR", "RVOID-RESPONSE-0009: citation list is invalid"]
+    }
+    when not _rvoid_tool_calls_valid(response_value[8], request_value[9]) {
+        yield ["ERR", "RVOID-RESPONSE-0010: model requested a tool that was not granted"]
+    }
+    when response_value[4] == "tool_calls" and size(response_value[8]) == 0 {
+        yield ["ERR", "RVOID-RESPONSE-0011: tool_calls finish reason requires at least one tool call"]
+    }
+    when response_value[4] != "tool_calls" and size(response_value[8]) > 0 {
+        yield ["ERR", "RVOID-RESPONSE-0012: tool calls require the tool_calls finish reason"]
+    }
+    when not contains(["clear", "filtered", "needs_review"], response_value[9]) {
+        yield ["ERR", "RVOID-RESPONSE-0013: safety state is invalid"]
+    }
+    when response_value[9] == "needs_review" {
+        yield ["ERR", "RVOID-RESPONSE-0014: response is held for host safety review"]
+    }
+    yield ["OK", "RVOID-RESPONSE-OK"]
+}

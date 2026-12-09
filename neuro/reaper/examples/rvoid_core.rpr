@@ -1,0 +1,220 @@
+# RVoid Core v1 — synthetic conformance fixture.
+# Synthetic "bound" entries exercise the planner; they are not installed models.
+
+import "../stdlib/rvoid_core.rpr" as rv
+
+make local_provider := rv["provider"](
+    "fixture.local",
+    "local",
+    "llama_cpp",
+    "fixture.rvoid.base.v1",
+    ["text", "code"],
+    ["chat", "reasoning", "coding", "tool_call", "streaming", "long_context"],
+    32768,
+    8192,
+    "local",
+    "bound",
+    10
+)
+
+make remote_provider := rv["provider"](
+    "fixture.remote",
+    "remote",
+    "openai_compatible",
+    "fixture.remote.general.v1",
+    ["text", "code"],
+    ["chat", "reasoning", "coding", "tool_call", "streaming"],
+    65536,
+    8192,
+    "verified_remote",
+    "bound",
+    20
+)
+
+make providers := [local_provider, remote_provider]
+assert(rv["validate_provider"](local_provider) == "", "local provider record must validate")
+assert(rv["validate_registry"](providers) == "", "provider registry must validate")
+assert(rv["validate_provider"](
+    rv["provider"](
+        "fixture.unbound", "local", "llama_cpp", "fixture.unbound.v1",
+        ["text"], ["chat"], 4096, 1024, "local", "validated", 5
+    )
+) == "", "validated descriptors may exist before a host binding")
+
+make local_request := rv["request"](
+    "req-001",
+    "session-001",
+    "coding",
+    ["text", "code"],
+    "Explain this function and propose a safe refactor.",
+    2400,
+    1200,
+    "local_only",
+    [],
+    [],
+    true,
+    30000
+)
+
+assert(rv["validate_request"](local_request) == "", "valid local request must pass")
+make local_plan := rv["route_request"](providers, local_request)
+assert(local_plan[0] == "admit", "local-only request must route to the local provider")
+assert(local_plan[2] == "fixture.local", "local-only request must never select a remote provider")
+assert(local_plan[10] == "host_adapter_required", "planner must not claim to execute inference")
+
+make remote_only := rv["route_request"](
+    [remote_provider],
+    local_request
+)
+assert(remote_only[0] == "deny", "local-only request must reject a remote-only registry")
+
+make remote_request := rv["request"](
+    "req-002",
+    "session-001",
+    "reasoning",
+    ["text"],
+    "Compare two explicit implementation strategies.",
+    900,
+    1200,
+    "remote_allowed",
+    [],
+    [],
+    false,
+    30000
+)
+make remote_plan := rv["route_request"]([remote_provider], remote_request)
+assert(remote_plan[0] == "admit", "explicitly remote-allowed request may use a verified provider")
+assert(remote_plan[2] == "fixture.remote", "remote route must identify the selected provider")
+
+make unsupported_request := rv["request"](
+    "req-003",
+    "session-001",
+    "vision",
+    ["text", "image"],
+    "Describe the attached diagram.",
+    2000,
+    500,
+    "local_only",
+    [],
+    [],
+    false,
+    30000
+)
+assert(rv["validate_request"](unsupported_request) != "", "image requests require opaque artifact references")
+
+make image_request := rv["request"](
+    "req-004",
+    "session-001",
+    "vision",
+    ["text", "image"],
+    "Describe the attached diagram.",
+    2000,
+    500,
+    "local_only",
+    [],
+    ["asset:fixture-image-001"],
+    false,
+    30000
+)
+assert(rv["validate_request"](image_request) == "", "well-formed image reference must pass request validation")
+assert(rv["route_request"]([local_provider], image_request)[0] == "deny", "provider without vision capability must be rejected")
+
+make invalid_trust := rv["provider"](
+    "fixture.bad-trust",
+    "remote",
+    "openai_compatible",
+    "fixture.bad.v1",
+    ["text"],
+    ["chat"],
+    8192,
+    1024,
+    "untrusted_remote",
+    "bound",
+    1
+)
+assert(rv["validate_provider"](invalid_trust) == "", "untrusted providers remain describable")
+assert(rv["route_request"]([invalid_trust], remote_request)[0] == "deny", "untrusted remote providers must not receive prompts")
+
+make not_bound := rv["provider"](
+    "fixture.not-bound",
+    "local",
+    "llama_cpp",
+    "fixture.not-bound.v1",
+    ["text"],
+    ["chat", "reasoning"],
+    8192,
+    1024,
+    "local",
+    "validated",
+    1
+)
+assert(rv["route_request"]([not_bound], remote_request)[0] == "deny", "validated but unbound providers must not be invoked")
+
+make chat_request := rv["request"](
+    "req-005",
+    "session-001",
+    "chat",
+    ["text"],
+    "Give a concise explanation of the Reaper flow operator.",
+    1200,
+    500,
+    "local_only",
+    [],
+    [],
+    false,
+    30000
+)
+make chat_plan := rv["route_request"]([local_provider], chat_request)
+make valid_response := rv["response"](
+    "req-005",
+    "fixture.rvoid.base.v1",
+    "The :: operator passes the left value as the first argument to the next operation.",
+    "stop",
+    1200,
+    28,
+    [],
+    [],
+    "clear"
+)
+assert(rv["validate_response"](chat_request, chat_plan, valid_response)[0] == "OK", "response matching the route and token budget must pass")
+
+make ungranted_tool_response := rv["response"](
+    "req-005",
+    "fixture.rvoid.base.v1",
+    "",
+    "tool_calls",
+    1200,
+    10,
+    [],
+    [["write_project", "{}"]],
+    "clear"
+)
+assert(rv["validate_response"](chat_request, chat_plan, ungranted_tool_response)[0] == "ERR", "model cannot call a tool absent from the request grant")
+
+make wrong_model_response := rv["response"](
+    "req-005",
+    "fixture.other-model.v1",
+    "Untrusted model identity.",
+    "stop",
+    1200,
+    10,
+    [],
+    [],
+    "clear"
+)
+assert(rv["validate_response"](chat_request, chat_plan, wrong_model_response)[0] == "ERR", "response model must match the chosen route")
+
+make held_response := rv["response"](
+    "req-005",
+    "fixture.rvoid.base.v1",
+    "Held for host review.",
+    "content_filter",
+    1200,
+    10,
+    [],
+    [],
+    "needs_review"
+)
+assert(rv["validate_response"](chat_request, chat_plan, held_response)[0] == "ERR", "held responses must not be released by the validator")
+
+emit "REAPER_RVOID_CORE:PASS"

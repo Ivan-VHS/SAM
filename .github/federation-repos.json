@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "merge_method": "squash",
+  "automerge_label": "automerge",
+  "repositories": [
+    {
+      "repo": "Ivan-VHS/SAM",
+      "enabled": true,
+      "base_branches": ["main"]
+    }
+  ]
+}

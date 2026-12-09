@@ -1,8 +1,8 @@
 [package]
-name = "affected-graph-v10"
-version = "10.0.0"
+name = "sam-polyglot-contracts"
+version = "11.0.0"
 edition = "2021"
 
 [lib]
-name = "affected_graph"
+name = "sam_contracts"
 path = "affected_graph.rs"

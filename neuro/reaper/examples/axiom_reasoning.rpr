@@ -1,0 +1,25 @@
+import "../stdlib/axiom_reasoning.rpr" as axiom
+
+make provenance := ["sensor.power", "rev-01", "plant-model", "1.2.0", nothing]
+make power := axiom["axiom_value"]("power.sample-01", "normal", 1500, 6.25, "kW", provenance, "measured", [], [])
+make load_provenance := ["sensor.load", "rev-07", "plant-model", "1.2.0", nothing]
+make load := axiom["axiom_value"]("load.sample-07", "normal", 100, 4, "kW", load_provenance, "measured", [], [])
+assert(axiom["axiom_value_valid"](power), "probabilistic value must satisfy its record and provenance contract")
+make combined_provenance := ["model.sum", "rev-02", "plant-model", "1.2.0", nothing]
+make combined := axiom["axiom_add"](power, load, 0, "independent", "combined.power", combined_provenance)
+assert(combined[3] == 1600, "means must add")
+assert(combined[4] == 10.25, "independent variances must add")
+assert(combined[2] == "normal", "independent normal inputs remain normal")
+make duration_provenance := ["sensor.duration", "rev-04", "plant-model", "1.2.0", nothing]
+make duration := axiom["axiom_value"]("duration.sample-04", "normal", 2, 0.25, "h", duration_provenance, "measured", [], [])
+make energy_provenance := ["model.energy", "rev-03", "plant-model", "1.2.0", nothing]
+make energy := axiom["axiom_multiply"](power, duration, "independent", "kWh", "energy.sample-01", energy_provenance)
+assert(energy[3] == 3000, "independent product means must multiply")
+assert(energy[4] == 562526.5625, "independent product variance must include the full second-moment terms")
+assert(energy[2] == "moment_only", "product moments must not invent a probability law")
+make tolerance := axiom["axiom_interval"](1495, 1505, 0, "engineering-bound", "measured-range", "kW", "sensor.power", "rev-01")
+assert(axiom["axiom_interval_contains"](tolerance, 1500, "kW"), "bound must contain a value of matching unit")
+make points := [["light", [10, 20]], ["strong", [12, 18]], ["dominated", [11, 21]]]
+make front := axiom["axiom_pareto_front"](points, ["min", "min"])
+assert(size(front) == 2, "finite Pareto filter must retain two alternatives")
+emit "AXIOM_REAPER_V1:PASS"

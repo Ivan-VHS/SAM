@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.21)
+project(SAMNeuroRuntime VERSION 1.0.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+add_library(sam_neuro_suite STATIC native/neuro_suite.c)
+target_include_directories(sam_neuro_suite PUBLIC native)
+if(NOT MSVC)
+  target_compile_options(sam_neuro_suite PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+  target_link_libraries(sam_neuro_suite PUBLIC m)
+endif()
+
+add_library(sam_memory_arena STATIC native/memory.c)
+target_include_directories(sam_memory_arena PUBLIC native/include)
+if(NOT MSVC)
+  target_compile_options(sam_memory_arena PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(sam_neuro_suite_tests tests/test_neuro_suite.c)
+  target_link_libraries(sam_neuro_suite_tests PRIVATE sam_neuro_suite)
+  add_test(NAME sam-neuro-suite COMMAND sam_neuro_suite_tests)
+
+  add_executable(sam_memory_arena_tests tests/test_memory.c)
+  target_link_libraries(sam_memory_arena_tests PRIVATE sam_memory_arena)
+  add_test(NAME sam-neuro-memory-arena COMMAND sam_memory_arena_tests)
+endif()

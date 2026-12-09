@@ -1,0 +1,85 @@
+{
+  "schema": "sam.cognitive-operations.v1",
+  "version": 1,
+  "status": "typed_evidence_contract",
+  "operations": [
+    {
+      "id": "recognize",
+      "purpose": "validate object and schema identity",
+      "result": "recognized_or_rejected"
+    },
+    {
+      "id": "normalize",
+      "purpose": "produce canonical representation without changing declared value",
+      "result": "canonical_value_and_invariants"
+    },
+    {
+      "id": "extract_features",
+      "purpose": "derive bounded deterministic descriptors",
+      "result": "features_with_source_digest"
+    },
+    {
+      "id": "compare",
+      "purpose": "compare compatible typed values or structures",
+      "result": "relation_with_method"
+    },
+    {
+      "id": "classify",
+      "purpose": "apply explicit versioned predicates",
+      "result": "labels_and_rule_trace"
+    },
+    {
+      "id": "compose",
+      "purpose": "compose operations only across compatible input/output types",
+      "result": "typed_execution_trace"
+    },
+    {
+      "id": "infer",
+      "purpose": "derive a claim from evidence-backed premises and a versioned rule",
+      "result": "evidence_backed_claim"
+    },
+    {
+      "id": "predict",
+      "purpose": "emit model-based hypothesis with explicit uncertainty",
+      "result": "hypothesis_not_verified_fact"
+    },
+    {
+      "id": "revise",
+      "purpose": "append counterexample-driven revision without deleting prior claim history",
+      "result": "new_hypothesis_and_revision_record"
+    }
+  ],
+  "claim_states": [
+    "hypothesis",
+    "evidence_backed",
+    "formal_verified",
+    "refuted",
+    "superseded"
+  ],
+  "evidence": {
+    "required_fields": [
+      "evidence_id",
+      "source_ref",
+      "sha256",
+      "source_version"
+    ],
+    "digest": "sha256",
+    "empty_evidence": "reject"
+  },
+  "uncertainty": {
+    "confidence_unit": "parts_per_million",
+    "uncertainty_required_for_prediction": true
+  },
+  "formal_status": {
+    "formal_verified_requires": "named_external_proof_verifier_and_proof_reference",
+    "model_score_is_not_proof": true
+  },
+  "history": {
+    "revision_is_append_only": true,
+    "counterexamples_are_preserved": true
+  },
+  "cognitive_claims": {
+    "human_consciousness_claim": false,
+    "scope": "computational operations over typed data and evidence"
+  }
+}
