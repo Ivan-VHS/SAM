@@ -145,7 +145,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
       - name: Check Bash syntax and policy tests
         run: |
-          bash -n scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh
+          for script in scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh; do bash -n "$script"; done
           bash scripts/test_fleet_automerge.sh
           shellcheck scripts/fleet_automerge.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh
       - uses: leafo/gh-actions-lua@v10
