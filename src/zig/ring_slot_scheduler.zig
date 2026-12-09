@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const SlotState = enum(u8) { idle, running, passed, failed, cancelled };
+pub const SlotState = enum(u8) { idle, pending, running, passed, failed, cancelled };
 
 pub fn RingSlotScheduler(comptime N: usize) type {
     return struct {
