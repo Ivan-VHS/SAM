@@ -19,7 +19,8 @@ make record := [
     "evidence:snapshot-1"
 ]
 
-assert(neuroc["framework_manifest"]()[0] == "banka.neuroc.v1", "NeuroC identity must remain stable")
+make framework := neuroc["framework_manifest"]()
+assert(framework[0] == "banka.neuroc.v1", "NeuroC identity must remain stable")
 assert(neuroc["validate_request"](request)[0], "read-only inspect request must validate")
 assert(neuroc["validate_record"](record) == "", "neurodata metadata record must validate")
 assert(neuroc["check_effect"]("plan.create")[0], "review-plan creation must remain available")
