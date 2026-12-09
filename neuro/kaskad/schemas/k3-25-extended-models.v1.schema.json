@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/Kaskad/blob/main/schemas/k3-25-extended-models.v1.schema.json",
+  "title": "K3-ETM-25 catalogue",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "catalogue_id",
+    "registry_role",
+    "base",
+    "categories",
+    "execution_policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "catalogue_id": {
+      "const": "K3-ETM-25"
+    },
+    "registry_role": {
+      "const": "research_model_catalogue_not_theorem_registry"
+    },
+    "base": {
+      "type": "object",
+      "required": [
+        "radix",
+        "coefficient_range",
+        "coefficient_order",
+        "separator",
+        "canonical_core_mutated"
+      ],
+      "properties": {
+        "radix": {
+          "const": 1000
+        },
+        "coefficient_range": {
+          "const": [
+            0,
+            999
+          ]
+        },
+        "coefficient_order": {
+          "const": "least_significant_to_most_significant"
+        },
+        "separator": {
+          "const": "k"
+        },
+        "canonical_core_mutated": {
+          "const": false
+        }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "title",
+          "entries"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "formal_contract",
+                "status_record",
+                "finite_check"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "formal_contract": {
+                  "type": "object",
+                  "required": [
+                    "carrier",
+                    "signature",
+                    "codomain",
+                    "well_definedness",
+                    "open_obligation"
+                  ],
+                  "properties": {
+                    "carrier": {
+                      "type": "string"
+                    },
+                    "signature": {
+                      "type": "string"
+                    },
+                    "codomain": {
+                      "type": "string"
+                    },
+                    "well_definedness": {
+                      "type": "string"
+                    },
+                    "open_obligation": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "status_record": {
+                  "type": "object",
+                  "required": [
+                    "proof_status",
+                    "implementation_status",
+                    "independent_review_status"
+                  ],
+                  "properties": {
+                    "proof_status": {
+                      "const": "not_proved"
+                    },
+                    "implementation_status": {
+                      "const": "not_implemented"
+                    },
+                    "independent_review_status": {
+                      "const": "not_reviewed"
+                    }
+                  }
+                },
+                "finite_check": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "assertion",
+                    "scope_limit",
+                    "computed"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "assertion": {
+                      "type": "string"
+                    },
+                    "scope_limit": {
+                      "type": "string"
+                    },
+                    "computed": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "execution_policy": {
+      "type": "object",
+      "required": [
+        "evidence_scope",
+        "theorem_promotion",
+        "base_invariants_immutable",
+        "statuses_are_orthogonal"
+      ],
+      "properties": {
+        "evidence_scope": {
+          "type": "string"
+        },
+        "theorem_promotion": {
+          "type": "string"
+        },
+        "base_invariants_immutable": {
+          "const": true
+        },
+        "statuses_are_orthogonal": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
