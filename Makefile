@@ -9,7 +9,7 @@ test-rust:
 	cargo test --manifest-path src/rust/Cargo.toml
 
 test-ts:
-	cd src/ts && npm ci && npm test
+	cd src/ts && npm install --no-audit --no-fund && npm test
 
 test-csharp:
 	dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
@@ -27,9 +27,10 @@ test-php:
 
 test-sql:
 	psql "$$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema.sql
+	psql "$$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
 
 test-bash:
-	bash -n scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh
+	bash -n scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh
 	bash scripts/test_fleet_automerge.sh
 
 test-lua:
@@ -39,7 +40,7 @@ test-zig:
 	zig test src/zig/ring_slot_scheduler.zig
 
 test-haskell:
-	runghc src/haskell/Main.hs
+	runghc -isrc/haskell src/haskell/Main.hs
 
 test-erlang:
 	mkdir -p /tmp/sam-erlang
@@ -52,4 +53,7 @@ test-malbolge:
 test-reaper:
 	python -m reaper --check policy/merge_queue_policy.rpr
 
-test-all: test-go test-rust test-ts test-csharp test-php test-bash test-lua test-malbolge
+test-all: test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+
+fleet-dry:
+	DRY_RUN=1 bash scripts/fleet_automerge.sh .github/federation-repos.json
