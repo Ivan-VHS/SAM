@@ -30,7 +30,9 @@ test-php:
 
 test-sql:
 	psql "$$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema.sql
-	psql "$$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
+	psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
+	psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema.sql
+	psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
 
 test-bash:
 	for script in scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh; do bash -n "$$script"; done
