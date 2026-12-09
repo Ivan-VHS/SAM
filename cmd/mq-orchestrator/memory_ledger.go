@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -68,7 +67,7 @@ func (ledger *MemoryLedger) Store(record MemoryRecord) error {
 	}
 	if record.ID == "" || record.ConsentRef == "" || !record.ConsentReceiptVerified || record.Purpose == "" ||
 		record.SourceRef == "" || record.PayloadRef == "" {
-		return errors.New("memory identity, source, payload handle, purpose and consent are required")
+		return errors.New("memory identity, source, payload handle, purpose and verified consent receipt are required")
 	}
 	if record.Scope != MemoryScopeSession && record.Scope != MemoryScopeProject && record.Scope != MemoryScopeProfile {
 		return errors.New("unsupported memory scope")
@@ -205,9 +204,3 @@ func (ledger *MemoryLedger) Tombstone(id string) (MemoryTombstone, bool) {
 	return value, ok
 }
 
-func validateMemoryReference(ref string) error {
-	if !strings.HasPrefix(ref, "local://") {
-		return fmt.Errorf("memory reference must be local")
-	}
-	return nil
-}
