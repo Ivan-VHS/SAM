@@ -11,6 +11,12 @@ CREATE TABLE IF NOT EXISTS fleet_automerge_targets (
     CHECK (cardinality(base_branches) > 0)
 );
 
+-- Upgrade the original v10 table without dropping existing repository records.
+ALTER TABLE fleet_automerge_targets
+    ADD COLUMN IF NOT EXISTS base_branches TEXT[] NOT NULL DEFAULT ARRAY['main']::TEXT[];
+ALTER TABLE fleet_automerge_targets
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 CREATE TABLE IF NOT EXISTS merge_attempts (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     repo_full_name VARCHAR(255) NOT NULL
