@@ -18,7 +18,7 @@ test-kotlin:
 	cd src/kotlin && gradle --no-daemon run
 
 test-swift:
-	swiftc -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o /tmp/sam-swift-contracts
+	swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o /tmp/sam-swift-contracts
 	/tmp/sam-swift-contracts
 
 test-php:
