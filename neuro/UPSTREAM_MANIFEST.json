@@ -524,6 +524,42 @@
       "source_digest_format": "40-hex-source-sha",
       "license_status": "Apache-2.0",
       "role": "documentation"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "kontexa/engine.py",
+      "sam_path": "neuro/kontexa/engine.py",
+      "source_digest": "1f24a1d917e9084136efcd334165b77d38dd2c8b",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "kontexa/provider.py",
+      "sam_path": "neuro/kontexa/provider.py",
+      "source_digest": "8d0df2fe45e70815e0154e14749f560ac624b8be",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "runtime"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "tests/test_kontexa.py",
+      "sam_path": "neuro/tests/test_kontexa_engine.py",
+      "source_digest": "67fa5565d08e7c24d880fa729e13962d9cc529ae",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "test"
+    },
+    {
+      "source_repository": "Ivan-VHS/Reaper",
+      "source_path": "tests/test_kontexa_provider.py",
+      "sam_path": "neuro/tests/test_kontexa_provider.py",
+      "source_digest": "d21911063675da376e238205856e17faed47078e",
+      "source_digest_format": "40-hex-source-sha",
+      "license_status": "Apache-2.0",
+      "role": "test"
     }
   ],
   "license_notes": [
