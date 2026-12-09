@@ -1,0 +1,55 @@
+{
+  "schema": "ivan-vhs.hc-crg.facility-availability-model.v1",
+  "version": 1,
+  "model_status": "definition",
+  "scope": "facility_service_availability",
+  "service_rule": "service_available_when_at_least_one_node_is_available",
+  "assumptions": {
+    "binary_node_state": true,
+    "common_cause_disables_all_nodes": true,
+    "local_failures_conditionally_independent": true,
+    "shared_observation_horizon": true,
+    "repair_and_partial_capacity_excluded": true
+  },
+  "parameters": {
+    "q_common_cause_failure_probability": 0.02,
+    "nodes": [
+      {
+        "node_ref": "regional-node-a",
+        "p_local_failure_given_no_common_cause": 0.1
+      },
+      {
+        "node_ref": "regional-node-b",
+        "p_local_failure_given_no_common_cause": 0.08
+      },
+      {
+        "node_ref": "regional-node-c",
+        "p_local_failure_given_no_common_cause": 0.05
+      }
+    ]
+  },
+  "equations": {
+    "unavailability": "U = q + (1 - q) * product(p_i)",
+    "availability": "A = (1 - q) * (1 - product(p_i))"
+  },
+  "worked_example": {
+    "classification": "finite_arithmetic_example",
+    "q": 0.02,
+    "local_failure_probabilities": [
+      0.1,
+      0.08,
+      0.05
+    ],
+    "availability_fraction": 0.979608,
+    "empirical_calibration": "not_supplied"
+  },
+  "evidence_boundary": "A mathematical facility service availability model only; it does not model biological viability, cryopreservation quality, human survival, identity, memory or restoration.",
+  "limitations": [
+    "q must represent a common-cause event that disables every node in the modelled set.",
+    "Each p_i is conditional on the absence of the common-cause event.",
+    "At least one available node is assumed sufficient to provide the defined facility service.",
+    "Local node failures are assumed conditionally independent over one shared observation horizon.",
+    "Repairs, maintenance schedules, degraded service levels, capacity constraints and dependencies between power, cooling and network subsystems are excluded.",
+    "No empirical failure rates or facility measurements are supplied; the numerical example is illustrative only."
+  ]
+}
