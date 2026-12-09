@@ -1,0 +1,72 @@
+# RVoid Transformer Contract v1 — model architecture conformance fixture.
+# The fixture validates metadata and parameter arithmetic; it does not load weights.
+
+import "../stdlib/rvoid_model.rpr" as model
+
+make base := model["transformer"](
+    "rvoid.base.fixture.v1",
+    4096,
+    4096,
+    128,
+    4,
+    4,
+    2,
+    352,
+    "f16",
+    "rmsnorm",
+    "rope",
+    "swiglu",
+    "rvoid-tokenizer-bpe-fixture.v1",
+    true,
+    "none",
+    "contract_only",
+    "",
+    "",
+    ""
+)
+
+assert(model["validate_transformer"](base) == "", "small GQA Transformer contract must validate")
+make parameter_report := model["estimate_parameters"](base)
+assert(parameter_report[0] == "OK", "parameter estimator must accept a valid architecture")
+assert(parameter_report[1] == 1262720, "parameter estimator must be deterministic for tied embeddings")
+
+make unbound := model["model_admit"](base, 2048, 1024)
+assert(unbound[0] == "deny", "contract-only architecture must not execute")
+
+make incompatible_heads := model["transformer"](
+    "rvoid.invalid-gqa.v1",
+    4096, 4096, 128, 4, 4, 3, 352,
+    "f16", "rmsnorm", "rope", "swiglu",
+    "rvoid-tokenizer-bpe-fixture.v1", true, "none",
+    "contract_only", "", "", ""
+)
+assert(model["validate_transformer"](incompatible_heads) != "", "invalid GQA head ratio must fail")
+
+make unsupported_norm := model["transformer"](
+    "rvoid.invalid-norm.v1",
+    4096, 4096, 128, 4, 4, 2, 352,
+    "f16", "layernorm", "rope", "swiglu",
+    "rvoid-tokenizer-bpe-fixture.v1", true, "none",
+    "contract_only", "", "", ""
+)
+assert(model["validate_transformer"](unsupported_norm) != "", "non-v1 normalization must fail")
+
+make too_long_context := model["model_admit"](base, 3500, 1000)
+assert(too_long_context[0] == "deny", "input plus output must fit the context window")
+
+make bound := model["transformer"](
+    "rvoid.base.fixture.v1",
+    4096, 4096, 128, 4, 4, 2, 352,
+    "f16", "rmsnorm", "rope", "swiglu",
+    "rvoid-tokenizer-bpe-fixture.v1", true, "int4",
+    "bound",
+    "artifact:rvoid/base/fixture-v1",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+)
+assert(model["validate_transformer"](bound) == "", "bound artifact descriptor must validate")
+make admitted := model["model_admit"](bound, 2048, 1024)
+assert(admitted[0] == "admit", "bound model within context must be admitted")
+assert(admitted[3] == 1262720, "admission report must include estimated parameters")
+
+emit "REAPER_RVOID_TRANSFORMER:PASS"
