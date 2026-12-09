@@ -27,6 +27,7 @@ type MemoryRecord struct {
 	SourceRef     string
 	SourceSHA256  string
 	ConsentRef    string
+	ConsentReceiptVerified bool
 	Purpose       string
 	CreatedAt     time.Time
 	ExpiresAt     time.Time
@@ -65,7 +66,7 @@ func (ledger *MemoryLedger) Store(record MemoryRecord) error {
 	if ledger == nil {
 		return errors.New("memory ledger is nil")
 	}
-	if record.ID == "" || record.ConsentRef == "" || record.Purpose == "" ||
+	if record.ID == "" || record.ConsentRef == "" || !record.ConsentReceiptVerified || record.Purpose == "" ||
 		record.SourceRef == "" || record.PayloadRef == "" {
 		return errors.New("memory identity, source, payload handle, purpose and consent are required")
 	}
