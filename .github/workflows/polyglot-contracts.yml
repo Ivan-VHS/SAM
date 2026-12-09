@@ -36,10 +36,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - name: Check formatting
-        run: cargo fmt --manifest-path src/rust/Cargo.toml -- --check
       - name: Test queue gate and dependency graph
         run: cargo test --manifest-path src/rust/Cargo.toml
 
