@@ -7,7 +7,18 @@ import (
 	"time"
 )
 
-var sha256Pattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
+const maxMemoryRecords = 10_000
+
+var sha256Pattern = regexp.MustCompile(`^[a-f0-9]{64}package main
+
+import (
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+)
+
+)
 
 type MemoryScope string
 
@@ -73,9 +84,12 @@ func (ledger *MemoryLedger) Store(record MemoryRecord, verifier MemoryConsentVer
 	if verifier == nil {
 		return errors.New("trusted memory consent verifier is required")
 	}
-	if record.ID == "" || record.ConsentRef == "" || record.Purpose == "" ||
-		record.SourceRef == "" || record.PayloadRef == "" {
-		return errors.New("memory identity, source, payload handle, purpose and consent reference are required")
+	if record.ID == "" || len(record.ID) > 96 ||
+		len(record.ConsentRef) < 3 || len(record.ConsentRef) > 256 ||
+		len(record.Purpose) < 3 || len(record.Purpose) > 512 ||
+		len(record.SourceRef) < 1 || len(record.SourceRef) > 1024 ||
+		record.PayloadRef == "" || len(record.PayloadRef) > 512 {
+		return errors.New("memory identity, source, payload handle, purpose or consent reference is outside its contract")
 	}
 	if record.Scope != MemoryScopeSession && record.Scope != MemoryScopeProject && record.Scope != MemoryScopeProfile {
 		return errors.New("unsupported memory scope")
@@ -95,6 +109,9 @@ func (ledger *MemoryLedger) Store(record MemoryRecord, verifier MemoryConsentVer
 	}
 	if record.ExpiresAt.Sub(record.CreatedAt) > 365*24*time.Hour {
 		return errors.New("memory retention exceeds the one-year ceiling")
+	}
+	if len(ledger.records) >= maxMemoryRecords {
+		return errors.New("memory ledger record ceiling reached")
 	}
 	if _, exists := ledger.records[record.ID]; exists {
 		return errors.New("memory identifier already exists")
@@ -130,8 +147,8 @@ func (ledger *MemoryLedger) Get(id string, now time.Time) (MemoryRecord, error) 
 // the trusted local payload adapter. It never claims that physical erasure has
 // completed; callers must acknowledge that operation separately.
 func (ledger *MemoryLedger) Expire(id, actor string, now time.Time) (MemoryDeletionRequest, error) {
-	if ledger == nil || actor == "" || now.IsZero() {
-		return MemoryDeletionRequest{}, errors.New("ledger, actor and timestamp are required")
+	if ledger == nil || actor == "" || len(actor) > 256 || now.IsZero() {
+		return MemoryDeletionRequest{}, errors.New("ledger, bounded actor and timestamp are required")
 	}
 	record, ok := ledger.records[id]
 	if !ok {
@@ -159,8 +176,8 @@ func (ledger *MemoryLedger) Expire(id, actor string, now time.Time) (MemoryDelet
 // this function returns a deletion request and does not claim that disk bytes
 // have already been securely erased.
 func (ledger *MemoryLedger) Revoke(id, actor, reason string, now time.Time) (MemoryDeletionRequest, error) {
-	if ledger == nil || actor == "" || reason == "" || now.IsZero() {
-		return MemoryDeletionRequest{}, errors.New("ledger, actor, reason and timestamp are required")
+	if ledger == nil || actor == "" || len(actor) > 256 || reason == "" || len(reason) > 2048 || now.IsZero() {
+		return MemoryDeletionRequest{}, errors.New("ledger, bounded actor, reason and timestamp are required")
 	}
 	record, ok := ledger.records[id]
 	if !ok {
