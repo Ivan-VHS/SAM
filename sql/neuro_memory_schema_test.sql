@@ -44,11 +44,11 @@ BEGIN
     BEGIN
         INSERT INTO sam_memory_records (
             memory_id, scope, category, payload_ref, content_sha256,
-            source_ref, source_sha256, consent_ref, purpose, created_at, expires_at
+            source_ref, source_sha256, consent_ref, consent_receipt_verified, purpose, created_at, expires_at
         ) VALUES (
             'fixture-memory-remote', 'project', 'semantic',
             'https://remote.example/payload', repeat('c', 64),
-            'fixture:source', repeat('d', 64), 'consent:fixture',
+            'fixture:source', repeat('d', 64), 'consent:fixture', TRUE,
             'must reject remote payload', NOW(), NOW() + INTERVAL '1 day'
         );
         RAISE EXCEPTION 'remote payload reference unexpectedly accepted';
