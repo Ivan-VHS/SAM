@@ -1,0 +1,15 @@
+local limiter = require("queue_rate_limiter")
+
+local bucket = limiter.new(2, 0.5, 2)
+local allowed, remaining = limiter.allow_fleet_tick(bucket, 1)
+assert(allowed == true and remaining == 1)
+allowed, remaining = limiter.allow_fleet_tick(bucket, 1)
+assert(allowed == true and remaining == 0.5)
+allowed = limiter.allow_fleet_tick(bucket, 1)
+assert(allowed == false)
+assert(bucket.tick == 3)
+
+local refill = limiter.new(1, 1, 0)
+allowed = limiter.allow_fleet_tick(refill, 1)
+assert(allowed == true)
+print("SAM_LUA_CONTRACT:PASS")
