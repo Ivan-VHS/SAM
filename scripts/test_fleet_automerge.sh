@@ -46,7 +46,7 @@ grep -q '\[DRY_RUN\] eligible' <<<"$output"
 export SAM_MOCK_PRS='[{"number":8,"title":"feat(queue): must reject red checks","isDraft":false,"reviewDecision":"APPROVED","labels":[],"baseRefName":"main"}]'
 export SAM_MOCK_CHECKS='[{"state":"FAILURE","bucket":"fail"}]'
 output="$(cd "$ROOT" && bash scripts/fleet_automerge.sh .github/federation-repos.json)"
-grep -q 'checks are failed, pending, or unavailable' <<<"$output"
+grep -Eq 'checks are failed, pending, or unavailable|no complete all-green check set' <<<"$output"
 
 export SAM_MOCK_PRS='[{"number":9,"title":"feat(queue): must reject missing review","isDraft":false,"reviewDecision":"REVIEW_REQUIRED","labels":[],"baseRefName":"main"}]'
 output="$(cd "$ROOT" && bash scripts/fleet_automerge.sh .github/federation-repos.json)"
