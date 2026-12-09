@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/Kaskad/blob/main/schemas/k3-25-extended-models-114-stage.v1.schema.json",
+  "title": "K3-ETM 114-stage execution plan",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "plan_id",
+    "catalogue_id",
+    "stage_count",
+    "workstream_count",
+    "models_count",
+    "total_model_stage_cells",
+    "stages",
+    "model_progress"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "plan_id": {
+      "const": "K3-ETM-114"
+    },
+    "catalogue_id": {
+      "const": "K3-ETM-25"
+    },
+    "stage_count": {
+      "const": 114
+    },
+    "workstream_count": {
+      "const": 19
+    },
+    "models_count": {
+      "const": 25
+    },
+    "total_model_stage_cells": {
+      "const": 2850
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 114,
+      "maxItems": 114,
+      "items": {
+        "type": "object",
+        "required": [
+          "stage_id",
+          "ordinal",
+          "workstream",
+          "title",
+          "action",
+          "deliverable",
+          "exit_criterion"
+        ],
+        "properties": {
+          "stage_id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "integer"
+          },
+          "workstream": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "deliverable": {
+            "type": "string"
+          },
+          "exit_criterion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "model_progress": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25,
+      "items": {
+        "type": "object",
+        "required": [
+          "model_id",
+          "completed_stage_ids",
+          "captured_pending_review_stage_ids",
+          "not_started_stage_range",
+          "model_specific_blockers",
+          "proof_status",
+          "implementation_status",
+          "independent_review_status"
+        ],
+        "properties": {
+          "model_id": {
+            "type": "string"
+          },
+          "completed_stage_ids": {
+            "type": "array"
+          },
+          "captured_pending_review_stage_ids": {
+            "type": "array"
+          },
+          "not_started_stage_range": {
+            "type": "array"
+          },
+          "model_specific_blockers": {
+            "type": "string"
+          },
+          "proof_status": {
+            "type": "string"
+          },
+          "implementation_status": {
+            "type": "string"
+          },
+          "independent_review_status": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
