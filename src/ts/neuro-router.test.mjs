@@ -59,4 +59,10 @@ test("multimodal requests require an opaque artifact reference", () => {
   assert.equal(routeNeuroRequest([local()], request({
     artifactRefs: ["local://memory/../secret"],
   })).decision, "deny");
+  assert.equal(routeNeuroRequest([local()], request({
+    artifactRefs: ["asset:"],
+  })).decision, "deny");
+  assert.equal(routeNeuroRequest([local()], request({
+    artifactRefs: ["local://"],
+  })).decision, "deny");
 });
