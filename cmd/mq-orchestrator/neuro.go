@@ -66,8 +66,8 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 	deny := func(reason string) NeuroRoutePlan {
 		return NeuroRoutePlan{Decision: "deny", Reason: reason}
 	}
-	if request.ID == "" || request.SessionID == "" {
-		return deny("request and session identifiers are required")
+	if request.ID == "" || len(request.ID) > 96 || request.SessionID == "" || len(request.SessionID) > 96 {
+		return deny("request and session identifiers are required and bounded")
 	}
 	if !containsString([]string{"chat", "reasoning", "coding", "vision", "audio", "video", "search", "agent", "embedding", "reranking", "summarization"}, request.Task) {
 		return deny("unsupported task")
@@ -261,7 +261,15 @@ func validOpaqueArtifactRef(ref string) bool {
 	if ref == "" || len(ref) > 512 || strings.ContainsAny(ref, " \t\r\n") {
 		return false
 	}
-	if !strings.HasPrefix(ref, "asset:") && !strings.HasPrefix(ref, "local://") {
+	var payload string
+	if strings.HasPrefix(ref, "asset:") {
+		payload = strings.TrimPrefix(ref, "asset:")
+	} else if strings.HasPrefix(ref, "local://") {
+		payload = strings.TrimPrefix(ref, "local://")
+	} else {
+		return false
+	}
+	if payload == "" || strings.HasPrefix(payload, "/") {
 		return false
 	}
 	for _, part := range strings.Split(ref, "/") {
