@@ -28,7 +28,7 @@ SAM is the policy and orchestration control plane for the neural work already pr
 3. **Execution:** the C11 engine supports bounded dense feed-forward networks. Host adapters are required for actual model loading, tokenization, Transformer inference, accelerator execution and network transport.
 4. **Response validation:** response identity and token budget must match the request and selected route. Citations remain references. Tool calls remain proposals and require request grants plus a separate host policy check.
 5. **Cognition:** deterministic feature extraction and typed composition are executable. Inference requires evidence-backed premises and a versioned rule. Prediction remains a hypothesis with uncertainty. Revisions preserve counterexamples and prior claim history.
-6. **Memory:** the ledger stores only opaque local payload references, content/source digests, explicit consent, purpose and expiry metadata. Revocation creates a tombstone and deletion request; a trusted local storage adapter must confirm physical erasure.
+6. **Memory:** the ledger stores only opaque local payload references, content/source digests, a consent reference accepted only through a trusted local MemoryConsentVerifier, purpose and expiry metadata. Revocation creates a tombstone and deletion request; a trusted local storage adapter must confirm physical erasure.
 7. **Specialist policies:** audio remains offline worker-only; device evidence remains local/read-only; GUI auto-improvement remains supervised and feature-branch-only.
 
 ## Security invariants
