@@ -29,7 +29,7 @@ def validate_schema(instance_path: str, schema_path: str) -> None:
     instance = load_json(instance_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
-    errors = sorted(validator.iter_errors(instance), key=lambda error: list(error.absolute_path))
+    errors = sorted(validator.iter_errors(instance), key=lambda error: "/".join(str(item) for item in error.absolute_path))
     if errors:
         error = errors[0]
         location = "/".join(str(item) for item in error.absolute_path) or "<root>"
