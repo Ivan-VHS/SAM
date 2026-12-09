@@ -107,11 +107,37 @@ func (ledger *MemoryLedger) Get(id string, now time.Time) (MemoryRecord, error) 
 	if !ok {
 		return MemoryRecord{}, errors.New("memory not found")
 	}
-	if !now.Before(record.ExpiresAt) {
-		delete(ledger.records, id)
-		return MemoryRecord{}, errors.New("memory has expired")
+	if now.IsZero() || !now.Before(record.ExpiresAt) {
+		return MemoryRecord{}, errors.New("memory has expired; explicit expiry processing is required")
 	}
 	return record, nil
+}
+
+// Expire records a terminal retention event and returns a deletion request for
+// the trusted local payload adapter. It never claims that physical erasure has
+// completed; callers must acknowledge that operation separately.
+func (ledger *MemoryLedger) Expire(id, actor string, now time.Time) (MemoryDeletionRequest, error) {
+	if ledger == nil || actor == "" || now.IsZero() {
+		return MemoryDeletionRequest{}, errors.New("ledger, actor and timestamp are required")
+	}
+	record, ok := ledger.records[id]
+	if !ok {
+		if _, expired := ledger.tombstones[id]; expired {
+			return MemoryDeletionRequest{}, errors.New("memory was already finalized")
+		}
+		return MemoryDeletionRequest{}, errors.New("memory not found")
+	}
+	if now.Before(record.ExpiresAt) {
+		return MemoryDeletionRequest{}, errors.New("memory retention has not expired")
+	}
+	ledger.tombstones[id] = MemoryTombstone{
+		MemoryID: id, Actor: actor, Reason: "retention expired", CreatedAt: now,
+	}
+	delete(ledger.records, id)
+	return MemoryDeletionRequest{
+		MemoryID: id, PayloadRef: record.PayloadRef, Digest: record.ContentSHA256,
+		RequestedAt: now, Reason: "retention expired",
+	}, nil
 }
 
 // Revoke removes the record from the live index and creates an irreversible
