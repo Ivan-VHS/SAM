@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/Kaskad/blob/main/schemas/k3-25-extended-model-conformance.v1.schema.json",
+  "title": "K3-ETM-25 fixtures",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "suite_id",
+    "catalogue_id",
+    "status",
+    "tests"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "suite_id": {
+      "const": "K3-ETM-CONFORMANCE-25"
+    },
+    "catalogue_id": {
+      "const": "K3-ETM-25"
+    },
+    "status": {
+      "const": "fixtures_defined_domain_execution_pending"
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25,
+      "items": {
+        "type": "object",
+        "required": [
+          "test_id",
+          "model_id",
+          "test_type",
+          "assertion",
+          "input",
+          "expected",
+          "scope_limit",
+          "verification_status",
+          "finite_check"
+        ],
+        "properties": {
+          "test_id": {
+            "type": "string"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "test_type": {
+            "type": "string"
+          },
+          "assertion": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "scope_limit": {
+            "type": "string"
+          },
+          "verification_status": {
+            "type": "string"
+          },
+          "finite_check": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
