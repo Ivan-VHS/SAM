@@ -100,6 +100,73 @@ def validate_memory_and_cognitive_contracts() -> None:
         raise ValueError("cognitive revisions must preserve history")
 
 
+def validate_kaskad_research_assets() -> int:
+    catalogue = load_json("neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json")
+    if catalogue.get("catalogue_id") != "K3-ETM-25":
+        raise ValueError("unsupported K3 extended-model catalogue")
+    if catalogue.get("registry_role") != "research_model_catalogue_not_theorem_registry":
+        raise ValueError("K3-ETM-25 must remain a research catalogue, not a theorem registry")
+    base = catalogue.get("base", {})
+    if base.get("radix") != 1000 or base.get("canonical_core_mutated") is not False:
+        raise ValueError("K3 canonical radix/core invariants changed")
+    if catalogue.get("execution_policy", {}).get("base_invariants_immutable") is not True:
+        raise ValueError("K3 base invariants must remain immutable")
+
+    categories = catalogue.get("categories")
+    if not isinstance(categories, list) or len(categories) != 5:
+        raise ValueError("K3-ETM-25 must contain five model categories")
+    models = [item for category in categories for item in category.get("entries", [])]
+    if len(models) != 25:
+        raise ValueError("K3-ETM-25 must contain exactly 25 research model entries")
+    for model in models:
+        status = model.get("status_record", {})
+        if status.get("proof_status") != "not_proved":
+            raise ValueError(f"{model.get('id')}: model proof status must remain not_proved")
+        if status.get("implementation_status") != "not_implemented":
+            raise ValueError(f"{model.get('id')}: model implementation status must remain not_implemented")
+        if status.get("independent_review_status") != "not_reviewed":
+            raise ValueError(f"{model.get('id')}: model review status must remain not_reviewed")
+        if not model.get("formal_contract", {}).get("open_obligation"):
+            raise ValueError(f"{model.get('id')}: proof obligations are required")
+
+    vectors = load_json("neuro/kaskad/K3_REFERENCE_VECTORS.json")
+    if vectors.get("theory") != "K3" or vectors.get("radix") != 1000:
+        raise ValueError("K3 reference vector identity is invalid")
+    if not vectors.get("vectors"):
+        raise ValueError("K3 reference vector set must be non-empty")
+    for vector in vectors["vectors"]:
+        if vector.get("status") != "reference_expected_not_execution_pass":
+            raise ValueError(f"{vector.get('id')}: reference vectors must not be represented as executed passes")
+
+    legacy_vectors = load_json("neuro/kaskad/k3-vectors.json")
+    if legacy_vectors.get("format") != "K3-CONFORMANCE" or legacy_vectors.get("version") != 1:
+        raise ValueError("K3 legacy conformance corpus identity is invalid")
+    if not legacy_vectors.get("canonical") or not legacy_vectors.get("invalid_words"):
+        raise ValueError("K3 conformance corpus is incomplete")
+
+    resilience = load_json("neuro/kaskad/hc-crg-resilience-model.v1.json")
+    if resilience.get("scope") != "facility_service_availability":
+        raise ValueError("HC-CRG resilience model scope changed")
+    if "does not model biological viability" not in resilience.get("evidence_boundary", ""):
+        raise ValueError("HC-CRG model must retain its explicit facility-only boundary")
+    parameters = resilience.get("parameters", {})
+    q = parameters.get("q_common_cause_failure_probability")
+    nodes = parameters.get("nodes", [])
+    if not isinstance(q, (int, float)) or not 0 <= q <= 1 or not nodes:
+        raise ValueError("HC-CRG probability parameters are invalid")
+    product = 1.0
+    for node in nodes:
+        probability = node.get("p_local_failure_given_no_common_cause")
+        if not isinstance(probability, (int, float)) or not 0 <= probability <= 1:
+            raise ValueError("HC-CRG local failure probability is invalid")
+        product *= probability
+    computed = (1.0 - q) * (1.0 - product)
+    expected = resilience.get("worked_example", {}).get("availability_fraction")
+    if not isinstance(expected, (int, float)) or abs(computed - expected) > 1e-9:
+        raise ValueError("HC-CRG finite arithmetic example does not match its stated equation")
+    return len(models)
+
+
 def validate_upstream_manifest() -> int:
     manifest = load_json("neuro/UPSTREAM_MANIFEST.json")
     if manifest.get("schema") != "sam.neuro.upstream-manifest.v1":
@@ -141,6 +208,8 @@ def main() -> int:
         ("neuro/contracts/pytyliki-neural-system-contract.v1.json", "neuro/schemas/neural-system-contract.v1.schema.json"),
         ("neuro/contracts/reaper-neural-contract.v1.json", "neuro/schemas/neural-contract.v1.schema.json"),
         ("neuro/contracts/pytyliki-neuro-suite.v1.json", "neuro/schemas/neuro-suite.v1.schema.json"),
+        ("neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json", "neuro/kaskad/schemas/k3-25-extended-models.v1.schema.json"),
+        ("neuro/kaskad/K3_REFERENCE_VECTORS.json", "neuro/kaskad/schemas/k3-reference-vectors.v1.schema.json"),
     ]
     for instance, schema in checks:
         validate_schema(instance, schema)
@@ -152,8 +221,9 @@ def main() -> int:
         validate_gui_profile(path)
 
     validate_memory_and_cognitive_contracts()
+    k3_models = validate_kaskad_research_assets()
     entries = validate_upstream_manifest()
-    print(f"SAM_NEURO_CONTRACTS:PASS ({len(checks)} JSON schemas, 2 supervised profiles, {entries} provenance entries)")
+    print(f"SAM_NEURO_CONTRACTS:PASS ({len(checks)} JSON schemas, {k3_models} K3 research models, 2 supervised profiles, {entries} provenance entries)")
     return 0
 
 
