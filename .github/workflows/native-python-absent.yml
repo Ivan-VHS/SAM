@@ -1,0 +1,50 @@
+name: Native Python-absent adapter tests
+on:
+  push:
+    branches: [migration/reaper-native-python-exit-v1]
+  pull_request:
+    branches: [main]
+    paths: ["Makefile", "cmd/**", "src/**", "neuro/**", "scripts/**", ".github/workflows/native-python-absent.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c-native-and-shell:
+    runs-on: ubuntu-latest
+    container: debian:bookworm-slim
+    timeout-minutes: 25
+    steps:
+      - run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cmake git jq bash ca-certificates
+          rm -rf /var/lib/apt/lists/*
+      - uses: actions/checkout@v4
+      - name: Prove Python is absent
+        run: |
+          ! command -v python >/dev/null 2>&1
+          ! command -v python3 >/dev/null 2>&1
+      - run: make test-neuro-native test-bash
+  go-adapter:
+    runs-on: ubuntu-latest
+    container: golang:1.23-bookworm
+    timeout-minutes: 20
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+      - uses: actions/checkout@v4
+      - name: Prove Python is absent
+        run: |
+          ! command -v python >/dev/null 2>&1
+          ! command -v python3 >/dev/null 2>&1
+      - run: make test-go
+  rust-adapter:
+    runs-on: ubuntu-latest
+    container: rust:1.85-bookworm
+    timeout-minutes: 20
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+      - uses: actions/checkout@v4
+      - name: Prove Python is absent
+        run: |
+          ! command -v python >/dev/null 2>&1
+          ! command -v python3 >/dev/null 2>&1
+      - run: make test-rust
