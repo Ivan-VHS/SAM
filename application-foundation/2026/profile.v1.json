@@ -1,0 +1,45 @@
+{
+  "schema": "vhs.application-foundation-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "product_role": "Polyglot safe auto-merge policy and GitHub merge-queue control plane.",
+  "execution_model": "Explicit repository allow-list, pull-request eligibility evaluation and GitHub auto-merge requests.",
+  "implemented": [
+    "integration.human_review_gate",
+    "operations.successful_ci_gate",
+    "integration.repository_allowlist",
+    "network.github_automerge_request"
+  ],
+  "partial": [
+    "data.idempotent_merge_attempt_records",
+    "data.merge_audit_records",
+    "identity.github_adapter_identity"
+  ],
+  "pending_ci": [],
+  "host_required": [
+    "identity.github_token_provider",
+    "identity.short_lived_github_app_credentials",
+    "operations.github_audit_events"
+  ],
+  "planned": [
+    "identity.owner_bound_agent_credentials",
+    "operations.merge_slo_telemetry",
+    "data.durable_attempt_deduplication"
+  ],
+  "not_applicable": [
+    "network.edge_delivery",
+    "data.crdt_sync",
+    "device.hardware_control",
+    "ai.mcp_external_agent_server"
+  ],
+  "boundaries": [
+    "The worker requests GitHub auto-merge; GitHub performs the final merge after repository protections pass.",
+    "The worker must never invoke immediate merge as a substitute for auto-merge.",
+    "Repository names and allowed operations come only from the explicit federation allow-list.",
+    "Force-push is not used as a normal merge or retry strategy."
+  ],
+  "evidence": [
+    "README.md",
+    ".github/federation-repos.json"
+  ]
+}
