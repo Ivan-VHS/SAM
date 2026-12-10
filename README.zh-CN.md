@@ -1,0 +1,156 @@
+# SAM — Safe Auto-Merge
+
+**多语言策略与合并队列控制系统。**
+
+SAM 协调 pull request 资格判断、预演队列规划以及仓库级 auto-merge。统一策略契约映射到 C#、TypeScript、Go、Rust、Kotlin、Swift、PHP、SQL、Bash、Lua、Zig、Haskell、Erlang 和 Reaper。Malbolge 作为晦涩语言的 sentinel 教育/归档文件保留，不用于生产策略执行。
+
+## 运行模型
+
+- **Reaper** 是规范且易读的策略契约。
+- **GitHub / Bash adapter** 执行真实仓库查询，并通过 gh 请求 GitHub auto-merge；它不会调用立即合并命令。
+- **各语言 adapter** 实现相同的资格判断，并独立测试。
+- **Go / Rust / TypeScript** 承载队列和受影响依赖图规划原语。
+- **SQL** 保存仓库目标和合并尝试，并施加幂等性与审计约束。
+- **Malbolge** 仅用于归档/教育，不会被合并 worker 加载。
+
+这些语言是互补的实现层，而不是十五个相互竞争的合并控制器。只有 GitHub adapter 会产生网络副作用。
+
+## 规范合并门禁
+
+只有满足以下全部条件，PR 才能进入队列：
+
+1. PR 处于 open 状态且不是 draft。
+2. 标题遵循 SAM 使用的 Conventional Commits 格式。
+3. 必需 CI 检查均存在且成功。
+4. 达到要求的人工批准数量（默认一个）。
+5. review 讨论线程均已解决。
+6. PR 明确选择启用 auto-merge。
+7. 不存在阻止合并的标签。
+8. GitHub 根据仓库规则和合并队列策略接受请求。
+
+当 review 或检查数据缺失、等待中、失败、取消、跳过或存在歧义时，fleet adapter 会 fail-closed。它只请求 **auto-merge**；只有仓库自身要求全部满足后，GitHub 才执行最终合并。
+
+## 仓库设置（已核验）
+
+当前 Ivan-VHS/SAM 仓库设置报告：
+
+| 设置 | 当前值 |
+|---|---|
+| GitHub auto-merge | 已启用 |
+| Merge commit | 允许 |
+| Squash merge | 允许 |
+| Rebase merge | 允许 |
+| Update branch | 允许 |
+| main 保护标志 | false |
+| 活动仓库 ruleset | SAM，目标为所有分支 |
+| ruleset 中的规则 | 无 |
+| Non-fast-forward 限制 | 未配置 |
+
+由于 main 未受保护，且活动 ruleset 不包含 non_fast_forward 规则，GitHub 当前允许 force-push。SAM 的 Reaper 策略现已表达相同许可。本项目和 fleet auto-merge worker 都不会执行 force-push。
+
+Force-push 是仓库权限，不是合并策略。它会替换分支历史，应谨慎使用。auto-merge 不需要 force-push，也不会绕过检查或 review。
+
+## 语言实现布局
+
+| 语言 | 实现层 | 验证 |
+|---|---|---|
+| C# | 风险分类与合并门禁 | .NET 8 控制台契约测试 |
+| TypeScript | 门禁决策与预演队列规划 | TypeScript 编译 + Node 测试 |
+| Go | 队列门禁和批量二分 | go test |
+| Rust | 门禁决策与反向依赖图 | cargo test |
+| Kotlin | PR 生命周期状态机和门禁 | Kotlin/JVM contract runner |
+| Swift | ruleset / 队列策略评估器 | swiftc contract runner |
+| PHP | webhook 资格仲裁器 | PHP CLI contract test |
+| SQL | PostgreSQL 目标与合并尝试 schema | PostgreSQL schema smoke test |
+| Bash | GitHub CLI fleet auto-merge adapter | Shell 语法与 dry-run 测试 |
+| Lua | 有界 token-bucket rate limiter | Lua unit test |
+| Zig | 固定容量的预演 slot 调度器 | zig test |
+| Haskell | 纯队列门禁谓词 | GHC contract runner |
+| Erlang | 隔离的合并 slot worker | erlc + EUnit |
+| Malbolge | Sentinel 源码文件 | 静态编码检查；CI 从不执行 |
+| Reaper | 规范策略契约 | Reaper reference CLI --check |
+
+## 快速开始
+
+运行当前机器已安装工具链所对应的测试：
+
+~~~sh
+make test-go
+make test-rust
+make test-ts
+make test-csharp
+make test-php
+make test-sql
+make test-bash
+make test-lua
+make test-zig
+make test-haskell
+make test-erlang
+make test-swift
+make test-kotlin
+~~~
+
+对已配置的仓库 fleet 执行 dry-run（需要 gh、jq 和已认证的 GitHub 访问）：
+
+~~~sh
+DRY_RUN=1 bash scripts/fleet_automerge.sh .github/federation-repos.json
+~~~
+
+安装 Reaper 包后验证策略：
+
+~~~sh
+python -m reaper --check policy/merge_queue_policy.rpr
+~~~
+
+## 配置
+
+- .github/federation-repos.json：SAM 可以检查的明确仓库 allow-list。
+- policy/merge_queue_policy.rpr：规范队列和 force-push 策略。
+- contracts/merge_gate.v1.json：跨语言策略常量和共享案例。
+- sql/merge_queue_schema.sql：目标状态与幂等合并尝试收据。
+
+SAM 不会从不可信 PR 文本接受仓库名称、合并方式或目标分支。外部操作要求显式配置仓库并通过策略评估。
+
+## 安全边界
+
+- Fleet 脚本从不在没有 --auto 的情况下使用 gh pr merge。
+- 它不会添加绕过标签，也不会禁用仓库规则。
+- 它不会 force-push、删除分支、改写标签或更改分支保护。
+- 请求 auto-merge 前必须有人类批准，并且成功检查集合不能为空。
+- 凭证缺失、配置格式错误、API 故障、检查套件缺失或状态模糊都意味着失败/跳过，而不是授权。
+- Malbolge 不会由 CI 执行；它是隔离的源码文件。
+
+## Neuro 控制平面（RVoid 与项目集成）
+
+SAM 集成了 RVoid/Reaper、Pytyliki、DAK、Kaskad、VentuSample、OPlague 的自有工作，以及 MEMENTO 的 local-first 约束。完整采用映射见 [NEURO_INTEGRATION_MAP.md](neuro/docs/NEURO_INTEGRATION_MAP.md)；复制源码的来源与许可证边界见 [UPSTREAM_COMPONENTS.md](neuro/UPSTREAM_COMPONENTS.md)，精确源 blob 固定信息见 [UPSTREAM_MANIFEST.json](neuro/UPSTREAM_MANIFEST.json)。
+
+### 已实现层
+
+- **RVoid 路由规划：**provider registry、能力/模态匹配、默认仅本地模式、显式远程同意、已验证的远程信任、上下文/token 预算和确定性优先级选择。Go 和 TypeScript 提供可执行 router；规范 Reaper 源码和 fixtures 保存在 neuro/reaper/。
+- **原生 dense runtime：**集成了 Pytyliki 的 C11 Sokk / Above AL / Jumpju / Diogo / Ghostery / SELITOL 实现及回归测试。支持有界 dense feed-forward inference、可选单步 SGD、batch inference、隐私策略验证和 federation metadata/quorum validation。关联的 memory arena 提供类型化视图、检查切片、有界分配和安全擦除原语。
+- **Transformer 描述符：**包含 RVoid decoder-only Transformer v1 契约（RMSNorm、RoPE、GQA、SwiGLU）和参数估算器。它们验证架构及 artifact 元数据，但不加载权重，也不执行 Transformer inference。
+- **认知/证据操作：**Rust 实现有界数值特征提取、类型化组合、基于证据的推断、将模型预测视为假设，以及由反例驱动的追加式修订。Reaper 的 Kontexa 模块增加 Structural Shield、语义文档分块、上下文图、术语表/数值 QA、确定性 motif 时间线和启发式节奏/韵律信号。可选 provider adapter 不会自动调用，需要单独获准的 host route。Kaskad AXIOM 和 Vyunenko 参考仍是明确的研究规范。K3-ETM-25 和 K3-ETM-114 仅保留为研究登记表和生命周期计划；2,850 阶段快照记录已证明、实现或独立审查的模型数量为零。Reaper 的 NeuroC 作为只读神经数据契约导入：仅 inspect/plan/simulate，不包含 execute mode、host dispatch 或神经写入/刺激。
+- **记忆账本：**Go 和 PostgreSQL 只保存不透明的本地 payload 引用、哈希、来源、用途和到期时间。存储前，可信本地 MemoryConsentVerifier 必须验证明确的同意收据。撤销/过期会生成 tombstone 和 payload 删除请求；只有可信本地 storage adapter 确认后，才声称物理删除完成。
+- **领域策略：**Reaper fixtures 覆盖 DAK user-mode 神经准入、Pytyliki 只读神经能力建议、VentuSample 仅 worker 离线音频处理、OPlague 本地只读设备证据，以及 Banka NeuroC 仅元数据准入（inspect/plan/simulate，不执行、不神经写入、不 host dispatch）。
+
+### 运行原生 neuro 测试
+
+~~~sh
+bash scripts/test_neuro_native.sh
+~~~
+
+完整矩阵还会在 .github/workflows/polyglot-contracts.yml 中运行 C11、Go、Rust、TypeScript、SQL、Kontexa 认知/文档/provider 测试、JSON Schema/provenance、K3 成熟度检查以及 Reaper neural/NeuroC fixtures。本地检查：
+
+~~~sh
+python scripts/validate_neuro_contracts.py
+PYTHONPATH=neuro python -m unittest discover -s neuro/tests -p 'test_kontexa*.py' -v
+~~~
+
+### 成熟度与安全边界
+
+SAM 不包含已训练的 RVoid 权重、tokenizer、可执行 Transformer tensor runtime、GPU backend、多模态 foundation model 或安全的联邦权重聚合传输。Pytyliki 的 C11 代码是有界 dense 网络 runtime，不是 Transformer。SELITOL 仅验证 peer 元数据；Ghostery 是策略门禁，不是操作系统沙箱。Kaskad 的认知术语描述的是对类型化数据和证据执行的计算操作，不是人类意识。工具调用只是提议，必须由单独授权的可信 host adapter 执行。远程 inference、telemetry、记忆持久化和训练均保持禁用，除非明确的版本化契约和可信 adapter 允许启用。
+
+## 新手资源
+
+- [入门指南](GETTING_STARTED.zh-CN.md)
+- [常见问题](FAQ.zh-CN.md)
