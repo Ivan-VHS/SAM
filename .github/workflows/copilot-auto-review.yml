@@ -1,0 +1,45 @@
+name: Automatic Copilot code review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: copilot-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  request-copilot-review:
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Request Copilot review for the exact current head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          current_head="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')"
+          if [[ "$current_head" != "$PR_HEAD_SHA" ]]; then
+            echo "::notice::PR head changed before Copilot review request; wait for the next synchronize event."
+            exit 0
+          fi
+          if response="$(gh api --method POST -H "X-GitHub-Api-Version: 2026-03-10" "repos/$REPOSITORY/pulls/$PR_NUMBER/copilot-code-review" 2>&1)"; then
+            printf '%s\n' "$response"
+          elif grep -Eiq 'HTTP(/[^[:space:]]+)?[[:space:]]+409|409[[:space:]]+Conflict|status[^0-9]*409|already.*pending' <<< "$response"; then
+            echo "::notice::A Copilot review is already pending for this PR."
+          else
+            printf '%s\n' "$response" >&2
+            echo "::error::Copilot review could not be requested. Auto-merge remains blocked until an exact-head Copilot APPROVED review exists."
+            exit 1
+          fi
