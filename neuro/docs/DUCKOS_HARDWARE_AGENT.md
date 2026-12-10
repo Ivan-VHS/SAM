@@ -1,7 +1,7 @@
 # DuckOS Hardware Agent
 
 The agent implementation lives in the **DAK** repository at
-\`agent/duckos_hardware_agent.py\`. SAM consumes its contracts and does not
+`agent/duckos_hardware_agent.py`. SAM consumes its contracts and does not
 duplicate the host-side Windows device-control implementation.
 
 ## Inventory and driver package operations
