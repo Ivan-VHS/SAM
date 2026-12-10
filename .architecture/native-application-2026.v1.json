@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "ivhs.native-application.2026.v1",
+  "repository": "Ivan-VHS/SAM",
+  "product": {
+    "name": "SAM",
+    "role": "Polyglot safe auto-merge policy and merge-queue control plane",
+    "kind": "backend-control-plane",
+    "primary_surface": "Canonical Reaper policy, GitHub/Bash side-effect adapter and independently tested language adapters",
+    "implementation_stack": [
+      "Reaper canonical policy contract",
+      "GitHub and Bash automation adapter",
+      "Polyglot parity implementations and tests",
+      "SQL audit and queue persistence"
+    ]
+  },
+  "architecture": {
+    "domain_core": "Pure eligibility policy and deterministic state transitions, canonically expressed in Reaper.",
+    "platform_abstraction": "Explicit GitHub/Bash side-effect boundary; all other language adapters are pure decision replicas.",
+    "persistence": "SQL queue and audit records with idempotency constraints; no desktop offline workspace is implied.",
+    "privileged_host": "No OS privileged service; GitHub permissions and repository rules remain the authority.",
+    "presentation": "CLI, structured logs and machine-readable status; no desktop presentation layer is required.",
+    "concurrency": [
+      "Queue planning is deterministic and side effects are idempotent.",
+      "Network requests use bounded retries and fail-closed handling.",
+      "No UI event loop or render thread exists in this product.",
+      "Do not issue an immediate merge; request GitHub auto-merge only."
+    ]
+  },
+  "maturity": {
+    "native_ui": {
+      "status": "NOT_APPLICABLE",
+      "note": "SAM is a backend control plane with CLI and automation surfaces, not a desktop product.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "scripts/fleet_automerge.sh",
+        "src/ts/merge-gate.ts",
+        "sql/merge_queue_schema.sql"
+      ]
+    },
+    "local_first": {
+      "status": "PARTIAL",
+      "note": "SQL queue/audit persistence exists; it is adapter-owned state, not an offline-first end-user workspace.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "scripts/fleet_automerge.sh",
+        "src/ts/merge-gate.ts",
+        "sql/merge_queue_schema.sql"
+      ]
+    },
+    "command_palette": {
+      "status": "NOT_APPLICABLE",
+      "note": "A desktop command palette is outside the control-plane product boundary.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "scripts/fleet_automerge.sh",
+        "src/ts/merge-gate.ts",
+        "sql/merge_queue_schema.sql"
+      ]
+    },
+    "shell_integration": {
+      "status": "NOT_APPLICABLE",
+      "note": "OS shell hooks are outside SAM's responsibility.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "scripts/fleet_automerge.sh",
+        "src/ts/merge-gate.ts",
+        "sql/merge_queue_schema.sql"
+      ]
+    },
+    "gpu_materials": {
+      "status": "NOT_APPLICABLE",
+      "note": "No end-user graphical surface is in scope.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "scripts/fleet_automerge.sh",
+        "src/ts/merge-gate.ts",
+        "sql/merge_queue_schema.sql"
+      ]
+    },
+    "accessibility": {
+      "status": "NOT_APPLICABLE",
+      "note": "No end-user GUI is in scope; CLI and logs must remain structured and readable.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "scripts/fleet_automerge.sh",
+        "src/ts/merge-gate.ts",
+        "sql/merge_queue_schema.sql"
+      ]
+    }
+  },
+  "graphics": {
+    "tokens": "design-system/native-application-2026.tokens.json",
+    "illustration": "assets/native-2026/sam-mark.svg",
+    "scope": "Brand and documentation illustration only; not an implied product dashboard."
+  },
+  "shell": {
+    "applicable_scope": "NOT_APPLICABLE",
+    "principles": [
+      "Do not add tray, global hotkey, file-manager verbs or user notifications to the backend control plane.",
+      "Expose machine-readable CLI and job results with stable status fields.",
+      "Only the explicit GitHub adapter may perform network-side effects."
+    ]
+  },
+  "performance_targets": {
+    "cold_start_first_usable_ms": null,
+    "idle_average_cpu_percent_max": null,
+    "search_p95_ms": null,
+    "frame_pacing": "NOT_APPLICABLE",
+    "memory_idle_mb": null,
+    "measurement_status": "NOT_APPLICABLE_FOR_HEADLESS_CONTROL_PLANE",
+    "qualification": "Use queue throughput, decision latency, API-call latency, retry rate and idempotency metrics instead of GUI metrics."
+  },
+  "security": {
+    "secret_storage": "Use GitHub Actions secrets or OS credential stores; never log tokens.",
+    "transport": "TLS 1.3 and strict certificate validation for GitHub API access.",
+    "artifact_integrity": "Pin action revisions and verify downloaded artifacts.",
+    "ipc": "Validate queue messages and repository identifiers.",
+    "privacy": "No hidden telemetry; redact tokens and personal paths from logs."
+  },
+  "accessibility": {
+    "scope": "CLI and structured logs only",
+    "requirements": [
+      "Stable headings and exit codes",
+      "Machine-readable JSON output",
+      "No color-only status; always include text labels"
+    ]
+  },
+  "verification": {
+    "required": [
+      "Cross-language parity fixtures for eligibility decisions.",
+      "Missing/pending/failed/skipped checks must fail closed.",
+      "Duplicate and stale queue message idempotency tests.",
+      "GitHub API timeout, rate-limit and permission-denied recovery tests.",
+      "Verify no immediate merge operation is used."
+    ],
+    "evidence_paths": [
+      "README.md",
+      "policy/merge_queue_policy.rpr",
+      "scripts/fleet_automerge.sh",
+      "src/ts/merge-gate.ts",
+      "sql/merge_queue_schema.sql"
+    ],
+    "non_goals": [
+      "No end-user desktop application, global hotkey or system tray is required",
+      "No immediate merge action; the controller requests GitHub auto-merge and fails closed",
+      "No production policy execution by the Malbolge sentinel artifact"
+    ]
+  }
+}

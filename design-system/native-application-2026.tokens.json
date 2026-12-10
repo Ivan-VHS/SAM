@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "ivhs.native-design-tokens.2026.v1",
+  "source_palette": "design-system/ivhs-color-system-v1.json",
+  "color": {
+    "dark": {
+      "surface": {
+        "canvas": "#050505",
+        "primary": "#141414",
+        "raised": "#1F1F1F",
+        "active": "#2E2E2E",
+        "glass": "#141414CC"
+      },
+      "text": {
+        "primary": "#FFFFFF",
+        "secondary": "#F5EED6",
+        "muted": "#D4D4D4"
+      },
+      "border": {
+        "subtle": "#4A4A4A"
+      },
+      "accent": {
+        "primary": "#FFE600",
+        "signal": "#F7FF00",
+        "hover": "#E09F00"
+      },
+      "onAccent": "#050505"
+    },
+    "light": {
+      "surface": {
+        "canvas": "#FCFBF7",
+        "primary": "#FFFFFF",
+        "raised": "#F2F2F0",
+        "active": "#FFF9B0",
+        "glass": "#FFFFFFE6"
+      },
+      "text": {
+        "primary": "#0A0A0A",
+        "secondary": "#2E2E2E",
+        "muted": "#4A4A4A"
+      },
+      "border": {
+        "subtle": "#D4D4D4"
+      },
+      "accent": {
+        "primary": "#FFE600",
+        "signal": "#A66A00",
+        "hover": "#A66A00"
+      },
+      "onAccent": "#050505"
+    },
+    "status": {
+      "warning": "#FFC400",
+      "warningForeground": "#0A0A0A",
+      "criticalLabel": "CRITICAL",
+      "successLabel": "READY",
+      "informationLabel": "INFO",
+      "rule": "Never communicate state with color alone; pair color with text and a glyph."
+    }
+  },
+  "material": {
+    "glass": {
+      "enabled": true,
+      "blur": "dual-kawase-or-platform-native",
+      "tintOpacity": 0.82,
+      "borderOpacity": 0.16,
+      "edgeHighlight": true,
+      "refraction": "subtle",
+      "fallback": "opaque surface.raised",
+      "disableWhen": [
+        "high-contrast",
+        "reduced-transparency",
+        "battery-saver"
+      ],
+      "allowedOn": [
+        "navigation",
+        "floating-toolbar",
+        "quick-overlay",
+        "non-content-popover"
+      ],
+      "forbiddenOn": [
+        "body-text",
+        "code",
+        "logs",
+        "tables",
+        "forms",
+        "waveforms",
+        "scientific-plots"
+      ]
+    }
+  },
+  "layout": {
+    "grid_unit_px": 8,
+    "spacing_px": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32,
+      40,
+      48
+    ],
+    "bento": {
+      "enabled": true,
+      "fluid_reflow": true,
+      "min_column_px": 240,
+      "horizontal_overflow": "only-for-intrinsically-wide-data"
+    },
+    "radii_px": {
+      "window": 20,
+      "card": 16,
+      "control": 10,
+      "pill": 999
+    },
+    "concentric_radius": "inner = max(0, outer - padding)"
+  },
+  "motion": {
+    "fast_ms": 120,
+    "standard_ms": 180,
+    "spatial_ms": 240,
+    "reduced_motion_ms": 0,
+    "spring": {
+      "stiffness": 360,
+      "damping": 30,
+      "mass": 1
+    },
+    "interruptible": true,
+    "inherit_gesture_velocity": true
+  },
+  "typography": {
+    "ui": "system-ui",
+    "display": "system-ui",
+    "code": "ui-monospace",
+    "fallback": "Segoe UI, SF Pro, system-ui, sans-serif",
+    "tabular_figures": true,
+    "minimum_body_px": 14,
+    "scale_max_percent": 200
+  },
+  "iconography": {
+    "format": "SVG",
+    "grid_px": 24,
+    "stroke_width_px": 1.5,
+    "line_cap": "round",
+    "line_join": "round",
+    "pixel_snap_at_physical_dpi": true,
+    "decorative_icons_have_accessible_name": false
+  },
+  "accessibility": {
+    "wcag_aa_body_contrast": 4.5,
+    "wcag_aaa_body_contrast_target": 7,
+    "minimum_target_px": 44,
+    "visible_keyboard_focus": true,
+    "reduced_motion_respected": true,
+    "screen_reader_semantics_required": true
+  },
+  "rendering": {
+    "prefer_native_api": true,
+    "damage_tracking": true,
+    "dirty_rectangles": true,
+    "async_resource_loading": true,
+    "ui_thread_must_not_block": true,
+    "software_fallback_allowed": true,
+    "frame_pacing": "match-display-refresh"
+  }
+}
