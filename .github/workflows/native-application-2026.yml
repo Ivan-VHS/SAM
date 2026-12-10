@@ -1,0 +1,86 @@
+name: Native Application 2026 Contract
+
+on:
+  push:
+    paths:
+      - '.architecture/native-application-2026.v1.json'
+      - 'design-system/native-application-2026.tokens.json'
+      - 'assets/native-2026/*.svg'
+      - '.github/workflows/native-application-2026.yml'
+  pull_request:
+    paths:
+      - '.architecture/native-application-2026.v1.json'
+      - 'design-system/native-application-2026.tokens.json'
+      - 'assets/native-2026/*.svg'
+      - '.github/workflows/native-application-2026.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-native-contract:
+    name: Validate profile, contrast and vector assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Native 2026 contract
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import xml.etree.ElementTree as ET
+
+          root = pathlib.Path('.')
+          profile_path = root / '.architecture/native-application-2026.v1.json'
+          tokens_path = root / 'design-system/native-application-2026.tokens.json'
+          profile = json.loads(profile_path.read_text(encoding='utf-8'))
+          tokens = json.loads(tokens_path.read_text(encoding='utf-8'))
+          assert profile.get('contract') == 'ivhs.native-application.2026.v1'
+          assert tokens.get('contract') == 'ivhs.native-design-tokens.2026.v1'
+          assert profile.get('schema_version') == '1.0.0'
+          assert tokens.get('schema_version') == '1.0.0'
+          required = {'native_ui','local_first','command_palette','shell_integration','gpu_materials','accessibility'}
+          maturity = profile.get('maturity', {})
+          assert required.issubset(maturity), 'missing maturity dimensions'
+          allowed = {'IMPLEMENTED','PARTIAL','MISSING','PLANNED','NOT_VERIFIED','NOT_APPLICABLE'}
+          assert all(item.get('status') in allowed for item in maturity.values()), 'unknown maturity status'
+          assert profile['performance_targets']['measurement_status'] == 'TARGET_ONLY_NOT_MEASURED'
+          assert profile['performance_targets']['cold_start_first_usable_ms'] == 250
+
+          def rgb(value):
+              value = value.lstrip('#')[:6]
+              return tuple(int(value[i:i+2], 16) / 255 for i in (0,2,4))
+          def linear(channel):
+              return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+          def luminance(value):
+              r,g,b = (linear(x) for x in rgb(value))
+              return 0.2126*r + 0.7152*g + 0.0722*b
+          def contrast(foreground, background):
+              a,b = luminance(foreground), luminance(background)
+              hi,lo = max(a,b), min(a,b)
+              return (hi + 0.05) / (lo + 0.05)
+          for mode in ('dark','light'):
+              palette = tokens['color'][mode]
+              ratio = contrast(palette['text']['primary'], palette['surface']['canvas'])
+              assert ratio >= 4.5, f'{mode} primary text contrast is {ratio:.2f}:1'
+              accent_ratio = contrast(palette['onAccent'], palette['accent']['primary'])
+              assert accent_ratio >= 4.5, f'{mode} accent foreground contrast is {accent_ratio:.2f}:1'
+          assert tokens['accessibility']['minimum_target_px'] >= 44
+          assert tokens['accessibility']['reduced_motion_respected'] is True
+          assert tokens['motion']['reduced_motion_ms'] == 0
+          assert tokens['material']['glass']['fallback']
+
+          svg_files = sorted((root / 'assets/native-2026').glob('*.svg'))
+          assert svg_files, 'no native application SVG asset found'
+          for path in svg_files:
+              tree = ET.parse(path)
+              svg = tree.getroot()
+              assert svg.tag.endswith('svg') and svg.get('viewBox'), f'{path}: missing SVG viewBox'
+              assert any(node.tag.endswith('title') for node in svg.iter()), f'{path}: missing title'
+              raw = path.read_text(encoding='utf-8')
+              assert not re.search(r'(https?:)?//(?!www\.w3\.org)', raw), f'{path}: external resource reference'
+          print(f'Native 2026 contract valid: {profile["repository"]}; {len(svg_files)} SVG asset(s); WCAG AA text checks passed.')
+          PY
