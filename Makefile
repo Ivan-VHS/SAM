@@ -63,6 +63,9 @@ test-malbolge:
 
 test-reaper:
 	python -m reaper --check policy/merge_queue_policy.rpr
+	python -m reaper --check dashboard/experience_shell.rpr
+	python -m reaper --check tests/dashboard_experience_shell.rpr
+	python -m reaper tests/dashboard_experience_shell.rpr
 	python -m reaper --check neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr

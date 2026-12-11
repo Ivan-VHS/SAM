@@ -1,0 +1,87 @@
+# SAM Merge Queue control-panel shell contract.
+# The dashboard is read-only by default. It may request GitHub auto-merge only after policy gates pass.
+# It never performs immediate merge, force-push, review bypass or CI bypass.
+
+export craft page_valid(page) {
+    when kind(page) != "text" { yield false }
+    yield page == "overview" or page == "repositories" or page == "pull_requests" or page == "eligibility" or page == "queue" or page == "checks" or page == "reviews" or page == "policy" or page == "history" or page == "audit" or page == "settings"
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) { yield "" }
+    when page == "overview" or page == "repositories" { yield "sam.repository.read" }
+    when page == "pull_requests" or page == "eligibility" { yield "sam.pull_request.read" }
+    when page == "queue" { yield "sam.queue.read" }
+    when page == "checks" { yield "sam.checks.read" }
+    when page == "reviews" { yield "sam.reviews.read" }
+    when page == "policy" { yield "sam.policy.read" }
+    when page == "history" or page == "audit" { yield "sam.audit.read" }
+    yield "sam.preferences.write"
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" { yield false }
+    when page == "overview" { yield action == "inspect-fleet" or action == "refresh-local-view" }
+    when page == "repositories" { yield action == "list-targets" or action == "inspect-repository" }
+    when page == "pull_requests" { yield action == "list-pull-requests" or action == "inspect-pull-request" }
+    when page == "eligibility" { yield action == "evaluate-eligibility" or action == "inspect-gate-results" }
+    when page == "queue" { yield action == "inspect-queue" or action == "preview-queue" or action == "request-auto-merge" }
+    when page == "checks" { yield action == "inspect-checks" or action == "refresh-checks" }
+    when page == "reviews" { yield action == "inspect-reviews" or action == "inspect-threads" }
+    when page == "policy" { yield action == "inspect-policy" or action == "preview-policy" }
+    when page == "history" { yield action == "browse-history" or action == "inspect-attempt" }
+    when page == "audit" { yield action == "inspect-audit" or action == "verify-local-evidence" }
+    yield action == "inspect" or action == "save-preferences"
+}
+
+export craft dispatch_decision(page, action, scope, capability_granted, confirmed) {
+    when not page_valid(page) { yield "deny-unknown-page" }
+    when not action_valid(page, action) { yield "deny-unknown-action" }
+    when kind(scope) != "text" or kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" { yield "deny-invalid-authority" }
+    when scope != "sam_queue_dashboard" { yield "deny-scope" }
+    when capability_granted != true { yield "deny-capability" }
+    when action == "request-auto-merge" and confirmed != true { yield "deny-confirmation" }
+    when action == "request-auto-merge" { yield "evaluate-automerge-gates" }
+    yield "dispatch-read-only-queue-view"
+}
+
+export craft automerge_gate(pr_open, draft, checks_green, approval_met, threads_resolved, auto_merge_intent, blocking_label) {
+    when kind(pr_open) != "boolean" or kind(draft) != "boolean" or kind(checks_green) != "boolean" or kind(approval_met) != "boolean" or kind(threads_resolved) != "boolean" or kind(auto_merge_intent) != "boolean" or kind(blocking_label) != "boolean" { yield "deny-unknown-gate-state" }
+    when pr_open != true { yield "deny-pr-not-open" }
+    when draft == true { yield "deny-draft-pr" }
+    when checks_green != true { yield "deny-checks-not-green" }
+    when approval_met != true { yield "deny-approval-missing" }
+    when threads_resolved != true { yield "deny-review-threads-unresolved" }
+    when auto_merge_intent != true { yield "deny-auto-merge-intent-missing" }
+    when blocking_label == true { yield "deny-blocking-label" }
+    yield "eligible-to-request-auto-merge"
+}
+
+export craft forbidden_queue_action(action) {
+    when kind(action) != "text" { yield true }
+    yield action == "merge-now" or action == "force-push" or action == "bypass-checks" or action == "bypass-review" or action == "delete-branch"
+}
+
+export craft shell_component_valid(component) {
+    when kind(component) != "text" { yield false }
+    yield component == "repository-grid" or component == "pull-request-table" or component == "eligibility-matrix" or component == "queue-lane" or component == "checks-matrix" or component == "review-ledger" or component == "policy-inspector" or component == "audit-timeline" or component == "auto-merge-request-panel" or component == "notification-center"
+}
+
+export craft shell_manifest() {
+    yield {
+        "schema": "vhs.application-shell.v1",
+        "product": "SAM Merge Queue Control Plane",
+        "layout": "queue-operations-dashboard",
+        "navigation": ["overview", "repositories", "pull_requests", "eligibility", "queue", "checks", "reviews", "policy", "history", "audit", "settings"],
+        "chrome": ["title-bar", "repository-switcher", "search-field", "notification-center", "status-strip"],
+        "panels": [
+            {"id": "repository-grid", "dock": "top", "role": "fleet-overview"},
+            {"id": "pull-request-table", "dock": "center", "role": "pull-request-state"},
+            {"id": "eligibility-matrix", "dock": "right", "role": "merge-policy-gates"},
+            {"id": "queue-lane", "dock": "bottom", "role": "queue-order-and-age"},
+            {"id": "review-ledger", "dock": "left", "role": "approval-and-thread-state"}
+        ],
+        "interaction": {"minimum_target_px": 44, "default_mode": "read-only", "auto_merge": "request-only-after-gates"},
+        "forbidden_actions": ["merge-now", "force-push", "bypass-checks", "bypass-review", "delete-branch"]
+    }
+}
