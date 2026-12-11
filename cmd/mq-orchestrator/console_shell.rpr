@@ -1,0 +1,101 @@
+# SAM queue console shell policy.
+# Reaper is the readable policy surface; GitHub/Bash remains the only network-side-effect adapter.
+
+export craft app_id() {
+    yield "sam-queue-console"
+}
+
+export craft page_valid(page) {
+    when kind(page) != "text" {
+        yield false
+    }
+    yield page == "overview" or page == "repositories" or page == "pull-requests" or page == "checks" or page == "reviews" or page == "queue" or page == "merge-policy" or page == "attempts" or page == "memory" or page == "neuro" or page == "audit" or page == "settings"
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) {
+        yield ""
+    }
+    when page == "queue" or page == "pull-requests" {
+        yield "sam.queue.inspect"
+    }
+    when page == "memory" or page == "neuro" {
+        yield "sam.context.inspect"
+    }
+    yield "sam.console.read"
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" {
+        yield false
+    }
+    when page == "overview" or page == "repositories" or page == "pull-requests" or page == "checks" or page == "reviews" or page == "attempts" or page == "memory" or page == "neuro" or page == "audit" {
+        yield action == "list" or action == "inspect" or action == "search-local" or action == "export-report"
+    }
+    when page == "queue" {
+        yield action == "preview-queue" or action == "preview-batch" or action == "inspect" or action == "request-auto-merge"
+    }
+    when page == "merge-policy" {
+        yield action == "inspect" or action == "validate-policy" or action == "preview-policy-change"
+    }
+    yield action == "inspect" or action == "save-local-preferences"
+}
+
+export craft console_action_decision(page, action, capability_granted, confirmed) {
+    when not action_valid(page, action) {
+        yield "deny-unknown-action"
+    }
+    when kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when capability_granted != true {
+        yield "deny-capability"
+    }
+    when action == "preview-queue" or action == "preview-batch" or action == "preview-policy-change" {
+        yield "allow-preview-only"
+    }
+    when action == "request-auto-merge" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "evaluate-canonical-merge-gate"
+    }
+    when action == "validate-policy" {
+        yield "run-local-policy-validation"
+    }
+    when action == "export-report" or action == "save-local-preferences" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "allow-confirmed-local-operation"
+    }
+    yield "allow-read-only"
+}
+
+export craft auto_merge_request_decision(repository_allowlisted, gate_passed, confirmed) {
+    when kind(repository_allowlisted) != "boolean" or kind(gate_passed) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when repository_allowlisted != true {
+        yield "deny-repository-not-allowlisted"
+    }
+    when gate_passed != true {
+        yield "deny-merge-gate"
+    }
+    when confirmed != true {
+        yield "deny-confirmation-required"
+    }
+    yield "request-github-auto-merge-through-host-adapter"
+}
+
+export craft immediate_merge_allowed() {
+    yield false
+}
+
+export craft force_push_performed_by_sam() {
+    yield false
+}
+
+export craft network_side_effect_adapter() {
+    yield "github-cli-host-adapter-only"
+}
