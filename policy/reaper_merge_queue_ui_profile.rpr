@@ -1,0 +1,53 @@
+# SAM Safe Auto-Merge workbench UI profile v1.
+# Reaper owns the readable policy presentation; the GitHub adapter remains the only network side-effect boundary.
+
+export craft ui_profile() {
+    yield {
+        "schema": "ivan-vhs.ui-profile.v1",
+        "id": "sam.merge-queue-workbench",
+        "title": "SAM Merge Queue",
+        "shared_shell": "https://github.com/Ivan-VHS/Reaper/blob/main/studio/shell_component_catalog.rpr",
+        "navigation": ["fleet", "pull_requests", "eligibility", "checks", "reviews", "queue_plan", "audit", "settings"],
+        "panels": [
+            {"id": "fleet_overview", "purpose": "repository_targets_and_policy_state"},
+            {"id": "pull_request_table", "purpose": "open_draft_labels_and_merge_intent"},
+            {"id": "check_matrix", "purpose": "required_ci_presence_and_result"},
+            {"id": "review_matrix", "purpose": "approval_and_thread_resolution"},
+            {"id": "queue_simulator", "purpose": "speculative_order_and_capacity"},
+            {"id": "audit_log", "purpose": "idempotent_attempts_and_reasons"}
+        ],
+        "eligibility_gates": ["open_not_draft", "valid_title", "required_checks_green", "human_approval_met", "threads_resolved", "auto_merge_intent", "no_blocking_labels", "github_rules_accept"],
+        "actions": ["queue.inspect", "checks.refresh", "reviews.inspect", "queue.plan", "automerge.request"],
+        "restrictions": ["request_automerge_only", "no_immediate_merge", "no_force_push", "no_rule_bypass", "fail_closed_on_missing_evidence"],
+        "host_boundary": {"network_owner": "github_adapter", "merge_executor": "github_platform_after_rules", "policy_engine": "reaper"}
+    }
+}
+
+export craft profile_valid(profile) {
+    when profile["schema"] != "ivan-vhs.ui-profile.v1" or profile["id"] != "sam.merge-queue-workbench" {
+        yield false
+    }
+    when size(profile["eligibility_gates"]) != 8 or size(profile["panels"]) != 6 {
+        yield false
+    }
+    yield profile["restrictions"][1] == "no_immediate_merge"
+}
+
+export craft action_decision(action, capability_granted, confirmed) {
+    when kind(action) != "text" or kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-request"
+    }
+    when action == "pr.merge_now" or action == "git.force_push" or action == "rules.bypass" or action == "branch.delete" {
+        yield "deny-policy-boundary"
+    }
+    when action != "queue.inspect" and action != "checks.refresh" and action != "reviews.inspect" and action != "queue.plan" and action != "automerge.request" {
+        yield "deny-unknown-action"
+    }
+    when capability_granted != true {
+        yield "deny-capability"
+    }
+    when action == "automerge.request" and confirmed != true {
+        yield "deny-confirmation"
+    }
+    yield "dispatch-safe-github-adapter"
+}
