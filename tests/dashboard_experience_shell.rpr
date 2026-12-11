@@ -17,3 +17,10 @@ assert(shell["forbidden_queue_action"]("bypass-checks"), "CI bypass is forbidden
 assert(shell["shell_component_valid"]("eligibility-matrix"), "eligibility matrix is registered")
 assert(not shell["shell_component_valid"]("force-push-button"), "no force-push UI is exposed")
 emit "SAM_REAPER_QUEUE_SHELL:PASS"
+
+make manifest := shell["shell_manifest"]()
+assert(manifest["schema"] == "vhs.application-shell.v1", "SAM shell manifest schema")
+assert(manifest["layout"] == "queue-operations-dashboard", "SAM layout is operations dashboard")
+assert(size(manifest["navigation"]) == 11, "SAM navigation is complete")
+assert(manifest["interaction"]["default_mode"] == "read-only", "SAM starts read-only")
+assert(manifest["interaction"]["auto_merge"] == "request-only-after-gates", "SAM auto-merge remains gated")
