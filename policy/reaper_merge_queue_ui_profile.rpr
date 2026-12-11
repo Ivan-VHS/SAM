@@ -6,6 +6,14 @@ export craft ui_profile() {
         "schema": "ivan-vhs.ui-profile.v1",
         "id": "sam.merge-queue-workbench",
         "title": "SAM Merge Queue",
+        "theme": {
+            "token_set": "ivhs-triad-22",
+            "base": "near-black",
+            "surface": "white",
+            "accent": "signal-yellow",
+            "material": "bounded-glass",
+            "fallback": "solid-high-contrast"
+        },
         "shared_shell": "https://github.com/Ivan-VHS/Reaper/blob/main/studio/shell_component_catalog.rpr",
         "navigation": ["fleet", "pull_requests", "eligibility", "checks", "reviews", "queue_plan", "audit", "settings"],
         "panels": [
