@@ -66,3 +66,22 @@ export craft shell_component_valid(component) {
     when kind(component) != "text" { yield false }
     yield component == "repository-grid" or component == "pull-request-table" or component == "eligibility-matrix" or component == "queue-lane" or component == "checks-matrix" or component == "review-ledger" or component == "policy-inspector" or component == "audit-timeline" or component == "auto-merge-request-panel" or component == "notification-center"
 }
+
+export craft shell_manifest() {
+    yield {
+        "schema": "vhs.application-shell.v1",
+        "product": "SAM Merge Queue Control Plane",
+        "layout": "queue-operations-dashboard",
+        "navigation": ["overview", "repositories", "pull_requests", "eligibility", "queue", "checks", "reviews", "policy", "history", "audit", "settings"],
+        "chrome": ["title-bar", "repository-switcher", "search-field", "notification-center", "status-strip"],
+        "panels": [
+            {"id": "repository-grid", "dock": "top", "role": "fleet-overview"},
+            {"id": "pull-request-table", "dock": "center", "role": "pull-request-state"},
+            {"id": "eligibility-matrix", "dock": "right", "role": "merge-policy-gates"},
+            {"id": "queue-lane", "dock": "bottom", "role": "queue-order-and-age"},
+            {"id": "review-ledger", "dock": "left", "role": "approval-and-thread-state"}
+        ],
+        "interaction": {"minimum_target_px": 44, "default_mode": "read-only", "auto_merge": "request-only-after-gates"},
+        "forbidden_actions": ["merge-now", "force-push", "bypass-checks", "bypass-review", "delete-branch"]
+    }
+}
