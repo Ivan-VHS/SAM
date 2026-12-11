@@ -1,0 +1,12 @@
+# Reaper integration contract checks for SAM.
+import "../integrations/reaper/merge_queue_ui_profile.rpr" as profile
+
+make model := profile["ui_profile"]()
+assert(profile["profile_valid"](model), "merge queue profile is valid")
+assert(size(model["eligibility_gates"]) == 8, "all eight merge eligibility gates are visible")
+assert(profile["action_decision"]("queue.inspect", true, false) == "dispatch-safe-github-adapter", "queue inspection is permitted")
+assert(profile["action_decision"]("automerge.request", true, false) == "deny-confirmation", "auto-merge request requires intent")
+assert(profile["action_decision"]("automerge.request", true, true) == "dispatch-safe-github-adapter", "confirmed request reaches the safe adapter")
+assert(profile["action_decision"]("pr.merge_now", true, true) == "deny-policy-boundary", "immediate merge is forbidden")
+assert(profile["action_decision"]("git.force_push", true, true) == "deny-policy-boundary", "force-push is never an action in this UI")
+emit "SAM_MERGE_QUEUE_UI_PROFILE:PASS"
