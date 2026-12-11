@@ -1,0 +1,70 @@
+# SAM Reaper semantic view model for the safe auto-merge control plane.
+# The view may inspect and plan; the GitHub adapter remains the only network-side-effect boundary.
+
+export make SAM_WORKSPACE_VIEW_SCHEMA := "reaper.sam-merge-queue-view.v1"
+
+export craft navigation_catalog() {
+    yield [
+        ["fleet", "Repository fleet"],
+        ["queue", "Merge queue"],
+        ["checks", "CI checks"],
+        ["reviews", "Human reviews"],
+        ["policy", "Merge policy"],
+        ["risk_graph", "Dependency and risk graph"],
+        ["attempts", "Merge attempts"],
+        ["audit", "Audit log"],
+        ["settings", "Control-plane settings"]
+    ]
+}
+
+export craft view_nodes() {
+    yield [
+        ["sam.root", "", "merge_control_plane", "shell", "SAM Control Plane", "", "visible", 0],
+        ["sam.rail", "sam.root", "navigation_rail", "global_rail", "Fleet and queue navigation", "", "visible", 1],
+        ["sam.header", "sam.root", "command_header", "command_header", "Selected fleet and branch", "Ctrl+K", "visible", 2],
+        ["sam.search", "sam.header", "search_field", "command_header", "Search repositories and pull requests", "Ctrl+Shift+F", "visible", 3],
+        ["sam.primary", "sam.root", "primary_surface", "section_primary", "Pull request eligibility queue", "", "visible", 4],
+        ["sam.checks", "sam.primary", "check_matrix", "section_primary", "Required CI checks", "", "available", 5],
+        ["sam.reviews", "sam.primary", "review_panel", "section_primary", "Human approvals and review threads", "", "available", 6],
+        ["sam.inspector", "sam.root", "context_inspector", "section_inspector", "Eligibility reasons and policy evidence", "Ctrl+I", "visible", 7],
+        ["sam.graph", "sam.root", "dependency_graph", "graph_mode", "Repository and change impact graph", "Ctrl+Shift+G", "available", 8],
+        ["sam.drawer", "sam.root", "audit_drawer", "bottom_drawer", "Attempt history and adapter receipts", "Ctrl+J", "collapsed", 9],
+        ["sam.status", "sam.root", "status_bar", "status_bar", "Queue status and policy revision", "", "visible", 0]
+    ]
+}
+
+export craft view_model_valid() {
+    make nodes := view_nodes()
+    when kind(nodes) != "list" or size(nodes) != 11 { yield false }
+    vary ids := []
+    vary focus := []
+    each node in nodes {
+        when kind(node) != "list" or size(node) != 8 { yield false }
+        when contains(ids, node[0]) { yield false }
+        when node[1] != "" and not contains(ids, node[1]) { yield false }
+        when size(trim(node[4])) == 0 { yield false }
+        when node[7] > 0 and contains(focus, node[7]) { yield false }
+        when node[7] > 0 { change focus := push(focus, node[7]) }
+        change ids := push(ids, node[0])
+    }
+    yield size(navigation_catalog()) == 9
+}
+
+export craft command_disposition(command) {
+    when contains(["fleet.inspect", "queue.inspect", "checks.inspect", "reviews.inspect", "policy.inspect", "risk.trace", "attempts.inspect", "audit.inspect", "queue.plan"], command) {
+        yield "read_or_plan_only"
+    }
+    when command == "automerge.request" { yield "route_to_explicit_github_adapter_gate" }
+    when contains(["merge.now", "force_push", "bypass_checks", "dismiss_required_review", "disable_ruleset"], command) {
+        yield "deny_policy_bypass"
+    }
+    yield "deny_unknown_command"
+}
+
+export craft queue_projection_valid(pr_open, is_draft, checks_green, approval_count, threads_resolved, automerge_intent, blocking_label) {
+    when kind(pr_open) != "boolean" or kind(is_draft) != "boolean" or kind(checks_green) != "boolean" or kind(approval_count) != "number" or kind(threads_resolved) != "boolean" or kind(automerge_intent) != "boolean" or kind(blocking_label) != "boolean" {
+        yield false
+    }
+    when approval_count < 0 or approval_count > 100 or approval_count % 1 != 0 { yield false }
+    yield pr_open and not is_draft and checks_green and approval_count >= 1 and threads_resolved and automerge_intent and not blocking_label
+}
