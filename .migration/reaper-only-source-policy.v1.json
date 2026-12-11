@@ -1,0 +1,60 @@
+{
+  "schema": "ivan-vhs.reaper-only-repository-policy.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "role": "merge-automation-and-neural-contracts",
+  "target": {
+    "language": "Reaper",
+    "extension": ".rpr"
+  },
+  "inventory": {
+    "path": ".migration/reaper-only-source-inventory.v1.json",
+    "snapshot_tree_sha": "9d8811b28a9c13c67296baee5642a3c95b001a9468b3359a8b25e678beff7902",
+    "tracked_source_files": 67,
+    "existing_reaper_profile_files": 18,
+    "legacy_files": 49,
+    "by_language": {
+      "Go": 6,
+      "Lua": 2,
+      "Python": 8,
+      "C header": 2,
+      "C": 4,
+      "Reaper": 18,
+      "Shell": 5,
+      "SQL": 4,
+      "C#": 2,
+      "Erlang": 2,
+      "Haskell": 2,
+      "Kotlin": 2,
+      "MB/custom DSL": 1,
+      "PHP": 2,
+      "Rust": 2,
+      "Swift": 1,
+      "TypeScript": 3,
+      "Zig": 1
+    }
+  },
+  "status": {
+    "state": "inventory-captured",
+    "migration_complete": false,
+    "legacy_retirement_allowed": false
+  },
+  "rules": {
+    "new_repository_owned_logic": "Reaper only",
+    "legacy_retirement": "prohibited until replacement and every evidence gate pass",
+    "declarative_assets": "Preserve manifests, schemas, documentation, content and workflow configuration; migrate embedded executable scripts separately",
+    "third_party_code": "Do not rewrite or relicense third-party sources"
+  },
+  "required_gates": [
+    "complete source and embedded-script inventory",
+    "Reaper replacement with matching observable behavior",
+    "differential and boundary test pass",
+    "ABI/protocol/persistent-format compatibility",
+    "security and license review",
+    "clean build without legacy runtimes and compilers",
+    "dependency/package audit",
+    "rollback plan and owner approval"
+  ],
+  "project_focus": "Translate merge-queue state machines, scheduling/orchestration, worker and risk logic, policy evaluation, neural-contract behavior, adapters, CLI, test harnesses and automation into Reaper. Preserve queue ordering, concurrency invariants, database records and external SCM contracts.",
+  "coordinator_standard": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/REAPER_ONLY_SOURCE_MIGRATION_V1.md"
+}

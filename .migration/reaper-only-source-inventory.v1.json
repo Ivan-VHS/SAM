@@ -1,0 +1,641 @@
+{
+  "schema": "ivan-vhs.reaper-only-source-inventory.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "captured_from": "main",
+  "snapshot_tree_sha": "9d8811b28a9c13c67296baee5642a3c95b001a9468b3359a8b25e678beff7902",
+  "captured_on": "2026-12-11",
+  "inventory_scope": "Tracked repository-owned source files using recognized general-purpose and repository DSL extensions. Generated and third-party ownership is not inferred. Embedded scripts inside declarative workflow/config files require separate review.",
+  "target_language": "Reaper",
+  "target_extension": ".rpr",
+  "summary": {
+    "tracked_source_files": 67,
+    "existing_reaper_files": 18,
+    "legacy_files": 49,
+    "by_language": {
+      "Go": 6,
+      "Lua": 2,
+      "Python": 8,
+      "C header": 2,
+      "C": 4,
+      "Reaper": 18,
+      "Shell": 5,
+      "SQL": 4,
+      "C#": 2,
+      "Erlang": 2,
+      "Haskell": 2,
+      "Kotlin": 2,
+      "MB/custom DSL": 1,
+      "PHP": 2,
+      "Rust": 2,
+      "Swift": 1,
+      "TypeScript": 3,
+      "Zig": 1
+    }
+  },
+  "files": [
+    {
+      "path": "cmd/mq-orchestrator/main.go",
+      "blob_sha": "a2f945c701a2c8d1c7f9bc593cab6e261a97d460e738c3bac6473dfe51430107",
+      "bytes": 3555,
+      "extension": ".go",
+      "language": "Go",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "cmd/mq-orchestrator/main_test.go",
+      "blob_sha": "151a79cd90f32e57e7f7d4e40b53fa5dafb8ea1810e51d9c08f0c15fcbd06df2",
+      "bytes": 2190,
+      "extension": ".go",
+      "language": "Go",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "cmd/mq-orchestrator/memory_ledger.go",
+      "blob_sha": "9293cee916763a8aec035275e115bd1b6468507ed9b58e8217a3ec901bc6c5c3",
+      "bytes": 7847,
+      "extension": ".go",
+      "language": "Go",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "cmd/mq-orchestrator/memory_ledger_test.go",
+      "blob_sha": "0a33ae3655631e631eefb95d98b6003099f4ac1f9ba2a59c6738ffd087dd8e49",
+      "bytes": 6133,
+      "extension": ".go",
+      "language": "Go",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "cmd/mq-orchestrator/neuro.go",
+      "blob_sha": "9c062b9373c5c5479c8018b30b015d9f279478e4f2c8ca25aa4349f827e09862",
+      "bytes": 10339,
+      "extension": ".go",
+      "language": "Go",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "cmd/mq-orchestrator/neuro_test.go",
+      "blob_sha": "d8bdb3de90ea9e29a84eedcc1af3973c5870c0ee69bddf2bf21dabddce89fbff",
+      "bytes": 4442,
+      "extension": ".go",
+      "language": "Go",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "lua/queue_rate_limiter.lua",
+      "blob_sha": "5ea9df4bf101beae4cad41d8c2f16078e9f942e7ef53b4610fb331a47015563f",
+      "bytes": 1062,
+      "extension": ".lua",
+      "language": "Lua",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "lua/queue_rate_limiter_test.lua",
+      "blob_sha": "89ba5f3e048cdda17ae6a9cf00204cc234b39c046bef01f031de8790042f0ef2",
+      "bytes": 627,
+      "extension": ".lua",
+      "language": "Lua",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/kontexa/__init__.py",
+      "blob_sha": "b9e99ea5b545c923b03942f8fa04d241ceaf4e0c5d48f36cb2cdc116f45699f4",
+      "bytes": 213,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/kontexa/cognition.py",
+      "blob_sha": "8288d1ee30a7788532c6444bf8fd32312ca4e7dee3df9cf8175b2ccd0878e72e",
+      "bytes": 14388,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/kontexa/engine.py",
+      "blob_sha": "9e2ba224de04c0840e84a6d7554cb0266a8b1c7e548e656fef2e4cf1f4f19f13",
+      "bytes": 47061,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/kontexa/provider.py",
+      "blob_sha": "92ad6415b47809652e07a39559a26c300266916638e5306a28f91b46c93eb726",
+      "bytes": 7126,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/native/include/pytyliki/memory.h",
+      "blob_sha": "f1f8660b3bbabd9f6edd59dc61d7e8f725acf88cf8b62a627d3100a8946215b3",
+      "bytes": 3715,
+      "extension": ".h",
+      "language": "C header",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/native/memory.c",
+      "blob_sha": "6d731f569f7d50f076c9f4c5e0121fb5a01634e05f985c30bcb99c84b8c25858",
+      "bytes": 14104,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/native/neuro_suite.c",
+      "blob_sha": "29a4de0619f399520760586d835f3b98a2c433d50fb2fa26691c204d37139e4c",
+      "bytes": 26098,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/native/neuro_suite.h",
+      "blob_sha": "4caefe647fb24a3bfbf1b3d421e46f2bfe2415667baa4382077bbd8880064c12",
+      "bytes": 6663,
+      "extension": ".h",
+      "language": "C header",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/reaper/examples/axiom_reasoning.rpr",
+      "blob_sha": "5be82057d861089870f31ad58784a185b40c28bbe9e9a66a29c5bb86b59618f9",
+      "bytes": 2104,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/dak_neural_service.rpr",
+      "blob_sha": "1e5b6317ef66e1d6f36e5c4dcff3d339a30d02b0ab66803231e597eaed7afaa7",
+      "bytes": 4073,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/neural_contract_system.rpr",
+      "blob_sha": "3fcd74ed2f8d8ca98189091337ddb5005c528d6a5d214b79b5e44f3bba3ff7fa",
+      "bytes": 2630,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/neural_systems.rpr",
+      "blob_sha": "03b29a3910947920d374daa6b22bd37f7b06438be5fad2a7c0a694e3a2224089",
+      "bytes": 3867,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/neuroc_smoke.rpr",
+      "blob_sha": "0d0ae62c74b5641654423849be8bf2c2c95761755f73cdb095cb9d28cb308545",
+      "bytes": 2095,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/oplague_neural_device.rpr",
+      "blob_sha": "61b676c4f3ff12efd81f62bb191da73171c08e4851770029817e2269b1f3e71b",
+      "bytes": 4382,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/pytyliki_neural_metrics.rpr",
+      "blob_sha": "496850527c3e38c7ecb606cbc6733cd3bece2d328c6d08114856477ea752c489",
+      "bytes": 4355,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/rvoid_core.rpr",
+      "blob_sha": "18d0e7fc38796c580f30bd824e07c3985aea62c0d50bd2ffd3bcf0ce7128a521",
+      "bytes": 5902,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/rvoid_model.rpr",
+      "blob_sha": "69ab57ae469d75c86c44c84a6eac7bbac45736742525d063564d9f5994ff322b",
+      "bytes": 2543,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/examples/ventusample_neural_audio.rpr",
+      "blob_sha": "4ef94961cf010cdbe9d20fac1f8f4bc8b0ce7df22e43f4da2c7f681574a98424",
+      "bytes": 4034,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "example",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/frameworks/banka/common.rpr",
+      "blob_sha": "7740c4cba94949f846d14947ecfddc876c4ec423778bf8f2c1da3614425a876a",
+      "bytes": 2673,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/frameworks/banka/languages/neuroc.rpr",
+      "blob_sha": "072a3f720578604a2ef20c7dc09c2aac5f55219bebea0deee315a481819ab31f",
+      "bytes": 2781,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/stdlib/axiom_reasoning.rpr",
+      "blob_sha": "a053ef4f7d6096b454cec4415b7aa443f82fdf1654a1d6541a0e372d867ed3ec",
+      "bytes": 17231,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/stdlib/neural_contract.rpr",
+      "blob_sha": "bd13b27dd863a2b55589db1affa3fa4a1de0fb08f8b604f782b6860bd14fbda6",
+      "bytes": 16702,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/stdlib/neural_systems.rpr",
+      "blob_sha": "9719bde93874766c47ba3392cc812380f24e01c44a388aa3df31a345204c9ffc",
+      "bytes": 21335,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/stdlib/rvoid_core.rpr",
+      "blob_sha": "db06e29f46c3e21302b33859aa432b8a91d43e0279d4fb1cc473147af7b44b9b",
+      "bytes": 16007,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/reaper/stdlib/rvoid_model.rpr",
+      "blob_sha": "accf4b43283163664a1886b9315be36dac11023eab0e7a4aa158103badd0d501",
+      "bytes": 7927,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "neuro/tests/test_kontexa_cognition.py",
+      "blob_sha": "393180283823ba3354d6090c561baa2002ee1d2de21550ef3fcfcab85badb4c6",
+      "bytes": 4924,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/tests/test_kontexa_engine.py",
+      "blob_sha": "cd60e04f01db03c5bd886c75f971d7233c138101e26978fc9b292a29195a3346",
+      "bytes": 14106,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/tests/test_kontexa_provider.py",
+      "blob_sha": "3317b62b7e7d5d45847195b4fa87f27a09c48a8dabfcfc4c7bab8cf048cb8e8f",
+      "bytes": 3288,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/tests/test_memory.c",
+      "blob_sha": "1cf36cb2b8c5d401e1cfadb0c70fa078ba00dbbc7cd4de94f2bb96c501e8c2e2",
+      "bytes": 4154,
+      "extension": ".c",
+      "language": "C",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "neuro/tests/test_neuro_suite.c",
+      "blob_sha": "69da2dd6fe6b66de5af2f4f5011cf799b42a07449a8c4f015778f963f2f147a7",
+      "bytes": 6349,
+      "extension": ".c",
+      "language": "C",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "policy/merge_queue_policy.rpr",
+      "blob_sha": "0a2a6d09bef77b135bdf2917683c54571eac821e0b9352b66859733f8d8bf68c",
+      "bytes": 828,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "scripts/fast_merge_queue.sh",
+      "blob_sha": "5f9ded871e52a25e8c1152a4cc00a67f421e73ebc24196b211a354b789351e99",
+      "bytes": 398,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/fleet_automerge.sh",
+      "blob_sha": "2412b4736bbb767d444b0242caac1f2fd62c0f75cdbaa99be6432a23f3b307b2",
+      "bytes": 4347,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/test_fleet_automerge.sh",
+      "blob_sha": "02f86bc3a7a825eab629b86641a75a8a002f42e2882a5c88a2ca1febd888c8c6",
+      "bytes": 2507,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/test_neuro_native.sh",
+      "blob_sha": "0544af87f8334faece8fcc8f423cd86294fe088be2ba92877a5011f8fc5f2500",
+      "bytes": 592,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/validate_malbolge.sh",
+      "blob_sha": "67c5b0b7bd91b22efeec360aef272f4e046ce4a44f89cdc8ceb3642a74c5a012",
+      "bytes": 369,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/validate_neuro_contracts.py",
+      "blob_sha": "127c96382d835523e77c273eb5f8c90fe294be4cc596dc45eedf05eac5330ed3",
+      "bytes": 19169,
+      "extension": ".py",
+      "language": "Python",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "sql/merge_queue_schema.sql",
+      "blob_sha": "497617457d94ea99469421003e716e90a8681f610932d9a5aa07f001cc237557",
+      "bytes": 2480,
+      "extension": ".sql",
+      "language": "SQL",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "sql/merge_queue_schema_test.sql",
+      "blob_sha": "cdabeeb3e5f30a7c08a051b1c093168fe48c529314a17cc6d401020889715e0d",
+      "bytes": 868,
+      "extension": ".sql",
+      "language": "SQL",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "sql/neuro_memory_schema.sql",
+      "blob_sha": "b53fcab3ea87e8ca5332ee6314c34d7612f8722909f6036a2ba61f52363c68b2",
+      "bytes": 2941,
+      "extension": ".sql",
+      "language": "SQL",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "sql/neuro_memory_schema_test.sql",
+      "blob_sha": "f773398450708317d9b09ebe72f9d49cf125f4feca56f53f7c780b917807b324",
+      "bytes": 2121,
+      "extension": ".sql",
+      "language": "SQL",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/csharp/MergeQueueGate.cs",
+      "blob_sha": "08aa54fc1d43f9814fb1230293539500a6d7849ecd8886ba597d27807965e8c8",
+      "bytes": 4316,
+      "extension": ".cs",
+      "language": "C#",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/csharp/Program.cs",
+      "blob_sha": "7ef7b7c2705f9e8a03c1e9528e15cd50a708d9e09908a71cb6631e01b65ae90a",
+      "bytes": 878,
+      "extension": ".cs",
+      "language": "C#",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/erlang/merge_slot_worker.erl",
+      "blob_sha": "9ab3cab24dfd1d07d3850ef07d07a34d35c3f1f95de2a3d0475737a94c7c473a",
+      "bytes": 1912,
+      "extension": ".erl",
+      "language": "Erlang",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/erlang/merge_slot_worker_tests.erl",
+      "blob_sha": "b7d5220bf7ce688f53b2b51071ab2dd86d24f869cf42924189cf0cd895baebd7",
+      "bytes": 950,
+      "extension": ".erl",
+      "language": "Erlang",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/haskell/Main.hs",
+      "blob_sha": "013bc860b5eb67a8ad32d013aa9ab67fa62fb2a2d211129bacb7394af4e5f2a1",
+      "bytes": 782,
+      "extension": ".hs",
+      "language": "Haskell",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/haskell/MergeGuards.hs",
+      "blob_sha": "805ec46cae34b7226b9c6fc9906adf366882de29f9c1fef93718b1c6fd4f7d3e",
+      "bytes": 1058,
+      "extension": ".hs",
+      "language": "Haskell",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/kotlin/ContractProbe.kt",
+      "blob_sha": "63935134a4c0ce8091d514429aeb9d90202e17c3c48c529360185ef0019a2ecf",
+      "bytes": 467,
+      "extension": ".kt",
+      "language": "Kotlin",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/kotlin/PrStateMachine.kt",
+      "blob_sha": "2b7bb18dabe5878be61e2a77e4b2e8aedabba5e70d06fed8d5fa1c9e3f0e47a2",
+      "bytes": 1256,
+      "extension": ".kt",
+      "language": "Kotlin",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/malbolge/sentinel_probe.mb",
+      "blob_sha": "ad7ae9a3b9fa276c25b49cd8fd979fa73be292845c07885a8bbd4190205123c2",
+      "bytes": 26,
+      "extension": ".mb",
+      "language": "MB/custom DSL",
+      "role": "domain-language-source",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/php/WebhookArbiter.php",
+      "blob_sha": "e1d788911c72d6b55b7befb942ed392ff817d36ccdf61163dbe1105f745784ca",
+      "bytes": 1226,
+      "extension": ".php",
+      "language": "PHP",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/php/contract_test.php",
+      "blob_sha": "d4baac4e484bfd279dfbfb58a1d9b2e7f01414e7189a4d96780199cd7f187a3b",
+      "bytes": 710,
+      "extension": ".php",
+      "language": "PHP",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/rust/affected_graph.rs",
+      "blob_sha": "608d5133d11590b5855492f917959c7c6ace90b53a30898b9a3f0c5e04836949",
+      "bytes": 5131,
+      "extension": ".rs",
+      "language": "Rust",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/rust/cognitive.rs",
+      "blob_sha": "7558f1405007b69c3b15983d4013aa2652c07e2ffd1b88d05af9237ca7bd72ff",
+      "bytes": 12855,
+      "extension": ".rs",
+      "language": "Rust",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/swift/RiskAndPolicyEvaluator.swift",
+      "blob_sha": "87fd2f7be7765084511ebb3251e6a657819b0381736ca8f39dd6d21304208e3a",
+      "bytes": 4094,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ts/merge-gate.ts",
+      "blob_sha": "36ddbd6f75d02725144416430eb34c52e3b56fcfa62e75c4705d33eb85a5e111",
+      "bytes": 2019,
+      "extension": ".ts",
+      "language": "TypeScript",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ts/neuro-router.ts",
+      "blob_sha": "fe6661f83eb5de54a8dd601fb1bb93973b3861ac1e3e81aeffc30fdcb4be96aa",
+      "bytes": 7893,
+      "extension": ".ts",
+      "language": "TypeScript",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ts/speculative-queue.ts",
+      "blob_sha": "c624edb00ca61261dbc8f45a5e01d91b404d565f9e51d3f16a3d32ff516d84d6",
+      "bytes": 1167,
+      "extension": ".ts",
+      "language": "TypeScript",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/zig/ring_slot_scheduler.zig",
+      "blob_sha": "e339cc7aa4380aea6ec99c8ade0470ceb1a27a4d19f6513886af7c67afc25b94",
+      "bytes": 2524,
+      "extension": ".zig",
+      "language": "Zig",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    }
+  ]
+}
