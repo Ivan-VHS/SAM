@@ -1,0 +1,10 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "queue-console-shell-v1",
+  "repository": "Ivan-VHS/SAM",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "reaper",
+  "selected_languages": ["reaper"],
+  "rationale": "Reaper remains the canonical readable merge-policy contract; this source defines console navigation and delegates every network side effect to the existing GitHub/Bash adapter."
+}
