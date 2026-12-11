@@ -246,6 +246,11 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
       - name: Validate canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
+      - name: Verify Reaper dashboard shell contract
+        run: |
+          python -m reaper --check dashboard/experience_shell.rpr
+          python -m reaper --check tests/dashboard_experience_shell.rpr
+          python -m reaper tests/dashboard_experience_shell.rpr | grep -qx "SAM_REAPER_QUEUE_SHELL:PASS"
       - name: Validate copied Reaper neural and RVoid fixtures
         shell: bash
         run: |
