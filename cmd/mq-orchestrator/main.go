@@ -31,7 +31,63 @@ var blockingLabels = map[string]struct{}{
 	"do-not-merge": {}, "wip": {}, "hold": {}, "security-review-pending": {},
 }
 
+func validatePullRequestIdentity(pr PullRequest) string {
+	if strings.TrimSpace(pr.Repo) != pr.Repo || strings.Count(pr.Repo, "/") != 1 {
+		return "repository identity must be owner/name"
+	}
+	parts := strings.SplitN(pr.Repo, "/", 2)
+	if parts[0] == "" || parts[1] == "" || parts[0] == "." || parts[0] == ".." ||
+		parts[1] == "." || parts[1] == ".." {
+		return "repository identity must contain a valid owner and repository"
+	}
+	for index, part := range parts {
+		for _, character := range part {
+			valid := character >= 'a' && character <= 'z' ||
+				character >= 'A' && character <= 'Z' ||
+				character >= '0' && character <= '9' || character == '-'
+			if index == 1 {
+				valid = valid || character == '_' || character == '.'
+			}
+			if !valid {
+				return "repository identity contains an unsupported character"
+			}
+		}
+	}
+	if pr.ID == "" || strings.TrimSpace(pr.ID) != pr.ID ||
+		strings.ContainsAny(pr.ID, " \t\r\n/#") {
+		return "pull request identity is missing or malformed"
+	}
+	for _, character := range pr.ID {
+		if !((character >= 'a' && character <= 'z') ||
+			(character >= 'A' && character <= 'Z') ||
+			(character >= '0' && character <= '9') ||
+			character == '-' || character == '_' || character == '.') {
+			return "pull request identity contains an unsupported character"
+		}
+	}
+	return ""
+}
+
+// ValidateUniquePullRequestBatch rejects incomplete or repeated repository/PR identities.
+func ValidateUniquePullRequestBatch(prs []PullRequest) error {
+	seen := make(map[string]struct{}, len(prs))
+	for index, pr := range prs {
+		if reason := validatePullRequestIdentity(pr); reason != "" {
+			return fmt.Errorf("pull request at index %d: %s", index, reason)
+		}
+		key := strings.ToLower(pr.Repo) + "#" + strings.ToLower(pr.ID)
+		if _, exists := seen[key]; exists {
+			return fmt.Errorf("duplicate pull request identity: %s#%s", pr.Repo, pr.ID)
+		}
+		seen[key] = struct{}{}
+	}
+	return nil
+}
+
 func EvaluateCanQueue(pr PullRequest) GateDecision {
+	if reason := validatePullRequestIdentity(pr); reason != "" {
+		return GateDecision{Reason: reason}
+	}
 	switch {
 	case !pr.Open:
 		return GateDecision{Reason: "pull request is not open"}
@@ -128,6 +184,7 @@ func sortedLabels(labels []string) []string {
 
 func main() {
 	policy := PullRequest{
+		Repo: "Ivan-VHS/SAM", ID: "demo-queue-1",
 		Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
 		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
 		Title: "feat(queue): add speculative planner",
