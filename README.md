@@ -150,3 +150,8 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 
 - [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
+
+
+## Local merge control room
+
+A read-only browser workbench for evaluating local eligibility fixtures is available in [`ui/`](ui/README.md). It does not connect to GitHub or perform merge actions. Run it with `python -m http.server 4173 --directory ui` and open `http://127.0.0.1:4173`.
