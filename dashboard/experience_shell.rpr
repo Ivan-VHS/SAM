@@ -41,6 +41,7 @@ export craft dispatch_decision(page, action, scope, capability_granted, confirme
     when scope != "sam_queue_dashboard" { yield "deny-scope" }
     when capability_granted != true { yield "deny-capability" }
     when action == "request-auto-merge" and confirmed != true { yield "deny-confirmation" }
+    when action == "request-auto-merge" { yield "evaluate-automerge-gates" }
     yield "dispatch-read-only-queue-view"
 }
 
