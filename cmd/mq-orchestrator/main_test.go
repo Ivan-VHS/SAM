@@ -20,6 +20,10 @@ func TestEvaluateCanQueue(t *testing.T) {
 		name string
 		edit func(*PullRequest)
 	}{
+		{"missing repository", func(p *PullRequest) { p.Repo = "" }},
+		{"malformed repository", func(p *PullRequest) { p.Repo = "Ivan-VHS" }},
+		{"missing PR identity", func(p *PullRequest) { p.ID = "" }},
+		{"malformed PR identity", func(p *PullRequest) { p.ID = "PR 1" }},
 		{"draft", func(p *PullRequest) { p.Draft = true }},
 		{"closed", func(p *PullRequest) { p.Open = false }},
 		{"missing checks", func(p *PullRequest) { p.ChecksPresent = false }},
@@ -39,6 +43,28 @@ func TestEvaluateCanQueue(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestValidateUniquePullRequestBatch(t *testing.T) {
+    first := eligiblePR()
+    second := eligiblePR()
+    second.ID = "PR-2"
+    if err := ValidateUniquePullRequestBatch([]PullRequest{first, second}); err != nil {
+        t.Fatalf("distinct pull requests rejected: %v", err)
+    }
+
+    duplicate := first
+    duplicate.Repo = "ivan-vhs/sam"
+    duplicate.ID = "pr-1"
+    if err := ValidateUniquePullRequestBatch([]PullRequest{first, duplicate}); err == nil {
+        t.Fatal("case-insensitive duplicate identity was accepted")
+    }
+
+    otherRepository := first
+    otherRepository.Repo = "Ivan-VHS/DAK"
+    if err := ValidateUniquePullRequestBatch([]PullRequest{first, otherRepository}); err != nil {
+        t.Fatalf("same PR id in another repository rejected: %v", err)
+    }
 }
 
 func TestBisectBatchFindsFirstFailingPrefixBoundary(t *testing.T) {
