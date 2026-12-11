@@ -1,0 +1,9 @@
+import "domain_contract_v1.rpr" as sam
+
+make candidate := [42, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "success", 1, 0, [], false, true, "squash"]
+make unreviewed := [42, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "success", 0, 0, [], false, true, "squash"]
+assert(sam["merge_candidate_valid"](candidate), "valid merge candidate must parse")
+assert(sam["merge_admission_decision"](candidate)[0] == "ACCEPT-QUEUE-ENTRY", "fully reviewed green candidate must enter queue")
+assert(sam["merge_admission_decision"](unreviewed)[0] == "DENY", "human approval must be required")
+assert(not sam["controller_force_push_allowed"](), "policy module must never force-push")
+emit "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS"
