@@ -1,0 +1,18 @@
+import "../dashboard/experience_shell.rpr" as shell
+
+assert(shell["page_valid"]("queue"), "queue dashboard is available")
+assert(shell["page_valid"]("eligibility"), "eligibility view is available")
+assert(not shell["page_valid"]("force_push"), "unsafe mutation view is not available")
+assert(shell["dispatch_decision"]("queue", "request-auto-merge", "sam_queue_dashboard", true, false) == "deny-confirmation", "auto-merge request requires explicit confirmation")
+assert(shell["automerge_gate"](true, false, true, true, true, true, false) == "eligible-to-request-auto-merge", "fully eligible PR may request auto-merge")
+assert(shell["automerge_gate"](true, false, false, true, true, true, false) == "deny-checks-not-green", "failed CI blocks auto-merge")
+assert(shell["automerge_gate"](true, false, true, true, false, true, false) == "deny-review-threads-unresolved", "unresolved threads block auto-merge")
+assert(shell["automerge_gate"](true, false, true, true, true, false, false) == "deny-auto-merge-intent-missing", "explicit intent is required")
+assert(shell["automerge_gate"](true, false, true, true, true, true, true) == "deny-blocking-label", "blocking label blocks auto-merge")
+assert(shell["automerge_gate"](true, false, true, true, true, true, false) == "eligible-to-request-auto-merge", "gate result is deterministic")
+assert(shell["forbidden_queue_action"]("merge-now"), "immediate merge is forbidden")
+assert(shell["forbidden_queue_action"]("force-push"), "force push is forbidden")
+assert(shell["forbidden_queue_action"]("bypass-checks"), "CI bypass is forbidden")
+assert(shell["shell_component_valid"]("eligibility-matrix"), "eligibility matrix is registered")
+assert(not shell["shell_component_valid"]("force-push-button"), "no force-push UI is exposed")
+emit "SAM_REAPER_QUEUE_SHELL:PASS"
