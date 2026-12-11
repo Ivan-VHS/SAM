@@ -1,0 +1,15 @@
+import "../stdlib/merge_queue_workspace.rpr" as view
+
+assert(view["view_model_valid"](), "SAM merge queue view tree must validate")
+assert(size(view["navigation_catalog"]()) == 9, "all nine control-plane areas are present")
+assert(view["command_disposition"]("queue.inspect") == "read_or_plan_only", "queue inspection is read-only")
+assert(view["command_disposition"]("queue.plan") == "read_or_plan_only", "queue planning does not perform a merge")
+assert(view["command_disposition"]("automerge.request") == "route_to_explicit_github_adapter_gate", "auto-merge request routes through the authenticated adapter gate")
+assert(view["command_disposition"]("merge.now") == "deny_policy_bypass", "immediate merge is forbidden")
+assert(view["command_disposition"]("bypass_checks") == "deny_policy_bypass", "check bypass is forbidden")
+assert(view["queue_projection_valid"](true, false, true, 1, true, true, false), "eligible PR projection")
+assert(not view["queue_projection_valid"](true, false, false, 1, true, true, false), "failed checks block eligibility")
+assert(not view["queue_projection_valid"](true, false, true, 0, true, true, false), "human approval is mandatory")
+assert(not view["queue_projection_valid"](true, true, true, 1, true, true, false), "draft PR cannot be queued")
+assert(not view["queue_projection_valid"](true, false, true, 1, true, true, true), "blocking label prevents queue admission")
+emit "SAM_MERGE_QUEUE_VIEW:PASS"
