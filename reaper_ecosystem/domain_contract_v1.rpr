@@ -1,0 +1,43 @@
+# SAM merge-queue admission contract, Reaper v1.
+# This module decides eligibility only; GitHub mutations remain in the SAM controller.
+
+export make SAM_REAPER_CONTRACT_SCHEMA := "sam.reaper-merge-candidate.v1"
+export make SAM_MINIMUM_APPROVALS := 1
+
+export craft git_revision_valid(revision) {
+    when kind(revision) != "text" or (size(revision) != 40 and size(revision) != 64) { yield false }
+    each character in lower(revision) {
+        when not contains("0123456789abcdef", character) { yield false }
+    }
+    yield true
+}
+
+# Candidate: [pr_number, head_sha, base_sha, ci_state, approvals,
+#             unresolved_threads, blocking_labels[], draft, auto_merge, merge_method].
+export craft merge_candidate_valid(candidate) {
+    when kind(candidate) != "list" or size(candidate) != 10 { yield false }
+    when kind(candidate[0]) != "number" or candidate[0] % 1 != 0 or candidate[0] <= 0 { yield false }
+    when not git_revision_valid(candidate[1]) or not git_revision_valid(candidate[2]) { yield false }
+    when kind(candidate[3]) != "text" { yield false }
+    when kind(candidate[4]) != "number" or candidate[4] % 1 != 0 or candidate[4] < 0 { yield false }
+    when kind(candidate[5]) != "number" or candidate[5] % 1 != 0 or candidate[5] < 0 { yield false }
+    when kind(candidate[6]) != "list" { yield false }
+    when kind(candidate[7]) != "boolean" or kind(candidate[8]) != "boolean" { yield false }
+    when not contains(["squash", "merge", "rebase"], candidate[9]) { yield false }
+    yield true
+}
+
+export craft merge_admission_decision(candidate) {
+    when not merge_candidate_valid(candidate) { yield ["DENY", "invalid-candidate"] }
+    when candidate[3] != "success" { yield ["DENY", "ci-not-green"] }
+    when candidate[4] < SAM_MINIMUM_APPROVALS { yield ["DENY", "human-approval-required"] }
+    when candidate[5] != 0 { yield ["DENY", "review-threads-unresolved"] }
+    when size(candidate[6]) != 0 { yield ["DENY", "blocking-label-present"] }
+    when candidate[7] == true { yield ["DENY", "draft-pull-request"] }
+    when candidate[8] != true { yield ["DENY", "auto-merge-intent-required"] }
+    yield ["ACCEPT-QUEUE-ENTRY", candidate[9]]
+}
+
+export craft controller_force_push_allowed() {
+    yield false
+}

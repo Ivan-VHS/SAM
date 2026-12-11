@@ -15,6 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  reaper-ecosystem:
+    name: Reaper merge-queue domain contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
+          path: _deps/Reaper
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check and execute Reaper merge-queue policy contract
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
+          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee reaper-ecosystem-contract.txt
+          grep -qx "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" reaper-ecosystem-contract.txt
+
   neuro-native:
     name: C11 bounded neural runtime and secure memory arena
     runs-on: ubuntu-latest
