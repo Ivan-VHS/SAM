@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0C0B09">
+  <title>SAM · Merge Control Room</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">S</span><span><b>SAM</b><small>SAFE AUTO-MERGE</small></span></div>
+      <div class="nav-caption">CONTROL PLANE</div>
+      <a class="nav active" href="#overview"><span>◫</span> Queue overview <kbd>01</kbd></a>
+      <a class="nav" href="#gates"><span>◇</span> Eligibility gates</a>
+      <a class="nav" href="#audit"><span>▤</span> Audit history</a>
+      <div class="side-foot"><span class="status-dot"></span><div><b>Local policy mode</b><small>No GitHub connection</small></div></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">SAM <span>/</span> REPOSITORY OPERATIONS <span>/</span> CONTROL ROOM</div>
+        <div class="top-actions"><span class="mode"><i></i> FIXTURE DATA</span><button class="icon-btn" title="Search">⌕</button><button class="profile">IV</button></div>
+      </header>
+      <section class="page" id="overview">
+        <div class="hero">
+          <div><div class="eyebrow">FAIL-CLOSED · EVIDENCE-DRIVEN</div><h1>Merge control room</h1><p>See every required condition before a pull request reaches auto-merge eligibility.</p></div>
+          <div class="hero-actions">
+            <label class="button quiet" for="fixtureFile">Import JSON</label>
+            <input id="fixtureFile" type="file" accept="application/json,.json" hidden>
+            <button class="button quiet" id="exportAudit">Export audit</button>
+            <button class="button primary" id="evaluateAll">Evaluate fixtures <span>↵</span></button>
+          </div>
+        </div>
+        <div class="metrics">
+          <article class="metric"><span>QUEUE RECORDS</span><strong id="totalCount">05</strong><small>Loaded local fixtures</small></article>
+          <article class="metric"><span>ELIGIBLE</span><strong class="good" id="eligibleCount">02</strong><small>All gates satisfied</small></article>
+          <article class="metric"><span>BLOCKED</span><strong class="bad" id="blockedCount">03</strong><small>At least one failed gate</small></article>
+          <article class="metric"><span>EXECUTION</span><strong>OFF</strong><small>Eligibility only · no merge action</small></article>
+        </div>
+        <div class="work-grid">
+          <section class="card queue-card">
+            <div class="card-head"><div><h2>Pull request queue</h2><p id="queueSubtitle">Sample records · no live repository data</p></div><div class="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="eligible">Eligible</button><button class="filter" data-filter="blocked">Blocked</button></div></div>
+            <div class="table-wrap"><table><thead><tr><th>REPOSITORY / REQUEST</th><th>CHECKS</th><th>APPROVAL</th><th>THREADS</th><th>POLICY</th></tr></thead><tbody id="queueRows"></tbody></table></div>
+            <div class="queue-foot"><span class="status-dot"></span><span id="evaluationMessage">Policy engine ready. Evaluate the local fixture set.</span></div>
+          </section>
+          <section class="card gate-card" id="gates">
+            <div class="card-head"><div><h2>Eligibility contract</h2><p>All conditions must pass</p></div><span class="fail-closed">FAIL CLOSED</span></div>
+            <div class="gate-list">
+              <div class="gate"><i>01</i><div><b>Open and not draft</b><small>Drafts and closed requests are excluded.</small></div></div>
+              <div class="gate"><i>02</i><div><b>Required checks are green</b><small>Missing, pending or failed checks block eligibility.</small></div></div>
+              <div class="gate"><i>03</i><div><b>Approval threshold met</b><small>Default minimum is one human approval.</small></div></div>
+              <div class="gate"><i>04</i><div><b>Review threads resolved</b><small>Unresolved conversations block the queue.</small></div></div>
+              <div class="gate"><i>05</i><div><b>Explicit auto-merge intent</b><small>Repository policy and GitHub remain authoritative.</small></div></div>
+              <div class="gate"><i>06</i><div><b>Conventional title and no hold label</b><small>WIP, hold and security-review labels fail closed.</small></div></div>
+            </div>
+            <div class="safety-note"><span>!</span><div><b>No merge button exists here.</b><small>This workbench evaluates a local context object only. GitHub performs auto-merge after its own rules and checks are satisfied.</small></div></div>
+          </section>
+        </div>
+        <section class="card audit-card" id="audit">
+          <div class="card-head"><div><h2>Last evaluation</h2><p>Local audit summary</p></div><span class="pill" id="auditState">NOT RUN</span></div>
+          <div class="audit-line"><span>INPUT SOURCE</span><b id="auditSource">Built-in sample fixture set</b><span>RESULT</span><b id="auditResult">Waiting for evaluation</b></div>
+        </section>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
