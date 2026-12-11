@@ -2,6 +2,7 @@
 import "../integrations/reaper/merge_queue_ui_profile.rpr" as profile
 
 make model := profile["ui_profile"]()
+assert(model["theme"]["token_set"] == "ivhs-triad-22", "profile uses the shared visual tokens")
 assert(profile["profile_valid"](model), "merge queue profile is valid")
 assert(size(model["eligibility_gates"]) == 8, "all eight merge eligibility gates are visible")
 assert(profile["action_decision"]("queue.inspect", true, false) == "dispatch-safe-github-adapter", "queue inspection is permitted")
