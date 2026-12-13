@@ -197,7 +197,9 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
-      - run: zig test src/zig/ring_slot_scheduler.zig
+      - run: |
+          zig test src/zig/ring_slot_scheduler.zig
+          zig test src/zig/linear_resource.zig
 
   haskell:
     name: Haskell pure merge guards
