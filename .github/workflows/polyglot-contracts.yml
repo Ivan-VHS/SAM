@@ -220,8 +220,8 @@ jobs:
       - name: Compile and run EUnit
         run: |
           mkdir -p "$RUNNER_TEMP/sam-erlang"
-          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl
-          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
+          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl src/erlang/resource_safety.erl src/erlang/resource_safety_tests.erl
+          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test([merge_slot_worker_tests, resource_safety_tests], [verbose]), halt().'
 
   malbolge:
     name: Malbolge static sentinel
