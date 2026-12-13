@@ -124,7 +124,7 @@ while IFS= read -r repo; do
       continue
     fi
 
-    if ! jq -e --arg expected "$expected_head_sha" '
+    if ! jq -e --arg expected "$expected_head_sha" --arg author "$PR_AUTHOR" '
       .data.repository.pullRequest as $pr
       | ($pr.headRefOid == $expected)
         and ($pr.latestReviews.pageInfo.hasNextPage == false)
@@ -132,6 +132,10 @@ while IFS= read -r repo; do
           .state == "APPROVED"
           and .commit.oid == $expected
           and .author.__typename == "User"
+          and .author.login != $author
+        )
+        and all($pr.latestReviews.nodes[];
+          .state != "CHANGES_REQUESTED" or .author.login == $author
         )
         and ($pr.reviewThreads.pageInfo.hasNextPage == false)
         and all($pr.reviewThreads.nodes[]; .isResolved == true)
@@ -164,6 +168,53 @@ while IFS= read -r repo; do
 
     if [[ -n "$missing_check" ]]; then
       echo "  -> #$number is missing successful required check '$missing_check'; skipped."
+      continue
+    fi
+
+    # Re-read the PR after review/check evaluation. Refuse a stale or changed snapshot.
+    if ! final_pr="$(gh api "repos/$repo/pulls/$number" 2>/dev/null)"; then
+      echo "  -> #$number final PR snapshot is unavailable; skipped."
+      continue
+    fi
+
+    final_head="$(jq -r '.head.sha // ""' <<<"$final_pr")"
+    final_state="$(jq -r '.state // ""' <<<"$final_pr")"
+    final_base="$(jq -r '.base.ref // ""' <<<"$final_pr")"
+    final_repo="$(jq -r '.head.repo.full_name // ""' <<<"$final_pr")"
+    final_draft="$(jq -r '.draft // true' <<<"$final_pr")"
+    final_mergeable="$(jq -r '.mergeable // "unknown"' <<<"$final_pr")"
+    final_mergeable_state="$(jq -r '.mergeable_state // "unknown"' <<<"$final_pr")"
+
+    if [[ "$final_state" != "open" || "$final_head" != "$expected_head_sha" ||
+          "$final_base" != "$base" || "$final_repo" != "$repo" ||
+          "$final_draft" != "false" || "$final_mergeable" != "true" ||
+          "$final_mergeable_state" == "dirty" || "$final_mergeable_state" == "behind" ||
+          "$final_mergeable_state" == "blocked" || "$final_mergeable_state" == "unknown" ]]; then
+      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped."
+      continue
+    fi
+
+    # Recheck the full green status set after re-reading the exact PR head.
+    if ! final_checks="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)" ||
+       ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$final_checks" >/dev/null; then
+      echo "  -> #$number final check snapshot is not completely green; skipped."
+      continue
+    fi
+
+    missing_check=""
+    while IFS= read -r required_check; do
+      [[ -n "$required_check" ]] || continue
+      if ! jq -e --arg required "$required_check" '
+        any(.[]; .name == $required
+          and (((.state // "") == "SUCCESS") or ((.bucket // "") == "pass")))
+      ' <<<"$final_checks" >/dev/null; then
+        missing_check="$required_check"
+        break
+      fi
+    done <<<"$REQUIRED_CHECKS"
+
+    if [[ -n "$missing_check" ]]; then
+      echo "  -> #$number final check snapshot lacks '$missing_check'; skipped."
       continue
     fi
 
