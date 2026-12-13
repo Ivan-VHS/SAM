@@ -13,20 +13,28 @@ case "${1:-} ${2:-}" in
     exit 0
     ;;
   "pr list")
-    if [[ "${SAM_MOCK_REPO:-Ivan-VHS/SAM}" == "${3:-}" ]]; then
+    repo=""
+    while (($#)); do
+      if [[ "$1" == "-R" && $# -ge 2 ]]; then
+        repo="$2"
+        break
+      fi
+      shift
+    done
+    if [[ "$repo" == "${SAM_MOCK_REPO:-Ivan-VHS/SAM}" ]]; then
       printf '%s\n' "${SAM_MOCK_PRS:-[]}"
     else
       printf '%s\n' '[]'
     fi
     ;;
   "pr checks")
-    printf '%s\n' "${SAM_MOCK_CHECKS:-[]}"
+    printf '%s\n' "$SAM_MOCK_CHECKS"
     ;;
   "api graphql")
-    printf '%s\n' "${SAM_MOCK_GRAPHQL:-{}}"
+    printf '%s\n' "$SAM_MOCK_GRAPHQL"
     ;;
   "pr merge")
-    printf '%s\n' "$*" >>"${SAM_MOCK_LOG}"
+    printf '%s\n' "$*" >>"$SAM_MOCK_LOG"
     ;;
   *)
     echo "unexpected gh call: $*" >&2
