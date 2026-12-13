@@ -63,3 +63,8 @@ Added `SECURITY.md` in this audit branch to define private vulnerability reporti
 - The Bash/Lua failure from the preceding run was resolved by setting `LUA_PATH` to the repository's `lua/` module directory; the next run reports that job green.
 - Remaining blocker: the Reaper policy parser still fails because `Reaper/main` does not yet contain the missing CLI flags. The fix is proposed in [Reaper PR #844](https://github.com/Ivan-VHS/Reaper/pull/844), but its workflows are awaiting GitHub Actions approval (`action_required`) and it is not merged. Keep SAM PR #20 in draft until that dependency and all other checks pass.
 - Issue: [#29](https://github.com/Ivan-VHS/SAM/issues/29).
+
+
+## Technical debt register
+
+See [`DEBT_REGISTER.md`](DEBT_REGISTER.md) for confirmed P1 blockers, P2 follow-up work and the evidence boundary for P0/P3 classification.
