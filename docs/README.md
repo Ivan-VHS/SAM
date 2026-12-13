@@ -1,0 +1,19 @@
+# SAM documentation
+
+## Start here
+
+- [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
+- [Unified Documentation and Semantics Standard](UNIFIED_DOCUMENTATION_STANDARD.md) — shared vocabulary and lossless consolidation policy.
+- [Documentation Control](DOCUMENTATION_CONTROL.md) — SAM-specific policy, adapter, fail-closed and side-effect gates.
+- [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
+
+## Canonical policy
+
+- [Reaper policy contract](../policy/merge_queue_policy.rpr) — canonical human-readable merge-gate rules.
+- [Machine-readable merge gate](../contracts/merge_gate.v1.json) — versioned cross-language requirements.
+
+## Verification and operations
+
+- [Repository workflows](../.github/workflows/) — CI and conformance runners.
+- [Makefile](../Makefile) — local toolchain targets and test commands.
+- [Fleet auto-merge adapter](../scripts/fleet_automerge.sh) — the only remote GitHub auto-merge request path.
