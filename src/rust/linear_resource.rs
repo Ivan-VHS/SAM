@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use std::any::{Any, TypeId};
+use std::collections::{HashMap, HashSet};
 use std::ops::{Deref, DerefMut};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
@@ -217,20 +218,45 @@ impl HostAuthority {
         object_id: u64, object_generation: u64, operation: EffectOperation,
         range: std::ops::Range<u64>, now: u64,
     ) -> Result<(), SafetyError> {
+        self.authorize_batch(&[(
+            token,
+            EffectRequest {
+                principal: principal.to_string(),
+                resource: resource.to_string(),
+                object_id,
+                object_generation,
+                operation,
+                range,
+                now,
+            },
+        )])
+    }
+
+    pub fn authorize_batch(&self, requests: &[(CapabilityToken, EffectRequest)]) -> Result<(), SafetyError> {
         let mut grants = self.grants.lock().map_err(|_| SafetyError::MissingGrant)?;
-        let grant = grants.get_mut(&token.0).ok_or(SafetyError::MissingGrant)?;
-        if grant.expires_at <= now { return Err(SafetyError::ExpiredGrant); }
-        if grant.principal != principal { return Err(SafetyError::WrongPrincipal); }
-        if grant.resource != resource || grant.object_id != object_id
-            || grant.object_generation != object_generation {
-            return Err(SafetyError::WrongObjectGeneration);
+        let mut seen = HashSet::with_capacity(requests.len());
+        let mut selected = Vec::with_capacity(requests.len());
+        for (token, request) in requests {
+            if !seen.insert(token.0) { return Err(SafetyError::PermissionDenied); }
+            let grant = grants.get(&token.0).ok_or(SafetyError::MissingGrant)?;
+            if grant.expires_at <= request.now { return Err(SafetyError::ExpiredGrant); }
+            if grant.principal != request.principal { return Err(SafetyError::WrongPrincipal); }
+            if grant.resource != request.resource || grant.object_id != request.object_id
+                || grant.object_generation != request.object_generation {
+                return Err(SafetyError::WrongObjectGeneration);
+            }
+            if grant.operation != request.operation { return Err(SafetyError::PermissionDenied); }
+            if request.range.start < grant.range.start || request.range.end > grant.range.end ||
+                request.range.start >= request.range.end {
+                return Err(SafetyError::OutOfRange);
+            }
+            if grant.operations_left == 0 { return Err(SafetyError::QuotaExceeded); }
+            selected.push(token.0);
         }
-        if grant.operation != operation { return Err(SafetyError::PermissionDenied); }
-        if range.start < grant.range.start || range.end > grant.range.end || range.start >= range.end {
-            return Err(SafetyError::OutOfRange);
+        for token in selected {
+            let grant = grants.get_mut(&token).expect("validated grant remains present");
+            grant.operations_left -= 1;
         }
-        if grant.operations_left == 0 { return Err(SafetyError::QuotaExceeded); }
-        grant.operations_left -= 1;
         Ok(())
     }
 }
@@ -282,4 +308,140 @@ mod linear_resource_tests {
             Err(SafetyError::QuotaExceeded)
         );
     }
+}
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EffectRequest {
+    pub principal: String,
+    pub resource: String,
+    pub object_id: u64,
+    pub object_generation: u64,
+    pub operation: EffectOperation,
+    pub range: std::ops::Range<u64>,
+    pub now: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DynamicOwnership {
+    Value,
+    Move,
+    BorrowShared,
+    BorrowExclusive,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct DynamicParameterContract {
+    pub type_id: TypeId,
+    pub ownership: DynamicOwnership,
+}
+
+type DynamicImplementation =
+    dyn Fn(Vec<Box<dyn Any>>) -> Result<Box<dyn Any>, SafetyError> + Send + Sync;
+
+struct DynamicEntry {
+    signature: String,
+    parameters: Vec<DynamicParameterContract>,
+    effects: Vec<EffectOperation>,
+    result_type: TypeId,
+    implementation: Box<DynamicImplementation>,
+}
+
+#[derive(Default)]
+pub struct DynamicCallRegistry {
+    entries: HashMap<String, DynamicEntry>,
+}
+
+impl DynamicCallRegistry {
+    pub fn register(
+        &mut self,
+        symbol: impl Into<String>,
+        signature: impl Into<String>,
+        parameters: Vec<DynamicParameterContract>,
+        effects: Vec<EffectOperation>,
+        result_type: TypeId,
+        implementation: impl Fn(Vec<Box<dyn Any>>) -> Result<Box<dyn Any>, SafetyError>
+            + Send + Sync + 'static,
+    ) -> Result<(), SafetyError> {
+        let symbol = symbol.into();
+        let signature = signature.into();
+        if symbol.is_empty() || signature.is_empty() || self.entries.contains_key(&symbol) {
+            return Err(SafetyError::UnregisteredOperation);
+        }
+        if effects.iter().copied().collect::<HashSet<_>>().len() != effects.len() {
+            return Err(SafetyError::PermissionDenied);
+        }
+        self.entries.insert(symbol, DynamicEntry {
+            signature,
+            parameters,
+            effects,
+            result_type,
+            implementation: Box::new(implementation),
+        });
+        Ok(())
+    }
+
+    pub fn dispatch(
+        &self,
+        authority: &HostCapabilityAuthority,
+        symbol: &str,
+        signature: &str,
+        arguments: Vec<Box<dyn Any>>,
+        grants: &HashMap<EffectOperation, CapabilityToken>,
+        context: &DynamicContext,
+    ) -> Result<Box<dyn Any>, SafetyError> {
+        let entry = self.entries.get(symbol).ok_or(SafetyError::UnregisteredOperation)?;
+        if entry.signature != signature || entry.parameters.len() != arguments.len() {
+            return Err(SafetyError::SignatureMismatch);
+        }
+        let mut linear_count = 0usize;
+        for (parameter, value) in entry.parameters.iter().zip(arguments.iter()) {
+            if value.as_ref().type_id() != parameter.type_id {
+                return Err(SafetyError::SignatureMismatch);
+            }
+            match parameter.ownership {
+                DynamicOwnership::Value => {}
+                // Move-only values are consumed into the boxed argument. Borrow
+                // guards remain statically typed in Rust and are not accepted in
+                // a type-erased 'static dynamic frame.
+                DynamicOwnership::Move => {
+                    linear_count += 1;
+                }
+                DynamicOwnership::BorrowShared | DynamicOwnership::BorrowExclusive => {
+                    return Err(SafetyError::BorrowConflict);
+                }
+            }
+            if linear_count > 1 { return Err(SafetyError::BorrowConflict); }
+        }
+
+        let mut requests = Vec::with_capacity(entry.effects.len());
+        for operation in &entry.effects {
+            let token = grants.get(operation).copied().ok_or(SafetyError::MissingGrant)?;
+            requests.push((token, EffectRequest {
+                principal: context.principal.clone(),
+                resource: context.resource.clone(),
+                object_id: context.object_id,
+                object_generation: context.object_generation,
+                operation: *operation,
+                range: context.range.clone(),
+                now: context.now,
+            }));
+        }
+        authority.authorize_batch(&requests)?;
+        let result = (entry.implementation)(arguments)?;
+        if result.as_ref().type_id() != entry.result_type {
+            return Err(SafetyError::SignatureMismatch);
+        }
+        Ok(result)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DynamicContext {
+    pub principal: String,
+    pub resource: String,
+    pub object_id: u64,
+    pub object_generation: u64,
+    pub range: std::ops::Range<u64>,
+    pub now: u64,
 }
