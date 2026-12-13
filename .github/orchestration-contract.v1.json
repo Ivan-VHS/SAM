@@ -6,13 +6,6 @@
     "workflow_file": ".github/workflows/merge-conveyor.yml",
     "workflow_name": "Merge Conveyor",
     "events": {
-      "pull_request": [
-        "opened",
-        "synchronize",
-        "reopened",
-        "ready_for_review",
-        "converted_to_draft"
-      ],
       "pull_request_review": [
         "submitted",
         "edited",
@@ -22,7 +15,8 @@
       "workflow_run_sources": "policy.required_workflows",
       "push_branch": "main",
       "schedule": "*/15 * * * *",
-      "workflow_dispatch": true
+      "workflow_dispatch": true,
+      "pull_request_entrypoint": "pull_request_review+workflow_run"
     },
     "concurrency": {
       "group": "repository+pull-request-or-head",
