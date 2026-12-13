@@ -18,6 +18,16 @@ This profile turns the repository-wide 0→100 engineering standard into a local
 
 Build and test commands remain owned by the project getting-started guide and native CI workflows. This profile deliberately does not invent replacement commands or claim that a command was run locally.
 
+## Living knowledge engine
+
+SAM's local textbook is backed by a machine-readable policy map:
+
+- [Knowledge map](KNOWLEDGE_MAP.md) — learning routes through policy, queue and adapters.
+- [Document graph](../.knowledge/graph.json), [learning paths](../.knowledge/curriculum.yaml) and [glossary](../.knowledge/glossary.toml).
+- [Knowledge CLI](../tools/repository_knowledge.py) — local knowledge validation and search.
+
+Run `python tools/repository_knowledge.py verify` before changing shared policy or adapters. The curriculum uses the JSON subset of YAML 1.2 to avoid another runtime dependency. Network side effects remain isolated to the declared GitHub adapter; the knowledge CLI is read-only.
+
 ## Project map
 
 The directories below are the current architectural landmarks, not a mandate to flatten or rename the codebase:
