@@ -307,3 +307,11 @@ jobs:
           python -m reaper --check tests/reaper_merge_application.rpr
           python -m reaper tests/reaper_merge_application.rpr | tee sam-reaper-application.txt
           grep -qx "SAM_REAPER_MERGE_APPLICATION:PASS" sam-reaper-application.txt
+
+      - name: Validate and run SAM Reaper application entry point
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --check policy/reaper_merge_application_main.rpr
+          python -m reaper policy/reaper_merge_application_main.rpr | tee sam-reaper-app.txt
+          grep -qx "SAM_REAPER_MERGE_APP:PLAN_ONLY" sam-reaper-app.txt
