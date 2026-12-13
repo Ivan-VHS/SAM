@@ -316,3 +316,14 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_schema.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_test.sql
+
+
+  cpp-linear-resource-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 move-only owner and RAII borrow tests
+        run: |
+          c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror \
+            src/cpp/linear_resource_test.cpp -o "$RUNNER_TEMP/sam-cpp-linear"
+          "$RUNNER_TEMP/sam-cpp-linear"
