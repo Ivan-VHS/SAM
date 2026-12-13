@@ -4,5 +4,7 @@ All notable repository-level changes are recorded here. Feature maturity is esta
 
 ## Unreleased
 
+- Added the local knowledge graph, project-specific learning paths, glossary and offline knowledge CLI; the repository-completeness workflow now validates these contracts.
+
 - Add an explicit repository engineering completeness profile and machine-readable path/workflow contract.
 - Add a standard-library validator and CI gate for the profile and its local handbook links.
