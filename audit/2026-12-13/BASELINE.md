@@ -39,3 +39,9 @@ The CSV lists every tracked file in the captured tree. The owner area and role a
 3. For Kungen, add documentation build, link, schema and editorial validation as required checks; verify release artifacts before publication.
 4. Keep production and archival code roles explicit; no broad source rewrite based only on directory names.
 5. Finish IP, licensing, safety and external-claim verification before creating a versioned release.
+
+
+## Remediation tickets (deep CI inspection)
+
+- P1: [#29 — SHA-256 checkout and five remaining contract failures](https://github.com/Ivan-VHS/SAM/issues/29).
+- Existing proposed checkout fix: [PR #20](https://github.com/Ivan-VHS/SAM/pull/20), still draft; its observed run has 5 remaining failing jobs (schema, Go source syntax, Kotlin entry point, Reaper CLI contract and jq input).
