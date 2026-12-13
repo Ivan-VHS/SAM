@@ -291,6 +291,71 @@ mod linear_resource_tests {
     }
 
     #[test]
+    fn dynamic_registry_validates_signature_and_authority_before_consumption() {
+        let authority = HostAuthority::new();
+        let context = DynamicContext {
+            principal: "sam".into(),
+            resource: "storage/log".into(),
+            object_id: 9,
+            object_generation: 3,
+            range: 0..64,
+            now: 10,
+        };
+        let request = EffectRequest {
+            principal: context.principal.clone(),
+            resource: context.resource.clone(),
+            object_id: context.object_id,
+            object_generation: context.object_generation,
+            operation: EffectOperation::FilesystemRead,
+            range: context.range.clone(),
+            now: context.now,
+        };
+        let token = authority.issue(
+            "sam", "storage/log", 9, 3, EffectOperation::FilesystemRead,
+            0..64, 100, 1
+        ).unwrap();
+        let mut registry = DynamicCallRegistry::default();
+        registry.register(
+            "math.increment",
+            "v1(i64)->i64",
+            vec![DynamicParameterContract {
+                type_id: TypeId::of::<i64>(),
+                ownership: DynamicOwnership::Value,
+            }],
+            vec![EffectOperation::FilesystemRead],
+            TypeId::of::<i64>(),
+            |mut values| {
+                let value = *values.remove(0).downcast::<i64>().map_err(|_| SafetyError::SignatureMismatch)?;
+                Ok(Box::new(value + 1))
+            },
+        ).unwrap();
+
+        let mut arguments = vec![Some(Box::new(4_i64) as Box<dyn Any>)];
+        let mut no_grants = HashMap::new();
+        assert_eq!(
+            registry.dispatch(&authority, "math.increment", "v1(i64)->i64",
+                &mut arguments, &no_grants, &context).err(),
+            Some(SafetyError::MissingGrant)
+        );
+        assert!(arguments[0].is_some(), "denied dispatch must not consume caller arguments");
+
+        no_grants.insert(EffectOperation::FilesystemRead, token);
+        let result = registry.dispatch(&authority, "math.increment", "v1(i64)->i64",
+            &mut arguments, &no_grants, &context).unwrap();
+        assert_eq!(*result.downcast::<i64>().unwrap(), 5);
+        assert!(arguments[0].is_none());
+
+        let mut wrong = vec![Some(Box::new(4_i64) as Box<dyn Any>)];
+        assert_eq!(
+            registry.dispatch(&authority, "math.increment", "wrong",
+                &mut wrong, &no_grants, &context).err(),
+            Some(SafetyError::SignatureMismatch)
+        );
+        assert!(wrong[0].is_some());
+        let _ = request;
+    }
+
+    #[test]
     fn effect_needs_a_host_capability() {
         let authority = HostAuthority::new();
         let token = authority.issue(
@@ -386,7 +451,7 @@ impl DynamicCallRegistry {
         authority: &HostCapabilityAuthority,
         symbol: &str,
         signature: &str,
-        arguments: Vec<Box<dyn Any>>,
+        arguments: &mut [Option<Box<dyn Any>>],
         grants: &HashMap<EffectOperation, CapabilityToken>,
         context: &DynamicContext,
     ) -> Result<Box<dyn Any>, SafetyError> {
@@ -396,6 +461,7 @@ impl DynamicCallRegistry {
         }
         let mut linear_count = 0usize;
         for (parameter, value) in entry.parameters.iter().zip(arguments.iter()) {
+            let value = value.as_ref().ok_or(SafetyError::SignatureMismatch)?;
             if value.as_ref().type_id() != parameter.type_id {
                 return Err(SafetyError::SignatureMismatch);
             }
@@ -427,8 +493,13 @@ impl DynamicCallRegistry {
                 now: context.now,
             }));
         }
+        // Only consume caller-owned dynamic arguments after every host grant has
+        // been checked. A denied call therefore leaves moved owners in place.
         authority.authorize_batch(&requests)?;
-        let result = (entry.implementation)(arguments)?;
+        let owned_arguments = arguments.iter_mut()
+            .map(|value| value.take().ok_or(SafetyError::SignatureMismatch))
+            .collect::<Result<Vec<_>, _>>()?;
+        let result = (entry.implementation)(owned_arguments)?;
         if result.as_ref().type_id() != entry.result_type {
             return Err(SafetyError::SignatureMismatch);
         }
