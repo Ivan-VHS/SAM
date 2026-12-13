@@ -184,6 +184,8 @@ jobs:
         with:
           luaVersion: "5.4"
       - name: Test rate limiter
+        env:
+          LUA_PATH: "lua/?.lua;lua/?/init.lua;;"
         run: lua lua/queue_rate_limiter_test.lua
 
   zig:
