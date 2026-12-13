@@ -185,12 +185,23 @@ def main() -> int:
     merge_events = event_names(merge_text)
     require(workflow_name(merge_text) == "Merge Conveyor", "merge controller workflow name changed")
     require(len(merge_events) == len(set(merge_events)), "merge controller has duplicate top-level event keys")
-    for event in ("pull_request", "pull_request_review", "workflow_run", "push", "schedule", "workflow_dispatch"):
+    for event in ("pull_request_review", "workflow_run", "push", "schedule", "workflow_dispatch"):
         require(event in merge_events, f"merge controller is missing trigger: {event}")
-    require("types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]" in event_block(merge_text, "pull_request"),
-            "merge controller pull_request activity contract changed")
     require("types: [submitted, edited, dismissed]" in event_block(merge_text, "pull_request_review"),
             "merge controller review activity contract changed")
+    merge_contract = contract.get("merge_controller", {})
+    event_contract = merge_contract.get("events", {})
+    require(event_contract.get("pull_request_entrypoint") == "pull_request_review+workflow_run",
+            "merge-controller PR entrypoint contract changed")
+    require(event_contract.get("pull_request_review") == ["submitted", "edited", "dismissed"],
+            "contract review activity list is invalid")
+    require(event_contract.get("workflow_run") == "completed",
+            "contract workflow_run activity must be completed")
+    require(event_contract.get("workflow_run_sources") == "policy.required_workflows",
+            "workflow_run sources must be driven by policy.required_workflows")
+    require(event_contract.get("push_branch") == "main", "merge controller push branch contract must be main")
+    require(event_contract.get("schedule") == "*/15 * * * *", "merge controller schedule contract must be */15")
+    require(event_contract.get("workflow_dispatch") is True, "manual merge-controller dispatch is required")
     require("types: [completed]" in event_block(merge_text, "workflow_run"),
             "merge controller must process completed workflow runs")
     require(workflow_run_names(merge_text) == required,
