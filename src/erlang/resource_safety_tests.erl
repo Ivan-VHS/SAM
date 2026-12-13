@@ -27,7 +27,7 @@ declared_effect_without_grant_is_rejected_test() ->
     Registry0 = resource_safety:new_registry(),
     Impl = fun([Value]) -> Value + 1 end,
     {ok, Registry} = resource_safety:register_dynamic(Registry0, "math.increment",
-        "v1(int)->int", [#{ownership => value, validate => fun is_integer/1}],
+        "v1(int)->int", [#{ownership => value, validate => fun erlang:is_integer/1}],
         [filesystem_read], fun is_integer/1, Impl),
     Context = #{principal => "sam", resource => "storage/log", object_id => "file-1",
                 generation => 3, range_start => 0, range_end => 64},
