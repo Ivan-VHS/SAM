@@ -277,7 +277,7 @@ const Grant = struct {
 pub const HostAuthority = struct {
     mutex: std.Thread.Mutex = .{},
     grants: [MaxGrants]Grant = [_]Grant{Grant{
-        .request = undefined, .expires_at = 0, .remaining = 0, .active = false,
+        .token_id = 0, .request = undefined, .expires_at = 0, .remaining = 0, .active = false,
     }} ** MaxGrants,
     next_id: u64 = 1,
 
