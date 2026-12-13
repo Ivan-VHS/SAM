@@ -38,11 +38,11 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: "1.23.x"
+          cache-dependency-path: cmd/mq-orchestrator/go.mod
 
       - name: Run the standalone Go queue-gate tests
         working-directory: cmd/mq-orchestrator
         env:
-          GO111MODULE: "off"
           CGO_ENABLED: "0"
         run: go test ./...
 
@@ -56,13 +56,12 @@ jobs:
 
       - name: Cross-compile the bounded queue-gate CLI
         env:
-          GO111MODULE: "off"
           CGO_ENABLED: "0"
         run: |
           set -euo pipefail
           mkdir -p dist/bin/linux-x86_64 dist/bin/windows-x64
-          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/bin/linux-x86_64/sam-mq-orchestrator ./cmd/mq-orchestrator
-          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/bin/windows-x64/sam-mq-orchestrator.exe ./cmd/mq-orchestrator
+          (cd cmd/mq-orchestrator && GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../dist/bin/linux-x86_64/sam-mq-orchestrator .)
+          (cd cmd/mq-orchestrator && GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../dist/bin/windows-x64/sam-mq-orchestrator.exe .)
           test -s dist/bin/linux-x86_64/sam-mq-orchestrator
           test -s dist/bin/windows-x64/sam-mq-orchestrator.exe
 
