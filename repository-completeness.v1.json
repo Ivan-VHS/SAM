@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "purpose": "Polyglot policy and merge-queue control plane with Reaper as the canonical readable policy contract and a GitHub/Bash side-effect adapter.",
+  "profile_document": "docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md",
+  "verifier": "tools/verify_repository_completeness.py",
+  "validation_workflow": ".github/workflows/repository-completeness.yml",
+  "entry_points": [
+    "README.md",
+    "ARCHITECTURE.md",
+    "GETTING_STARTED.md",
+    "CHANGELOG.md",
+    "docs/UNIFIED_DOCUMENTATION_STANDARD.md"
+  ],
+  "required_directories": [
+    "docs",
+    "tools",
+    "scripts",
+    "src",
+    "cmd",
+    "contracts",
+    "lua",
+    "neuro",
+    "sql",
+    "design-system"
+  ],
+  "workflow_contracts": {
+    "verification": [
+      ".github/workflows/polyglot-contracts.yml",
+      ".github/workflows/reusable-ecosystem-contract.yml",
+      ".github/workflows/sam-ecosystem.yml",
+      ".github/workflows/repository-completeness.yml"
+    ],
+    "documentation": [],
+    "publication": [],
+    "governance": [
+      ".github/workflows/merge-conveyor.yml"
+    ]
+  }
+}
