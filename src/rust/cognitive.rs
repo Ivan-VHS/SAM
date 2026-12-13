@@ -323,6 +323,27 @@ impl CognitiveLedger {
         })
     }
 
+    /// Return every claim explanation in stable ID order for deterministic UI rendering.
+    pub fn explain_all_claims(&self) -> Vec<ClaimExplanation> {
+        let mut explanations: Vec<ClaimExplanation> = self
+            .claims
+            .values()
+            .map(|claim| ClaimExplanation {
+                id: claim.id.clone(),
+                statement: claim.statement.clone(),
+                status: claim.status,
+                confidence_ppm: claim.confidence_ppm,
+                uncertainty_ppm: claim.uncertainty_ppm,
+                evidence: claim.evidence.clone(),
+                premises: claim.premises.clone(),
+                rule_id: claim.rule_id.clone(),
+                revision: claim.revision,
+            })
+            .collect();
+        explanations.sort_by(|left, right| left.id.cmp(&right.id));
+        explanations
+    }
+
     pub fn claim(&self, id: &str) -> Option<&CognitiveClaim> {
         self.claims.get(id)
     }
@@ -403,6 +424,21 @@ mod tests {
         assert_eq!(explanation.confidence_ppm, ledger.claim("claim-1").unwrap().confidence_ppm);
         assert_eq!(explanation.uncertainty_ppm, ledger.claim("claim-1").unwrap().uncertainty_ppm);
         assert_eq!(ledger.explain_claim("missing"), Err(CognitiveError::UnknownClaim));
+    }
+
+    #[test]
+    fn all_claim_explanations_are_stable_and_read_only() {
+        let mut ledger = CognitiveLedger::new();
+        ledger.add_hypothesis("z-claim", "second", 700_000, 100_000,
+            vec![evidence("ev-z", 'z')]).unwrap();
+        ledger.add_hypothesis("a-claim", "first", 650_000, 120_000,
+            vec![evidence("ev-a", 'a')]).unwrap();
+
+        let before = ledger.explain_all_claims();
+        assert_eq!(before.iter().map(|claim| claim.id.as_str()).collect::<Vec<_>>(),
+            vec!["a-claim", "z-claim"]);
+        assert_eq!(before, ledger.explain_all_claims());
+        assert!(ledger.claim("a-claim").is_some());
     }
 
     #[test]
