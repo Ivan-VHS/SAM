@@ -72,6 +72,7 @@ while IFS= read -r repo; do
     fi
 
     # Require a complete, resolved review-thread set. More than 100 threads is ambiguous here.
+    # shellcheck disable=SC2016 # GraphQL uses literal $owner/$name/$number variable names for gh api -f query.
     if ! threads_json="$(gh api graphql \
       -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
