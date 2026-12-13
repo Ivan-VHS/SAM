@@ -1,0 +1,120 @@
+name: Update Behind Pull Request Branches
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+# This workflow only calls GitHub's PR update API. It never checks out or executes PR code.
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-behind-pr-branches-\${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update eligible same-repository PR branches
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Update branches and dispatch exact-head checks
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: \${{ github.event_name }}
+          PR_NUMBER: \${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: \${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: \${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REF: \${{ github.event.pull_request.base.ref }}
+          PR_DRAFT: \${{ github.event.pull_request.draft }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          dispatch_required_workflows() {
+            local number="$1"
+            local branch="$2"
+            local encoded policy workflows workflow_id
+            encoded="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/auto-merge-omega-policy.v1.json" --jq '.content')"
+            policy="$(printf '%s' "$encoded" | base64 --decode)"
+            workflows="$(jq -r '.required_workflows[]' <<< "$policy")"
+
+            while IFS= read -r workflow_name; do
+              [[ -n "$workflow_name" ]] || continue
+              workflow_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
+                --jq --arg name "$workflow_name" '.workflows[] | select(.name == $name and .state == "active") | .id' | head -n 1)"
+              if [[ -z "$workflow_id" ]]; then
+                echo "::error::Required workflow is missing or inactive: $workflow_name"
+                return 1
+              fi
+              echo "Dispatching $workflow_name for PR #$number on $branch"
+              gh workflow run "$workflow_id" --ref "$branch"
+            done <<< "$workflows"
+          }
+
+          update_pr() {
+            local number="$1"
+            local expected_sha="$2"
+            local head_branch="$3"
+            local head_repo="$4"
+            local base_ref="$5"
+            local draft="$6"
+
+            if [[ "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "main" || "$draft" != "false" ]]; then
+              echo "SKIP PR #$number: not a same-repository, non-draft PR targeting main."
+              return 0
+            fi
+
+            local current_pr current_sha mergeable_state comparison ahead_by behind_by
+            current_pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number")"
+            current_sha="$(jq -r '.head.sha // ""' <<< "$current_pr")"
+            if [[ -z "$expected_sha" || "$current_sha" != "$expected_sha" ]]; then
+              echo "SKIP PR #$number: head changed; refusing a stale update."
+              return 0
+            fi
+
+            mergeable_state="$(jq -r '.mergeable_state // "unknown"' <<< "$current_pr")"
+            if [[ "$mergeable_state" == "dirty" ]]; then
+              echo "SKIP PR #$number: merge conflicts need manual resolution."
+              return 0
+            fi
+
+            comparison="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$current_sha" \
+              --jq '[.ahead_by, .behind_by] | @tsv')"
+            IFS=$'\t' read -r ahead_by behind_by <<< "$comparison"
+            if [[ ! "$ahead_by" =~ ^[0-9]+$ || ! "$behind_by" =~ ^[0-9]+$ ]]; then
+              echo "::error::Invalid compare response for PR #$number: $comparison"
+              return 1
+            fi
+
+            if (( behind_by == 0 )); then
+              echo "OK PR #$number: branch is current with main."
+              return 0
+            fi
+
+            echo "Updating PR #$number: $behind_by commit(s) behind main."
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$number/update-branch" \
+              -f "expected_head_sha=$current_sha" >/dev/null
+            echo "Updated PR #$number; dispatching required validation workflows."
+            dispatch_required_workflows "$number" "$head_branch"
+          }
+
+          if [[ "$EVENT_NAME" == "pull_request_target" ]]; then
+            update_pr "$PR_NUMBER" "$PR_HEAD_SHA" "$PR_HEAD_REF" "$PR_HEAD_REPO" "$PR_BASE_REF" "$PR_DRAFT"
+            exit 0
+          fi
+
+          pr_rows="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | [.number, .head.sha, .head.ref, (.head.repo.full_name // ""), .base.ref, (.draft | tostring)] | @tsv')"
+          while IFS=$'\t' read -r number expected_sha head_branch head_repo base_ref draft; do
+            [[ -n "$number" ]] || continue
+            update_pr "$number" "$expected_sha" "$head_branch" "$head_repo" "$base_ref" "$draft"
+          done <<< "$pr_rows"
