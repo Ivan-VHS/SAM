@@ -1,30 +1,46 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"sort"
 	"strings"
 )
 
 type PullRequest struct {
-	Repo             string
-	ID               string
-	Title            string
-	Draft            bool
-	Open             bool
-	CIGreen          bool
-	ChecksPresent    bool
-	Approvals        int
-	RequiredApprovals int
-	ThreadsResolved  bool
-	AutoMergeIntent  bool
-	Labels           []string
+	Repo              string   `json:"repo"`
+	ID                string   `json:"id"`
+	Title             string   `json:"title"`
+	Draft             bool     `json:"draft"`
+	Open              bool     `json:"open"`
+	CIGreen           bool     `json:"ci_green"`
+	ChecksPresent     bool     `json:"checks_present"`
+	Approvals         int      `json:"approvals"`
+	RequiredApprovals int      `json:"required_approvals"`
+	ThreadsResolved   bool     `json:"threads_resolved"`
+	AutoMergeIntent   bool     `json:"auto_merge_intent"`
+	Labels            []string `json:"labels"`
 }
 
 type GateDecision struct {
-	Allowed bool
-	Reason  string
+	Allowed bool   `json:"allowed"`
+	Reason  string `json:"reason"`
+}
+
+type commandResult struct {
+	Schema   string       `json:"schema"`
+	OK       bool         `json:"ok"`
+	Decision *GateDecision `json:"decision,omitempty"`
+	Error    *commandError `json:"error,omitempty"`
+}
+
+type commandError struct {
+	Code    string `json:"code"`
+	Phase   string `json:"phase"`
+	Message string `json:"message"`
 }
 
 var blockingLabels = map[string]struct{}{
@@ -126,11 +142,60 @@ func sortedLabels(labels []string) []string {
 	return result
 }
 
-func main() {
-	policy := PullRequest{
-		Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
-		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
-		Title: "feat(queue): add speculative planner",
+func writeCommandError(output io.Writer, code, phase, message string) {
+	_ = json.NewEncoder(output).Encode(commandResult{
+		Schema: "sam.merge-decision.v1",
+		OK: false,
+		Error: &commandError{Code: code, Phase: phase, Message: message},
+	})
+}
+
+// evaluateCommand is the one machine-readable policy boundary used by the
+// fleet adapter. It never performs GitHub or filesystem side effects.
+func evaluateCommand(input io.Reader, output io.Writer) int {
+	decoder := json.NewDecoder(io.LimitReader(input, 1<<20))
+	decoder.DisallowUnknownFields()
+	var request PullRequest
+	if err := decoder.Decode(&request); err != nil {
+		writeCommandError(output, "SAM-E1001", "decode", err.Error())
+		return 2
 	}
-	fmt.Printf("SAM queue gate: %+v\n", EvaluateCanQueue(policy))
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		writeCommandError(output, "SAM-E1001", "decode", "input must contain exactly one JSON object")
+		return 2
+	}
+	if strings.TrimSpace(request.Repo) == "" || strings.TrimSpace(request.ID) == "" ||
+		strings.TrimSpace(request.Title) == "" || request.Approvals < 0 ||
+		request.RequiredApprovals < 0 {
+		writeCommandError(output, "SAM-E1002", "validation", "repo, id, title and non-negative approval counts are required")
+		return 2
+	}
+	decision := EvaluateCanQueue(request)
+	result := commandResult{
+		Schema: "sam.merge-decision.v1",
+		OK: true,
+		Decision: &decision,
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 2
+	}
+	if !decision.Allowed {
+		return 2
+	}
+	return 0
+}
+
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == "evaluate" {
+		os.Exit(evaluateCommand(os.Stdin, os.Stdout))
+	}
+	if len(os.Args) == 2 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
+		fmt.Println("SAM merge gate")
+		fmt.Println("Usage: sam-mq-orchestrator evaluate < request.json")
+		fmt.Println("Reads one bounded PullRequest JSON object and emits sam.merge-decision.v1.")
+		return
+	}
+	fmt.Fprintln(os.Stderr, "usage: sam-mq-orchestrator evaluate < request.json")
+	os.Exit(2)
 }
