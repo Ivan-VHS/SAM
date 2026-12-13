@@ -1,4 +1,6 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE GADTs #-}
+{-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE LinearTypes #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE ScopedTypeVariables #-}
@@ -28,15 +30,40 @@ module ResourceSafety
   , callDynamic
   , SafetyError(..)
   , runResourceSafetyProbe
+  , Nat(..)
+  , Fin
+  , Vec(..)
+  , index
+  , firstIndex
   ) where
 
 import Control.Concurrent.MVar
 import Data.Dynamic
 import Data.IORef
+import Data.List (sort)
 import qualified Data.Map.Strict as Map
 import Data.Map.Strict (Map)
 import Data.Typeable
 import Data.Word
+
+-- Indexed vectors give a bounded-index guarantee at compile time.
+-- A Fin n cannot represent an index outside the vector's Peano length.
+data Nat = Zero | Succ Nat
+
+data Fin (n :: Nat) where
+  FZ :: Fin ('Succ n)
+  FS :: Fin n -> Fin ('Succ n)
+
+data Vec (n :: Nat) a where
+  VNil :: Vec 'Zero a
+  VCons :: a -> Vec n a -> Vec ('Succ n) a
+
+index :: Fin n -> Vec n a -> a
+index FZ (VCons value _) = value
+index (FS position) (VCons _ rest) = index position rest
+
+firstIndex :: Fin ('Succ n)
+firstIndex = FZ
 
 -- Ur marks a value that may be copied even when the outer owner is linear.
 data Ur a where
@@ -210,7 +237,11 @@ callDynamic (DynamicRegistry lock) authority name signature arguments grants now
       | zipWith (\expected value -> expected == show (dynTypeRep value))
           (dynamicArguments entry) arguments /= replicate (length arguments) True ->
           pure (Left ArgumentMismatch)
-      | map snd grants /= dynamicEffects entry -> pure (Left WrongOperation)
+      | sort (map (requestOperation . snd) grants) /= sort (dynamicEffects entry)
+          && any (\effect -> effect `notElem` map (requestOperation . snd) grants) (dynamicEffects entry) ->
+          pure (Left MissingGrant)
+      | sort (map (requestOperation . snd) grants) /= sort (dynamicEffects entry) ->
+          pure (Left WrongOperation)
       | otherwise -> do
           authorized <- authorizeBatch authority grants now
           case authorized of
@@ -219,6 +250,8 @@ callDynamic (DynamicRegistry lock) authority name signature arguments grants now
 
 runResourceSafetyProbe :: IO ()
 runResourceSafetyProbe = do
+  let bounded = VCons 17 (VCons 23 VNil)
+  if index firstIndex bounded /= 17 then fail "indexed vector lookup failed" else pure ()
   owner <- newOwner (41 :: Int)
   (Ur firstValue, owner1) <- readOwner owner
   if firstValue /= 41 then fail "linear owner read failed" else pure ()
@@ -243,7 +276,7 @@ runResourceSafetyProbe = do
   let missingCall = callDynamic registry authority "math.increment" "v1(int)->int"
         [toDyn (4 :: Int)] [] 10
   missing <- missingCall
-  if missing /= Left WrongOperation then fail "dynamic effect bypass accepted" else pure ()
+  if missing /= Left MissingGrant then fail "dynamic effect bypass accepted" else pure ()
   let allowedCall = callDynamic registry authority "math.increment" "v1(int)->int"
         [toDyn (4 :: Int)] [(token, request)] 10
   result <- allowedCall
