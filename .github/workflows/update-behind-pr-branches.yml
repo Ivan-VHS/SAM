@@ -12,7 +12,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: update-behind-pr-branches-\${{ github.event.pull_request.number || github.run_id }}
+  group: update-behind-pr-branches-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -24,14 +24,14 @@ jobs:
     steps:
       - name: Update branches and dispatch exact-head checks
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          EVENT_NAME: \${{ github.event_name }}
-          PR_NUMBER: \${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
-          PR_HEAD_REF: \${{ github.event.pull_request.head.ref }}
-          PR_HEAD_REPO: \${{ github.event.pull_request.head.repo.full_name }}
-          PR_BASE_REF: \${{ github.event.pull_request.base.ref }}
-          PR_DRAFT: \${{ github.event.pull_request.draft }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
         shell: bash
         run: |
           set -euo pipefail
@@ -53,7 +53,7 @@ jobs:
                 return 1
               fi
               echo "Dispatching $workflow_name for PR #$number on $branch"
-              gh workflow run "$workflow_id" --ref "$branch"
+              gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f "ref=$branch"
             done <<< "$workflows"
           }
 
