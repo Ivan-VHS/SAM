@@ -131,6 +131,22 @@ func (o *ResourceOwner) CanMove() bool {
 	slot,err:=o.slotLocked();return err==nil&&slot.rights["move"]&&len(slot.leases)==0
 }
 
+func (o *ResourceOwner) CanBorrow(mode BorrowMode) bool {
+	r:=o.registry
+	if r==nil { return false }
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	slot,err:=o.slotLocked()
+	if err!=nil { return false }
+	if mode==BorrowShared && !slot.rights["read"] { return false }
+	if mode==BorrowExclusive && !slot.rights["write"] { return false }
+	if mode!=BorrowShared && mode!=BorrowExclusive { return false }
+	for _,active:=range slot.leases {
+		if mode==BorrowExclusive || active==BorrowExclusive { return false }
+	}
+	return true
+}
+
 func (o *ResourceOwner) Move() (*ResourceOwner,error) {
 	r:=o.registry;if r==nil{return nil,ErrStaleOwner};r.mu.Lock();defer r.mu.Unlock()
 	slot,err:=o.slotLocked();if err!=nil{return nil,err}
@@ -167,25 +183,29 @@ func (o *ResourceOwner) Borrow(mode BorrowMode) (*BorrowLease,error) {
 type BorrowLease struct { owner *ResourceOwner; id uint64; mode BorrowMode; active bool }
 
 func (l *BorrowLease) Read() (any,error) {
-	if l==nil||!l.active||l.owner==nil{return nil,ErrStaleLease}
+	if l==nil||l.owner==nil||l.owner.registry==nil{return nil,ErrStaleLease}
 	r:=l.owner.registry;r.mu.Lock();defer r.mu.Unlock()
+	if !l.active{return nil,ErrStaleLease}
 	slot:=r.slots[l.owner.slot]
 	if slot==nil||!slot.active||slot.generation!=l.owner.generation||slot.leases[l.id]!=l.mode{return nil,ErrStaleLease}
-	return slot.value,nil
+	if l.mode==BorrowExclusive || l.mode==BorrowShared { return slot.value,nil }
+	return nil,ErrStaleLease
 }
 
 func (l *BorrowLease) Write(value any) error {
-	if l==nil||!l.active||l.owner==nil{return ErrStaleLease}
-	if l.mode!=BorrowExclusive{return ErrPermission}
+	if l==nil||l.owner==nil||l.owner.registry==nil{return ErrStaleLease}
 	r:=l.owner.registry;r.mu.Lock();defer r.mu.Unlock()
+	if !l.active{return ErrStaleLease}
+	if l.mode!=BorrowExclusive{return ErrPermission}
 	slot:=r.slots[l.owner.slot]
 	if slot==nil||!slot.active||slot.generation!=l.owner.generation||slot.leases[l.id]!=l.mode{return ErrStaleLease}
 	slot.value=value;return nil
 }
 
 func (l *BorrowLease) Close() error {
-	if l==nil||!l.active||l.owner==nil{return ErrStaleLease}
+	if l==nil||l.owner==nil||l.owner.registry==nil{return ErrStaleLease}
 	r:=l.owner.registry;r.mu.Lock();defer r.mu.Unlock()
+	if !l.active{return ErrStaleLease}
 	slot:=r.slots[l.owner.slot]
 	if slot==nil||!slot.active||slot.generation!=l.owner.generation{return ErrStaleLease}
 	if _,ok:=slot.leases[l.id];!ok{return ErrStaleLease}
@@ -218,14 +238,31 @@ func (a *HostCapabilityAuthority) Issue(request CapabilityRequest) (CapabilityTo
 	return CapabilityToken{id:id},nil
 }
 func (a *HostCapabilityAuthority) Authorize(token CapabilityToken, request CapabilityRequest, now uint64) error {
+	return a.AuthorizeBatch([]CapabilityRequest{request}, map[EffectOperation]CapabilityToken{request.Operation:token}, now)
+}
+
+func (a *HostCapabilityAuthority) AuthorizeBatch(requests []CapabilityRequest, tokens map[EffectOperation]CapabilityToken, now uint64) error {
+	if a==nil { return ErrMissingGrant }
 	a.mu.Lock();defer a.mu.Unlock()
-	grant:=a.grants[token.id];if grant==nil{return ErrMissingGrant}
-	if grant.ExpiresAt<=now{return errors.New("capability expired")}
-	if grant.Principal!=request.Principal||grant.Resource!=request.Resource{return ErrPermission}
-	if grant.ObjectID!=request.ObjectID||grant.Generation!=request.Generation{return ErrStaleOwner}
-	if grant.Operation!=request.Operation{return ErrPermission}
-	if request.RangeStart<grant.RangeStart||request.RangeEnd>grant.RangeEnd||request.RangeEnd<=request.RangeStart{return ErrPermission}
-	if grant.remaining==0{return ErrQuota};grant.remaining--;return nil
+	used:=make(map[uint64]bool,len(requests))
+	// Validate the whole effect set before decrementing any quota.
+	for _,request:=range requests {
+		token,ok:=tokens[request.Operation];if !ok{return ErrMissingGrant}
+		grant:=a.grants[token.id];if grant==nil{return ErrMissingGrant}
+		if used[token.id] { return ErrPermission }
+		used[token.id]=true
+		if grant.ExpiresAt<=now{return errors.New("capability expired")}
+		if grant.Principal!=request.Principal||grant.Resource!=request.Resource{return ErrPermission}
+		if grant.ObjectID!=request.ObjectID||grant.Generation!=request.Generation{return ErrStaleOwner}
+		if grant.Operation!=request.Operation{return ErrPermission}
+		if request.RangeStart<grant.RangeStart||request.RangeEnd>grant.RangeEnd||request.RangeEnd<=request.RangeStart{return ErrPermission}
+		if grant.remaining==0{return ErrQuota}
+	}
+	for _,request:=range requests {
+		grant:=a.grants[tokens[request.Operation].id]
+		grant.remaining--
+	}
+	return nil
 }
 
 type DynamicOwnership string
@@ -252,38 +289,81 @@ func (r *DynamicCallRegistry) Register(name string,contract DynamicCallContract)
 	if name==""||contract.Signature==""||contract.Implementation==nil||contract.ValidateResult==nil{return ErrDynamicCall}
 	r.mu.Lock();defer r.mu.Unlock();if _,ok:=r.entries[name];ok{return ErrDynamicCall};r.entries[name]=contract;return nil
 }
-func (r *DynamicCallRegistry) Dispatch(name,signature string,args []any,authority *HostCapabilityAuthority,grants map[EffectOperation]CapabilityToken,context DynamicContext)(any,error){
-	r.mu.RLock();contract,ok:=r.entries[name];r.mu.RUnlock()
-	if !ok||contract.Signature!=signature||len(args)!=len(contract.Parameters){return nil,ErrDynamicCall}
-	seen:=make(map[*ResourceOwner]bool)
-	for i,param:=range contract.Parameters{
-		if param.Validate!=nil&&!param.Validate(args[i]){return nil,ErrDynamicCall}
-		if param.Ownership!=DynamicValue {
-			owner,ok:=args[i].(*ResourceOwner);if !ok||seen[owner]{return nil,ErrDynamicCall};seen[owner]=true
-			if param.Ownership==DynamicMove&&!owner.CanMove(){return nil,ErrBorrowConflict}
-		}
+func (r *DynamicCallRegistry) Dispatch(name, signature string, args []any,
+	authority *HostCapabilityAuthority, grants map[EffectOperation]CapabilityToken,
+	context DynamicContext) (any, error) {
+	r.mu.RLock()
+	contract, ok := r.entries[name]
+	r.mu.RUnlock()
+	if !ok || contract.Signature != signature || len(args) != len(contract.Parameters) {
+		return nil, ErrDynamicCall
 	}
-	for _,effect:=range contract.Effects{
-		token,ok:=grants[effect];if !ok||authority==nil{return nil,ErrMissingGrant}
-		request:=CapabilityRequest{Principal:context.Principal,Resource:context.Resource,ObjectID:context.ObjectID,
-			Generation:context.Generation,Operation:effect,RangeStart:context.RangeStart,RangeEnd:context.RangeEnd}
-		if err:=authority.Authorize(token,request,context.Now);err!=nil{return nil,err}
-	}
-	prepared:=make([]any,len(args));leases:=make([]*BorrowLease,0)
-	for i,param:=range contract.Parameters{
-		switch param.Ownership{
+	linearCount := 0
+	for i, param := range contract.Parameters {
+		if param.Validate != nil && !param.Validate(args[i]) { return nil, ErrDynamicCall }
+		if param.Ownership == DynamicValue { continue }
+		owner, ok := args[i].(*ResourceOwner)
+		if !ok || owner == nil { return nil, ErrDynamicCall }
+		linearCount++
+		if linearCount > 1 { return nil, ErrDynamicCall }
+		switch param.Ownership {
 		case DynamicMove:
-			moved,err:=args[i].(*ResourceOwner).Move();if err!=nil{return nil,err};prepared[i]=moved
-		case DynamicBorrowShared,DynamicBorrowExclusive:
-			mode:=BorrowShared;if param.Ownership==DynamicBorrowExclusive{mode=BorrowExclusive}
-			lease,err:=args[i].(*ResourceOwner).Borrow(mode);if err!=nil{for j:=len(leases)-1;j>=0;j--{_ = leases[j].Close()};return nil,err}
-			leases=append(leases,lease);prepared[i]=lease
-		default: prepared[i]=args[i]
+			if !owner.CanMove() { return nil, ErrBorrowConflict }
+		case DynamicBorrowShared:
+			if !owner.CanBorrow(BorrowShared) { return nil, ErrBorrowConflict }
+		case DynamicBorrowExclusive:
+			if !owner.CanBorrow(BorrowExclusive) { return nil, ErrBorrowConflict }
+		default:
+			return nil, ErrDynamicCall
 		}
 	}
-	result,err:=contract.Implementation(prepared)
-	for i:=len(leases)-1;i>=0;i--{_ = leases[i].Close()}
-	if err!=nil{return nil,err};if !contract.ValidateResult(result){return nil,ErrDynamicCall};return result,nil
+
+	requests := make([]CapabilityRequest, 0, len(contract.Effects))
+	for _, effect := range contract.Effects {
+		requests = append(requests, CapabilityRequest{
+			Principal: context.Principal, Resource: context.Resource,
+			ObjectID: context.ObjectID, Generation: context.Generation,
+			Operation: effect, RangeStart: context.RangeStart,
+			RangeEnd: context.RangeEnd,
+		})
+	}
+	if len(requests) != 0 {
+		if authority == nil { return nil, ErrMissingGrant }
+		if err := authority.AuthorizeBatch(requests, grants, context.Now); err != nil { return nil, err }
+	}
+
+	prepared := append([]any(nil), args...)
+	leases := make([]*BorrowLease, 0, 1)
+	// The first pass creates a single borrow lease (if requested) and cannot
+	// transfer ownership. A borrow conflict therefore never follows a move.
+	for i, param := range contract.Parameters {
+		if param.Ownership == DynamicBorrowShared || param.Ownership == DynamicBorrowExclusive {
+			owner := args[i].(*ResourceOwner)
+			mode := BorrowShared
+			if param.Ownership == DynamicBorrowExclusive { mode = BorrowExclusive }
+			lease, err := owner.Borrow(mode)
+			if err != nil { return nil, err }
+			leases = append(leases, lease)
+			prepared[i] = lease
+		}
+	}
+	// At most one linear argument is admitted, so the ownership transfer is
+	// atomic with respect to other arguments in this call.
+	for i, param := range contract.Parameters {
+		if param.Ownership == DynamicMove {
+			moved, err := args[i].(*ResourceOwner).Move()
+			if err != nil {
+				for j := len(leases)-1; j >= 0; j-- { _ = leases[j].Close() }
+				return nil, err
+			}
+			prepared[i] = moved
+		}
+	}
+	result, err := contract.Implementation(prepared)
+	for i := len(leases)-1; i >= 0; i-- { _ = leases[i].Close() }
+	if err != nil { return nil, err }
+	if !contract.ValidateResult(result) { return nil, ErrDynamicCall }
+	return result, nil
 }
 
 func IsStaleOwner(err error) bool { return errors.Is(err,ErrStaleOwner) }
