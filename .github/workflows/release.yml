@@ -1,0 +1,188 @@
+name: SAM Polyglot Release
+
+on:
+  pull_request:
+    paths:
+      - "cmd/mq-orchestrator/**"
+      - "policy/**"
+      - "contracts/**"
+      - "scripts/**"
+      - "README.md"
+      - "LICENSE"
+      - "Makefile"
+      - ".github/workflows/release.yml"
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-polyglot-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and package SAM host tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact source revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.23.x"
+
+      - name: Run the standalone Go queue-gate tests
+        working-directory: cmd/mq-orchestrator
+        env:
+          GO111MODULE: "off"
+          CGO_ENABLED: "0"
+        run: go test ./...
+
+      - name: Validate shell policy adapters
+        run: |
+          set -euo pipefail
+          bash -n scripts/fleet_automerge.sh
+          bash -n scripts/fast_merge_queue.sh
+          bash -n scripts/test_fleet_automerge.sh
+          bash scripts/test_fleet_automerge.sh
+
+      - name: Cross-compile the bounded queue-gate CLI
+        env:
+          GO111MODULE: "off"
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p dist/bin/linux-x86_64 dist/bin/windows-x64
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/bin/linux-x86_64/sam-mq-orchestrator ./cmd/mq-orchestrator
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/bin/windows-x64/sam-mq-orchestrator.exe ./cmd/mq-orchestrator
+          test -s dist/bin/linux-x86_64/sam-mq-orchestrator
+          test -s dist/bin/windows-x64/sam-mq-orchestrator.exe
+
+      - name: Assemble portable platform packages
+        env:
+          SOURCE_DATE_EPOCH: ${{ github.event.repository.pushed_at || github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/stage/linux-x86_64/bin dist/stage/windows-x64/bin
+          cp dist/bin/linux-x86_64/sam-mq-orchestrator dist/stage/linux-x86_64/bin/
+          cp dist/bin/windows-x64/sam-mq-orchestrator.exe dist/stage/windows-x64/bin/
+          cp README.md dist/stage/linux-x86_64/
+          cp README.md dist/stage/windows-x64/
+          if [[ -f LICENSE ]]; then
+            cp LICENSE dist/stage/linux-x86_64/
+            cp LICENSE dist/stage/windows-x64/
+          fi
+          cp -a policy contracts scripts dist/stage/linux-x86_64/
+          cp -a policy contracts scripts dist/stage/windows-x64/
+          cp .github/federation-repos.json dist/stage/linux-x86_64/
+          cp .github/federation-repos.json dist/stage/windows-x64/
+          git archive --format=tar --prefix=SAM/ "${GITHUB_SHA}" | gzip -n -9 > dist/SAM-source.tar.gz
+          epoch="$(git log -1 --format=%ct "$GITHUB_SHA")"
+          tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner -czf dist/SAM-Toolchain-linux-x86_64.tar.gz -C dist/stage/linux-x86_64 .
+          python - <<'PY'
+          import os
+          import time
+          import zipfile
+          from pathlib import Path
+
+          root = Path("dist/stage/windows-x64")
+          epoch = int(os.popen("git log -1 --format=%ct HEAD").read().strip() or "315532800")
+          stamp = time.gmtime(max(epoch, 315532800))[:6]
+          target = Path("dist/SAM-Toolchain-windows-x64.zip")
+          with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+              for path in sorted(p for p in root.rglob("*") if p.is_file()):
+                  info = zipfile.ZipInfo(path.relative_to(root).as_posix(), date_time=stamp)
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  info.external_attr = (0o100644 & 0xFFFF) << 16
+                  archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+          with zipfile.ZipFile(target) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt package member: {bad}")
+          PY
+
+      - name: Generate release manifest and SHA-256 checksums
+        env:
+          SOURCE_REF: ${{ github.ref }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          RELEASE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('nightly-{0}', github.sha) }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path("dist")
+          artifacts = []
+          for path in sorted(p for p in root.iterdir() if p.is_file()):
+              artifacts.append({
+                  "name": path.name,
+                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "size_bytes": path.stat().st_size,
+              })
+          manifest = {
+              "schema": "ivan-vhs.sam-release-manifest.v1",
+              "schema_version": 1,
+              "project": "sam",
+              "release_version": os.environ["RELEASE_VERSION"],
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "source_ref": os.environ["SOURCE_REF"],
+              "source_commit": os.environ["SOURCE_COMMIT"],
+              "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+              "artifacts": artifacts,
+          }
+          (root / "RELEASE-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          sums = [
+              f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}"
+              for path in sorted(root.iterdir())
+              if path.is_file() and path.name != "SHA256SUMS"
+          ]
+          (root / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+          for line in sums:
+              checksum, filename = line.split("  ", 1)
+              if hashlib.sha256((root / filename).read_bytes()).hexdigest() != checksum:
+                  raise SystemExit(f"Checksum verification failed: {filename}")
+          PY
+
+      - name: Upload all verified distribution formats
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAM-Polyglot-Toolchain
+          path: |
+            dist/SAM-Toolchain-linux-x86_64.tar.gz
+            dist/SAM-Toolchain-windows-x64.zip
+            dist/SAM-source.tar.gz
+            dist/RELEASE-MANIFEST.json
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-release:
+    name: Publish versioned SAM release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: SAM-Polyglot-Toolchain
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
