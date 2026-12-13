@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IVHS Unified Typography System UTS-30",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "system",
+    "revision_date",
+    "family_count",
+    "group_counts",
+    "families",
+    "semantic_roles",
+    "fallback_stacks",
+    "migration",
+    "distribution",
+    "adapters"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "system": {
+      "const": "IVHS Unified Typography System — UTS-30"
+    },
+    "revision_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "family_count": {
+      "const": 30
+    },
+    "group_counts": {
+      "type": "object",
+      "required": [
+        "sans",
+        "serif",
+        "slab",
+        "display",
+        "mono",
+        "script"
+      ],
+      "properties": {
+        "sans": {
+          "const": 6
+        },
+        "serif": {
+          "const": 5
+        },
+        "slab": {
+          "const": 2
+        },
+        "display": {
+          "const": 5
+        },
+        "mono": {
+          "const": 4
+        },
+        "script": {
+          "const": 8
+        }
+      },
+      "additionalProperties": false
+    },
+    "families": {
+      "type": "array",
+      "minItems": 30,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "family",
+          "group",
+          "signature",
+          "roles",
+          "cyrillic"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "group": {
+            "enum": [
+              "sans",
+              "serif",
+              "slab",
+              "display",
+              "mono",
+              "script"
+            ]
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 20
+          },
+          "roles": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "cyrillic": {
+            "enum": [
+              "project-approved",
+              "verify-exact-file"
+            ]
+          }
+        }
+      }
+    },
+    "semantic_roles": {
+      "type": "object",
+      "minProperties": 10,
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "fallback_stacks": {
+      "type": "object",
+      "minProperties": 10,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "migration": {
+      "type": "object"
+    },
+    "distribution": {
+      "type": "object"
+    },
+    "adapters": {
+      "type": "object"
+    }
+  }
+}
