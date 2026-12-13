@@ -184,8 +184,10 @@ jobs:
       - uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: "5.4"
-      - name: Test rate limiter
-        run: lua lua/queue_rate_limiter_test.lua
+      - name: Test rate limiter and resource safety
+        run: |
+          lua lua/queue_rate_limiter_test.lua
+          lua lua/resource_safety_test.lua
 
   zig:
     name: Zig speculative slot scheduler
