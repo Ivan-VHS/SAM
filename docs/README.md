@@ -5,6 +5,7 @@
 - [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
 - [Unified Documentation and Semantics Standard](UNIFIED_DOCUMENTATION_STANDARD.md) — shared vocabulary and lossless consolidation policy.
 - [Documentation Control](DOCUMENTATION_CONTROL.md) — SAM-specific policy, adapter, fail-closed and side-effect gates.
+- [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
 - [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
 
 ## Canonical policy

@@ -152,6 +152,7 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 - [Documentation index](docs/README.md) — canonical map of policy, contracts and verification.
 - [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md) — shared editorial and semantic rules.
 - [Documentation control](docs/DOCUMENTATION_CONTROL.md) — SAM-specific gates and source ownership.
+- [Compression and integrity standard](docs/DOCUMENTATION_COMPRESSION_STANDARD.md) — shared lossless consolidation rules.
 
 ## New contributor resources
 
