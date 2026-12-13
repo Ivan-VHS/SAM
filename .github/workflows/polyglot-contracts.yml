@@ -283,3 +283,27 @@ jobs:
           python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
+
+  reaper-application-layer:
+    name: Reaper merge application policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: external/Reaper
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Reaper reference package
+        run: python -m pip install --disable-pip-version-check --editable external/Reaper --no-deps
+      - name: Validate and execute SAM Reaper policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --check policy/reaper_merge_application.rpr
+          python -m reaper --check tests/reaper_merge_application.rpr
+          python -m reaper tests/reaper_merge_application.rpr | tee sam-reaper-application.txt
+          grep -qx "SAM_REAPER_MERGE_APPLICATION:PASS" sam-reaper-application.txt
