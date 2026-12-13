@@ -135,6 +135,7 @@ jobs:
       - name: Lint and test
         run: |
           php -l src/php/WebhookArbiter.php
+          php -l src/php/ResourceSafety.php
           php -l src/php/contract_test.php
           php src/php/contract_test.php
 
