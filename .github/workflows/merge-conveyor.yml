@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   verified-mainline-consolidation:
+    name: Auto-Merge Eligibility
     if: >-
       github.event_name == 'push' ||
       github.event_name == 'schedule' ||
