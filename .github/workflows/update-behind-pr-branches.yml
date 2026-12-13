@@ -54,8 +54,8 @@ jobs:
 
             while IFS= read -r workflow_name; do
               [[ -n "$workflow_name" ]] || continue
-              workflow_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
-                --jq --arg name "$workflow_name" '.workflows[] | select(.name == $name and .state == "active") | .id' | head -n 1)"
+              workflow_id="$(WORKFLOW_NAME="$workflow_name" gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
+                --jq '.workflows[] | select(.name == env.WORKFLOW_NAME and .state == "active") | .id')"
               if [[ -z "$workflow_id" ]]; then
                 echo "::error::Required workflow is missing or inactive: $workflow_name"
                 return 1
