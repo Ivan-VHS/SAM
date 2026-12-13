@@ -1,7 +1,5 @@
 # SAM — Safe Auto-Merge
 
-> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
-
 ![SAM unified UI/UX hero](docs/uiux/hero.svg)
 
 **Unified UI/UX 2026:** shared components, accessibility and motion contract; [50-pattern product UX specification](docs/UTKA_UNIFIED_UI_UX_2026.md) (design inventory, not an implementation-status claim).
