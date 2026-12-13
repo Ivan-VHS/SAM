@@ -1,6 +1,6 @@
 # Repository Compression and Integrity Standard
 
-**Status:** Adopted baseline  
+**Status:** Proposed baseline — pending review  
 **Adoption date:** 2026-12-13  
 **Applies to:** Tracked source, contracts, documentation, tests, build assets and release records in this repository.
 
