@@ -59,13 +59,15 @@ class LinearResourceSafetyTests(unittest.TestCase):
         token = authority.issue(read, expires_at=100, quota=1)
         write = CapabilityRequest("sam", "storage", "file-1", 3,
                                   EffectOperation.FILESYSTEM_WRITE, 0, 64)
-        with self.assertRaisesRegex(SafetyError, "missing-grant"):
-            authority.authorize_batch([(token, read)], now=10)
-            authority.authorize_batch([(token, read), (token, write)], now=10)
-        # A batch with a missing or mismatched additional grant does not burn
-        # the first token's quota.
         write_token = authority.issue(write, expires_at=100, quota=1)
-        authority.authorize_batch([(token, read), (write_token, write)], now=10)
+        out_of_range = CapabilityRequest("sam", "storage", "file-1", 3,
+                                         EffectOperation.FILESYSTEM_WRITE, 0, 128)
+        with self.assertRaisesRegex(SafetyError, "out-of-range"):
+            authority.authorize_batch([(token, read), (write_token, out_of_range)], now=10)
+        # The failed second leg does not burn the first token's quota.
+        authority.authorize_batch([(token, read)], now=10)
+        with self.assertRaisesRegex(SafetyError, "quota-exceeded"):
+            authority.authorize_batch([(token, read)], now=10)
         with self.assertRaisesRegex(SafetyError, "quota-exceeded"):
             authority.authorize_batch([(token, read)], now=10)
 
