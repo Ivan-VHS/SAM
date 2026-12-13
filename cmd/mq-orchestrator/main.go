@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
-		)
+)
 
 type PR struct {
 	Repo  string
