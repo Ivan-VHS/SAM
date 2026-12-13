@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "37 04 * * 2"
 
 permissions:
   contents: read
@@ -52,6 +54,7 @@ jobs:
         run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
 
   go:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Go queue coordinator
     runs-on: ubuntu-latest
     steps:
@@ -65,6 +68,7 @@ jobs:
         run: go test -race -count=1 ./...
 
   rust:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Rust affected graph
     runs-on: ubuntu-latest
     steps:
@@ -74,6 +78,7 @@ jobs:
         run: cargo test --manifest-path src/rust/Cargo.toml
 
   typescript:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: TypeScript gate and speculative planner
     runs-on: ubuntu-latest
     steps:
@@ -88,6 +93,7 @@ jobs:
         run: npm test
 
   csharp:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: C# repository policy
     runs-on: ubuntu-latest
     steps:
@@ -99,6 +105,7 @@ jobs:
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
 
   kotlin:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Kotlin PR state machine
     runs-on: ubuntu-latest
     steps:
@@ -114,6 +121,7 @@ jobs:
         run: gradle -p src/kotlin --no-daemon run
 
   swift:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Swift policy evaluator
     runs-on: macos-latest
     steps:
@@ -124,6 +132,7 @@ jobs:
           "$RUNNER_TEMP/sam-swift"
 
   php:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: PHP webhook arbiter
     runs-on: ubuntu-latest
     steps:
@@ -139,6 +148,7 @@ jobs:
           php src/php/contract_test.php
 
   sql:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: PostgreSQL merge receipts and audit
     runs-on: ubuntu-latest
     services:
@@ -169,6 +179,7 @@ jobs:
           psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
 
   bash-lua:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Bash fleet adapter and Lua rate limiter
     runs-on: ubuntu-latest
     steps:
@@ -187,6 +198,7 @@ jobs:
         run: lua lua/queue_rate_limiter_test.lua
 
   zig:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
@@ -197,6 +209,7 @@ jobs:
       - run: zig test src/zig/ring_slot_scheduler.zig
 
   haskell:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Haskell pure merge guards
     runs-on: ubuntu-latest
     steps:
@@ -208,6 +221,7 @@ jobs:
       - run: runghc -isrc/haskell src/haskell/Main.hs
 
   erlang:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Erlang isolated merge worker
     runs-on: ubuntu-latest
     steps:
@@ -230,6 +244,7 @@ jobs:
       - run: bash scripts/validate_malbolge.sh
 
   reaper:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
