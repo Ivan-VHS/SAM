@@ -10,9 +10,15 @@
     "ARCHITECTURE.md",
     "GETTING_STARTED.md",
     "CHANGELOG.md",
-    "docs/UNIFIED_DOCUMENTATION_STANDARD.md"
+    "docs/UNIFIED_DOCUMENTATION_STANDARD.md",
+    ".knowledge/graph.json",
+    ".knowledge/curriculum.yaml",
+    ".knowledge/glossary.toml",
+    "docs/KNOWLEDGE_MAP.md",
+    "tools/repository_knowledge.py"
   ],
   "required_directories": [
+    ".knowledge",
     "docs",
     "tools",
     "scripts",
