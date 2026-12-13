@@ -20,6 +20,6 @@
     "security-review-pending"
   ],
   "required_workflows": [
-    "SAM / Workflow Contract"
+    "workflow-contract / SAM / Workflow Contract"
   ]
 }
