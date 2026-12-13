@@ -55,3 +55,11 @@ The CSV lists every tracked file in the captured tree. The owner area and role a
 ## Security policy
 
 Added `SECURITY.md` in this audit branch to define private vulnerability reporting, safe evidence handling and project-specific security invariants. GitHub private vulnerability reporting is conditional: use it only when the repository setting is enabled; no contact address or response-time guarantee is invented.
+
+
+## Latest SAM polyglot CI recheck
+
+- Updated [PR #20](https://github.com/Ivan-VHS/SAM/pull/20) now passes the Go queue coordinator, Bash syntax/policy test, Kotlin state-machine, and schema/provenance checks observed on run [49124105507](https://github.com/Ivan-VHS/SAM/actions/runs/49124105507).
+- The Bash/Lua failure from the preceding run was resolved by setting `LUA_PATH` to the repository's `lua/` module directory; the next run reports that job green.
+- Remaining blocker: the Reaper policy parser still fails because `Reaper/main` does not yet contain the missing CLI flags. The fix is proposed in [Reaper PR #844](https://github.com/Ivan-VHS/Reaper/pull/844), but its workflows are awaiting GitHub Actions approval (`action_required`) and it is not merged. Keep SAM PR #20 in draft until that dependency and all other checks pass.
+- Issue: [#29](https://github.com/Ivan-VHS/SAM/issues/29).
