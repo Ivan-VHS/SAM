@@ -30,6 +30,7 @@ const Slot = struct {
     rights: u32 = 0,
     payload: u64 = 0,
     active: bool = false,
+    retired: bool = false,
     exclusive_lease: u64 = 0,
     shared_count: u32 = 0,
     shared_leases: [MaxSharedBorrows]u64 = [_]u64{0} ** MaxSharedBorrows,
@@ -54,7 +55,7 @@ pub const ResourceRegistry = struct {
         defer self.mutex.unlock();
         if (self.next_owner == std.math.maxInt(u64)) return error.IdentityExhausted;
         for (self.slots[0..self.capacity], 0..) |*slot, index| {
-            if (slot.active) continue;
+            if (slot.active or slot.retired) continue;
             if (slot.generation == 0) slot.generation = 1;
             slot.owner_id = self.next_owner;
             self.next_owner += 1;
@@ -158,8 +159,11 @@ pub const Owner = struct {
         slot.active = false;
         slot.owner_id = 0;
         slot.payload = 0;
-        if (slot.generation == std.math.maxInt(u32)) return error.GenerationExhausted;
-        slot.generation += 1;
+        if (slot.generation == std.math.maxInt(u32)) {
+            slot.retired = true;
+        } else {
+            slot.generation += 1;
+        }
         self.valid = false;
     }
 
@@ -205,7 +209,7 @@ pub const BorrowLease = struct {
     active: bool,
 
     fn validateLocked(self: *BorrowLease) !*Slot {
-        if (!self.active or self.slot >= self.registry.capacity) return error.StaleLease;
+        if (!self.active or @as(usize, self.slot) >= self.registry.capacity) return error.StaleLease;
         const slot = &self.registry.slots[self.slot];
         if (!slot.active or slot.generation != self.generation) return error.StaleLease;
         if (self.mode == .exclusive) {
@@ -326,6 +330,7 @@ pub const HostAuthority = struct {
 };
 
 pub const DynamicValue = union(enum) {
+    invalid: void,
     integer: i64,
     owner: Owner,
     lease: BorrowLease,
@@ -375,7 +380,7 @@ pub const DynamicCallRegistry = struct {
         authority: *HostAuthority,
         symbol: u64,
         signature: u64,
-        arguments: []const DynamicValue,
+        arguments: []DynamicValue,
         tokens: []const CapabilityToken,
         requests: []const CapabilityRequest,
         now: u64,
@@ -388,39 +393,58 @@ pub const DynamicCallRegistry = struct {
         if (contract.signature != signature or arguments.len != contract.parameters.len)
             return error.SignatureMismatch;
         var linear_count: usize = 0;
+        if (arguments.len > 16) return error.ArityLimit;
         for (arguments, contract.parameters) |value, parameter| {
-            if (std.meta.activeTag(value) != parameter.value_kind) return error.TypeMismatch;
-            if (parameter.ownership != .value) {
-                linear_count += 1;
-                if (linear_count > 1) return error.LinearArity;
-                if (value == .owner) {
-                    const owner = value.owner;
-                    if (parameter.ownership == .move and !owner.canMove()) return error.MoveUnavailable;
-                    if (parameter.ownership == .borrow_shared and !owner.canBorrow(.shared)) return error.BorrowUnavailable;
-                    if (parameter.ownership == .borrow_exclusive and !owner.canBorrow(.exclusive)) return error.BorrowUnavailable;
-                } else return error.OwnershipMismatch;
+            switch (parameter.ownership) {
+                .value => if (std.meta.activeTag(value) != .integer) return error.TypeMismatch,
+                .move, .borrow_shared, .borrow_exclusive => {
+                    linear_count += 1;
+                    if (linear_count > 1) return error.LinearArity;
+                    switch (value) {
+                        .owner => |owner| {
+                            if (parameter.ownership == .move and !owner.canMove()) return error.MoveUnavailable;
+                            if (parameter.ownership == .borrow_shared and !owner.canBorrow(.shared)) return error.BorrowUnavailable;
+                            if (parameter.ownership == .borrow_exclusive and !owner.canBorrow(.exclusive)) return error.BorrowUnavailable;
+                        },
+                        else => return error.OwnershipMismatch,
+                    }
+                },
+            }
+        }
+        // A reused token cannot consume quota twice in one operation batch.
+        for (tokens, 0..) |token, index| {
+            for (tokens[0..index]) |prior| {
+                if (prior.id == token.id) return error.DuplicateGrant;
             }
         }
         try authority.authorizeBatch(tokens, requests, now);
 
         var prepared: [16]DynamicValue = undefined;
-        if (arguments.len > prepared.len) return error.ArityLimit;
-        @memcpy(prepared[0..arguments.len], arguments);
         var lease: ?BorrowLease = null;
         defer {
-            if (lease) |*active| {
-                active.close() catch {};
-            }
+            if (lease) |*active| active.close() catch {};
         }
         for (contract.parameters, 0..) |parameter, index| {
-            if (parameter.ownership == .borrow_shared or parameter.ownership == .borrow_exclusive) {
-                const mode: BorrowMode = if (parameter.ownership == .borrow_shared) .shared else .exclusive;
-                lease = try prepared[index].owner.borrow(mode);
-                prepared[index] = .{ .lease = lease.? };
+            switch (parameter.ownership) {
+                .value => prepared[index] = arguments[index],
+                .move => switch (&arguments[index]) {
+                    .owner => |owner| {
+                        prepared[index] = .{ .owner = try owner.move() };
+                        arguments[index] = .{ .invalid = {} };
+                    },
+                    else => return error.OwnershipMismatch,
+                },
+                .borrow_shared, .borrow_exclusive => {
+                    const mode: BorrowMode = if (parameter.ownership == .borrow_shared) .shared else .exclusive;
+                    switch (&arguments[index]) {
+                        .owner => |owner| {
+                            lease = try owner.borrow(mode);
+                            prepared[index] = .{ .lease = lease.? };
+                        },
+                        else => return error.OwnershipMismatch,
+                    }
+                },
             }
-        }
-        for (contract.parameters, 0..) |parameter, index| {
-            if (parameter.ownership == .move) prepared[index] = .{ .owner = try prepared[index].owner.move() };
         }
         const result = try contract.implementation(contract.context, prepared[0..arguments.len]);
         return result;
