@@ -1,6 +1,12 @@
 name: Merge Conveyor
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/auto-merge-omega.sh"
+      - ".github/auto-merge-omega-policy.v1.json"
+      - ".github/workflows/merge-conveyor.yml"
   pull_request_review:
     types: [submitted, edited, dismissed]
   schedule:
@@ -17,6 +23,7 @@ concurrency:
 jobs:
   verified-mainline-consolidation:
     if: >-
+      github.event_name == 'push' ||
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request_review' &&
