@@ -15,13 +15,34 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: sam-ecosystem-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changed_files:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      workflow_files: ${{ steps.filter.outputs.workflow_files }}
+    steps:
+      - name: Filter workflow and control-plane changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            workflow_files:
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - '.sam-control-plane/**'
+              - 'tools/samctl.py'
+
   workflow-contract:
+    needs: changed_files
+    if: ${{ always() && (github.event_name != 'pull_request' || (needs.changed_files.result == 'success' && needs.changed_files.outputs.workflow_files == 'true')) }}
     uses: ./.github/workflows/reusable-ecosystem-contract.yml
     with:
       control-plane-ref: ${{ github.sha }}
