@@ -23,6 +23,7 @@ concurrency:
 jobs:
   verified-mainline-consolidation:
     if: >-
+      github.event_name == 'push' ||
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request_review' &&
