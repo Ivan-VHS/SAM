@@ -44,6 +44,8 @@ jobs:
         run: |
           set -euo pipefail
 
+WORKFLOW_CATALOG=""
+
           dispatch_required_workflows() {
             local number="$1"
             local branch="$2"
@@ -51,11 +53,13 @@ jobs:
             encoded="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/auto-merge-omega-policy.v1.json" --jq '.content')"
             policy="$(printf '%s' "$encoded" | base64 --decode)"
             workflows="$(jq -r '.required_workflows[]' <<< "$policy")"
+            if [[ -z "$WORKFLOW_CATALOG" ]]; then
+              WORKFLOW_CATALOG="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100")"
+            fi
 
             while IFS= read -r workflow_name; do
               [[ -n "$workflow_name" ]] || continue
-              workflow_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
-                --jq --arg name "$workflow_name" '.workflows[] | select(.name == $name and .state == "active") | .id' | head -n 1)"
+              workflow_id="$(jq -rs --arg name "$workflow_name" '[.[] | .workflows[]? | select(.name == $name and .state == "active") | .id] | first // empty' <<< "$WORKFLOW_CATALOG")"
               if [[ -z "$workflow_id" ]]; then
                 echo "::error::Required workflow is missing or inactive: $workflow_name"
                 return 1
