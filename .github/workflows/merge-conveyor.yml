@@ -3,10 +3,6 @@ name: Merge Conveyor
 on:
   pull_request_review:
     types: [submitted, edited, dismissed]
-  workflow_run:
-    workflows:
-      - "SAM Polyglot Contracts"
-    types: [completed]
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -15,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: merge-conveyor-${{ github.repository }}-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  group: merge-conveyor-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -23,7 +19,6 @@ jobs:
     if: >-
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_run' ||
       (github.event_name == 'pull_request_review' &&
        github.event.pull_request.base.ref == 'main' &&
        github.event.pull_request.head.repo.full_name == github.repository)
