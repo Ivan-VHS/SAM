@@ -4,7 +4,7 @@
     new_owner/3, read_owner/1, write_owner/2, move_owner/1, release_owner/1,
     borrow/2, read_borrow/1, write_borrow/2, close_borrow/1,
     new_authority/0, issue_capability/4, authorize_batch/3,
-    new_registry/0, register_dynamic/7, dispatch/7
+    new_registry/0, register_dynamic/7, dispatch/8
 ]).
 
 -define(TABLE, sam_linear_resource_handles).
