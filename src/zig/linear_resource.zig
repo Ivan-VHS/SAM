@@ -212,7 +212,9 @@ pub const BorrowLease = struct {
             if (slot.exclusive_lease != self.lease_id) return error.StaleLease;
         } else {
             var found = false;
-            for (slot.shared_leases) |id| if (id == self.lease_id) { found = true; };
+            for (slot.shared_leases) |id| {
+                if (id == self.lease_id) found = true;
+            }
             if (!found) return error.StaleLease;
         }
         return slot;
@@ -265,6 +267,7 @@ pub const CapabilityRequest = struct {
 pub const CapabilityToken = struct { id: u64 };
 
 const Grant = struct {
+    token_id: u64,
     request: CapabilityRequest,
     expires_at: u64,
     remaining: u32,
@@ -288,7 +291,7 @@ pub const HostAuthority = struct {
             if (self.next_id == std.math.maxInt(u64)) return error.IdentityExhausted;
             const id = self.next_id;
             self.next_id += 1;
-            grant.* = .{ .request = request, .expires_at = expires_at, .remaining = quota, .active = true };
+            grant.* = .{ .token_id = id, .request = request, .expires_at = expires_at, .remaining = quota, .active = true };
             return .{ .id = id };
         }
         return error.GrantTableFull;
@@ -305,9 +308,7 @@ pub const HostAuthority = struct {
             var found: ?*Grant = null;
             for (&self.grants) |*grant| {
                 if (!grant.active) continue;
-                // Token identity is the stable insertion index plus generation.
-                // Each grant receives a monotonically assigned token stored below in request.resource scope.
-                if (grant.request.object_id == token.id) { found = grant; break; }
+                if (grant.token_id == token.id) { found = grant; break; }
             }
             const grant = found orelse return error.MissingGrant;
             if (grant.expires_at <= now) return error.ExpiredGrant;
@@ -360,7 +361,7 @@ pub const DynamicCallRegistry = struct {
     calls: [MaxDynamicCalls]?DynamicContract = [_]?DynamicContract{null} ** MaxDynamicCalls,
 
     pub fn register(self: *DynamicCallRegistry, contract: DynamicContract) !void {
-        if (contract.symbol == 0 or contract.signature == 0 or contract.implementation == null)
+        if (contract.symbol == 0 or contract.signature == 0)
             return error.InvalidContract;
         for (&self.calls) |*entry| {
             if (entry.* != null and entry.*.?.symbol == contract.symbol) return error.DuplicateSymbol;
@@ -388,7 +389,7 @@ pub const DynamicCallRegistry = struct {
             return error.SignatureMismatch;
         var linear_count: usize = 0;
         for (arguments, contract.parameters) |value, parameter| {
-            if (@as(std.meta.Tag(DynamicValue), value) != parameter.value_kind) return error.TypeMismatch;
+            if (std.meta.activeTag(value) != parameter.value_kind) return error.TypeMismatch;
             if (parameter.ownership != .value) {
                 linear_count += 1;
                 if (linear_count > 1) return error.LinearArity;
@@ -406,6 +407,11 @@ pub const DynamicCallRegistry = struct {
         if (arguments.len > prepared.len) return error.ArityLimit;
         @memcpy(prepared[0..arguments.len], arguments);
         var lease: ?BorrowLease = null;
+        defer {
+            if (lease) |*active| {
+                active.close() catch {};
+            }
+        }
         for (contract.parameters, 0..) |parameter, index| {
             if (parameter.ownership == .borrow_shared or parameter.ownership == .borrow_exclusive) {
                 const mode: BorrowMode = if (parameter.ownership == .borrow_shared) .shared else .exclusive;
@@ -417,7 +423,6 @@ pub const DynamicCallRegistry = struct {
             if (parameter.ownership == .move) prepared[index] = .{ .owner = try prepared[index].owner.move() };
         }
         const result = try contract.implementation(contract.context, prepared[0..arguments.len]);
-        if (lease) |*active| try active.close();
         return result;
     }
 };
