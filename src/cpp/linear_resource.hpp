@@ -1,6 +1,8 @@
 #pragma once
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -44,6 +46,7 @@ struct control_base {
     resource_kind kind{resource_kind::memory};
     std::uint32_t rights{0};
     bool active{true};
+    bool owner_abandoned{false};
     std::uint64_t next_lease{1};
     std::unordered_map<std::uint64_t, borrow_mode> leases;
 };
@@ -112,6 +115,12 @@ public:
         auto it = state_->leases.find(lease_id_);
         if (it != state_->leases.end() && state_->generation == generation_)
             state_->leases.erase(it);
+        if (state_->owner_abandoned && state_->leases.empty()) {
+            state_->active = false;
+            state_->owner_abandoned = false;
+            if (state_->generation != std::numeric_limits<std::uint64_t>::max())
+                ++state_->generation;
+        }
         active_ = false;
     }
 
@@ -164,21 +173,7 @@ public:
         other.valid_ = false;
     }
 
-    resource_owner& operator=(resource_owner&& other) {
-        if (this != &other) {
-            release_noexcept();
-            std::scoped_lock lock(state_mutex(), other.state_mutex());
-            other.validate_locked(right::move_right);
-            if (!other.state_->leases.empty()) throw safety_error("borrow-conflict");
-            state_ = std::move(other.state_);
-            generation_ = other.generation_;
-            owner_id_ = next_identity();
-            state_->owner_id = owner_id_;
-            valid_ = true;
-            other.valid_ = false;
-        }
-        return *this;
-    }
+    resource_owner& operator=(resource_owner&&) = delete;
 
     ~resource_owner() { release_noexcept(); }
 
@@ -241,17 +236,10 @@ private:
     resource_owner(std::shared_ptr<control<T>> state, std::uint64_t generation, std::uint64_t owner_id)
         : state_(std::move(state)), generation_(generation), owner_id_(owner_id), valid_(true) {}
 
-    static std::uint64_t state_owner_id(const std::shared_ptr<control<T>>& state) {
-        return state->owner_id;
-    }
-
-    std::mutex& state_mutex() { return state_->mutex; }
-
     void validate_locked(std::uint32_t required) const {
         if (!valid_ || !state_ || !state_->active ||
             state_->generation != generation_ || state_->owner_id != owner_id_)
             throw safety_error("stale-owner");
-        if (state_->kind != state_->kind) throw safety_error("wrong-resource-kind");
         if ((state_->rights & required) != required) throw safety_error("permission-denied");
     }
 
@@ -259,12 +247,15 @@ private:
         if (!valid_ || !state_) return;
         try {
             std::lock_guard lock(state_->mutex);
-            if (state_->generation == generation_ && state_->owner_id == owner_id_ &&
-                state_->leases.empty()) {
-                state_->active = false;
+            if (state_->generation == generation_ && state_->owner_id == owner_id_) {
                 state_->owner_id = 0;
-                if (state_->generation != std::numeric_limits<std::uint64_t>::max())
-                    ++state_->generation;
+                if (state_->leases.empty()) {
+                    state_->active = false;
+                    if (state_->generation != std::numeric_limits<std::uint64_t>::max())
+                        ++state_->generation;
+                } else {
+                    state_->owner_abandoned = true;
+                }
             }
         } catch (...) {}
         valid_ = false;
