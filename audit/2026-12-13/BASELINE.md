@@ -45,3 +45,8 @@ The CSV lists every tracked file in the captured tree. The owner area and role a
 
 - P1: [#29 — SHA-256 checkout and five remaining contract failures](https://github.com/Ivan-VHS/SAM/issues/29).
 - Existing proposed checkout fix: [PR #20](https://github.com/Ivan-VHS/SAM/pull/20), still draft; its observed run has 5 remaining failing jobs (schema, Go source syntax, Kotlin entry point, Reaper CLI contract and jq input).
+
+
+## Main-branch protection remediation
+
+- P1: [#31 — enforce default-branch review and required CI protection](https://github.com/Ivan-VHS/SAM/issues/31). This issue is an administrator action; branch protection/ruleset writes are not available through the connected GitHub integration in this session.
