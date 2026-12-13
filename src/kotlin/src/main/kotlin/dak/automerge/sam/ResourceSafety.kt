@@ -13,7 +13,7 @@ enum class SafetyEffect {
 
 class ResourceSafetyException(val code: String, message: String) : IllegalStateException(message)
 
-private data class ResourceState<T>(
+internal data class ResourceState<T>(
     var value: T,
     val kind: SafetyResourceKind,
     val rights: Set<String>,
