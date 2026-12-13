@@ -144,6 +144,15 @@ export class ResourceOwner<T> {
     return new BorrowLease(this.state, this.generation, id, mode);
   }
 
+  canMove(): boolean {
+    try {
+      this.assertLive("move");
+      return this.state.leases.size === 0;
+    } catch {
+      return false;
+    }
+  }
+
   move(): ResourceOwner<T> {
     this.assertLive("move");
     if (this.state.leases.size !== 0) {
@@ -196,5 +205,112 @@ export class BorrowLease<T> {
     this.assertActive();
     this.state.leases.delete(this.id);
     this.active = false;
+  }
+}
+
+
+export type DynamicOwnership = "value" | "borrow_shared" | "borrow_exclusive" | "move";
+
+export interface DynamicParameter<T = unknown> {
+  readonly validate: (value: unknown) => value is T;
+  readonly ownership: DynamicOwnership;
+}
+
+export interface DynamicCapabilityRequest {
+  readonly principal: string;
+  readonly resource: string;
+  readonly objectId: string;
+  readonly generation: number;
+  readonly rangeStart: number;
+  readonly rangeEnd: number;
+  readonly now: number;
+}
+
+interface DynamicEntry {
+  readonly signature: string;
+  readonly parameters: readonly DynamicParameter[];
+  readonly effects: readonly EffectOperation[];
+  readonly resultValidate: (value: unknown) => boolean;
+  readonly implementation: (...args: unknown[]) => unknown;
+}
+
+export class DynamicCallRegistry {
+  private readonly entries = new Map<string, DynamicEntry>();
+
+  register(
+    name: string,
+    signature: string,
+    parameters: readonly DynamicParameter[],
+    effects: readonly EffectOperation[],
+    resultValidate: (value: unknown) => boolean,
+    implementation: (...args: unknown[]) => unknown,
+  ): void {
+    if (!name || !signature || this.entries.has(name) ||
+        typeof implementation !== "function" || typeof resultValidate !== "function") {
+      throw new ResourceSafetyError("invalid-registration", "dynamic call registration is invalid or duplicated");
+    }
+    if (new Set(effects).size !== effects.length) {
+      throw new ResourceSafetyError("invalid-registration", "dynamic effect list has duplicates");
+    }
+    this.entries.set(name, { signature, parameters: [...parameters], effects: [...effects], resultValidate, implementation });
+  }
+
+  dispatch(
+    name: string,
+    signature: string,
+    args: readonly unknown[],
+    authority: HostCapabilityAuthority,
+    grants: ReadonlyMap<EffectOperation, CapabilityToken>,
+    context: DynamicCapabilityRequest,
+  ): unknown {
+    const entry = this.entries.get(name);
+    if (!entry) throw new ResourceSafetyError("unknown-dynamic-symbol", "dynamic symbol is not registered");
+    if (entry.signature !== signature) throw new ResourceSafetyError("signature-mismatch", "dynamic signature identity mismatch");
+    if (args.length !== entry.parameters.length) throw new ResourceSafetyError("arity-mismatch", "dynamic argument count mismatch");
+
+    const linearObjects = new Set<unknown>();
+    entry.parameters.forEach((parameter, index) => {
+      const value = args[index];
+      if (!parameter.validate(value)) throw new ResourceSafetyError("type-mismatch", `argument ${index} failed runtime type validation`);
+      if (parameter.ownership !== "value") {
+        if (linearObjects.has(value)) throw new ResourceSafetyError("aliasing", "resource appears in multiple linear parameters");
+        linearObjects.add(value);
+      }
+      if (parameter.ownership === "move" &&
+          (!(value instanceof ResourceOwner) || !value.canMove())) {
+        throw new ResourceSafetyError("move-unavailable", "move parameter is not a movable live owner");
+      }
+    });
+
+    // Authorization is completed before any transfer or borrow side effect.
+    for (const operation of entry.effects) {
+      authority.authorize(grants.get(operation), { ...context, operation });
+    }
+
+    const leases: BorrowLease<unknown>[] = [];
+    try {
+      const prepared = entry.parameters.map((parameter, index) => {
+        const value = args[index];
+        if (parameter.ownership === "move") {
+          return (value as ResourceOwner<unknown>).move();
+        }
+        if (parameter.ownership === "borrow_shared" || parameter.ownership === "borrow_exclusive") {
+          if (!(value instanceof ResourceOwner)) {
+            throw new ResourceSafetyError("borrow-unavailable", "borrow parameter is not a managed owner");
+          }
+          const lease = value.borrow(parameter.ownership === "borrow_shared" ? "shared" : "exclusive");
+          leases.push(lease as BorrowLease<unknown>);
+          return lease;
+        }
+        return value;
+      });
+      const result = entry.implementation(...prepared);
+      if (!entry.resultValidate(result)) {
+        throw new ResourceSafetyError("result-mismatch", "dynamic call result failed its registered type contract");
+      }
+      return result;
+    } finally {
+      for (const lease of leases.reverse()) lease.close();
+    }
   }
 }
