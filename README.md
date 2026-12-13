@@ -9,6 +9,11 @@
 
 SAM coordinates pull-request eligibility, speculative queue planning and repository-level auto-merge. One policy contract is mirrored across C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang and Reaper. Malbolge is kept as an esoteric-language sentinel artifact and is not used for production policy execution.
 
+
+## Repository handbook
+
+Руководство оператора: [старт](docs/handbook/index.md) · [учебный маршрут](docs/handbook/LEARNING_PATH.md) · [архитектура](docs/handbook/ARCHITECTURE_MAP.md) · [eligibility и evidence](docs/handbook/QUALITY_AND_COMPLETION.md).
+
 ## Operating model
 
 - **Reaper** is the canonical readable policy contract.
