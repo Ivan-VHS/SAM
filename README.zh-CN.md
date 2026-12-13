@@ -1,5 +1,8 @@
 # SAM — Safe Auto-Merge
 
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** 作品集采用统一的视觉外壳；每个产品自身的用途、技术边界、成熟度与身份仍是首要准则。
 **多语言策略与合并队列控制系统。**
 
 SAM 协调 pull request 资格判断、预演队列规划以及仓库级 auto-merge。统一策略契约映射到 C#、TypeScript、Go、Rust、Kotlin、Swift、PHP、SQL、Bash、Lua、Zig、Haskell、Erlang 和 Reaper。Malbolge 作为晦涩语言的 sentinel 教育/归档文件保留，不用于生产策略执行。
