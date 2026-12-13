@@ -150,3 +150,7 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 
 - [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
+
+## Human Agency
+
+[Human Agency implementation and verification](docs/HUMAN_AGENCY_V1.md)
