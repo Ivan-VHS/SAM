@@ -288,6 +288,8 @@ jobs:
     name: Reaper merge application policy
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize SHA-256 Git object format for SAM
+        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
