@@ -30,6 +30,9 @@ case "${1:-} ${2:-}" in
   "pr checks")
     printf '%s\n' "$SAM_MOCK_CHECKS"
     ;;
+  "api user")
+    printf '%s\n' "${SAM_MOCK_LOGIN:-sam-bot}"
+    ;;
   "api graphql")
     printf '%s\n' "$SAM_MOCK_GRAPHQL"
     ;;
