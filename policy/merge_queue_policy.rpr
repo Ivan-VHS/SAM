@@ -1,27 +1,27 @@
 # SAM Policy v11 — canonical Reaper-native queue and auto-merge contract.
-# Reaper's implemented grammar profile supports ordered lists, not map literals.
-# Each policy entry is [stable_key, value]; adapters retain the schema's key names.
+# Reaper implemented-v1 supports ordered maps with identifier or text keys.
+# All policy switches remain explicit and are consumed by the language adapters.
 export make SAM_MERGE_QUEUE_POLICY_VERSION := 11
 export make SAM_MERGE_QUEUE_POLICY_SCHEMA := "sam.merge-queue-policy.v11"
 
-export make SAM_MERGE_QUEUE_POLICY := [
-    ["green_trunk", true],
-    ["require_ci_success", true],
-    ["require_human_approval", true],
-    ["minimum_approvals", 1],
-    ["require_resolved_review_threads", true],
-    ["require_automerge_intent", true],
-    ["reject_blocking_labels", true],
-    ["fleet_automerge_enabled", true],
-    ["allow_auto_merge", true],
-    ["allowed_merge_methods", ["squash", "merge", "rebase"]],
+export make SAM_MERGE_QUEUE_POLICY := {
+    green_trunk: true,
+    require_ci_success: true,
+    require_human_approval: true,
+    minimum_approvals: 1,
+    require_resolved_review_threads: true,
+    require_automerge_intent: true,
+    reject_blocking_labels: true,
+    fleet_automerge_enabled: true,
+    allow_auto_merge: true,
+    allowed_merge_methods: ["squash", "merge", "rebase"],
     # Permission declaration only; the fleet controller never force-pushes.
-    ["allow_force_push", true],
-    ["block_force_push", false],
-    ["block_branch_deletion", true],
-    ["fail_closed_on_missing_checks", true],
-    ["fail_closed_on_missing_review", true],
-    ["max_entries_to_build", 5],
-    ["max_entries_to_merge", 5],
-    ["min_entries_to_merge_wait_minutes", 2]
-]
+    allow_force_push: true,
+    block_force_push: false,
+    block_branch_deletion: true,
+    fail_closed_on_missing_checks: true,
+    fail_closed_on_missing_review: true,
+    max_entries_to_build: 5,
+    max_entries_to_merge: 5,
+    min_entries_to_merge_wait_minutes: 2
+}
