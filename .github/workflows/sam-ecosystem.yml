@@ -1,0 +1,24 @@
+name: SAM Ecosystem Gate
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-ecosystem-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-contract:
+    uses: ./.github/workflows/reusable-ecosystem-contract.yml
+    with:
+      control-plane-ref: ${{ github.sha }}
+    permissions:
+      contents: read
