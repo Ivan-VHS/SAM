@@ -1,0 +1,526 @@
+{
+  "schema_version": "1.0.0",
+  "system": "IVHS Unified Typography System — UTS-30",
+  "revision_date": "2026-12-13",
+  "family_count": 30,
+  "group_counts": {
+    "sans": 6,
+    "serif": 5,
+    "slab": 2,
+    "display": 5,
+    "mono": 4,
+    "script": 8
+  },
+  "families": [
+    {
+      "id": "inter",
+      "family": "Inter",
+      "group": "sans",
+      "signature": "Neutral neo-grotesque; stable spacing and low-noise interface texture.",
+      "roles": [
+        "ui",
+        "body"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "manrope",
+      "family": "Manrope",
+      "group": "sans",
+      "signature": "Geometric humanist; open counters and soft, controlled terminals.",
+      "roles": [
+        "product-ui",
+        "headings"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "ubuntu",
+      "family": "Ubuntu",
+      "group": "sans",
+      "signature": "Humanist technical sans; warm curves and a recognisable workstation voice.",
+      "roles": [
+        "system-ui",
+        "technical-copy"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "ibm-plex-sans",
+      "family": "IBM Plex Sans",
+      "group": "sans",
+      "signature": "Industrial humanist; precise construction for engineering interfaces.",
+      "roles": [
+        "engineering-ui",
+        "labels"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "source-sans-3",
+      "family": "Source Sans 3",
+      "group": "sans",
+      "signature": "Quiet editorial humanist; comfortable long-form interface reading.",
+      "roles": [
+        "documents",
+        "body"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "noto-sans",
+      "family": "Noto Sans",
+      "group": "sans",
+      "signature": "Coverage-oriented neutral sans; preferred script-safe fallback candidate.",
+      "roles": [
+        "fallback",
+        "multilingual-ui"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "pt-serif",
+      "family": "PT Serif",
+      "group": "serif",
+      "signature": "Newspaper-derived text serif; compact, sturdy editorial rhythm.",
+      "roles": [
+        "reading",
+        "documentation"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "lora",
+      "family": "Lora",
+      "group": "serif",
+      "signature": "Warm contemporary book serif; lively curves without ornamental excess.",
+      "roles": [
+        "long-form",
+        "editorial"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "literata",
+      "family": "Literata",
+      "group": "serif",
+      "signature": "Purposeful reading serif; clear text colour across sustained paragraphs.",
+      "roles": [
+        "long-reading",
+        "research"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "playfair-display",
+      "family": "Playfair Display",
+      "group": "serif",
+      "signature": "High-contrast display serif; formal headline and title character.",
+      "roles": [
+        "editorial-display",
+        "hero-title"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "cormorant-garamond",
+      "family": "Cormorant Garamond",
+      "group": "serif",
+      "signature": "Fine, dramatic old-style contrast; literary and ceremonial emphasis.",
+      "roles": [
+        "literary-display",
+        "pull-quotes"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "bitter",
+      "family": "Bitter",
+      "group": "slab",
+      "signature": "Dense sturdy slab serif; assertive headings and durable screen reading.",
+      "roles": [
+        "slab-display",
+        "section-heading"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "zilla-slab",
+      "family": "Zilla Slab",
+      "group": "slab",
+      "signature": "Contemporary editorial slab; broad, friendly forms with a firm baseline.",
+      "roles": [
+        "editorial-slab",
+        "brand-support"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "oswald",
+      "family": "Oswald",
+      "group": "display",
+      "signature": "Narrow vertical display sans; compact poster hierarchy.",
+      "roles": [
+        "condensed-display",
+        "compact-title"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "teko",
+      "family": "Teko",
+      "group": "display",
+      "signature": "Tall, compressed display; emphatic numerals and vertical rhythm.",
+      "roles": [
+        "poster-display",
+        "large-numerals"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "roboto-condensed",
+      "family": "Roboto Condensed",
+      "group": "display",
+      "signature": "Practical condensed grotesque; high information density without script styling.",
+      "roles": [
+        "dense-labels",
+        "compact-ui"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "archivo-black",
+      "family": "Archivo Black",
+      "group": "display",
+      "signature": "Heavy, blunt grotesque; strong silhouette for short brand headlines.",
+      "roles": [
+        "heavy-display",
+        "hero-title"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "russo-one",
+      "family": "Russo One",
+      "group": "display",
+      "signature": "Squared mechanical display; athletic, forward and deliberately geometric.",
+      "roles": [
+        "industrial-display",
+        "short-calls"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "jetbrains-mono",
+      "family": "JetBrains Mono",
+      "group": "mono",
+      "signature": "Code-first monospaced face; clear punctuation and developer-oriented rhythm.",
+      "roles": [
+        "source-code",
+        "debugger"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "ibm-plex-mono",
+      "family": "IBM Plex Mono",
+      "group": "mono",
+      "signature": "Technical terminal mono; restrained industrial texture for logs and metrics.",
+      "roles": [
+        "terminal",
+        "telemetry"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "fira-code",
+      "family": "Fira Code",
+      "group": "mono",
+      "signature": "Programming mono with optional ligature features; ligatures must remain a preference.",
+      "roles": [
+        "code-editor",
+        "syntax"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "pt-mono",
+      "family": "PT Mono",
+      "group": "mono",
+      "signature": "Compact fixed-width face; tabular records and dense identifiers.",
+      "roles": [
+        "tables",
+        "fixed-width-data"
+      ],
+      "cyrillic": "verify-exact-file"
+    },
+    {
+      "id": "caveat",
+      "family": "Caveat",
+      "group": "script",
+      "signature": "Quick handwritten note; relaxed, legible, informal stroke.",
+      "roles": [
+        "handwritten-note",
+        "annotation"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "marck-script",
+      "family": "Marck Script",
+      "group": "script",
+      "signature": "Elegant connected handwriting; controlled signature-like motion.",
+      "roles": [
+        "signature",
+        "short-accent"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "bad-script",
+      "family": "Bad Script",
+      "group": "script",
+      "signature": "Natural uneven handwriting; human warmth for brief marginalia.",
+      "roles": [
+        "personal-note",
+        "annotation"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "lobster",
+      "family": "Lobster",
+      "group": "script",
+      "signature": "Compact retro brush script; distinctive logo wordmarks, not paragraphs.",
+      "roles": [
+        "brand-mark",
+        "short-display"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "pacifico",
+      "family": "Pacifico",
+      "group": "script",
+      "signature": "Rounded surf-retro script; softer and more playful than Lobster.",
+      "roles": [
+        "retro-brand",
+        "short-display"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "comforter",
+      "family": "Comforter",
+      "group": "script",
+      "signature": "Loose expressive brush lettering; atmospheric headline accents only.",
+      "roles": [
+        "expressive-display",
+        "poster"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "comforter-brush",
+      "family": "Comforter Brush",
+      "group": "script",
+      "signature": "High-energy broad brush stroke; oversized poster lettering only.",
+      "roles": [
+        "brush-display",
+        "poster"
+      ],
+      "cyrillic": "project-approved"
+    },
+    {
+      "id": "miama-nueva",
+      "family": "Miama Nueva",
+      "group": "script",
+      "signature": "Fine ornamental calligraphy; delicate, formal and spacious display use.",
+      "roles": [
+        "ornamental-display",
+        "formal-accent"
+      ],
+      "cyrillic": "project-approved"
+    }
+  ],
+  "semantic_roles": {
+    "ui": "Inter",
+    "body": "Source Sans 3",
+    "multilingual_fallback": "Noto Sans",
+    "engineering": "IBM Plex Sans",
+    "editorial": "Literata",
+    "serif": "PT Serif",
+    "slab": "Bitter",
+    "display": "Archivo Black",
+    "condensed": "Oswald",
+    "code": "JetBrains Mono",
+    "data": "IBM Plex Mono",
+    "handwritten": "Caveat",
+    "signature": "Marck Script",
+    "brand": "Lobster",
+    "brush": "Comforter Brush"
+  },
+  "fallback_stacks": {
+    "ui": [
+      "Inter",
+      "Noto Sans",
+      "Segoe UI",
+      "Arial",
+      "sans-serif"
+    ],
+    "document": [
+      "Source Sans 3",
+      "Noto Sans",
+      "Segoe UI",
+      "Arial",
+      "sans-serif"
+    ],
+    "humanist": [
+      "Ubuntu",
+      "Source Sans 3",
+      "Noto Sans",
+      "Segoe UI",
+      "sans-serif"
+    ],
+    "engineering": [
+      "IBM Plex Sans",
+      "Inter",
+      "Noto Sans",
+      "Segoe UI",
+      "sans-serif"
+    ],
+    "editorial": [
+      "Literata",
+      "PT Serif",
+      "Lora",
+      "Georgia",
+      "serif"
+    ],
+    "serif": [
+      "PT Serif",
+      "Lora",
+      "Georgia",
+      "serif"
+    ],
+    "slab": [
+      "Bitter",
+      "Zilla Slab",
+      "Georgia",
+      "serif"
+    ],
+    "condensed": [
+      "Oswald",
+      "Roboto Condensed",
+      "Teko",
+      "Arial Narrow",
+      "sans-serif"
+    ],
+    "display": [
+      "Archivo Black",
+      "Russo One",
+      "Inter",
+      "Noto Sans",
+      "sans-serif"
+    ],
+    "mono": [
+      "JetBrains Mono",
+      "IBM Plex Mono",
+      "Fira Code",
+      "PT Mono",
+      "Consolas",
+      "monospace"
+    ],
+    "data": [
+      "IBM Plex Mono",
+      "PT Mono",
+      "Noto Sans Mono",
+      "Consolas",
+      "monospace"
+    ],
+    "script": [
+      "Caveat",
+      "Marck Script",
+      "Bad Script",
+      "Noto Sans",
+      "cursive"
+    ],
+    "brand": [
+      "Lobster",
+      "Pacifico",
+      "Comforter",
+      "Comforter Brush",
+      "Noto Sans",
+      "cursive"
+    ],
+    "brush": [
+      "Comforter Brush",
+      "Comforter",
+      "Noto Sans",
+      "cursive"
+    ]
+  },
+  "migration": {
+    "retained_legacy_families": [
+      "Lobster",
+      "Marck Script",
+      "Bad Script",
+      "Comforter",
+      "Comforter Brush",
+      "Caveat",
+      "Pacifico",
+      "Miama Nueva"
+    ],
+    "consolidated_legacy_families": [
+      {
+        "from": "Great Vibes",
+        "to": "Miama Nueva",
+        "reason": "Keep one formal ornamental script slot."
+      },
+      {
+        "from": "Alex Brush",
+        "to": "Marck Script",
+        "reason": "Merge into the controlled handwritten-signature slot."
+      },
+      {
+        "from": "Allura",
+        "to": "Marck Script",
+        "reason": "Merge the light signature role; avoid a second near-identical script slot."
+      },
+      {
+        "from": "Pinyon Script",
+        "to": "Miama Nueva",
+        "reason": "Merge into the formal calligraphic display slot."
+      },
+      {
+        "from": "Italianno",
+        "to": "Miama Nueva",
+        "reason": "Merge into the fine ornamental calligraphy slot."
+      },
+      {
+        "from": "Parisienne",
+        "to": "Marck Script",
+        "reason": "Merge into the informal connected-handwriting slot."
+      },
+      {
+        "from": "Herr Von Muellerhoff",
+        "to": "Comforter Brush",
+        "reason": "Keep one oversized ornamental brush slot."
+      }
+    ]
+  },
+  "distribution": {
+    "mode": "offline-first",
+    "binaries_bundled": false,
+    "binary_status": "catalog-and-adapters-only",
+    "runtime_remote_font_requests": false,
+    "local_font_preferred": true,
+    "license_policy": "Verify the exact upstream font file and its license before bundling. Include original license and copyright notices beside each shipped binary.",
+    "glyph_policy": "The eight retained script families were marked Cyrillic-capable by existing project documentation. Verify Cyrillic and Ukrainian glyph coverage for every other exact font file before bundling; always retain Noto Sans or a platform UI fallback."
+  },
+  "adapters": {
+    "css": "typography-v1.css",
+    "qt": "typography-v1.qss",
+    "native_c": "typography-v1.h",
+    "schema": "typography-v1.schema.json"
+  }
+}
