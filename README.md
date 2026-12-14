@@ -1,5 +1,15 @@
 # SAM — Safe Auto-Merge
 
+> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
+
+**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+
+
+![SAM unified UI/UX hero](docs/uiux/hero.svg)
+
+**Unified UI/UX 2026:** shared components, accessibility and motion contract; [50-pattern product UX specification](docs/UTKA_UNIFIED_UI_UX_2026.md) (design inventory, not an implementation-status claim).
+
+
 **Polyglot policy and merge-queue control plane.**
 
 SAM coordinates pull-request eligibility, speculative queue planning and repository-level auto-merge. One policy contract is mirrored across C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang and Reaper. Malbolge is kept as an esoteric-language sentinel artifact and is not used for production policy execution.
@@ -158,3 +168,24 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 
 - [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
+
+
+## Unified GitHub control plane
+
+SAM is the canonical control plane for the Ivan-VHS repository fleet. The same reusable GitHub Actions contract is called by each project, while each repository keeps its own native build and test workflows.
+
+Install the small YAML parser once, then run the same CLI from the SAM checkout:
+
+```sh
+python -m pip install PyYAML==6.0.2
+python tools/samctl.py verify --repo ../Pytyliki
+python tools/samctl.py audit --repo ../Reaper --format json
+python tools/samctl.py fleet list
+python tools/samctl.py fleet dry-run
+```
+
+Use `make sam-verify`, `make sam-audit`, `make fleet-list`, or `make fleet-dry` from this repository. The live queue command is deliberately explicit: `python tools/samctl.py fleet request --confirm`.
+
+The fleet adapter only requests GitHub auto-merge. It never performs an immediate merge, force-push, branch rewrite, or protection bypass. A PR must carry the configured `automerge` label, target an allow-listed base branch, use a Conventional Commit title, have a human approval on its exact current head SHA, have all review threads resolved, pass every reported check, and pass the named SAM workflow contract. Fork PRs and blocking labels are rejected by default. GitHub remains responsible for the final merge decision under repository rules.
+
+The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
