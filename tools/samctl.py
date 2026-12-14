@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""SAM control-plane CLI for repository workflow contracts and safe fleet automation."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+VERSION = "1.0.0"
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CONFIG = ROOT / ".github" / "federation-repos.json"
+DEFAULT_POLICY = ROOT / ".github" / "auto-merge-omega-policy.v1.json"
+
+
+def load_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"cannot read {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON in {path}:{exc.lineno}:{exc.colno}: {exc.msg}") from exc
+
+
+def load_yaml(path: Path) -> Any:
+    try:
+        import yaml
+    except ImportError as exc:
+        raise RuntimeError(
+            "PyYAML is required for workflow validation. Install it with: "
+            "python -m pip install PyYAML==6.0.2"
+        ) from exc
+
+    try:
+        return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    except (OSError, yaml.YAMLError) as exc:
+        raise ValueError(f"invalid workflow YAML in {path}: {exc}") from exc
+
+
+def inspect_repository(repo: Path) -> dict[str, Any]:
+    repo = repo.resolve()
+    workflow_dir = repo / ".github" / "workflows"
+    errors: list[str] = []
+    warnings: list[str] = []
+    workflows: list[dict[str, Any]] = []
+
+    if not repo.is_dir():
+        return {"repository": str(repo), "errors": [f"repository path does not exist: {repo}"],
+                "warnings": [], "workflows": []}
+
+    if not workflow_dir.is_dir():
+        errors.append("missing .github/workflows directory")
+        return {"repository": str(repo), "errors": errors, "warnings": warnings,
+                "workflows": workflows}
+
+    files = sorted([*workflow_dir.rglob("*.yml"), *workflow_dir.rglob("*.yaml")])
+    if not files:
+        errors.append("no GitHub Actions workflow files found")
+
+    gate_path = workflow_dir / "sam-ecosystem.yml"
+    if not gate_path.is_file():
+        errors.append("missing required SAM control-plane entrypoint: .github/workflows/sam-ecosystem.yml")
+
+    for path in files:
+        relative = path.relative_to(repo).as_posix()
+        try:
+            document = load_yaml(path)
+        except (ValueError, RuntimeError) as exc:
+            errors.append(str(exc))
+            continue
+
+        if not isinstance(document, dict):
+            errors.append(f"{relative}: workflow root must be a YAML mapping")
+            continue
+
+        if not isinstance(document.get("name"), str) or not document.get("name", "").strip():
+            errors.append(f"{relative}: missing non-empty workflow name")
+        if "on" not in document:
+            errors.append(f"{relative}: missing trigger declaration ('on')")
+        if not isinstance(document.get("jobs"), dict) or not document.get("jobs"):
+            errors.append(f"{relative}: jobs must be a non-empty mapping")
+            continue
+
+        workflow_warnings: list[str] = []
+        if "permissions" not in document and not any(
+            isinstance(job, dict) and "permissions" in job
+            for job in document["jobs"].values()
+        ):
+            workflow_warnings.append("no explicit permissions block")
+        if "concurrency" not in document:
+            workflow_warnings.append("no workflow-level concurrency group")
+
+        for job_id, job in document["jobs"].items():
+            if not isinstance(job, dict):
+                errors.append(f"{relative}: job '{job_id}' must be a mapping")
+                continue
+            if "runs-on" not in job and "uses" not in job:
+                errors.append(f"{relative}: job '{job_id}' needs runs-on or reusable-workflow uses")
+            if "timeout-minutes" not in job:
+                workflow_warnings.append(f"job '{job_id}' has no timeout-minutes")
+
+        def collect_uses(value: Any) -> list[str]:
+            found: list[str] = []
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if key == "uses" and isinstance(child, str):
+                        found.append(child)
+                    else:
+                        found.extend(collect_uses(child))
+            elif isinstance(value, list):
+                for child in value:
+                    found.extend(collect_uses(child))
+            return found
+
+        for action_ref in collect_uses(document):
+            if action_ref.startswith("./") or action_ref.startswith("docker://"):
+                continue
+            if "@" not in action_ref:
+                workflow_warnings.append(f"uses reference has no version pin: {action_ref}")
+                continue
+            revision = action_ref.rsplit("@", 1)[1]
+            if len(revision) != 40:
+                workflow_warnings.append(f"action/reusable workflow is tag-pinned, not SHA-pinned: {action_ref}")
+
+        trigger_text = json.dumps(document.get("on", {}), ensure_ascii=False)
+        if "pull_request_target" in trigger_text:
+            if "run" in json.dumps(document.get("jobs", {}), ensure_ascii=False):
+                workflow_warnings.append(
+                    "pull_request_target workflow contains run steps; verify that untrusted PR code is never executed"
+                )
+
+        workflows.append({
+            "path": relative,
+            "name": document.get("name", ""),
+            "jobs": len(document["jobs"]),
+            "warnings": workflow_warnings,
+        })
+        warnings.extend(f"{relative}: {warning}" for warning in workflow_warnings)
+
+    return {
+        "repository": str(repo),
+        "workflow_count": len(workflows),
+        "error_count": len(errors),
+        "warning_count": len(warnings),
+        "errors": errors,
+        "warnings": warnings,
+        "workflows": workflows,
+    }
+
+
+def print_report(report: dict[str, Any], output_format: str) -> None:
+    if output_format == "json":
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+
+    print(f"SAM Control Plane {VERSION}")
+    print(f"Repository: {report['repository']}")
+    print(
+        f"Workflows: {report.get('workflow_count', 0)} | "
+        f"Errors: {report['error_count']} | Warnings: {report['warning_count']}"
+    )
+    for error in report["errors"]:
+        print(f"ERROR  {error}")
+    for warning in report["warnings"]:
+        print(f"WARN   {warning}")
+    if not report["errors"]:
+        print("RESULT: PASS — workflow contract is structurally valid.")
+    else:
+        print("RESULT: FAIL — fix the errors before merging.")
+
+
+def command_verify(args: argparse.Namespace) -> int:
+    report = inspect_repository(Path(args.repo))
+    print_report(report, args.format)
+    return 1 if report["error_count"] else 0
+
+
+def command_fleet_list(args: argparse.Namespace) -> int:
+    try:
+        config = load_json(Path(args.config))
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+    repositories = config.get("repositories") if isinstance(config, dict) else None
+    if not isinstance(repositories, list):
+        print("ERROR: federation config must contain a repositories array", file=sys.stderr)
+        return 2
+
+    print(f"Fleet config: {args.config}")
+    for item in repositories:
+        if not isinstance(item, dict):
+            continue
+        state = "enabled" if item.get("enabled") is True else "disabled"
+        branches = ", ".join(item.get("base_branches", ["main"]))
+        print(f"{state:8} {item.get('repo', '<invalid>')}  [{branches}]")
+    return 0
+
+
+def command_fleet_run(args: argparse.Namespace) -> int:
+    if args.mode == "request" and not args.confirm:
+        print(
+            "Refusing to request auto-merge without explicit --confirm. "
+            "Use 'fleet dry-run' first.",
+            file=sys.stderr,
+        )
+        return 2
+
+    script = ROOT / "scripts" / "fleet_automerge.sh"
+    if not script.is_file():
+        print(f"ERROR: fleet adapter not found: {script}", file=sys.stderr)
+        return 2
+
+    environment = os.environ.copy()
+    environment["DRY_RUN"] = "1" if args.mode == "dry-run" else "0"
+    try:
+        return subprocess.run(
+            ["bash", str(script), str(Path(args.config).resolve())],
+            cwd=ROOT,
+            env=environment,
+            check=False,
+        ).returncode
+    except FileNotFoundError:
+        print("ERROR: Bash is required for fleet automation (Git Bash or WSL on Windows).",
+              file=sys.stderr)
+        return 2
+
+
+def command_doctor(args: argparse.Namespace) -> int:
+    repo = Path(args.repo).resolve()
+    checks = {
+        "git": shutil.which("git") is not None,
+        "gh": shutil.which("gh") is not None,
+        "jq": shutil.which("jq") is not None,
+    }
+    try:
+        import yaml  # noqa: F401
+        checks["PyYAML"] = True
+    except ImportError:
+        checks["PyYAML"] = False
+
+    checks["workflow directory"] = (repo / ".github" / "workflows").is_dir()
+    checks["SAM control-plane entrypoint"] = (
+        repo / ".github" / "workflows" / "sam-ecosystem.yml"
+    ).is_file()
+
+    for name, available in checks.items():
+        print(f"{'OK' if available else 'MISSING':7} {name}")
+
+    if checks["gh"] and checks["jq"]:
+        auth = subprocess.run(
+            ["gh", "auth", "status"], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, check=False,
+        )
+        print(f"{'OK' if auth.returncode == 0 else 'MISSING':7} GitHub CLI authentication")
+    return 0 if all(checks.values()) else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="samctl",
+        description="One CLI for SAM workflow contracts and safe GitHub fleet automation.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    for name, handler in (("verify", command_verify), ("audit", command_verify)):
+        item = commands.add_parser(name, help="validate workflow structure and report policy drift")
+        item.add_argument("--repo", default=".", help="repository working tree (default: current directory)")
+        item.add_argument("--format", choices=("text", "json"), default="text")
+        item.set_defaults(handler=handler)
+
+    fleet = commands.add_parser("fleet", help="inspect and operate the configured repository fleet")
+    fleet_commands = fleet.add_subparsers(dest="fleet_command", required=True)
+    listing = fleet_commands.add_parser("list", help="list configured repositories")
+    listing.add_argument("--config", default=str(DEFAULT_CONFIG))
+    listing.set_defaults(handler=command_fleet_list)
+
+    for mode, help_text in (
+        ("dry-run", "evaluate auto-merge eligibility without side effects"),
+        ("request", "request GitHub auto-merge for explicitly opted-in eligible PRs"),
+    ):
+        item = fleet_commands.add_parser(mode, help=help_text)
+        item.add_argument("--config", default=str(DEFAULT_CONFIG))
+        item.add_argument("--confirm", action="store_true",
+                          help="required acknowledgement for the request mode")
+        item.set_defaults(handler=command_fleet_run, mode=mode)
+
+    doctor = commands.add_parser("doctor", help="check local tooling and repository setup")
+    doctor.add_argument("--repo", default=".")
+    doctor.set_defaults(handler=command_doctor)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.handler(args))
+    except (ValueError, RuntimeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
