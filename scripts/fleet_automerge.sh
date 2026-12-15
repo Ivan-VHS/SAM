@@ -42,6 +42,8 @@ jq -e '
 ' "$POLICY_FILE" >/dev/null || fail "Invalid or unsafe SAM auto-merge policy."
 
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated."
+PR_AUTHOR="${PR_AUTHOR:-$(gh api user --jq .login)}"
+[[ -n "$PR_AUTHOR" ]] || fail "Could not resolve the authenticated GitHub login."
 
 METHOD="$(jq -r '.merge_method // "squash"' "$CONFIG_FILE")"
 AUTOMERGE_LABEL="$(jq -r '.automerge_label // "automerge"' "$CONFIG_FILE")"
