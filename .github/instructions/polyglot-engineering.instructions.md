@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.c,**/*.cs,**/*.css,**/*.erl,**/*.go,**/*.h,**/*.hs,**/*.html,**/*.js,**/*.kt,**/*.kts,**/*.lua,**/*.mjs,**/*.php,**/*.py,**/*.rpr,**/*.rs,**/*.sh,**/*.sql,**/*.swift,**/*.ts,**/*.zig"
+applyTo: "**/*.c,**/*.cs,**/*.css,**/*.erl,**/*.go,**/*.h,**/*.hs,**/*.html,**/*.js,**/*.kt,**/*.kts,**/*.lua,**/*.mjs,**/*.php,**/*.py,**/*.rpr,**/*.rs,**/*.sh,**/*.sql,**/*.swift,**/*.ts,**/*.zig,**/*.qss"
 ---
 
 # Polyglot engineering instructions — 2026
@@ -128,6 +128,12 @@ Use ESM, node:test and safe process invocation; keep parsing deterministic and a
 **Canonical owner:** Control Center.
 
 Expose queue state and failure reasons accessibly; never present speculative queue calculations as completed merges.
+
+### Qt Style Sheets (.qss)
+
+**Canonical owner:** Shared Qt design system.
+
+Keep QSS selectors scoped to stable widget/object names. Preserve keyboard focus visibility, contrast, high-DPI scaling and reduced visual noise. Test dark/light surfaces and disabled, hover, pressed and focus states; do not encode application behavior in stylesheets.
 
 ## 2026 quality bar
 
