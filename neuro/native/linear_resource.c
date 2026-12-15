@@ -178,13 +178,13 @@ sam_safety_status sam_resource_acquire(sam_resource_registry *registry, sam_reso
     }
 
     {
+        const uint32_t new_slot = registry->capacity;
         sam_safety_status status = grow_registry(registry);
         if (status != SAM_SAFETY_OK) {
             unlock_registry(registry);
             return status;
         }
-        i = registry->capacity / 2u;
-        if (registry->capacity == 16u && i == 0u) i = 0u;
+        i = new_slot;
         sam_resource_slot *slot = &registry->slots[i];
         if (registry->next_owner == UINT64_MAX) {
             unlock_registry(registry);
