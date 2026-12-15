@@ -29,7 +29,9 @@ static sam_safety_status validate_owner(sam_resource_registry *registry,
 static sam_safety_status validate_lease(sam_resource_registry *registry,
     sam_borrow_lease lease, sam_resource_slot **out) {
     if (registry == NULL || lease.slot >= registry->capacity ||
-        lease.generation == 0u || lease.lease_id == 0u || out == NULL)
+        lease.generation == 0u || lease.lease_id == 0u || out == NULL ||
+        (lease.mode != SAM_BORROW_EXCLUSIVE &&
+         lease.mode != SAM_BORROW_SHARED))
         return SAM_SAFETY_INVALID_ARGUMENT;
     sam_resource_slot *slot = &registry->slots[lease.slot];
     if (!slot->active || slot->generation != lease.generation) return SAM_SAFETY_STALE_LEASE;
