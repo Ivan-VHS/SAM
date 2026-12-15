@@ -1,5 +1,7 @@
 #[path = "cognitive.rs"]
 pub mod cognitive;
+#[path = "linear_resource.rs"]
+pub mod linear_resource;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
