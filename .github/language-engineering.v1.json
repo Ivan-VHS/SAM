@@ -240,6 +240,19 @@
         "boundary",
         "deterministic_replay"
       ]
+    },
+    {
+      "name": "Qt Style Sheets",
+      "extensions": [
+        "qss"
+      ],
+      "owner": "Shared Qt design system",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
     }
   ]
 }
