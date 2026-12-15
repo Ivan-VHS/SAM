@@ -10,7 +10,7 @@ on:
     - cron: "*/20 * * * *"
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
 # This workflow only calls GitHub's PR update API. It never checks out or executes PR code.
@@ -21,7 +21,8 @@ permissions:
 
 concurrency:
   group: update-behind-pr-branches-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Preserve an in-flight guarded branch update; the next run re-reads the current PR head.
+  cancel-in-progress: false
 
 jobs:
   update:
