@@ -60,7 +60,7 @@ while IFS= read -r repo; do
   echo "[FLEET-AUTOMERGE] Scanning $repo"
 
   allowed_bases="$(jq -c --arg repo "$repo" '.repositories[] | select(.repo == $repo) | (.base_branches // ["main"])' "$CONFIG_FILE")"
-  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid)"
+  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid,author)"
 
   while IFS= read -r pr; do
     number="$(jq -r '.number' <<<"$pr")"
@@ -69,6 +69,12 @@ while IFS= read -r repo; do
     review="$(jq -r '.reviewDecision // "REVIEW_REQUIRED"' <<<"$pr")"
     base="$(jq -r '.baseRefName' <<<"$pr")"
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
+    PR_AUTHOR="$(jq -r '.author.login // ""' <<<"$pr")"
+
+    if [[ -z "$PR_AUTHOR" ]]; then
+      echo "  -> #$number author identity is unavailable; skipped."
+      continue
+    fi
 
     if [[ "$draft" == "true" ]]; then
       echo "  -> #$number is a draft; skipped."
