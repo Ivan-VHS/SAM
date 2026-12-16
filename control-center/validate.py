@@ -74,8 +74,6 @@ def safe_github_link(value, repository, label, errors):
         not unsafe_path
         and parsed.scheme == "https"
         and parsed.netloc == "github.com"
-        and parsed.username is None
-        and parsed.password is None
         and not parsed.query
         and not parsed.fragment
         and (path == root or path.startswith(root + "/"))
