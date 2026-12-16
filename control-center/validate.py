@@ -4,7 +4,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_FILE = Path(__file__).with_name("catalog.json")
@@ -61,9 +61,18 @@ def safe_github_link(value, repository, label, errors):
         return False
 
     root = "/" + repository
-    path = parsed.path.rstrip("/")
+    decoded_path = unquote(parsed.path)
+    path = decoded_path.rstrip("/")
+    segments = decoded_path.split("/")
+    unsafe_path = (
+        "\\" in decoded_path
+        or "\x00" in decoded_path
+        or any(part in (".", "..") for part in segments)
+        or any(not part for part in segments[1:-1])
+    )
     valid = (
-        parsed.scheme == "https"
+        not unsafe_path
+        and parsed.scheme == "https"
         and parsed.netloc == "github.com"
         and parsed.username is None
         and parsed.password is None
