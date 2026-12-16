@@ -45,8 +45,20 @@ function trustedRepositoryUrl(value, repository, label) {
 
   const repositoryRoot = "/" + repository;
   const path = url.pathname.replace(/\/+$/, "");
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(url.pathname);
+  } catch {
+    throw new Error(label + " contains an invalid escaped path");
+  }
+  if (decodedPath.split("/").some((part) =>
+    part === "." || part === ".." || part.includes("\\") || part.includes("\0")
+  )) {
+    throw new Error(label + " contains an unsafe URL path segment");
+  }
   if (
     url.protocol !== "https:" ||
+    !url.href.startsWith("https://github.com/") ||
     url.hostname !== "github.com" ||
     url.username ||
     url.password ||
