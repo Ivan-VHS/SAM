@@ -1,0 +1,89 @@
+name: SAM Go Orchestrator Build and Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "cmd/mq-orchestrator/**"
+      - ".github/workflows/release.yml"
+      - "site/**"
+  pull_request:
+    paths:
+      - "cmd/mq-orchestrator/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-orchestrator-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Go orchestrator / ${{ matrix.goos }}-${{ matrix.goarch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            suffix: linux-x86_64
+          - goos: windows
+            goarch: amd64
+            suffix: windows-x64
+          - goos: darwin
+            goarch: arm64
+            suffix: macos-arm64
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: Test orchestrator module
+        working-directory: cmd/mq-orchestrator
+        run: go test ./...
+      - name: Cross-compile standalone executable
+        working-directory: cmd/mq-orchestrator
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          suffix=""
+          if [[ "$GOOS" == "windows" ]]; then suffix=".exe"; fi
+          go build -trimpath -ldflags="-s -w" -o "dist/sam-mq-orchestrator-${{ matrix.suffix }}$suffix" .
+          sha256sum dist/* > dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sam-mq-orchestrator-${{ matrix.suffix }}
+          path: cmd/mq-orchestrator/dist/*
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-release:
+    name: Publish versioned Go binaries
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sam-mq-orchestrator-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish binaries and checksums
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
