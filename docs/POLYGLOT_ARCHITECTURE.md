@@ -17,6 +17,7 @@ To change the permission later, configure branch protection / repository ruleset
 ## Runtime roles
 
 - C#: risk classification, human-review gate and repository capability model.
+- C++20: native policy-parity implementation and deterministic unit tests; does not call GitHub or mutate repository state.
 - TypeScript: gate evaluation and deterministic speculative build-plan keys. The key is not a Git tree or commit SHA.
 - Go: queue admission and monotonic-prefix failure bisection.
 - Rust: queue admission and reverse dependency closure.
@@ -39,3 +40,7 @@ Force-push permission is enabled at repository level. It is not a merge method a
 ## Fail-closed behavior
 
 A PR is not queued if its checks are missing, pending, failed, cancelled, or not uniformly successful; if review approval is absent; if threads remain unresolved; if a blocking label is present; or if auto-merge intent is absent. The GitHub rules and queue remain the final enforcement layer after SAM requests auto-merge.
+
+## Native implementation parity
+
+C# and C++20 implement the same fail-closed merge-queue gate contract. The C++ implementation is a host-side conformance target built with CMake and strict warnings; its tests cover eligibility, CI, review, blocking labels, Conventional Commit titles, risk tiers and repository merge-method policy. It does not perform GitHub network operations or replace the Reaper policy declaration.
