@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   native-matrix:
-    uses: Ivan-VHS/SAM/.github/workflows/reusable-cross-platform-build.yml@9d891f7e1f6b7c6f07579bc6b3626aa22fd8d1a0c9e4169369b5103c4de1c4e6
+    uses: Ivan-VHS/SAM/.github/workflows/reusable-cross-platform-build.yml@0c83b5d538d42408270157c75d8c8baa73b73debf43f254e83cfacf753522ea3
     with:
       project_kind: "go"
       working_directory: "cmd/mq-orchestrator"
