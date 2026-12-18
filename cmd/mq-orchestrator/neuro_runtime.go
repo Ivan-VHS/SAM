@@ -418,10 +418,40 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 		if host != "localhost" && (ip == nil || !ip.IsLoopback()) {
 			return nil, errors.New("local model endpoint must resolve to loopback")
 		}
-	} else if parsed.Scheme != "https" {
-		return nil, errors.New("remote model endpoints must use HTTPS")
+	} else {
+		if parsed.Scheme != "https" {
+			return nil, errors.New("remote model endpoints must use HTTPS")
+		}
+		allowedHosts := config.AllowedHosts
+		if len(allowedHosts) == 0 {
+			allowedHosts = defaultNeuroAllowedHosts(provider.Adapter)
+		}
+		host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
+		allowed := false
+		for _, candidate := range allowedHosts {
+			if strings.EqualFold(strings.TrimSuffix(strings.TrimSpace(candidate), "."), host) {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return nil, fmt.Errorf("remote provider host %q is not allowlisted", host)
+		}
 	}
 	return parsed, nil
+}
+
+func defaultNeuroAllowedHosts(adapter string) []string {
+	switch adapter {
+	case "openai_responses":
+		return []string{"api.openai.com"}
+	case "anthropic_api":
+		return []string{"api.anthropic.com"}
+	case "gemini_api":
+		return []string{"generativelanguage.googleapis.com", "aiplatform.googleapis.com"}
+	default:
+		return nil
+	}
 }
 
 func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRequest, config NeuroEndpointConfig, credential string) (map[string]any, map[string]string, error) {
