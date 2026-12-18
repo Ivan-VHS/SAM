@@ -238,6 +238,19 @@ func (runtime *NeuroRuntime) resolveCredential(ctx context.Context, provider Neu
 }
 
 func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
+	switch request.Route.Task {
+	case "chat", "reasoning", "coding", "summarization":
+	default:
+		return errors.New("runtime v1 executes text chat, reasoning, coding and summarization only")
+	}
+	if request.Route.Stream {
+		return errors.New("streaming execution is not implemented in runtime v1")
+	}
+	for _, modality := range request.Route.Modalities {
+		if modality != "text" && modality != "code" {
+			return fmt.Errorf("runtime v1 does not execute %q input; multimodal execution is a separate adapter milestone", modality)
+		}
+	}
 	if len(request.Messages) == 0 || len(request.Messages) > maxNeuroMessageCount {
 		return errors.New("conversation must contain between 1 and 256 messages")
 	}
@@ -383,13 +396,14 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 	}
 	if !strings.HasSuffix(strings.TrimRight(parsed.Path, "/"), suffix) {
 		path := strings.TrimRight(parsed.Path, "/")
-		if path == "" {
+		switch {
+		case path == "":
 			path = suffix
-		} else if suffix == "/v1/messages" && !strings.HasSuffix(path, "/v1") {
-			path += "/v1/messages"
-		} else if suffix == "/v1beta/interactions" && !strings.HasSuffix(path, "/v1beta") {
-			path += "/v1beta/interactions"
-		} else {
+		case suffix == "/v1/messages" && strings.HasSuffix(path, "/v1"):
+			path += "/messages"
+		case suffix == "/v1beta/interactions" && strings.HasSuffix(path, "/v1beta"):
+			path += "/interactions"
+		default:
 			path += suffix
 		}
 		parsed.Path = path
