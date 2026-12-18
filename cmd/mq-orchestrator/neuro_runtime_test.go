@@ -117,6 +117,14 @@ func TestNeuroRuntimeAnthropicMessages(t *testing.T) {
 		if payload["system"] != "Be precise." || payload["max_tokens"] != float64(900) {
 			t.Fatalf("Anthropic system or token budget missing: %#v", payload)
 		}
+		messages, ok := payload["messages"].([]any)
+		if !ok || len(messages) != 1 {
+			t.Fatalf("Anthropic message history has unexpected shape: %#v", payload["messages"])
+		}
+		message, ok := messages[0].(map[string]any)
+		if !ok || message["role"] != "user" || message["content"] != "Run the tests." {
+			t.Fatalf("Anthropic message wire fields are invalid: %#v", messages[0])
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{
 			"model":"claude-test",
