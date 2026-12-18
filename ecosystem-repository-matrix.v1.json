@@ -1,0 +1,59 @@
+{
+  "schema": "ecosystem.repository-matrix.v1",
+  "version": 1,
+  "control_plane": "Ivan-VHS/SAM",
+  "dotnet_target": "net10.0",
+  "contracts_project": "Ecosystem.Contracts/Ecosystem.Contracts.csproj",
+  "repositories": [
+    {
+      "repository": "Ivan-VHS/DAK",
+      "role": "Duck OS telemetry intake and Arcade1B URI contract",
+      "adapter": "duckos-run-report",
+      "status": "contract-and-abi"
+    },
+    {
+      "repository": "Ivan-VHS/OPlague",
+      "role": "Read-only GPU telemetry evidence",
+      "adapter": "oplague-gpu-snapshot",
+      "status": "existing-adapter-plus-shared-workflow"
+    },
+    {
+      "repository": "Ivan-VHS/Pytyliki",
+      "role": "Hardware capability profile and PCM/WAV normalization",
+      "adapter": "pytyliki-hardware-profile",
+      "status": "shared-workflow"
+    },
+    {
+      "repository": "Ivan-VHS/Reaper",
+      "role": "Deterministic reference/native differential execution",
+      "adapter": "reaper-seed-differential",
+      "status": "shared-workflow"
+    },
+    {
+      "repository": "Ivan-VHS/Kaskad",
+      "role": "Benchmark snapshots and regression evidence",
+      "adapter": "kaskad-benchmark-evidence",
+      "status": "shared-workflow"
+    },
+    {
+      "repository": "Ivan-VHS/Ynifed",
+      "role": "Normalized CLI task queue and atomic output contract",
+      "adapter": "ynifed-atomic-queue",
+      "status": "shared-workflow"
+    },
+    {
+      "repository": "Ivan-VHS/Kungen",
+      "role": "SVG, brand-token and handbook navigation validation",
+      "adapter": "kungen-release-integrity",
+      "status": "shared-workflow"
+    }
+  ],
+  "external_dependencies": [
+    {
+      "name": "Arcade1B DX",
+      "owner": "bboroski",
+      "status": "not-connected",
+      "reason": "No Arcade1B repository was visible in the connected GitHub account during this pass."
+    }
+  ]
+}
