@@ -71,7 +71,7 @@ jobs:
               -path './.ecosystem-control-plane' -prune -o \
               -name '*.csproj' -type f -print0
           )
-          if (("${#projects[@]}" == 0)); then
+          if [[ ${#projects[@]} -eq 0 ]]; then
             echo "::notice::No caller-owned C# project exists in this repository revision; shared contracts were still built and tested."
           else
             for project in "${projects[@]}"; do
