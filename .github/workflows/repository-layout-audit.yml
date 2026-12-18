@@ -1,0 +1,20 @@
+name: Repository layout audit
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+      - name: Check audit script syntax
+        run: bash -n scripts/repository-layout-audit.sh
+      - name: Run read-only audit
+        run: bash scripts/repository-layout-audit.sh
