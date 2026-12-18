@@ -60,7 +60,7 @@ while IFS= read -r repo; do
   echo "[FLEET-AUTOMERGE] Scanning $repo"
 
   allowed_bases="$(jq -c --arg repo "$repo" '.repositories[] | select(.repo == $repo) | (.base_branches // ["main"])' "$CONFIG_FILE")"
-  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid)"
+  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid,author)"
 
   while IFS= read -r pr; do
     number="$(jq -r '.number' <<<"$pr")"
@@ -69,6 +69,7 @@ while IFS= read -r repo; do
     review="$(jq -r '.reviewDecision // "REVIEW_REQUIRED"' <<<"$pr")"
     base="$(jq -r '.baseRefName' <<<"$pr")"
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
+    pr_author="$(jq -r '.author.login // ""' <<<"$pr")"
 
     if [[ "$draft" == "true" ]]; then
       echo "  -> #$number is a draft; skipped."
@@ -87,6 +88,11 @@ while IFS= read -r repo; do
 
     if [[ -z "$expected_head_sha" ]]; then
       echo "  -> #$number has no current head SHA; skipped."
+      continue
+    fi
+
+    if [[ -z "$pr_author" ]]; then
+      echo "  -> #$number has no PR author identity; skipped."
       continue
     fi
 
@@ -124,7 +130,7 @@ while IFS= read -r repo; do
       continue
     fi
 
-    if ! jq -e --arg expected "$expected_head_sha" --arg author "$PR_AUTHOR" '
+    if ! jq -e --arg expected "$expected_head_sha" --arg author "$pr_author" '
       .data.repository.pullRequest as $pr
       | ($pr.headRefOid == $expected)
         and ($pr.latestReviews.pageInfo.hasNextPage == false)
