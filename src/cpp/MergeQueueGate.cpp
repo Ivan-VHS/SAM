@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <string_view>
+#include <utility>
 
 namespace sam::policy {
 namespace {
@@ -41,16 +42,11 @@ namespace {
 
 [[nodiscard]] bool has_blocking_label(const std::vector<std::string>& labels)
 {
-    constexpr std::string_view blocking[] = {
-        "do-not-merge", "wip", "hold", "security-review-pending"
-    };
     return std::any_of(labels.begin(), labels.end(), [](const std::string& label) {
-        constexpr std::string_view values[] = {
-            "do-not-merge", "wip", "hold", "security-review-pending"
-        };
-        return std::any_of(std::begin(values), std::end(values), [&](std::string_view value) {
-            return equals_ignore_case(label, value);
-        });
+        return equals_ignore_case(label, "do-not-merge") ||
+               equals_ignore_case(label, "wip") ||
+               equals_ignore_case(label, "hold") ||
+               equals_ignore_case(label, "security-review-pending");
     });
 }
 
@@ -154,11 +150,6 @@ bool has_conventional_title(const std::string& title)
     }
 
     std::string_view header(title.data(), colon);
-    const auto last_non_space = header.find_last_not_of(" \t\n\r");
-    if (last_non_space == std::string_view::npos) {
-        return false;
-    }
-    header = header.substr(0, last_non_space + 1);
 
     if (header.ends_with('!')) {
         header.remove_suffix(1);
