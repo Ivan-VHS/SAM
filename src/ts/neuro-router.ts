@@ -5,7 +5,7 @@ export type NeuroLifecycle = "contract_only" | "validated" | "bound" | "disabled
 export interface NeuroProvider {
   id: string;
   family: NeuroFamily;
-  adapter: "ollama" | "llama_cpp" | "openai_compatible" | "gemini_api" | "qwen_api";
+  adapter: "ollama" | "llama_cpp" | "openai_compatible" | "openai_responses" | "anthropic_api" | "gemini_api" | "qwen_api";
   modelId: string;
   modalities: string[];
   capabilities: string[];
@@ -62,7 +62,7 @@ function uniqueAllowed(values: string[], allowed: Set<string>, maximum: number):
 
 function adapterMatchesFamily(provider: NeuroProvider): boolean {
   if (provider.adapter === "ollama" || provider.adapter === "llama_cpp") return provider.family === "local";
-  if (provider.adapter === "openai_compatible" || provider.adapter === "gemini_api" ||
+  if (provider.adapter === "openai_compatible" || provider.adapter === "openai_responses" ||\n      provider.adapter === "anthropic_api" || provider.adapter === "gemini_api" ||
       provider.adapter === "qwen_api") return provider.family === "remote";
   return false;
 }
