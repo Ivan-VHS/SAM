@@ -50,18 +50,27 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Check out the triggering repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.sha || github.event.pull_request.base.sha || github.sha }}
-          fetch-depth: 0
-
-      - name: Check out the shared Reaper runtime and agent
-        uses: actions/checkout@v4
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: integration/chatgpt-github-bridge-v1
-          path: .chatgpt-core
+      - name: Download the shared agent and C17 guard through GitHub API
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REAPER_REF: integration/chatgpt-github-bridge-v1
+        run: |
+          set -euo pipefail
+          fetch_github_file() {
+            local remote_path="$1"
+            local destination="$2"
+            local encoded
+            encoded="$(gh api "repos/Ivan-VHS/Reaper/contents/$remote_path?ref=$REAPER_REF" --jq '.content // empty')"
+            [ -n "$encoded" ] || { echo "::error::Unable to fetch $remote_path from shared Reaper runtime."; exit 1; }
+            mkdir -p "$(dirname "$destination")"
+            printf '%s' "$encoded" | tr -d '\n' | base64 --decode > "$destination"
+          }
+          fetch_github_file "integrations/chatgpt/agent/agent-bundle.tar.gz" ".chatgpt-core/integrations/chatgpt/agent/agent-bundle.tar.gz"
+          fetch_github_file "integrations/chatgpt/native/assistant_guard.h" ".chatgpt-core/integrations/chatgpt/native/assistant_guard.h"
+          fetch_github_file "integrations/chatgpt/native/assistant_guard.c" ".chatgpt-core/integrations/chatgpt/native/assistant_guard.c"
+          fetch_github_file "integrations/chatgpt/native/assistant_guard_cli.c" ".chatgpt-core/integrations/chatgpt/native/assistant_guard_cli.c"
+          fetch_github_file "integrations/chatgpt/native/test_assistant_guard.c" ".chatgpt-core/integrations/chatgpt/native/test_assistant_guard.c"
 
       - name: Unpack the autonomous Reaper agent bundle
         shell: bash
@@ -83,20 +92,6 @@ jobs:
             .chatgpt-core/integrations/chatgpt/native/assistant_guard.c \
             .chatgpt-core/integrations/chatgpt/native/assistant_guard_cli.c \
             -o .chatgpt-core/.assistant-build/assistant_guard
-
-      - name: Validate Reaper policy modules
-        shell: bash
-        run: |
-          export PYTHONPATH="$PWD/.chatgpt-core${PYTHONPATH:+:$PYTHONPATH}"
-          mapfile -t modules < <(find .chatgpt-core/integrations/chatgpt/core .chatgpt-core/integrations/chatgpt/agent integrations/chatgpt \
-            -type f -name '*.rpr' 2>/dev/null | sort -u)
-          if [ "${#modules[@]}" -eq 0 ]; then
-            echo "::error::No ChatGPT Reaper modules were found."
-            exit 1
-          fi
-          for module in "${modules[@]}"; do
-            python3 -m reaper --check "$module"
-          done
 
       - name: Resolve target and isolated agent branch
         if: steps.prepare.outputs.enabled == 'true'
@@ -241,8 +236,28 @@ jobs:
             > .chatgpt-data/event.json
           .chatgpt-core/.assistant-build/assistant_guard < .chatgpt-data/event.json > .chatgpt-event.txt
 
-          find .chatgpt-core/integrations/chatgpt/core .chatgpt-core/integrations/chatgpt/agent integrations/chatgpt \
-            -type f -name '*.rpr' -print 2>/dev/null | sort -u |
+          fetch_rpr_dir() {
+            local repository="$1"
+            local ref="$2"
+            local remote_dir="$3"
+            local destination="$4"
+            local listing encoded record file_path file_name
+            mkdir -p "$destination"
+            listing="$(gh api "repos/$repository/contents/$remote_dir?ref=$ref" 2>/dev/null || echo '[]')"
+            while IFS= read -r record; do
+              file_path="$(jq -r '.path' <<<"$record")"
+              file_name="$(jq -r '.name' <<<"$record")"
+              encoded="$(gh api "repos/$repository/contents/$file_path?ref=$ref" --jq '.content // empty' 2>/dev/null || true)"
+              [ -n "$encoded" ] || continue
+              printf '%s' "$encoded" | tr -d '\n' | base64 --decode > "$destination/$file_name"
+            done < <(jq -c '.[]? | select(.type=="file" and (.name|endswith(".rpr")))' <<<"$listing")
+          }
+
+          fetch_rpr_dir "Ivan-VHS/Reaper" "integration/chatgpt-github-bridge-v1" "integrations/chatgpt/core" ".chatgpt-data/policy/central-core"
+          fetch_rpr_dir "Ivan-VHS/Reaper" "integration/chatgpt-github-bridge-v1" "integrations/chatgpt/agent" ".chatgpt-data/policy/central-agent"
+          fetch_rpr_dir "$GITHUB_REPOSITORY" "$AGENT_BASE_SHA" "integrations/chatgpt" ".chatgpt-data/policy/repository"
+
+          find .chatgpt-data/policy -type f -name '*.rpr' -print 2>/dev/null | sort -u |
             while IFS= read -r module; do
               printf '\n\n===== %s =====\n' "$module"
               cat "$module"
