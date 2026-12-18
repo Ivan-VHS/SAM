@@ -39,8 +39,8 @@ type NeuroEndpointConfig struct {
 
 // NeuroChatMessage is the provider-independent conversation representation.
 type NeuroChatMessage struct {
-	Role    string
-	Content string
+	Role    string `json:"role"`
+	Content string `json:"content"`
 }
 
 // NeuroToolDefinition is a host-approved tool schema. Model-produced calls
