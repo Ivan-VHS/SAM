@@ -331,11 +331,11 @@ func TestNeuroRuntimeEndpointNormalization(t *testing.T) {
 		{"anthropic_api", "https://api.anthropic.com/v1", "https://api.anthropic.com/v1/messages"},
 		{"gemini_api", "https://generativelanguage.googleapis.com/v1beta", "https://generativelanguage.googleapis.com/v1beta/interactions"},
 		{"openai_responses", "https://api.openai.com/v1", "https://api.openai.com/v1/responses"},
-		{"qwen_api", "https://dashscope.example/compatible-mode/v1", "https://dashscope.example/compatible-mode/v1/responses"},
+		{"qwen_api", "https://dashscope.example/compatible-mode/v1", "https://dashscope.example/compatible-mode/v1/responses"},\n\t\t{"gemini_api", "https://aiplatform.googleapis.com/v1/projects/p/locations/global/interactions", "https://aiplatform.googleapis.com/v1/projects/p/locations/global/interactions"},
 	}
 	for _, item := range cases {
 		provider := runtimeProvider(item.adapter, "remote")
-		endpoint, err := neuroEndpointURL(provider, NeuroEndpointConfig{BaseURL: item.baseURL})
+		endpoint, err := neuroEndpointURL(provider, NeuroEndpointConfig{BaseURL: item.baseURL, AllowedHosts: []string{"dashscope.example"}})
 		if err != nil {
 			t.Fatalf("%s: %v", item.adapter, err)
 		}
@@ -363,5 +363,18 @@ func TestNeuroRuntimeExplicitlyRejectsUnimplementedModes(t *testing.T) {
 	request.Route.Modalities = []string{"text", "image"}
 	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "does not execute") {
 		t.Fatalf("multimodal request was not rejected explicitly: %v", err)
+	}
+}
+
+func TestNeuroRuntimeRejectsUnlistedHTTPSHost(t *testing.T) {
+	provider := runtimeProvider("openai_responses", "remote")
+	runtime := testRuntime(provider, "https://untrusted.example/v1/responses", nil)
+	runtime.Endpoints[provider.ID] = NeuroEndpointConfig{
+		BaseURL: "https://untrusted.example/v1/responses",
+		CredentialEnv: "NEURO_TEST_TOKEN",
+	}
+	_, err := runtime.Complete(context.Background(), runtimeRequest())
+	if err == nil || !strings.Contains(err.Error(), "is not allowlisted") {
+		t.Fatalf("unlisted remote endpoint was accepted: %v", err)
 	}
 }
