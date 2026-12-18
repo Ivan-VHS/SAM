@@ -1,0 +1,21 @@
+name: Repository structure
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  structure:
+    name: Validate local repository profile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check validator syntax
+        run: bash -n tools/verify_repository_structure.sh
+      - name: Validate required structure
+        run: bash tools/verify_repository_structure.sh
