@@ -18,9 +18,10 @@ permissions:
   actions: read
 jobs:
   assistant:
-    if: ${{ github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/ai') }}
-    uses: Ivan-VHS/Reaper/.github/workflows/chatgpt-github-fabric.yml@9c67a58176adc744cb29df0ba5b11a94f3351ce6
+    if: ${{ (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/ai')) && (github.event_name != 'workflow_run' || !startsWith(github.event.workflow_run.name, 'ChatGPT x GitHub Fabric')) }}
+    uses: Ivan-VHS/Reaper/.github/workflows/chatgpt-github-fabric.yml@7cf7302756363fc28ff31800466da356b1ac63d5
     with:
       profile_path: integrations/chatgpt-github/profile.v1.json
+      model: ${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }}
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
