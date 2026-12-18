@@ -44,7 +44,7 @@ func testRuntime(provider NeuroProvider, endpoint string, client *http.Client) *
 	return &NeuroRuntime{
 		Providers: []NeuroProvider{provider},
 		Endpoints: map[string]NeuroEndpointConfig{
-			provider.ID: {BaseURL: endpoint, CredentialEnv: "NEURO_TEST_TOKEN"},
+			provider.ID: {BaseURL: endpoint, AllowedHosts: []string{"127.0.0.1"}, CredentialEnv: "NEURO_TEST_TOKEN"},
 		},
 		Client: client,
 		SecretResolver: func(_ context.Context, name string) (string, error) {
@@ -331,7 +331,8 @@ func TestNeuroRuntimeEndpointNormalization(t *testing.T) {
 		{"anthropic_api", "https://api.anthropic.com/v1", "https://api.anthropic.com/v1/messages"},
 		{"gemini_api", "https://generativelanguage.googleapis.com/v1beta", "https://generativelanguage.googleapis.com/v1beta/interactions"},
 		{"openai_responses", "https://api.openai.com/v1", "https://api.openai.com/v1/responses"},
-		{"qwen_api", "https://dashscope.example/compatible-mode/v1", "https://dashscope.example/compatible-mode/v1/responses"},\n\t\t{"gemini_api", "https://aiplatform.googleapis.com/v1/projects/p/locations/global/interactions", "https://aiplatform.googleapis.com/v1/projects/p/locations/global/interactions"},
+		{"qwen_api", "https://dashscope.example/compatible-mode/v1", "https://dashscope.example/compatible-mode/v1/responses"},
+		{"gemini_api", "https://aiplatform.googleapis.com/v1/projects/p/locations/global/interactions", "https://aiplatform.googleapis.com/v1/projects/p/locations/global/interactions"},
 	}
 	for _, item := range cases {
 		provider := runtimeProvider(item.adapter, "remote")
