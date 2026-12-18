@@ -335,7 +335,11 @@ func TestNeuroRuntimeEndpointNormalization(t *testing.T) {
 	}
 	for _, item := range cases {
 		provider := runtimeProvider(item.adapter, "remote")
-		endpoint, err := neuroEndpointURL(provider, NeuroEndpointConfig{BaseURL: item.baseURL, AllowedHosts: []string{"dashscope.example"}})
+		allowedHosts := []string(nil)
+		if item.adapter == "qwen_api" {
+			allowedHosts = []string{"dashscope.example"}
+		}
+		endpoint, err := neuroEndpointURL(provider, NeuroEndpointConfig{BaseURL: item.baseURL, AllowedHosts: allowedHosts})
 		if err != nil {
 			t.Fatalf("%s: %v", item.adapter, err)
 		}
