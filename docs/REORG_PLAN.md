@@ -1,3 +1,7 @@
+## Практическое руководство по реорганизации
+
+Полная практическая редакция (38 706 символов): [REPOSITORY_TREE_IMPLEMENTATION_GUIDE_RU.md](REPOSITORY_TREE_IMPLEMENTATION_GUIDE_RU.md). Нормативным источником экосистемы остаётся [стандарт DAK](https://github.com/Ivan-VHS/DAK/blob/main/docs/REPOSITORY_STRUCTURE_STANDARD.md); этот документ — руководство по действиям и безопасной миграции.
+
 # План реорганизации репозитория SAM
 Дата инвентаризации: 18 декабря 2026 года
 Нормативная основа: docs/REPOSITORY_STRUCTURE_PROFILE.md и общий стандарт Ivan-VHS.
