@@ -78,7 +78,7 @@ jobs:
       - name: Validate central and repository-local Reaper policies
         shell: bash
         run: |
-          python3 -m pip install --no-deps -e .chatgpt-core
+          export PYTHONPATH="$PWD/.chatgpt-core${PYTHONPATH:+:$PYTHONPATH}"
           mapfile -t modules < <(find .chatgpt-core/integrations/chatgpt/core integrations/chatgpt \
             -type f -name '*.rpr' 2>/dev/null | sort)
           if [ "${#modules[@]}" -eq 0 ]; then
