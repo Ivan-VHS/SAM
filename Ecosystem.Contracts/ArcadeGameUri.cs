@@ -21,7 +21,10 @@ public static class ArcadeGameUri
             return false;
         }
 
-        var candidate = uri.AbsolutePath.Trim('/');
+        if (uri.AbsolutePath.Length != 3 || uri.AbsolutePath[0] != '/')
+            return false;
+
+        var candidate = uri.AbsolutePath[1..];
         if (candidate.Length != 2 || !char.IsAsciiDigit(candidate[0]) || !char.IsAsciiDigit(candidate[1]))
             return false;
 
