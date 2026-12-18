@@ -103,8 +103,8 @@ jobs:
             action: (.action // ""),
             issue_number: (.issue.number // .pull_request.number // null),
             title: (.issue.title // .pull_request.title // "" | .[0:500]),
-            body_excerpt: ((.issue.body // .pull_request.body // "") | .[0:6000]),
-            comment_excerpt: ((.comment.body // "") | .[0:3000]),
+            body_excerpt: ((.issue.body // .pull_request.body // "") | .[0:4000]),
+            comment_excerpt: ((.comment.body // "") | .[0:1500]),
             head_branch: (.pull_request.head.ref // ""),
             base_branch: (.pull_request.base.ref // ""),
             head_sha: (.pull_request.head.sha // ""),
@@ -122,7 +122,7 @@ jobs:
               --jq '{number, title, state, draft, head_sha: .head.sha, base_sha: .base.sha, head_branch: .head.ref, base_branch: .base.ref, changed_files}' \
               > .chatgpt-data/pr.json 2>/dev/null; then
               gh api "repos/${GITHUB_REPOSITORY}/pulls/${TARGET_NUMBER}/files?per_page=30" \
-                --jq '[.[] | {filename, status, additions, deletions, changes}]' \
+                --jq '[.[:6][] | {filename, status, additions, deletions, changes, patch: ((.patch // "patch unavailable") | .[0:900])}]' \
                 > .chatgpt-data/changed-files.json 2>/dev/null || echo '[]' > .chatgpt-data/changed-files.json
               printf '\nPR metadata: ' >> .chatgpt-data/context.jsonl
               cat .chatgpt-data/pr.json >> .chatgpt-data/context.jsonl
