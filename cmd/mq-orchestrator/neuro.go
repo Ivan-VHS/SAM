@@ -239,7 +239,7 @@ func adapterMatchesFamily(adapter, family string) bool {
 	switch adapter {
 	case "ollama", "llama_cpp":
 		return family == "local"
-	case "openai_compatible", "gemini_api", "qwen_api":
+	case "openai_compatible", "openai_responses", "anthropic_api", "gemini_api", "qwen_api":
 		return family == "remote"
 	default:
 		return false
