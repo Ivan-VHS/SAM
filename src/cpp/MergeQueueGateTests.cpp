@@ -45,6 +45,17 @@ int main()
     check(accepted.risk == RiskTier::Tier1LowRisk, "source change is low risk");
 
     auto pr = eligible();
+    pr.state = PrState::Draft;
+    check(!evaluate_can_queue(pr).allowed, "draft pull requests are rejected");
+    pr = eligible();
+    pr.checks_present = false;
+    check(!evaluate_can_queue(pr).allowed, "missing checks reject queue admission");
+    pr = eligible();
+    pr.required_approvals = 0;
+    pr.approvals = 0;
+    check(!evaluate_can_queue(pr).allowed, "approval floor remains at least one");
+
+    auto pr = eligible();
     pr.ci_green = false;
     check(!evaluate_can_queue(pr).allowed, "red CI rejects queue admission");
 
