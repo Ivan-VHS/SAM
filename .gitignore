@@ -1,0 +1,52 @@
+# Build and generated output
+build/
+cmake-build-*/
+out/
+dist/
+target/
+coverage/
+.cache/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+
+# Native compiler intermediates
+*.o
+*.obj
+*.pdb
+*.ilk
+*.pch
+*.gch
+
+# Python local environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# JavaScript dependencies
+node_modules/
+.npm/
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Local environment and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local IDE and OS state
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
