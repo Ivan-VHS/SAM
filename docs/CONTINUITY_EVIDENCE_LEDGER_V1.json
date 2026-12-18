@@ -1,0 +1,1106 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "doctrine_path": "docs/CONTINUITY_DOCTRINE_V1.md",
+  "interpretation": "Baseline inventory only. Candidate file references are not proof. Every control begins as planned until implementation and execution evidence are reviewed.",
+  "controls": [
+    {
+      "id": "C001",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Maintain a current architecture map showing runtime surfaces, entry points and deployment boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "ARCHITECTURE.md",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect maintain a current architecture map showing runtime surfaces, entry points and deployment boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C002",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Maintain a module and subsystem inventory with an accountable owner for each item.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "CONTROL_CENTER.md",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        },
+        {
+          "path": "PRODUCT_SYSTEM.md",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect maintain a module and subsystem inventory with an accountable owner for each item. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C003",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Generate or validate a dependency graph; detect cycles and undeclared dependencies.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "Makefile",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect generate or validate a dependency graph; detect cycles and undeclared dependencies. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C004",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Enforce one clear composition root for each independently launched application or service.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect enforce one clear composition root for each independently launched application or service. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C005",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Detect duplicate entry points, shadow implementations and conflicting sources of truth.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect detect duplicate entry points, shadow implementations and conflicting sources of truth. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C006",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Validate module ownership and forbid cross-domain writes that bypass declared interfaces.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect validate module ownership and forbid cross-domain writes that bypass declared interfaces. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C007",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Record consequential architecture decisions with context, alternatives and migration consequences.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect record consequential architecture decisions with context, alternatives and migration consequences. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C008",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Map trust boundaries and privileged boundaries between processes, modules, devices and external systems.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect map trust boundaries and privileged boundaries between processes, modules, devices and external systems. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C009",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Validate configuration against a versioned schema and reject unknown or unsafe values.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "design-system/typography-v1.schema.json",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect validate configuration against a versioned schema and reject unknown or unsafe values. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C010",
+      "area": "A. Architecture and boundaries — C001–C010",
+      "requirement": "Detect drift between declared architecture, build graph, manifests and actual repository layout.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect detect drift between declared architecture, build graph, manifests and actual repository layout. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C011",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Keep machine-readable contracts for every public API, file format, protocol and external integration.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "contracts/merge_gate.v1.json",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect keep machine-readable contracts for every public api, file format, protocol and external integration. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C012",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Validate all external input before domain logic or resource allocation.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect validate all external input before domain logic or resource allocation. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C013",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Use stable, typed error categories; never turn an unknown or failed result into success.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect use stable, typed error categories; never turn an unknown or failed result into success. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C014",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Specify ownership, lifecycle, mutation and cleanup semantics for every resource-bearing type.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect specify ownership, lifecycle, mutation and cleanup semantics for every resource-bearing type. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C015",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Make multi-step state changes transactional or explicitly document and test partial-progress semantics.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect make multi-step state changes transactional or explicitly document and test partial-progress semantics. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C016",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Enforce idempotency for retryable operations and duplicate event delivery.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect enforce idempotency for retryable operations and duplicate event delivery. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C017",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Give long-running operations explicit deadlines, cancellation and bounded progress reporting.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect give long-running operations explicit deadlines, cancellation and bounded progress reporting. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C018",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Run compatibility checks for promised API, ABI, schema and artifact-format versions.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect run compatibility checks for promised api, abi, schema and artifact-format versions. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C019",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Version serialized data and reject malformed, unsupported or truncated records safely.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect version serialized data and reject malformed, unsupported or truncated records safely. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C020",
+      "area": "B. Contracts and state transitions — C011–C020",
+      "requirement": "Keep generated interfaces and reference documentation synchronized with canonical contracts.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect keep generated interfaces and reference documentation synchronized with canonical contracts. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C021",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Maintain unit tests for critical domain rules and invariants.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect maintain unit tests for critical domain rules and invariants. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C022",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Maintain integration tests across real module and process boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect maintain integration tests across real module and process boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C023",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Test every claimed native, hardware, runtime or deployment target on that target or label the boundary unverified.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": ".github/workflows/control-center-contract.yml",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test every claimed native, hardware, runtime or deployment target on that target or label the boundary unverified. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C024",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Cover empty, minimum, maximum, malformed, overflow and adversarial boundary cases.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect cover empty, minimum, maximum, malformed, overflow and adversarial boundary cases. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C025",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Fuzz parsers, decoders, serializers and other hostile-input surfaces with bounded resource budgets.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect fuzz parsers, decoders, serializers and other hostile-input surfaces with bounded resource budgets. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C026",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Use property-based, differential or independent-oracle checks for critical algorithms where possible.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect use property-based, differential or independent-oracle checks for critical algorithms where possible. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C027",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Verify deterministic replay for operations that claim reproducibility.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect verify deterministic replay for operations that claim reproducibility. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C028",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Preserve golden fixtures and regression cases for previously discovered failures.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect preserve golden fixtures and regression cases for previously discovered failures. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C029",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Exercise failure injection for storage, I/O, dependency, concurrency and external-service boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect exercise failure injection for storage, i/o, dependency, concurrency and external-service boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C030",
+      "area": "C. Correctness and verification — C021–C030",
+      "requirement": "Publish test results with exact commands, target, toolchain, revision and explicit skipped/unverified checks.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": ".github/workflows/control-center-contract.yml",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect publish test results with exact commands, target, toolchain, revision and explicit skipped/unverified checks. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C031",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Scan commits and build outputs for leaked credentials, tokens, private keys and accidental secrets.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect scan commits and build outputs for leaked credentials, tokens, private keys and accidental secrets. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C032",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Run stack-appropriate static analysis and compiler diagnostics as required quality gates.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect run stack-appropriate static analysis and compiler diagnostics as required quality gates. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C033",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Scan dependencies and packages for known vulnerabilities and record the disposition of findings.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect scan dependencies and packages for known vulnerabilities and record the disposition of findings. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C034",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Generate a machine-readable software bill of materials for every distributable software artifact.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect generate a machine-readable software bill of materials for every distributable software artifact. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C035",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Validate dependency licenses, notices, source attribution and redistribution obligations.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "LICENSE",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect validate dependency licenses, notices, source attribution and redistribution obligations. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C036",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Verify artifact provenance and integrity; distinguish a digest from a trusted signature or attestation.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect verify artifact provenance and integrity; distinguish a digest from a trusted signature or attestation. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C037",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Audit least privilege for processes, tokens, files, devices, services and automation identities.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "policy/merge_queue_policy.rpr",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect audit least privilege for processes, tokens, files, devices, services and automation identities. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C038",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Test sandbox and isolation boundaries for plugins, scripts, extensions and untrusted execution.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test sandbox and isolation boundaries for plugins, scripts, extensions and untrusted execution. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C039",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Run hostile-input security cases against parsers, archives, path handling and protocol boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect run hostile-input security cases against parsers, archives, path handling and protocol boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C040",
+      "area": "D. Security and trust — C031–C040",
+      "requirement": "Record security-relevant actions in a tamper-evident or access-controlled audit trail.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect record security-relevant actions in a tamper-evident or access-controlled audit trail. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C041",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Define memory ceilings and test allocation failure, leaks and ownership cleanup.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect define memory ceilings and test allocation failure, leaks and ownership cleanup. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C042",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Define CPU and latency budgets for critical paths and enforce regressions in CI where measurable.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect define cpu and latency budgets for critical paths and enforce regressions in ci where measurable. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C043",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Bound disk usage, file sizes, cache growth, temporary files and persistent queues.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect bound disk usage, file sizes, cache growth, temporary files and persistent queues. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C044",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Bound every queue and apply backpressure or an explicit overflow policy.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect bound every queue and apply backpressure or an explicit overflow policy. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C045",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Bound recursion, graph depth, parser nesting and traversal work.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect bound recursion, graph depth, parser nesting and traversal work. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C046",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Check integer overflow, alignment, offsets, lengths and size calculations before allocation or access.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect check integer overflow, alignment, offsets, lengths and size calculations before allocation or access. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C047",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Bound timeouts, retries, concurrency and external calls with a finite operation budget.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect bound timeouts, retries, concurrency and external calls with a finite operation budget. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C048",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Detect data races, deadlocks, handle leaks and resource-lifecycle violations using suitable analyzers or tests.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect detect data races, deadlocks, handle leaks and resource-lifecycle violations using suitable analyzers or tests. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C049",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Keep repeatable benchmarks for critical operations and track meaningful performance regressions.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect keep repeatable benchmarks for critical operations and track meaningful performance regressions. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C050",
+      "area": "E. Resource and performance discipline — C041–C050",
+      "requirement": "Provide safe dry-run or read-only behavior before destructive, privileged or irreversible operations.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect provide safe dry-run or read-only behavior before destructive, privileged or irreversible operations. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C051",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Validate persistent records and imported datasets against explicit schemas and invariants.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect validate persistent records and imported datasets against explicit schemas and invariants. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C052",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Version migrations and test upgrade, downgrade or forward-recovery behavior as promised.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect version migrations and test upgrade, downgrade or forward-recovery behavior as promised. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C053",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Use atomic replacement for files and manifests; never expose partially written final artifacts.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect use atomic replacement for files and manifests; never expose partially written final artifacts. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C054",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Test transaction boundaries and durability separately from in-memory success.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test transaction boundaries and durability separately from in-memory success. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C055",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Test crash consistency and restart recovery at state-changing boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test crash consistency and restart recovery at state-changing boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C056",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Provide backup and restore procedures and verify restored state, not merely backup creation.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect provide backup and restore procedures and verify restored state, not merely backup creation. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C057",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Hash canonical inputs and outputs when integrity or reproducibility is claimed.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect hash canonical inputs and outputs when integrity or reproducibility is claimed. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C058",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Inject clocks and time sources; test ordering, expiry, time zones and clock discontinuities.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect inject clocks and time sources; test ordering, expiry, time zones and clock discontinuities. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C059",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Preserve source, version, author or generator, license and transformation provenance for imported content.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect preserve source, version, author or generator, license and transformation provenance for imported content. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C060",
+      "area": "F. Data integrity and determinism — C051–C060",
+      "requirement": "Define retention, deletion, export and privacy behavior for stored user or project data.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect define retention, deletion, export and privacy behavior for stored user or project data. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C061",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Isolate independent failure domains with process, module, resource or permission boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect isolate independent failure domains with process, module, resource or permission boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C062",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Use circuit breakers or equivalent suppression for repeatedly failing remote or unstable dependencies.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect use circuit breakers or equivalent suppression for repeatedly failing remote or unstable dependencies. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C063",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Define graceful degradation and an explicit list of capabilities that remain available during failure.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect define graceful degradation and an explicit list of capabilities that remain available during failure. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C064",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Use bounded retries with backoff and jitter where retry is safe; never retry non-idempotent work blindly.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect use bounded retries with backoff and jitter where retry is safe; never retry non-idempotent work blindly. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C065",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Provide a verified fallback or alternate path for critical dependencies where the domain requires one.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect provide a verified fallback or alternate path for critical dependencies where the domain requires one. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C066",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Detect single points of failure in critical execution, storage, identity and delivery paths.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect detect single points of failure in critical execution, storage, identity and delivery paths. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C067",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Define rollback or compensation for every state-changing release and migration.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect define rollback or compensation for every state-changing release and migration. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C068",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Exercise startup recovery, interrupted-operation recovery and corrupted-state handling.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect exercise startup recovery, interrupted-operation recovery and corrupted-state handling. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C069",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Separate liveness, readiness and dependency health; a process existing is not proof of service health.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect separate liveness, readiness and dependency health; a process existing is not proof of service health. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C070",
+      "area": "G. Resilience and recovery — C061–C070",
+      "requirement": "Rehearse disaster recovery and record recovery time, recovery point and unresolved limitations.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect rehearse disaster recovery and record recovery time, recovery point and unresolved limitations. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C071",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Emit structured logs with stable event names and useful context.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect emit structured logs with stable event names and useful context. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C072",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Expose metrics for resource use, errors, throughput and latency at critical boundaries.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "neuro/reaper/examples/pytyliki_neural_metrics.rpr",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect expose metrics for resource use, errors, throughput and latency at critical boundaries. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C073",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Propagate trace context across distributed or asynchronous boundaries where such boundaries exist.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect propagate trace context across distributed or asynchronous boundaries where such boundaries exist. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C074",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Attach stable correlation IDs to operations, jobs, tests and audit records where useful.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect attach stable correlation ids to operations, jobs, tests and audit records where useful. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C075",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Redact secrets and sensitive payloads before logs, traces, crash reports or support bundles are persisted.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect redact secrets and sensitive payloads before logs, traces, crash reports or support bundles are persisted. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C076",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Make health states truthful and machine-readable; missing instrumentation must not display green.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect make health states truthful and machine-readable; missing instrumentation must not display green. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C077",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Use stable diagnostic codes and actionable remediation text for user-facing failures.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect use stable diagnostic codes and actionable remediation text for user-facing failures. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C078",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Preserve audit records for privileged changes, releases, policy decisions and data mutations.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect preserve audit records for privileged changes, releases, policy decisions and data mutations. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C079",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Provide a bounded support bundle that captures relevant state without leaking secrets.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect provide a bounded support bundle that captures relevant state without leaking secrets. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C080",
+      "area": "H. Observability and operational evidence — C071–C080",
+      "requirement": "Maintain incident runbooks, alert thresholds and clear ownership for critical failures.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect maintain incident runbooks, alert thresholds and clear ownership for critical failures. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C081",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Pin and report the supported compiler, runtime, SDK and build-tool versions.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "Makefile",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect pin and report the supported compiler, runtime, sdk and build-tool versions. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C082",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Maintain reproducible dependency locks and detect undeclared or drifting dependencies.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect maintain reproducible dependency locks and detect undeclared or drifting dependencies. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C083",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Verify reproducible builds for every target where reproducibility is claimed.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "src/kotlin/build.gradle.kts",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect verify reproducible builds for every target where reproducibility is claimed. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C084",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Isolate builds from undeclared host state, network drift and ambient credentials.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect isolate builds from undeclared host state, network drift and ambient credentials. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C085",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Hash release artifacts and compare them with the tested build outputs.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": ".github/workflows/release.yml",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect hash release artifacts and compare them with the tested build outputs. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C086",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Sign releases or provide a documented integrity-verification mechanism appropriate to the distribution model.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect sign releases or provide a documented integrity-verification mechanism appropriate to the distribution model. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C087",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Preserve build provenance: source revision, dependencies, toolchain, configuration and target.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect preserve build provenance: source revision, dependencies, toolchain, configuration and target. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C088",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Test the supported platform and architecture matrix; unsupported targets must fail clearly.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test the supported platform and architecture matrix; unsupported targets must fail clearly. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C089",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Enforce artifact size, startup, memory and performance budgets where they are part of the product contract.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect enforce artifact size, startup, memory and performance budgets where they are part of the product contract. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C090",
+      "area": "I. Build, dependencies and delivery — C081–C090",
+      "requirement": "Test release rollback, package replacement and upgrade recovery before declaring delivery readiness.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": ".github/workflows/release.yml",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test release rollback, package replacement and upgrade recovery before declaring delivery readiness. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C091",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Keep contributor instructions, local setup and a verified first-success path current.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "README.md",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect keep contributor instructions, local setup and a verified first-success path current. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C092",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Define code ownership, required review and separation of duties for sensitive changes.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect define code ownership, required review and separation of duties for sensitive changes. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C093",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Keep generated documentation, API references and examples synchronized with the implementation.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "docs/CONTINUITY_DOCTRINE_V1.md",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        },
+        {
+          "path": "README.md",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect keep generated documentation, api references and examples synchronized with the implementation. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C094",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Record user-visible changes, compatibility impact, migrations and known limitations in release notes.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect record user-visible changes, compatibility impact, migrations and known limitations in release notes. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C095",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Test accessibility, keyboard operation, scaling and localization for interactive surfaces; use an absence guard for headless products.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "docs/uiux/hero.svg",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect test accessibility, keyboard operation, scaling and localization for interactive surfaces; use an absence guard for headless products. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C096",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Make safe defaults standard; provide confirmation, undo or explicit irreversibility boundaries for destructive actions.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect make safe defaults standard; provide confirmation, undo or explicit irreversibility boundaries for destructive actions. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C097",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Minimize personal data, secrets and retained telemetry; make collection and deletion behavior explicit.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect minimize personal data, secrets and retained telemetry; make collection and deletion behavior explicit. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C098",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Validate external links, examples, images, media licenses and source attributions in published material.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [
+        {
+          "path": "LICENSE",
+          "meaning": "candidate reference only; file existence does not prove the control is implemented"
+        }
+      ],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect validate external links, examples, images, media licenses and source attributions in published material. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C099",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Gate every public capability claim against source, test and target evidence; distinguish planned, partial, experimental and verified.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect gate every public capability claim against source, test and target evidence; distinguish planned, partial, experimental and verified. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    },
+    {
+      "id": "C100",
+      "area": "J. Governance, usability and truthful claims — C091–C100",
+      "requirement": "Produce a periodic repository health report covering all controls, owners, evidence, regressions and unresolved risks.",
+      "owner": "repository maintainers and the owning domain maintainer",
+      "status": "planned",
+      "candidate_evidence": [],
+      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
+      "next_step": "Inspect produce a periodic repository health report covering all controls, owners, evidence, regressions and unresolved risks. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+    }
+  ]
+}
