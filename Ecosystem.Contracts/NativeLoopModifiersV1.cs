@@ -1,3 +1,5 @@
+using Ecosystem.Contracts;
+
 using System.Runtime.InteropServices;
 
 namespace Ecosystem.Contracts.Interop;
