@@ -39,6 +39,11 @@ on:
         required: false
         default: "python -m unittest discover -s tests -v"
         type: string
+      python_install_command:
+        description: "Optional project-specific test dependency installation command"
+        required: false
+        default: ""
+        type: string
       python_path:
         required: false
         default: ""
@@ -50,6 +55,10 @@ on:
       go_version:
         required: false
         default: "1.22.x"
+        type: string
+      rust_toolchain:
+        required: false
+        default: "stable"
         type: string
       qt_version:
         required: false
@@ -116,6 +125,7 @@ jobs:
         if: inputs.project_kind == 'cargo'
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ inputs.rust_toolchain }}
           components: rustfmt, clippy
 
       - name: Set up Go
@@ -175,6 +185,12 @@ jobs:
         if: inputs.project_kind == 'cargo'
         working-directory: \${{ inputs.working_directory }}
         run: cargo build --workspace --release
+
+      - name: Install Python project verification dependencies
+        if: inputs.project_kind == 'python' && inputs.python_install_command != ''
+        working-directory: ${{ inputs.working_directory }}
+        shell: bash
+        run: ${{ inputs.python_install_command }}
 
       - name: Compile and test Python project
         if: inputs.project_kind == 'python'
