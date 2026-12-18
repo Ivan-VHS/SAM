@@ -20,14 +20,17 @@ function parseControls(markdown) {
   return result;
 }
 function safePath(value) {
-  return typeof value === "string" && value.length > 0 && !value.includes("\\") &&
-    !path.posix.isAbsolute(value) && path.posix.normalize(value) === value &&
-    value !== "." && value !== ".." && !value.startsWith("../");
+  return typeof value === "string" && value.length > 0 &&
+    !value.includes("\\") && !path.posix.isAbsolute(value) &&
+    path.posix.normalize(value) === value && value !== "." &&
+    value !== ".." && !value.startsWith("../");
 }
 export function audit(root, expectedRepository = "") {
   const errors = [];
   const warnings = [];
-  for (const file of [DOCTRINE, LEDGER, AGENTS]) if (!fs.existsSync(path.join(root, file))) errors.push(`Missing required file: ${file}`);
+  for (const file of [DOCTRINE, LEDGER, AGENTS]) {
+    if (!fs.existsSync(path.join(root, file))) errors.push(`Missing required file: ${file}`);
+  }
   if (errors.length) return { errors, warnings, counts: {} };
 
   const doctrine = fs.readFileSync(path.join(root, DOCTRINE), "utf8");
@@ -43,8 +46,12 @@ export function audit(root, expectedRepository = "") {
   if (!agents.includes("C001–C100")) errors.push("AGENTS.md must make C001–C100 mandatory");
 
   let ledger;
-  try { ledger = JSON.parse(fs.readFileSync(path.join(root, LEDGER), "utf8")); }
-  catch (error) { errors.push(`Invalid evidence ledger JSON: ${error.message}`); return { errors, warnings, counts: {} }; }
+  try {
+    ledger = JSON.parse(fs.readFileSync(path.join(root, LEDGER), "utf8"));
+  } catch (error) {
+    errors.push(`Invalid evidence ledger JSON: ${error.message}`);
+    return { errors, warnings, counts: {} };
+  }
   if (ledger.schema_version !== 1) errors.push("ledger.schema_version must equal 1");
   if (typeof ledger.repository !== "string" || !/^[^/]+\/[^/]+$/.test(ledger.repository)) errors.push("ledger.repository must be owner/repository");
   if (expectedRepository && ledger.repository !== expectedRepository) errors.push(`Expected ${expectedRepository}, found ${ledger.repository}`);
@@ -57,7 +64,9 @@ export function audit(root, expectedRepository = "") {
 
   const counts = { implemented: 0, partial: 0, planned: 0, blocked: 0 };
   for (let i = 0; i < 100; i += 1) {
-    const item = ledger.controls[i], source = canonical[i], id = `C${String(i + 1).padStart(3, "0")}`;
+    const item = ledger.controls[i];
+    const source = canonical[i];
+    const id = `C${String(i + 1).padStart(3, "0")}`;
     if (!item || item.id !== id) { errors.push(`Ledger entry ${i + 1} must be ${id}`); continue; }
     if (item.requirement !== source?.requirement) errors.push(`${id} requirement differs from doctrine`);
     if (item.area !== source?.area) errors.push(`${id} area differs from doctrine`);
@@ -87,19 +96,21 @@ export function audit(root, expectedRepository = "") {
   }
   return { errors, warnings, counts, repository: ledger.repository };
 }
+
 function selfTest() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "continuity-doctrine-"));
   try {
     fs.mkdirSync(path.join(root, "docs"), { recursive: true });
-    const controls = [], lines = ["# Test doctrine"];
+    const controls = [];
+    const lines = ["# Test doctrine"];
     for (let i = 1; i <= 100; i += 1) {
       if ((i - 1) % 10 === 0) {
         const letter = String.fromCharCode(65 + Math.floor((i - 1) / 10));
         lines.push(`### ${letter}. Area ${letter}`);
       }
       const id = `C${String(i).padStart(3, "0")}`;
-      const letter = String.fromCharCode(65 + Math.floor((i - 1) / 10));
-      const area = `${letter}. Area ${letter}`, requirement = `Requirement ${id}`;
+      const area = `${String.fromCharCode(65 + Math.floor((i - 1) / 10))}. Area ${String.fromCharCode(65 + Math.floor((i - 1) / 10))}`;
+      const requirement = `Requirement ${id}`;
       lines.push(`- **${id}** ${requirement}`);
       controls.push({ id, area, requirement, owner: "test owner", status: "planned", candidate_evidence: [], verification_command: UNASSIGNED + " define a check", next_step: "Implement the check and add positive and failure-path tests." });
     }
@@ -114,13 +125,16 @@ function selfTest() {
     const invalid = audit(root, "test/project");
     if (!invalid.errors.some(message => message.includes("100 controls"))) throw new Error("Incomplete ledger was not rejected");
     process.stdout.write("Self-test PASS: valid baseline accepted; incomplete ledger rejected.\n");
-  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 }
+
 if (process.argv.includes("--self-test")) selfTest();
 else {
   const result = audit(process.cwd(), process.env.GITHUB_REPOSITORY ?? "");
   if (result.repository) process.stdout.write(`Repository: ${result.repository}\n`);
-  if (result.counts) process.stdout.write(`Controls: ${Object.values(result.counts).reduce((a,b)=>a+b,0)}; implemented ${result.counts.implemented}; partial ${result.counts.partial}; planned ${result.counts.planned}; blocked ${result.counts.blocked}.\n`);
+  if (result.counts) process.stdout.write(`Controls: ${Object.values(result.counts).reduce((a, b) => a + b, 0)}; implemented ${result.counts.implemented}; partial ${result.counts.partial}; planned ${result.counts.planned}; blocked ${result.counts.blocked}.\n`);
   for (const warning of result.warnings) process.stdout.write(`WARNING: ${warning}\n`);
   for (const error of result.errors) process.stderr.write(`ERROR: ${error}\n`);
   if (result.errors.length) process.exitCode = 1;
