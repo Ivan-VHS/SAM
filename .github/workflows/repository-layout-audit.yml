@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 1
       - name: Check audit script syntax
         run: bash -n scripts/repository-layout-audit.sh
