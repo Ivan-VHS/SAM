@@ -8,7 +8,7 @@ SAM is the policy and orchestration control plane for the neural work already pr
 
 | Source | Adopted capability | SAM surface | Maturity |
 |---|---|---|---|
-| Reaper / RVoid | Provider registry, local-first routing, request/response envelope, tool grants | `neuro/reaper/stdlib/rvoid_core.rpr`, Go and TypeScript routers | Contract + deterministic router |
+| Reaper / RVoid | Provider registry, local-first routing, request/response envelope, tool grants | `neuro/reaper/stdlib/rvoid_core.rpr`, Go and TypeScript routers | Contract + deterministic routers; Go execution runtime now covers text/code provider calls |
 | Reaper / RVoid Transformer | Decoder-only Transformer descriptor: RMSNorm, RoPE, GQA, SwiGLU, parameter estimate, artifact identity | `neuro/reaper/stdlib/rvoid_model.rpr` | Contract only; no Transformer weights/runtime |
 | Reaper Neural Systems | Bounded dense networks, validation, inference, SGD, training budget | Reaper fixtures and Pytyliki C11 core | Reference contract + native dense runtime |
 | Pytyliki Neuro Suite | Sokk, Above AL, Jumpju, Diogo, Ghostery, SELITOL | `neuro/native/neuro_suite.c` | Executable C11 dense inference/training, batch, policy and metadata validation |
@@ -52,4 +52,4 @@ SAM is the policy and orchestration control plane for the neural work already pr
 
 ## What SAM does not claim
 
-No trained RVoid weights, tokenizer, decoder-only Transformer runtime, GPU backend, secure aggregation transport, semantic vector database, or production multimodal model is included by this integration. The RVoid Transformer contract is preserved and testable, but actual Transformer inference remains a separately scoped native runtime milestone.
+No trained RVoid foundation-model weights, tokenizer, self-hosted decoder-only Transformer runtime, GPU backend, secure aggregation transport, semantic vector database, or production multimodal model is included by this integration. Runtime v1 can call configured third-party/local model servers, but it does not itself provide or train the underlying foundation model. The RVoid Transformer contract is preserved and testable; native Transformer inference remains a separate milestone.
