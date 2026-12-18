@@ -30,6 +30,7 @@ var neuroToolName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // CredentialEnv is resolved only by the trusted host at execution time.
 type NeuroEndpointConfig struct {
 	BaseURL        string
+	AllowedHosts   []string
 	CredentialEnv  string
 	AuthHeader     string
 	AuthScheme     string
@@ -301,8 +302,9 @@ func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
 		if err := json.Unmarshal(tool.Parameters, &schema); err != nil {
 			return fmt.Errorf("tool %q parameter schema is invalid JSON", tool.Name)
 		}
-		if len(schema) == 0 {
-			return fmt.Errorf("tool %q parameter schema must be an object", tool.Name)
+		var schemaType string
+		if err := json.Unmarshal(schema["type"], &schemaType); err != nil || schemaType != "object" {
+			return fmt.Errorf("tool %q parameter schema must declare type object", tool.Name)
 		}
 	}
 	for name := range granted {
@@ -633,6 +635,7 @@ func parseNeuroResponsesAPI(raw []byte) (NeuroCompletionResult, error) {
 		Model   string            `json:"model"`
 		Status  string            `json:"status"`
 		Output  []json.RawMessage `json:"output"`
+		OutputText string `json:"output_text"`
 		Usage   struct {
 			InputTokens  int `json:"input_tokens"`
 			OutputTokens int `json:"output_tokens"`
@@ -646,7 +649,7 @@ func parseNeuroResponsesAPI(raw []byte) (NeuroCompletionResult, error) {
 	}
 	result := NeuroCompletionResult{
 		ModelID: document.Model, InputTokens: document.Usage.InputTokens,
-		OutputTokens: document.Usage.OutputTokens, FinishReason: document.Status,
+		OutputTokens: document.Usage.OutputTokens, FinishReason: document.Status, Text: document.OutputText,
 	}
 	if document.IncompleteDetails.Reason != "" {
 		result.FinishReason = "incomplete:" + document.IncompleteDetails.Reason
