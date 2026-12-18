@@ -237,13 +237,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: main
+          ref: b6412f14d93bac523957cae974591f0ab3de57e4
           path: external/Reaper
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install the Reaper reference package
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
+      - name: Verify the pinned Reaper runtime version
+        run: python -m reaper --version
       - name: Validate canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
       - name: Validate copied Reaper neural and RVoid fixtures
