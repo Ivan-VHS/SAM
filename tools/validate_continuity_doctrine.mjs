@@ -119,12 +119,34 @@ function selfTest() {
     fs.writeFileSync(path.join(root, LEDGER), JSON.stringify({ schema_version: 1, repository: "test/project", doctrine_path: DOCTRINE, interpretation: "Candidate references are not proof.", controls }));
     const valid = audit(root, "test/project");
     if (valid.errors.length) throw new Error(valid.errors.join("; "));
-    const broken = JSON.parse(fs.readFileSync(path.join(root, LEDGER), "utf8"));
+    const baseline = JSON.parse(fs.readFileSync(path.join(root, LEDGER), "utf8"));
+
+    const broken = JSON.parse(JSON.stringify(baseline));
     broken.controls.pop();
     fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(broken));
     const invalid = audit(root, "test/project");
     if (!invalid.errors.some(message => message.includes("100 controls"))) throw new Error("Incomplete ledger was not rejected");
-    process.stdout.write("Self-test PASS: valid baseline accepted; incomplete ledger rejected.\n");
+
+    const falseClaim = JSON.parse(JSON.stringify(baseline));
+    falseClaim.controls[0].status = "implemented";
+    falseClaim.controls[0].verified_revision = "abcdef0";
+    fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(falseClaim));
+    const falseResult = audit(root, "test/project");
+    if (!falseResult.errors.some(message => message.includes("implemented without an executable check"))) throw new Error("Unverified implementation claim was not rejected");
+
+    const partialClaim = JSON.parse(JSON.stringify(baseline));
+    partialClaim.controls[0].status = "partial";
+    fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(partialClaim));
+    const partialResult = audit(root, "test/project");
+    if (!partialResult.errors.some(message => message.includes("partial status needs an assigned check"))) throw new Error("Unverified partial claim was not rejected");
+
+    const unsafePath = JSON.parse(JSON.stringify(baseline));
+    unsafePath.controls[0].candidate_evidence = [{ path: "../../outside", meaning: "malicious traversal test" }];
+    fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(unsafePath));
+    const pathResult = audit(root, "test/project");
+    if (!pathResult.errors.some(message => message.includes("unsafe evidence path"))) throw new Error("Path traversal was not rejected");
+
+    process.stdout.write("Self-test PASS: valid baseline accepted; incomplete, overstated and unsafe ledgers rejected.\n");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
