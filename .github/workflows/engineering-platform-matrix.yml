@@ -1,0 +1,23 @@
+name: Engineering platform matrix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engineering-platform-matrix-\${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-matrix:
+    uses: Ivan-VHS/SAM/.github/workflows/reusable-cross-platform-build.yml@ea2d56eb74d50eee1283c951446dcd413461ba80815e52c5d84cd195fffb86b4
+    with:
+      project_kind: "go"
+      working_directory: "cmd/mq-orchestrator"
+      go_version: "1.22.x"
