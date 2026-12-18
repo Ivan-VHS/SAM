@@ -27,7 +27,7 @@ The runtime is an adapter host, not a trained foundation model. It does not ship
 | ollama | Local OpenAI-compatible Chat Completions | Ollama | Defaults to http://127.0.0.1:11434/v1/chat/completions |
 | llama_cpp | Local OpenAI-compatible Chat Completions | llama.cpp server | Configure its loopback /v1 endpoint |
 
-For a Google Vertex AI Interactions endpoint, configure the complete project/location URL ending in /interactions, set AuthHeader to Authorization, AuthScheme to Bearer and point CredentialEnv at the host's short-lived access-token reference. API keys and access tokens must never be committed to the provider registry.
+For a Google Vertex AI Interactions endpoint, configure the complete project/location URL ending in /interactions, set AuthHeader to Authorization, AuthScheme to Bearer and point CredentialEnv at the host's short-lived access-token reference. Remote custom endpoints such as DashScope regions and generic OpenAI-compatible servers must also provide AllowedHosts with the exact trusted hostname. The standard OpenAI, Anthropic and Google API hosts have built-in defaults. API keys and access tokens must never be committed to the provider registry.
 
 ## Host integration
 
@@ -64,7 +64,7 @@ result, err := runtime.Complete(ctx, NeuroCompletionRequest{
 ## Safety and privacy guarantees
 
 - local_only still cannot select a remote provider.
-- Remote providers require HTTPS. Local providers may use HTTP only on loopback addresses.
+- Remote providers require HTTPS and an exact host allowlist. Local providers may use HTTP only on loopback addresses.
 - URL user-info, query strings and fragments are rejected; HTTP redirects are not followed.
 - Credentials are resolved by the trusted host and are never included in request records or logs.
 - Calls are bounded by the request deadline and an 8 MiB response limit.
