@@ -1,0 +1,17 @@
+# SAM / checks / check_timeout_seconds
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..3600. Host adapters must supply verified values.
+export craft validate_check_timeout_seconds(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 3600 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_check_timeout_seconds(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_check_timeout_seconds(3600) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_check_timeout_seconds(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_check_timeout_seconds(3601) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_check_timeout_seconds("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_check_timeout_seconds(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_CHECKS_CHECK_TIMEOUT_SECONDS:PASS"
