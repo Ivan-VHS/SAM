@@ -18,3 +18,8 @@
 - [Repository workflows](../.github/workflows/) — CI and conformance runners.
 - [Makefile](../Makefile) — local toolchain targets and test commands.
 - [Fleet auto-merge adapter](../scripts/fleet_automerge.sh) — the only remote GitHub auto-merge request path.
+
+## Repository structure
+
+- [Repository structure profile](REPOSITORY_STRUCTURE_PROFILE.md) — canonical directory map, ownership boundaries and safe migration rules.
+- [Unified repository structure standard](https://github.com/Ivan-VHS/DAK/blob/main/docs/REPOSITORY_STRUCTURE_STANDARD.md) — shared rules for files, branches, history and CI.
