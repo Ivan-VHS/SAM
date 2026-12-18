@@ -40,6 +40,38 @@ for required_link in "REPOSITORY_STRUCTURE_PROFILE.md" "REPOSITORY_REORGANIZATIO
   fi
 done
 
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  printf '::error::Repository tree metrics require a Git worktree\n'
+  failures=1
+else
+  tracked_file_count="$(git ls-files | wc -l | tr -d '[:space:]')"
+  root_entry_count="$(git ls-files | awk -F/ '!seen[$1]++ { count++ } END { print count+0 }')"
+  max_path_depth="$(git ls-files | awk -F/ 'NF > max { max=NF } END { print max+0 }')"
+  printf '::notice::Tree metrics: %s tracked files, %s root entries, maximum path depth %s\n' "$tracked_file_count" "$root_entry_count" "$max_path_depth"
+
+  case_collisions="$(git ls-files | LC_ALL=C awk '
+    {
+      folded = tolower($0)
+      if (folded in seen && seen[folded] != $0) {
+        print seen[folded] " <-> " $0
+      } else {
+        seen[folded] = $0
+      }
+    }
+  ')"
+  if [[ -n "$case_collisions" ]]; then
+    printf '::error::Case-insensitive path collision detected:\n%s\n' "$case_collisions"
+    failures=1
+  fi
+
+  if ((root_entry_count > 40)); then
+    printf '::warning::The root contains %s distinct entries; review ownership and document the top-level domains\n' "$root_entry_count"
+  fi
+  if ((max_path_depth > 8)); then
+    printf '::warning::Maximum tracked path depth is %s; review unusually deep paths\n' "$max_path_depth"
+  fi
+fi
+
 if ((failures)); then
   printf 'Repository structure validation failed for %s.\n' "$repo"
   exit 1
