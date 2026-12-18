@@ -394,8 +394,12 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
 		return nil, errors.New("provider URL must contain only a valid scheme, host and path")
 	}
-	if !strings.HasSuffix(strings.TrimRight(parsed.Path, "/"), suffix) {
-		path := strings.TrimRight(parsed.Path, "/")
+	pathBeforeSuffix := strings.TrimRight(parsed.Path, "/")
+	fullEndpoint := strings.HasSuffix(pathBeforeSuffix, suffix) ||
+		(provider.Adapter == "gemini_api" && strings.HasSuffix(pathBeforeSuffix, "/interactions")) ||
+		(provider.Adapter == "anthropic_api" && strings.HasSuffix(pathBeforeSuffix, "/messages"))
+	if !fullEndpoint {
+		path := pathBeforeSuffix
 		switch {
 		case path == "":
 			path = suffix
