@@ -31,6 +31,15 @@ case "$repo" in
     failures=1
     ;;
 esac
+require_file "docs/REPOSITORY_REORGANIZATION_PLAN.md"
+
+for required_link in "REPOSITORY_STRUCTURE_PROFILE.md" "REPOSITORY_REORGANIZATION_PLAN.md"; do
+  if [[ ! -f "docs/README.md" ]] || ! grep -Fq -- "$required_link" "docs/README.md"; then
+    printf '::error file=docs/README.md::documentation navigation link is missing: %s\n' "$required_link"
+    failures=1
+  fi
+done
+
 if ((failures)); then
   printf 'Repository structure validation failed for %s.\n' "$repo"
   exit 1
