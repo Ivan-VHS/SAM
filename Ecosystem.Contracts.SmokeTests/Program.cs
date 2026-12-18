@@ -51,6 +51,10 @@ Require(!ArcadeGameUri.TryParse("arcade1b://game/123", out _),
     "The Arcade1B URI parser accepted a non-two-digit game ID.");
 Require(!ArcadeGameUri.TryParse("arcade1b://other/12", out _),
     "The Arcade1B URI parser accepted an unexpected host.");
+Require(!ArcadeGameUri.TryParse("arcade1b://game//12", out _),
+    "The Arcade1B URI parser accepted a non-canonical path.");
+Require(!ArcadeGameUri.TryParse("arcade1b://game/12/", out _),
+    "The Arcade1B URI parser accepted a trailing slash.");
 
 var budget = new FrameBudget(report.Seed, MaxP95FrameMs: 8.0, MaxP99FrameMs: 9.0);
 Require(FrameBudgetEvaluator.Evaluate(report, budget).Health == ProfileHealth.Healthy,
