@@ -309,3 +309,59 @@ func TestNeuroRuntimeCredentialReferenceIsNotValue(t *testing.T) {
 		t.Fatal("runtime did not resolve a credential reference through the host")
 	}
 }
+
+
+func TestNeuroRouteAdmitsUnifiedRemoteProviderFamilies(t *testing.T) {
+	request := runtimeRequest().Route
+	for _, adapter := range []string{"openai_responses", "anthropic_api", "gemini_api", "qwen_api", "openai_compatible"} {
+		provider := runtimeProvider(adapter, "remote")
+		plan := NeuroRouteRequest([]NeuroProvider{provider}, request)
+		if plan.Decision != "admit" || plan.Adapter != adapter {
+			t.Fatalf("adapter %s was not admitted: %+v", adapter, plan)
+		}
+	}
+}
+
+func TestNeuroRuntimeEndpointNormalization(t *testing.T) {
+	cases := []struct {
+		adapter string
+		baseURL string
+		want    string
+	}{
+		{"anthropic_api", "https://api.anthropic.com/v1", "https://api.anthropic.com/v1/messages"},
+		{"gemini_api", "https://generativelanguage.googleapis.com/v1beta", "https://generativelanguage.googleapis.com/v1beta/interactions"},
+		{"openai_responses", "https://api.openai.com/v1", "https://api.openai.com/v1/responses"},
+		{"qwen_api", "https://dashscope.example/compatible-mode/v1", "https://dashscope.example/compatible-mode/v1/responses"},
+	}
+	for _, item := range cases {
+		provider := runtimeProvider(item.adapter, "remote")
+		endpoint, err := neuroEndpointURL(provider, NeuroEndpointConfig{BaseURL: item.baseURL})
+		if err != nil {
+			t.Fatalf("%s: %v", item.adapter, err)
+		}
+		if endpoint.String() != item.want {
+			t.Fatalf("%s endpoint mismatch: got %s, want %s", item.adapter, endpoint, item.want)
+		}
+	}
+}
+
+func TestNeuroRuntimeExplicitlyRejectsUnimplementedModes(t *testing.T) {
+	provider := runtimeProvider("ollama", "local")
+	runtime := &NeuroRuntime{
+		Providers: []NeuroProvider{provider},
+		Endpoints: map[string]NeuroEndpointConfig{provider.ID: {BaseURL: "http://127.0.0.1:11434/v1/chat/completions"}},
+	}
+	request := runtimeRequest()
+	request.Route.Privacy = "local_only"
+	request.Route.RequestedTools = nil
+	request.Tools = nil
+	request.Route.Stream = true
+	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "streaming execution is not implemented") {
+		t.Fatalf("streaming request was not rejected explicitly: %v", err)
+	}
+	request.Route.Stream = false
+	request.Route.Modalities = []string{"text", "image"}
+	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "does not execute") {
+		t.Fatalf("multimodal request was not rejected explicitly: %v", err)
+	}
+}
