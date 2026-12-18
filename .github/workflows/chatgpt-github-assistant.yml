@@ -60,11 +60,11 @@ jobs:
           fetch_github_file() {
             local remote_path="$1"
             local destination="$2"
-            local encoded
-            encoded="$(gh api "repos/Ivan-VHS/Reaper/contents/$remote_path?ref=$REAPER_REF" --jq '.content // empty')"
-            [ -n "$encoded" ] || { echo "::error::Unable to fetch $remote_path from shared Reaper runtime."; exit 1; }
             mkdir -p "$(dirname "$destination")"
-            printf '%s' "$encoded" | tr -d '\n' | base64 --decode > "$destination"
+            curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 45 \
+              "https://raw.githubusercontent.com/Ivan-VHS/Reaper/$REAPER_REF/$remote_path" \
+              -o "$destination"
+            test -s "$destination"
           }
           fetch_github_file "integrations/chatgpt/agent/agent-bundle.tar.gz" ".chatgpt-core/integrations/chatgpt/agent/agent-bundle.tar.gz"
           fetch_github_file "integrations/chatgpt/native/assistant_guard.h" ".chatgpt-core/integrations/chatgpt/native/assistant_guard.h"
@@ -243,14 +243,24 @@ jobs:
             local destination="$4"
             local listing encoded record file_path file_name
             mkdir -p "$destination"
-            listing="$(gh api "repos/$repository/contents/$remote_dir?ref=$ref" 2>/dev/null || echo '[]')"
-            while IFS= read -r record; do
-              file_path="$(jq -r '.path' <<<"$record")"
-              file_name="$(jq -r '.name' <<<"$record")"
-              encoded="$(gh api "repos/$repository/contents/$file_path?ref=$ref" --jq '.content // empty' 2>/dev/null || true)"
-              [ -n "$encoded" ] || continue
-              printf '%s' "$encoded" | tr -d '\n' | base64 --decode > "$destination/$file_name"
-            done < <(jq -c '.[]? | select(.type=="file" and (.name|endswith(".rpr")))' <<<"$listing")
+            if [ "$repository" = "Ivan-VHS/Reaper" ]; then
+              listing="$(curl --fail --silent --show-error --retry 2 "https://api.github.com/repos/$repository/contents/$remote_dir?ref=$ref")"
+              while IFS= read -r record; do
+                file_path="$(jq -r '.path' <<<"$record")"
+                file_name="$(jq -r '.name' <<<"$record")"
+                curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 30 \
+                  "https://raw.githubusercontent.com/$repository/$ref/$file_path" -o "$destination/$file_name"
+              done < <(jq -c '.[]? | select(.type=="file" and (.name|endswith(".rpr")))' <<<"$listing")
+            else
+              listing="$(gh api "repos/$repository/contents/$remote_dir?ref=$ref" 2>/dev/null || echo '[]')"
+              while IFS= read -r record; do
+                file_path="$(jq -r '.path' <<<"$record")"
+                file_name="$(jq -r '.name' <<<"$record")"
+                encoded="$(gh api "repos/$repository/contents/$file_path?ref=$ref" --jq '.content // empty' 2>/dev/null || true)"
+                [ -n "$encoded" ] || continue
+                printf '%s' "$encoded" | tr -d '\n' | base64 --decode > "$destination/$file_name"
+              done < <(jq -c '.[]? | select(.type=="file" and (.name|endswith(".rpr")))' <<<"$listing")
+            fi
           }
 
           fetch_rpr_dir "Ivan-VHS/Reaper" "integration/chatgpt-github-bridge-v1" "integrations/chatgpt/core" ".chatgpt-data/policy/central-core"
