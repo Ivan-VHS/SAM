@@ -1,27 +1,27 @@
 # SAM Policy v11 — Polyglot Queue, Auto-Merge and Force-Push Permission
+# Structured Reaper contract data. The controller never performs force-pushes.
 
-contract sam_merge_queue_policy_v11 {
-  invariant green_trunk = true
-  require_ci_success = true
-  require_human_approval = true
-  minimum_approvals = 1
-  require_resolved_review_threads = true
-  require_automerge_intent = true
-  reject_blocking_labels = true
-
-  fleet_automerge_enabled = true
-  allow_auto_merge = true
-  allowed_merge_methods = ["squash", "merge", "rebase"]
-
-  # Repository policy permission: force-pushes are permitted.
-  # The controller itself never performs a force-push.
-  allow_force_push = true
-  block_force_push = false
-  block_branch_deletion = true
-
-  fail_closed_on_missing_checks = true
-  fail_closed_on_missing_review = true
-  max_entries_to_build = 5
-  max_entries_to_merge = 5
-  min_entries_to_merge_wait_minutes = 2
+export craft sam_merge_queue_policy_v11() {
+  yield [
+    ["green_trunk", true],
+    ["require_ci_success", true],
+    ["require_human_approval", true],
+    ["minimum_approvals", 1],
+    ["require_resolved_review_threads", true],
+    ["require_automerge_intent", true],
+    ["reject_blocking_labels", true],
+    ["fleet_automerge_enabled", true],
+    ["allow_auto_merge", true],
+    ["allowed_merge_methods", ["squash", "merge", "rebase"]],
+    ["allow_force_push", true],
+    ["block_force_push", false],
+    ["block_branch_deletion", true],
+    ["fail_closed_on_missing_checks", true],
+    ["fail_closed_on_missing_review", true],
+    ["max_entries_to_build", 5],
+    ["max_entries_to_merge", 5],
+    ["min_entries_to_merge_wait_minutes", 2]
+  ]
 }
+
+emit sam_merge_queue_policy_v11()
