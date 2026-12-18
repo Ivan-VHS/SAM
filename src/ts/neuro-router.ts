@@ -62,7 +62,8 @@ function uniqueAllowed(values: string[], allowed: Set<string>, maximum: number):
 
 function adapterMatchesFamily(provider: NeuroProvider): boolean {
   if (provider.adapter === "ollama" || provider.adapter === "llama_cpp") return provider.family === "local";
-  if (provider.adapter === "openai_compatible" || provider.adapter === "openai_responses" ||\n      provider.adapter === "anthropic_api" || provider.adapter === "gemini_api" ||
+  if (provider.adapter === "openai_compatible" || provider.adapter === "openai_responses" ||
+      provider.adapter === "anthropic_api" || provider.adapter === "gemini_api" ||
       provider.adapter === "qwen_api") return provider.family === "remote";
   return false;
 }
