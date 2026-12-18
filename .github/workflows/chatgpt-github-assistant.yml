@@ -1,5 +1,5 @@
 name: ChatGPT Autonomous GitHub Agent
-# Shared Reaper runtime pinned: 62c36db8ff70ffe5e183ec0e59b1456cd4661fa0
+# Shared Reaper runtime: integration/chatgpt-github-bridge-v1
 
 on:
   issues:
@@ -55,7 +55,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          REAPER_REF: 62c36db8ff70ffe5e183ec0e59b1456cd4661fa0
+          REAPER_REF: integration/chatgpt-github-bridge-v1
         run: |
           set -euo pipefail
           fetch_github_file() {
