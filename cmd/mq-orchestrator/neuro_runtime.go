@@ -319,7 +319,7 @@ func validateNeuroCompletionResult(request NeuroCompletionRequest, plan NeuroRou
 	if result.RequestID != request.Route.ID || result.ModelID == "" || result.ProviderID != plan.ProviderID {
 		return errors.New("provider response identity does not match the admitted request")
 	}
-	if result.InputTokens < 0 || result.OutputTokens < 0 || result.OutputTokens > request.Route.OutputTokens {
+	if result.InputTokens < 0 || result.InputTokens > request.Route.InputTokens || result.OutputTokens < 0 || result.OutputTokens > request.Route.OutputTokens {
 		return errors.New("provider response token usage is invalid or exceeds the requested output budget")
 	}
 	if len(result.Text) > 8<<20 || len(result.ToolCalls) > maxNeuroTools {
@@ -474,6 +474,9 @@ func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRe
 			messages = append(messages, message)
 		}
 	}
+	if len(instructions) > 64_000 {
+		return nil, nil, errors.New("combined system instructions exceed 64000 characters")
+	}
 
 	headers := make(map[string]string)
 	if credential != "" {
@@ -492,8 +495,8 @@ func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRe
 				}
 			}
 		}
-		if strings.ContainsAny(header, "\r\n:") {
-			return nil, nil, errors.New("provider authentication header is invalid")
+		if strings.ContainsAny(header, "\r\n:") || strings.ContainsAny(scheme, "\r\n") || strings.ContainsAny(credential, "\r\n") {
+			return nil, nil, errors.New("provider authentication header or value is invalid")
 		}
 		if scheme != "" {
 			headers[header] = scheme + " " + credential
