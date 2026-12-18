@@ -71,6 +71,23 @@ Require(LoopModifiersInterop.Size == 12, "The C# native structure size is not 12
 Require(Marshal.OffsetOf<NativeLoopModifiersV1>(nameof(NativeLoopModifiersV1.InvertPolarity)).ToInt32() == 8,
     "The C# native flag offset does not match the C ABI.");
 
+var frameInput = new FrameInput(
+    Kind: 2,
+    Sequence: 17,
+    CapturedMonotonicNs: 123456789,
+    DeviceId: 9,
+    Code: 32,
+    ValueX: -100,
+    ValueY: 100
+);
+Span<byte> frameBytes = stackalloc byte[FrameInputInterop.Size];
+FrameInputInterop.Write(frameInput, frameBytes);
+Require(FrameInputInterop.Read(frameBytes) == frameInput,
+    "The frame-input Span<T> round-trip failed.");
+Require(FrameInputInterop.Size == 56, "The frame-input native structure size is not 56 bytes.");
+Require(Marshal.OffsetOf<NativeFrameInputV1>(nameof(NativeFrameInputV1.Sequence)).ToInt32() == 16,
+    "The frame-input sequence offset does not match the C ABI.");
+
 var tempRoot = Path.Combine(Path.GetTempPath(), "ecosystem-contracts", Guid.NewGuid().ToString("N"));
 try
 {
