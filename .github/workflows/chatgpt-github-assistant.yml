@@ -51,6 +51,8 @@ jobs:
 
       - name: Check out the triggering repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Check out the shared Reaper policy and native guard
         uses: actions/checkout@v4
