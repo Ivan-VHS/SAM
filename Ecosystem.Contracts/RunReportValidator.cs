@@ -9,6 +9,11 @@ public static class RunReportValidator
         RequireText(report.Repo, nameof(report.Repo));
         RequireText(report.Account, nameof(report.Account));
         RequireText(report.GameId, nameof(report.GameId));
+        if (report.GameId.Length != 2
+            || !char.IsAsciiDigit(report.GameId[0])
+            || !char.IsAsciiDigit(report.GameId[1]))
+            throw new ArgumentException("GameId must contain exactly two ASCII digits.", nameof(report.GameId));
+
         RequireText(report.Seed, nameof(report.Seed));
         RequireText(report.TaskName, nameof(report.TaskName));
         RequireText(report.Author, nameof(report.Author));
