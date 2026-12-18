@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sam-orchestrator-\${{ github.ref }}
+  group: sam-orchestrator-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
         run: go vet ./...
 
   build:
-    name: Go orchestrator / \${{ matrix.goos }}-\${{ matrix.goarch }}
+    name: Go orchestrator / ${{ matrix.goos }}-${{ matrix.goarch }}
     needs: test
     runs-on: ubuntu-24.04
     strategy:
@@ -81,8 +81,8 @@ jobs:
       - name: Cross-compile standalone executable
         working-directory: cmd/mq-orchestrator
         env:
-          GOOS: \${{ matrix.goos }}
-          GOARCH: \${{ matrix.goarch }}
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: "0"
         shell: bash
         run: |
@@ -90,18 +90,18 @@ jobs:
           mkdir -p dist/package
           suffix=""
           if [[ "$GOOS" == "windows" ]]; then suffix=".exe"; fi
-          binary="sam-mq-orchestrator-\${{ matrix.suffix }}$suffix"
+          binary="sam-mq-orchestrator-${{ matrix.suffix }}$suffix"
           go build -trimpath -buildvcs=false -ldflags="-s -w" -o "dist/package/$binary" .
           cp ../../README.md ../../LICENSE dist/package/
-          if [[ "\${{ matrix.archive }}" == "zip" ]]; then
-            (cd dist/package && zip -qr "../sam-mq-orchestrator-\${{ matrix.suffix }}.zip" .)
+          if [[ "${{ matrix.archive }}" == "zip" ]]; then
+            (cd dist/package && zip -qr "../sam-mq-orchestrator-${{ matrix.suffix }}.zip" .)
           else
-            tar -czf "dist/sam-mq-orchestrator-\${{ matrix.suffix }}.tar.gz" -C dist/package .
+            tar -czf "dist/sam-mq-orchestrator-${{ matrix.suffix }}.tar.gz" -C dist/package .
           fi
-          if [[ "\${{ matrix.archive }}" == "zip" ]]; then
-            package="dist/sam-mq-orchestrator-\${{ matrix.suffix }}.zip"
+          if [[ "${{ matrix.archive }}" == "zip" ]]; then
+            package="dist/sam-mq-orchestrator-${{ matrix.suffix }}.zip"
           else
-            package="dist/sam-mq-orchestrator-\${{ matrix.suffix }}.tar.gz"
+            package="dist/sam-mq-orchestrator-${{ matrix.suffix }}.tar.gz"
           fi
           test -s "$package"
           sha256sum "$package" > "$package.sha256"
@@ -116,7 +116,7 @@ jobs:
           grep -Fq "all queue gates passed" dist/smoke.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: sam-mq-orchestrator-\${{ matrix.suffix }}
+          name: sam-mq-orchestrator-${{ matrix.suffix }}
           path: |
             cmd/mq-orchestrator/dist/*.zip
             cmd/mq-orchestrator/dist/*.tar.gz
@@ -149,9 +149,9 @@ jobs:
           upload-artifact: false
       - name: Create release manifest and aggregate checksums
         env:
-          SOURCE_COMMIT: \${{ github.sha }}
-          SOURCE_REF: \${{ github.ref }}
-          RELEASE_VERSION: \${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RELEASE_VERSION: ${{ github.ref_name }}
         run: |
           python - <<'PY'
           import hashlib, json, os
