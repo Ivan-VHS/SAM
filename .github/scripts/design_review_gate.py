@@ -15,6 +15,7 @@ REQUIRED_IDS = tuple(f"DR-{number:02d}" for number in range(1, 9))
 UI_DIRECTORIES = {
     "desktop", "ui", "web", "frontend", "mobile-dak", "control-center",
     "site", "website", "uiux", "visual-atlas", "themes", "screens",
+    "studio", "workbench", "mora", "shell", "launcher", "gallery", "mobile",
 }
 UI_EXTENSIONS = {
     ".css", ".scss", ".sass", ".less", ".html", ".htm", ".qml", ".qss",
@@ -65,6 +66,8 @@ def self_test() -> None:
     assert is_ui_path("src/panels/settings.qml")
     assert is_ui_path("docs/visual-atlas/index.md")
     assert is_ui_path("assets/hero.svg")
+    assert is_ui_path("mora/window.cpp")
+    assert is_ui_path("studio/editor.py")
     assert not is_ui_path("src/lexer.c")
     assert not is_ui_path("tests/parser_test.py")
 
