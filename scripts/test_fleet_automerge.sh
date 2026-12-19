@@ -31,6 +31,9 @@ case "${1:-} ${2:-}" in
     printf '%s\n' "$SAM_MOCK_CHECKS"
     ;;
   "api graphql")
+  api\ repos/*)
+    printf '%s\\n' "$SAM_MOCK_FINAL_PR"
+    ;;
     printf '%s\n' "$SAM_MOCK_GRAPHQL"
     ;;
   "pr merge")
@@ -47,6 +50,7 @@ chmod +x "$TMP/gh"
 export PATH="$TMP:$PATH"
 export SAM_MOCK_LOG="$TMP/calls.log"
 export DRY_RUN=1
+export PR_AUTHOR="chatgpt-test"
 export SAM_MOCK_REPO="Ivan-VHS/SAM"
 export SAM_MOCK_PRS='[{"number":7,"title":"feat(queue): enable verified auto merge","isDraft":false,"reviewDecision":"APPROVED","labels":[],"baseRefName":"main","headRefOid":"head-7"}]'
 export SAM_MOCK_CHECKS='[{"name":"SAM / Workflow Contract","state":"SUCCESS","bucket":"pass"}]'
@@ -57,6 +61,7 @@ grep -q "lacks explicit 'automerge' opt-in label" <<<"$output"
 [[ ! -s "$SAM_MOCK_LOG" ]]
 
 export SAM_MOCK_PRS='[{"number":8,"title":"feat(queue): enable verified auto merge","isDraft":false,"reviewDecision":"APPROVED","labels":[{"name":"automerge"}],"baseRefName":"main","headRefOid":"head-8"}]'
+export SAM_MOCK_FINAL_PR='{"state":"open","head":{"sha":"head-8","repo":{"full_name":"Ivan-VHS/SAM"}},"base":{"ref":"main"},"draft":false,"mergeable":true,"mergeable_state":"clean"}'
 export SAM_MOCK_GRAPHQL='{"data":{"repository":{"pullRequest":{"headRefOid":"head-8","headRepository":{"nameWithOwner":"Ivan-VHS/SAM"},"latestReviews":{"nodes":[{"state":"APPROVED","commit":{"oid":"head-8"},"author":{"__typename":"User","login":"reviewer"}}],"pageInfo":{"hasNextPage":false}},"reviewThreads":{"nodes":[{"isResolved":true}],"pageInfo":{"hasNextPage":false}}}}}}'
 output="$(cd "$ROOT" && bash scripts/fleet_automerge.sh .github/federation-repos.json)"
 grep -q '\[DRY_RUN\] eligible' <<<"$output"
