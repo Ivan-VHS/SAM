@@ -9,7 +9,7 @@
 | MORA experience v1 | [DAK PR #700](https://github.com/Ivan-VHS/DAK/pull/700) | Host-shell layouts (Bento/feed/kanban/table), density, scheduled themes, accessibility preferences, focus mode, workspace profiles, command palette actions, pinned shortcuts, preference import/export and regression tests | Draft PR; CI was queued when this map was prepared |
 | RIFT workspace portability v1 | [MEMENTO PR #143](https://github.com/Ivan-VHS/MEMENTO/pull/143) | User-selected workspace export/import, preflight validation, explicit replacement, timestamped recovery copy, RIFT round-trip test | Draft PR; CI was queued when this map was prepared |
 | Local automation rules v1 | [Ynifed PR #163](https://github.com/Ivan-VHS/Ynifed/pull/163) | Versioned local event rules, condition matching, dry-run CLI, idempotent notification outbox and explicit no-shell/no-network action boundary | Draft PR; CI was queued when this map was prepared |
-| Cancellable render sessions v1 | [VentuSample PR #489](https://github.com/Ivan-VHS/VentuSample/pull/489) | Real WAV export progress, cooperative cancel in offline render, partial-pack cleanup that preserves unrelated files, cancellation regression tests | Draft PR; CI was queued when this map was prepared |
+| Cancellable render sessions v1 | [VentuSample PR #490](https://github.com/Ivan-VHS/VentuSample/pull/490) | Real WAV export progress, cooperative cancel in offline render, partial-pack cleanup that preserves unrelated files, cancellation regression tests | Draft PR; CI was queued when this map was prepared. PR #489 was superseded after rebasing onto current main. |
 
 These increments implement only a subset of the backlog. The implementation source and each PR's CI status are the authority for delivery.
 
