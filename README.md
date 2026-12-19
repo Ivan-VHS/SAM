@@ -49,7 +49,7 @@ The current GitHub API inspection for `Ivan-VHS/SAM` reports:
 | GitHub auto-merge | Enabled |
 | `main` branch metadata | `protected: true` |
 | Required status-check enforcement | Off; no required contexts/checks listed in branch metadata |
-| Active repository ruleset | `SAM`, targeting branches other than the default branch |
+| Active repository ruleset | `SAM`, targeting all branches (including the default branch) |
 | Rules in the inspected ruleset | One `deletion` rule |
 | Ruleset bypass actors | None |
 | `non_fast_forward` rule | Not present in the inspected ruleset |
