@@ -7,6 +7,7 @@
 - [Documentation Control](DOCUMENTATION_CONTROL.md) — SAM-specific policy, adapter, fail-closed and side-effect gates.
 - [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
 - [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
+- [Experience 2027 Adoption Map](EXPERIENCE_2027_ADOPTION_MAP.md) — product ownership, 90 capability acceptance criteria, current delivery PRs and release gates.
 
 ## Canonical policy
 
