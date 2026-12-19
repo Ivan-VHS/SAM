@@ -281,12 +281,16 @@ jobs:
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Ivan-VHS/Reaper
           ref: 0244290c4e55ac80cef6811f217ca531d9bb00ae
           path: external/Reaper
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
