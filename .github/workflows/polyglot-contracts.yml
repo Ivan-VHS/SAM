@@ -356,7 +356,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: main
+          ref: feat/unified-shell-visual-refresh
           path: external/Reaper
       - uses: actions/setup-python@v5
         with:
