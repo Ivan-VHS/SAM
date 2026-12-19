@@ -1,0 +1,39 @@
+# Build and test output
+/build/
+/dist/
+**/build/
+**/dist/
+**/target/
+coverage/
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+*.test
+*.out
+
+# Python tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript tooling
+**/node_modules/
+.npm/
+.turbo/
+
+# Local databases and transient state
+*.sqlite
+*.sqlite3
+*.db-journal
+*.log
+*.tmp
+*.swp
+
+# Operating systems
+.DS_Store
+Thumbs.db
