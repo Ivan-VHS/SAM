@@ -87,6 +87,14 @@
           "status": {
             "type": "string",
             "const": "reference_expected_not_execution_pass"
+          },
+          "input_profile": {
+            "type": "string",
+            "enum": [
+              "K3",
+              "K3-PAD",
+              "K3-RAW"
+            ]
           }
         },
         "allOf": [
