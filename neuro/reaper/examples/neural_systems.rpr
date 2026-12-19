@@ -98,8 +98,8 @@ assert(neural["validate_contract"](invalid_external) != "", "external data expor
 
 make oversized_model := neural["network"](
     [513, 1],
-    [[]],
-    [[]],
+    [[0.0]],
+    [[0.0]],
     ["linear"],
     0.1,
     10
