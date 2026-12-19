@@ -10,7 +10,7 @@ on:
     - cron: "23 */6 * * *"
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened]
+    types: [opened, reopened]
   workflow_dispatch:
 
 # This workflow only calls GitHub's PR update API. It never checks out or executes PR code.
