@@ -123,6 +123,13 @@ jobs:
                 echo "::notice::PR #$number could not be updated automatically because GitHub reported a merge conflict; leaving it for maintainer resolution."
                 return 0
               fi
+              if grep -Fq "without 'workflows' permission" <<< "$update_output" ||
+                 grep -Fq 'without `workflows` permission' <<< "$update_output" ||
+                 grep -Fq "refusing to allow a GitHub App to create or update workflow" <<< "$update_output"; then
+                echo "::notice::PR #$number was not updated because GitHub requires the separate workflows permission for workflow-file changes; leaving the branch unchanged."
+                echo "$update_output"
+                return 0
+              fi
               echo "::error::PR #$number branch update failed: $update_output" >&2
               return "$update_status"
             fi
