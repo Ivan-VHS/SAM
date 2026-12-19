@@ -65,7 +65,10 @@ export SAM_MOCK_PRS='[{"number":8,"title":"feat(queue): enable verified auto mer
 export SAM_MOCK_FINAL_PR='{"state":"open","head":{"sha":"head-8","repo":{"full_name":"Ivan-VHS/SAM"}},"base":{"ref":"main"},"draft":false,"mergeable":true,"mergeable_state":"clean"}'
 export SAM_MOCK_GRAPHQL='{"data":{"repository":{"pullRequest":{"headRefOid":"head-8","headRepository":{"nameWithOwner":"Ivan-VHS/SAM"},"latestReviews":{"nodes":[{"state":"APPROVED","commit":{"oid":"head-8"},"author":{"__typename":"User","login":"reviewer"}}],"pageInfo":{"hasNextPage":false}},"reviewThreads":{"nodes":[{"isResolved":true}],"pageInfo":{"hasNextPage":false}}}}}}'
 output="$(cd "$ROOT" && bash scripts/fleet_automerge.sh .github/federation-repos.json)"
-grep -q '\[DRY_RUN\] eligible' <<<"$output"
+if ! grep -q '\[DRY_RUN\] eligible' <<<"$output"; then
+  printf 'eligible case output:\n%s\n' "$output" >&2
+  false
+fi
 [[ ! -s "$SAM_MOCK_LOG" ]]
 
 export SAM_MOCK_PRS='[{"number":9,"title":"feat(queue): reject red checks","isDraft":false,"reviewDecision":"APPROVED","labels":[{"name":"automerge"}],"baseRefName":"main","headRefOid":"head-9"}]'
