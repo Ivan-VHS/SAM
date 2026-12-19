@@ -7,9 +7,11 @@ make catalog_status := neural["validate_profile_catalog"](profiles)
 assert(size(profiles) == 20, "canonical Reaper profile catalog must contain twenty entries")
 assert(catalog_status == "", "the twenty-profile catalog must be unique and complete")
 
+make seed_weight_row := [0.0]
+make seed_weights := [seed_weight_row]
 make seed_model := neural["network"](
     [1, 1],
-    [[[0.0]]],
+    seed_weights,
     [[0.0]],
     ["linear"],
     0.1,
@@ -28,12 +30,12 @@ assert(trained_once[1][3][0][0] == 0.4, "SGD must update the bias deterministica
 make after := neural["predict"](trained_once[1], [2.0])
 assert(after[0] == "OK" and after[1][0] > before[1][0], "training must improve this sample prediction")
 
+make hidden_layer_1_weights := [[0.5, -0.25], [0.1, 0.3]]
+make hidden_layer_2_weights := [[0.8, -0.5]]
+make hidden_weights := [hidden_layer_1_weights, hidden_layer_2_weights]
 make hidden_model := neural["network"](
     [2, 2, 1],
-    [
-        [[0.5, -0.25], [0.1, 0.3]],
-        [[0.8, -0.5]]
-    ],
+    hidden_weights,
     [[0.0, 0.1], [0.0]],
     ["relu", "linear"],
     0.01,
@@ -43,8 +45,11 @@ assert(neural["validate_network"](hidden_model) == "", "two-layer model must pas
 make hidden_prediction := neural["predict"](hidden_model, [1.0, 2.0])
 assert(hidden_prediction[0] == "OK" and size(hidden_prediction[1]) == 1, "hidden-layer inference must return one output")
 
-make batch_a := neural["train_batch"](seed_model, [[[2.0], [4.0]], [[1.0], [2.0]]], 4)
-make batch_b := neural["train_batch"](seed_model, [[[2.0], [4.0]], [[1.0], [2.0]]], 4)
+make batch_sample_a := [[2.0], [4.0]]
+make batch_sample_b := [[1.0], [2.0]]
+make training_batch := [batch_sample_a, batch_sample_b]
+make batch_a := neural["train_batch"](seed_model, training_batch, 4)
+make batch_b := neural["train_batch"](seed_model, training_batch, 4)
 assert(batch_a[0] == "OK" and batch_b[0] == "OK", "bounded batch training must complete")
 assert(batch_a[1] == batch_b[1], "fixed-order training must be reproducible")
 assert(size(batch_a[2]) == 4, "one mean loss value must be produced per epoch")
@@ -100,7 +105,9 @@ make oversized_model := neural["network"](
 )
 assert(neural["validate_network"](oversized_model) != "", "oversized model must fail before execution")
 
-make unbounded_model := neural["network"]([1, 1], [[[1000000.0]]], [[0.0]], ["linear"], 0.1, 10)
+make unbounded_weight_row := [1000000.0]
+make unbounded_weights := [unbounded_weight_row]
+make unbounded_model := neural["network"]([1, 1], unbounded_weights, [[0.0]], ["linear"], 0.1, 10)
 make unbounded_prediction := neural["predict"](unbounded_model, [1000000.0])
 assert(unbounded_prediction[0] == "ERR", "intermediate arithmetic beyond the numeric bound must fail closed")
 
