@@ -224,6 +224,14 @@
         "canonical_word": {
           "type": "string",
           "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "canonical",
+            "K3",
+            "K3-PAD",
+            "K3-RAW"
+          ]
         }
       }
     }
