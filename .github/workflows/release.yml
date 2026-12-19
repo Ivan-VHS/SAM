@@ -40,6 +40,10 @@ jobs:
             suffix: macos-arm64
     steps:
       - uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
         with:
           persist-credentials: false
       - uses: actions/setup-go@v5
