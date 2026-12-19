@@ -42,21 +42,20 @@ The fleet adapter fails closed when review or check data is absent, pending, fai
 
 ## Repository settings (verified)
 
-The current `Ivan-VHS/SAM` repository settings already report:
+The current GitHub API inspection for `Ivan-VHS/SAM` reports:
 
-| Setting | Current value |
+| Setting | Observed value |
 |---|---|
 | GitHub auto-merge | Enabled |
-| Merge commit | Allowed |
-| Squash merge | Allowed |
-| Rebase merge | Allowed |
-| Update branch | Allowed |
-| `main` protected flag | `false` |
-| Active repository ruleset | `SAM`, targeting all branches |
-| Rules in that ruleset | None |
-| Non-fast-forward restriction | Not configured |
+| `main` branch metadata | `protected: true` |
+| Required status-check enforcement | Off; no required contexts/checks listed in branch metadata |
+| Active repository ruleset | `SAM`, targeting all branches (including the default branch) |
+| Rules in the inspected ruleset | One `deletion` rule |
+| Ruleset bypass actors | None |
+| `non_fast_forward` rule | Not present in the inspected ruleset |
+| Classic branch-protection details | Not accessible to the current GitHub integration (HTTP 403) |
 
-Because `main` is not protected and the active ruleset contains no `non_fast_forward` rule, GitHub currently permits force-pushes. SAM's Reaper policy now expresses the same permission. No force-push is performed by this project or by the fleet auto-merge worker.
+This is a deliberately narrow statement of observed API data, not a full security certification. The active ruleset does contain a deletion rule; it is not an empty ruleset. Because required status-check enforcement is reported as off and the classic protection details could not be read, do not assume that fresh CI checks are enforced on `main`. Review branch protection and required checks in GitHub repository settings before relying on auto-merge for delivery safety.
 
 Force-push is a repository permission, not a merge strategy. It replaces branch history and should be used deliberately. Auto-merge does not require force-push and does not bypass checks or review.
 
@@ -104,6 +103,13 @@ Run a dry-run against the configured repository fleet (requires `gh`, `jq`, and 
 
 ```sh
 DRY_RUN=1 bash scripts/fleet_automerge.sh .github/federation-repos.json
+```
+
+Run the read-only local repository hygiene audit (see [the compaction guide](docs/ECOSYSTEM_COMPACTION.md) for clone layout and measurements):
+
+```sh
+make fleet-audit
+make test-ecosystem-audit
 ```
 
 Run Reaper policy validation after installing the Reaper package:
