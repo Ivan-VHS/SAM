@@ -9,7 +9,7 @@ cat >"$TMP/gh" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
-  "auth status"*)
+  "auth"*)
     exit 0
     ;;
   "pr list")
@@ -31,10 +31,10 @@ case "${1:-} ${2:-}" in
     printf '%s\n' "$SAM_MOCK_CHECKS"
     ;;
   "api graphql")
-    printf '%s\\n' "$SAM_MOCK_GRAPHQL"
+    printf '%s\n' "$SAM_MOCK_GRAPHQL"
     ;;
   api\ repos/*)
-    printf '%s\\n' "$SAM_MOCK_FINAL_PR"
+    printf '%s\n' "$SAM_MOCK_FINAL_PR"
     ;;
   "pr merge")
     printf '%s\n' "$*" >>"$SAM_MOCK_LOG"
