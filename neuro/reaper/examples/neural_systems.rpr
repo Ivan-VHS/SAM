@@ -57,7 +57,8 @@ assert(size(batch_a[2]) == 4, "one mean loss value must be produced per epoch")
 make bad_width := neural["predict"](seed_model, [1.0, 2.0])
 assert(bad_width[0] == "ERR", "wrong input width must fail closed")
 
-make too_many_epochs := neural["train_batch"](seed_model, [[[2.0], [4.0]]], 101)
+make single_sample_batch := [batch_sample_a]
+make too_many_epochs := neural["train_batch"](seed_model, single_sample_batch, 101)
 assert(too_many_epochs[0] == "ERR", "work beyond the declared step budget must fail")
 
 make contract_result := neural["make_contract"](
