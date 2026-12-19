@@ -1,27 +1,35 @@
-# SAM Policy v11 — Polyglot Queue, Auto-Merge and Force-Push Permission
+# SAM Policy v11 — executable Reaper declarations.
+# Keep this file within the current Reaper .rpr grammar:
+# exported constants use "export make NAME := VALUE".
 
-contract sam_merge_queue_policy_v11 {
-  invariant green_trunk = true
-  require_ci_success = true
-  require_human_approval = true
-  minimum_approvals = 1
-  require_resolved_review_threads = true
-  require_automerge_intent = true
-  reject_blocking_labels = true
+export make POLICY_SCHEMA := "sam.merge-queue-policy.v11"
+export make POLICY_REVISION := 11
 
-  fleet_automerge_enabled = true
-  allow_auto_merge = true
-  allowed_merge_methods = ["squash", "merge", "rebase"]
+# Merge safety requirements.
+export make GREEN_TRUNK_REQUIRED := true
+export make CI_SUCCESS_REQUIRED := true
+export make HUMAN_APPROVAL_REQUIRED := true
+export make MINIMUM_APPROVALS := 1
+export make RESOLVED_REVIEW_THREADS_REQUIRED := true
+export make AUTOMERGE_INTENT_REQUIRED := true
+export make BLOCKING_LABELS_REJECTED := true
 
-  # Repository policy permission: force-pushes are permitted.
-  # The controller itself never performs a force-push.
-  allow_force_push = true
-  block_force_push = false
-  block_branch_deletion = true
+# Allowed merge operations.
+export make FLEET_AUTOMERGE_ENABLED := true
+export make ALLOW_AUTO_MERGE := true
+export make ALLOWED_MERGE_METHODS := ["squash", "merge", "rebase"]
 
-  fail_closed_on_missing_checks = true
-  fail_closed_on_missing_review = true
-  max_entries_to_build = 5
-  max_entries_to_merge = 5
-  min_entries_to_merge_wait_minutes = 2
-}
+# Repository policy permission: force-pushes are permitted.
+# The controller itself never performs a force-push.
+export make ALLOW_FORCE_PUSH := true
+export make BLOCK_FORCE_PUSH := false
+export make BLOCK_BRANCH_DELETION := true
+
+# Missing evidence always blocks automatic merge.
+export make FAIL_CLOSED_ON_MISSING_CHECKS := true
+export make FAIL_CLOSED_ON_MISSING_REVIEW := true
+
+# Resource and throughput bounds.
+export make MAX_ENTRIES_TO_BUILD := 5
+export make MAX_ENTRIES_TO_MERGE := 5
+export make MIN_ENTRIES_TO_MERGE_WAIT_MINUTES := 2
