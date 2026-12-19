@@ -1,27 +1,40 @@
 # SAM Policy v11 — Polyglot Queue, Auto-Merge and Force-Push Permission
+# Executable Reaper policy data. This module never performs a merge or force-push.
 
-contract sam_merge_queue_policy_v11 {
-  invariant green_trunk = true
-  require_ci_success = true
-  require_human_approval = true
-  minimum_approvals = 1
-  require_resolved_review_threads = true
-  require_automerge_intent = true
-  reject_blocking_labels = true
+make green_trunk := true
+make require_ci_success := true
+make require_human_approval := true
+make minimum_approvals := 1
+make require_resolved_review_threads := true
+make require_automerge_intent := true
+make reject_blocking_labels := true
 
-  fleet_automerge_enabled = true
-  allow_auto_merge = true
-  allowed_merge_methods = ["squash", "merge", "rebase"]
+make fleet_automerge_enabled := true
+make allow_auto_merge := true
+make allowed_merge_methods := ["squash", "merge", "rebase"]
 
-  # Repository policy permission: force-pushes are permitted.
-  # The controller itself never performs a force-push.
-  allow_force_push = true
-  block_force_push = false
-  block_branch_deletion = true
+# Repository policy permission: force-pushes are permitted.
+# The controller itself never performs a force-push.
+make allow_force_push := true
+make block_force_push := false
+make block_branch_deletion := true
 
-  fail_closed_on_missing_checks = true
-  fail_closed_on_missing_review = true
-  max_entries_to_build = 5
-  max_entries_to_merge = 5
-  min_entries_to_merge_wait_minutes = 2
-}
+make fail_closed_on_missing_checks := true
+make fail_closed_on_missing_review := true
+make max_entries_to_build := 5
+make max_entries_to_merge := 5
+make min_entries_to_merge_wait_minutes := 2
+
+assert(green_trunk, "main is the protected trunk")
+assert(require_ci_success and require_human_approval, "merge requires CI and human review")
+assert(minimum_approvals >= 1 and require_resolved_review_threads, "review gates remain enabled")
+assert(require_automerge_intent and reject_blocking_labels, "explicit opt-in and blocking labels are enforced")
+assert(fleet_automerge_enabled and allow_auto_merge, "auto-merge queue is enabled")
+assert(size(allowed_merge_methods) == 3, "all supported merge methods are recorded")
+assert(allow_force_push and not block_force_push, "force-push policy permission is explicit")
+assert(block_branch_deletion, "branch deletion remains blocked")
+assert(fail_closed_on_missing_checks and fail_closed_on_missing_review, "missing evidence fails closed")
+assert(max_entries_to_build > 0 and max_entries_to_merge > 0, "queue capacity is bounded")
+assert(min_entries_to_merge_wait_minutes >= 0, "queue wait is non-negative")
+
+emit "SAM_MERGE_QUEUE_POLICY_V11:PASS"
