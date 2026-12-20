@@ -1,0 +1,99 @@
+{
+  "schema": "ivhs.repository-systems.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "baseline_branch": "main",
+  "system_count": 6,
+  "portfolio_policy": {
+    "minimum_systems_per_repository": 6,
+    "maximum_systems_per_repository": 66,
+    "initial_wave": 6,
+    "systems_are_bounded_capabilities_not_separate_products": true
+  },
+  "maturity_legend": {
+    "implemented": "Source and focused test evidence are present in the checked paths; this does not imply production completeness.",
+    "partial": "Some source, contracts or test surfaces exist; the full system contract or cross-surface parity remains incomplete.",
+    "specification_only": "The concept is documented but executable implementation evidence is not mapped."
+  },
+  "systems": [
+    {
+      "id": "SAM-01",
+      "name": "Intake",
+      "responsibility": "Capture a versioned snapshot of pull request, branch, checks, reviews and repository rules.",
+      "maturity": "partial",
+      "evidence_paths": [
+        "contracts/merge_gate.v1.json",
+        "README.md",
+        "tools/samctl.py"
+      ],
+      "acceptance_gate": "All evidence is timestamped and tied to the exact PR head SHA."
+    },
+    {
+      "id": "SAM-02",
+      "name": "Merge Gate",
+      "responsibility": "Pure, deterministic eligibility decision with stable reason codes and fail-closed defaults.",
+      "maturity": "partial",
+      "evidence_paths": [
+        "policy/merge_queue_policy.rpr",
+        "contracts/merge_gate.v1.json",
+        "src/ts/merge-gate.ts"
+      ],
+      "acceptance_gate": "Missing, stale, pending or ambiguous evidence always blocks queue admission."
+    },
+    {
+      "id": "SAM-03",
+      "name": "Change Graph",
+      "responsibility": "Affected-component and dependency graph used to understand change impact.",
+      "maturity": "partial",
+      "evidence_paths": [
+        "src/rust/affected_graph.rs",
+        "src/ts/",
+        "README.md"
+      ],
+      "acceptance_gate": "Graph construction is deterministic and rejects malformed or cyclic dependency data where cycles are forbidden."
+    },
+    {
+      "id": "SAM-04",
+      "name": "Queue Planner",
+      "responsibility": "Speculative ordering, dependency-aware progression and bounded queue scheduling.",
+      "maturity": "partial",
+      "evidence_paths": [
+        "src/ts/speculative-queue.ts",
+        "src/rust/",
+        "README.md"
+      ],
+      "acceptance_gate": "Planning is side-effect-free and produces an explainable order with explicit blockers."
+    },
+    {
+      "id": "SAM-05",
+      "name": "GitHub Actuator",
+      "responsibility": "Single allow-listed adapter that requests GitHub auto-merge after policy admission.",
+      "maturity": "partial",
+      "evidence_paths": [
+        "scripts/fleet_automerge.sh",
+        "README.md",
+        "policy/merge_queue_policy.rpr"
+      ],
+      "acceptance_gate": "No immediate merge or branch-protection bypass; requests are idempotent and auditable."
+    },
+    {
+      "id": "SAM-06",
+      "name": "Decision Receipt & Conformance",
+      "responsibility": "Immutable decision evidence and cross-adapter conformance corpus.",
+      "maturity": "partial",
+      "evidence_paths": [
+        "contracts/merge_gate.v1.json",
+        "src/",
+        "tests/",
+        "README.md"
+      ],
+      "acceptance_gate": "Receipt records policy version, input snapshot, decision, requested action and observed host result."
+    }
+  ],
+  "invariants": [
+    "Keep one canonical owner for each domain capability.",
+    "No state-changing or privileged action is implied by a plan or preview.",
+    "Unknown or stale evidence fails closed at security-sensitive boundaries.",
+    "Every system must acquire executable contract tests before its maturity is raised."
+  ]
+}
