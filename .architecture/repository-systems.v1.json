@@ -83,9 +83,9 @@
       "maturity": "partial",
       "evidence_paths": [
         "contracts/merge_gate.v1.json",
-        "src/",
-        "tests/",
-        "README.md"
+        "src/ts/merge-gate.test.mjs",
+        "cmd/mq-orchestrator/main_test.go",
+        "sql/merge_queue_schema_test.sql"
       ],
       "acceptance_gate": "Receipt records policy version, input snapshot, decision, requested action and observed host result."
     }
