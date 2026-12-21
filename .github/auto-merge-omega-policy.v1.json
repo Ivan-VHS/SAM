@@ -20,9 +20,7 @@
     "security-review-pending"
   ],
   "required_workflows": [
-    "SAM / Workflow Contract",
-    "Orchestration Contract"
-  ],
-  "require_branch_protection": false,
-  "allow_branch_protection_bypass": false
+    "Control Center Contract",
+    "SAM Polyglot Contracts"
+  ]
 }
