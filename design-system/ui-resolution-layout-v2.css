@@ -20,7 +20,7 @@ html { text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
 img, video { max-inline-size: 100%; block-size: auto; }
 picture, canvas, svg { max-inline-size: 100%; }
 button, input, select, textarea { font: inherit; }
-:where(button, [role="button"], input, select, textarea) { min-block-size: var(--ui-control-height); }
+:where(.ui-touch-target) { min-block-size: var(--ui-control-height); }
 :where(.ui-scroll-region) { min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 :where(.ui-grid-12) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--ui-panel-gap); }
 :where(.ui-grid-8) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--ui-panel-gap); }
