@@ -191,6 +191,6 @@ The fleet adapter only requests GitHub auto-merge. It never performs an immediat
 
 The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
 
-## Repository engineering completeness
+## Ecosystem boundary
 
-The project-specific 0→100 acceptance map is maintained in [REPOSITORY_ENGINEERING_COMPLETENESS_V1.md](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Its machine-readable path and workflow contract is [repository-completeness.v1.json](repository-completeness.v1.json), checked by `python tools/verify_repository_completeness.py`.
+See [ECOSYSTEM_BOUNDARIES.md](ECOSYSTEM_BOUNDARIES.md) for this repository's domain ownership, permitted integrations, and cross-project change gates.
