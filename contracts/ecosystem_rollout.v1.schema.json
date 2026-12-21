@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/SAM/blob/main/contracts/ecosystem_rollout.v1.schema.json",
+  "title": "SAM ecosystem staged rollout policy v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema",
+    "version",
+    "fleet_source",
+    "default_branch",
+    "task_envelope",
+    "commit_policy",
+    "pull_request_gate",
+    "human_review_required_for",
+    "integration_sequence",
+    "rollout_rings",
+    "stop_conditions",
+    "rollback",
+    "receipt_fields",
+    "forbidden_actions",
+    "invariants"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "sam.ecosystem-rollout.v1"
+    },
+    "version": {
+      "const": 1
+    },
+    "fleet_source": {
+      "const": ".github/federation-repos.json"
+    },
+    "default_branch": {
+      "const": "main"
+    },
+    "task_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_fields",
+        "base_sha_length",
+        "scope_policy",
+        "proposal_evidence"
+      ],
+      "properties": {
+        "required_fields": {
+          "type": "array",
+          "minItems": 9,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "base_sha_length": {
+          "const": 40
+        },
+        "scope_policy": {
+          "type": "string"
+        },
+        "proposal_evidence": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "commit_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature_branch_required",
+        "direct_default_branch_writes",
+        "force_push",
+        "history_rewrite",
+        "one_repository_per_branch",
+        "small_reviewable_commits",
+        "conventional_commits",
+        "exact_head_sha_ci_required",
+        "stale_head_invalidates_prior_ci",
+        "auto_merge_request_only"
+      ],
+      "properties": {
+        "feature_branch_required": {
+          "const": true
+        },
+        "direct_default_branch_writes": {
+          "const": false
+        },
+        "force_push": {
+          "const": false
+        },
+        "history_rewrite": {
+          "const": false
+        },
+        "one_repository_per_branch": {
+          "const": true
+        },
+        "small_reviewable_commits": {
+          "const": true
+        },
+        "conventional_commits": {
+          "const": true
+        },
+        "exact_head_sha_ci_required": {
+          "const": true
+        },
+        "stale_head_invalidates_prior_ci": {
+          "const": true
+        },
+        "auto_merge_request_only": {
+          "const": true
+        }
+      }
+    },
+    "pull_request_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_open",
+        "reject_draft",
+        "require_allowlisted_repository",
+        "required_checks_must_be_present",
+        "required_checks_must_succeed",
+        "fail_closed_conclusions",
+        "minimum_human_approvals",
+        "require_resolved_threads",
+        "require_conventional_title",
+        "blocking_labels",
+        "require_dependency_satisfaction",
+        "allow_auto_merge_request"
+      ],
+      "properties": {
+        "require_open": {
+          "const": true
+        },
+        "reject_draft": {
+          "const": true
+        },
+        "require_allowlisted_repository": {
+          "const": true
+        },
+        "required_checks_must_be_present": {
+          "const": true
+        },
+        "required_checks_must_succeed": {
+          "const": true
+        },
+        "fail_closed_conclusions": {
+          "type": "array",
+          "minItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "minimum_human_approvals": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "require_resolved_threads": {
+          "const": true
+        },
+        "require_conventional_title": {
+          "const": true
+        },
+        "blocking_labels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "require_dependency_satisfaction": {
+          "const": true
+        },
+        "allow_auto_merge_request": {
+          "const": true
+        }
+      }
+    },
+    "human_review_required_for": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "integration_sequence": {
+      "type": "array",
+      "minItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "rollout_rings": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "order",
+          "promotion_requires"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "canary",
+              "limited",
+              "broad",
+              "stable"
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "promotion_requires": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stop_conditions": {
+      "type": "array",
+      "minItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "rollback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "preserve_last_known_good",
+        "preserve_failed_attempt_receipt",
+        "never_silently_downgrade_user_data",
+        "migration_strategies",
+        "unknown_restore_safety_requires_operator"
+      ],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "preserve_last_known_good": {
+          "const": true
+        },
+        "preserve_failed_attempt_receipt": {
+          "const": true
+        },
+        "never_silently_downgrade_user_data": {
+          "const": true
+        },
+        "migration_strategies": {
+          "type": "array",
+          "minItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown_restore_safety_requires_operator": {
+          "const": true
+        }
+      }
+    },
+    "receipt_fields": {
+      "type": "array",
+      "minItems": 15,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "forbidden_actions": {
+      "type": "array",
+      "minItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "minItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

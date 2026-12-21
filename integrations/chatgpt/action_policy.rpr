@@ -1,0 +1,22 @@
+# SAM: explicit allowlist and hard-deny boundaries.
+craft assistant_allowed_operations() {
+    yield ["read_repository_metadata", "read_issue_and_pull_request", "read_workflow_results", "read_policy_modules", "create_analysis_comment"]
+}
+
+craft assistant_forbidden_operations() {
+    yield [
+        "Never merge a PR or enable auto-merge from ChatGPT analysis alone.",
+        "Never bypass required checks, reviews, branch protection or merge queues.",
+        "Never convert missing evidence into an eligible decision.",
+        "Never use immediate merge, force-push or protection bypass as a recovery shortcut.",
+        "push_commit", "merge_pull_request", "enable_auto_merge", "create_release", "deploy", "change_repository_settings", "read_or_write_secrets", "execute_remote_command"
+    ]
+}
+
+craft assistant_requires_human_approval(action) {
+    when action == "create_analysis_comment" {
+        yield false
+    } otherwise {
+        yield true
+    }
+}

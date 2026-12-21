@@ -1,0 +1,109 @@
+@import url("./typography-v1.css");
+
+/* COMMERCIAL 66 — semantic tokens plus the complete 66-swatch palette. */
+:root {
+  color-scheme: dark;
+  --c66-01-porcelain: #F8F7F2;
+  --c66-02-warm-mist: #F0EEE7;
+  --c66-03-soft-sand: #E4E0D6;
+  --c66-04-stone: #D3CEC2;
+  --c66-05-taupe: #B8B2A5;
+  --c66-06-warm-gray: #8F897E;
+  --c66-07-graphite-gray: #66645D;
+  --c66-08-charcoal: #3F4140;
+  --c66-09-ink: #252827;
+  --c66-10-night: #151918;
+  --c66-11-pure-white: #FFFFFF;
+  --c66-12-deep-black: #0B0D0C;
+  --c66-13-vanilla: #FFF4C2;
+  --c66-14-soft-lemon: #FFE58A;
+  --c66-15-golden-light: #FFD34E;
+  --c66-16-signal-yellow: #FFC928;
+  --c66-17-rich-gold: #F4B900;
+  --c66-18-amber-gold: #DDA000;
+  --c66-19-antique-gold: #B88200;
+  --c66-20-deep-ochre: #8F6500;
+  --c66-21-dark-gold: #5F4700;
+  --c66-22-cream-peach: #FFF0E3;
+  --c66-23-soft-apricot: #FFD9B8;
+  --c66-24-peach: #FFBE8A;
+  --c66-25-tangerine-light: #FFA15C;
+  --c66-26-warm-orange: #F4863D;
+  --c66-27-action-orange: #E96B2C;
+  --c66-28-burnt-orange: #C6531F;
+  --c66-29-copper: #963D1B;
+  --c66-30-dark-copper: #622B19;
+  --c66-31-rose-cream: #FFE9E5;
+  --c66-32-blush: #FFC9C0;
+  --c66-33-soft-coral: #FFA79B;
+  --c66-34-coral: #F78375;
+  --c66-35-living-red: #E9635B;
+  --c66-36-crimson-coral: #D84A45;
+  --c66-37-rich-red: #B83236;
+  --c66-38-deep-crimson: #8F252F;
+  --c66-39-burgundy: #5A1C28;
+  --c66-40-mint-white: #EAF3E9;
+  --c66-41-pale-sage: #CDE4CC;
+  --c66-42-soft-green: #A9D2A9;
+  --c66-43-fresh-green: #7FB987;
+  --c66-44-natural-green: #5E9C6A;
+  --c66-45-growth-green: #438253;
+  --c66-46-forest: #2F6843;
+  --c66-47-deep-forest: #214D35;
+  --c66-48-dark-emerald: #153629;
+  --c66-49-ice-blue: #E8F1FA;
+  --c66-50-cloud-blue: #C9DDF1;
+  --c66-51-soft-sky: #A7C8E6;
+  --c66-52-clear-blue: #7EACD5;
+  --c66-53-ocean-blue: #588FC1;
+  --c66-54-trust-blue: #3975A8;
+  --c66-55-royal-blue: #285B87;
+  --c66-56-deep-navy: #1B4165;
+  --c66-57-midnight-blue: #122B45;
+  --c66-58-lilac-white: #F0ECF9;
+  --c66-59-mist-lavender: #DCD3F0;
+  --c66-60-soft-lilac: #C5B5E6;
+  --c66-61-lavender: #A993D7;
+  --c66-62-orchid: #8E73C4;
+  --c66-63-royal-violet: #7359A8;
+  --c66-64-deep-violet: #594387;
+  --c66-65-dark-plum: #40315F;
+  --c66-66-midnight-purple: #2A2140;
+}
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --c66-page: #0B0D0C; --c66-surface: #151918; --c66-raised: #252827; --c66-active: #3F4140;
+  --c66-text: #FFFFFF; --c66-text-secondary: #E4E0D6; --c66-text-muted: #B8B2A5;
+  --c66-border: #66645D; --c66-action: #FFC928; --c66-action-hover: #DDA000;
+  --c66-action-text: #0B0D0C; --c66-selection: #3F4140; --c66-focus: #FFF4C2;
+  --c66-warning: #DDA000; --c66-success: #438253; --c66-danger: #D84A45; --c66-info: #3975A8;
+  --c66-identity: #3975A8;
+  --ivhs-page: var(--c66-page); --ivhs-surface: var(--c66-surface);
+  --ivhs-surface-raised: var(--c66-raised); --ivhs-surface-active: var(--c66-active);
+  --ivhs-text: var(--c66-text); --ivhs-text-secondary: var(--c66-text-secondary);
+  --ivhs-text-muted: var(--c66-text-muted); --ivhs-border: var(--c66-border);
+  --ivhs-accent: var(--c66-action); --ivhs-accent-hover: var(--c66-action-hover);
+  --ivhs-signal: var(--c66-focus); --ivhs-warning: var(--c66-warning);
+  --ivhs-warning-text: var(--c66-action-text); --ivhs-selection: var(--c66-selection);
+  --ivhs-focus: var(--c66-focus);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --c66-page: #F8F7F2; --c66-surface: #FFFFFF; --c66-raised: #F0EEE7; --c66-active: #FFE58A;
+  --c66-text: #0B0D0C; --c66-text-secondary: #3F4140; --c66-text-muted: #66645D;
+  --c66-border: #D3CEC2; --c66-action: #FFC928; --c66-action-hover: #DDA000;
+  --c66-action-text: #0B0D0C; --c66-selection: #FFE58A; --c66-focus: #285B87;
+  --c66-warning: #B88200; --c66-success: #2F6843; --c66-danger: #8F252F; --c66-info: #285B87;
+  --c66-identity: #3975A8;
+  --ivhs-page: var(--c66-page); --ivhs-surface: var(--c66-surface);
+  --ivhs-surface-raised: var(--c66-raised); --ivhs-surface-active: var(--c66-active);
+  --ivhs-text: var(--c66-text); --ivhs-text-secondary: var(--c66-text-secondary);
+  --ivhs-text-muted: var(--c66-text-muted); --ivhs-border: var(--c66-border);
+  --ivhs-accent: var(--c66-action); --ivhs-accent-hover: var(--c66-action-hover);
+  --ivhs-signal: var(--c66-focus); --ivhs-warning: var(--c66-warning);
+  --ivhs-warning-text: var(--c66-action-text); --ivhs-selection: var(--c66-selection);
+  --ivhs-focus: var(--c66-focus);
+}
+html, body { background: var(--c66-page); color: var(--c66-text); }
+::selection { background: var(--c66-selection); color: var(--c66-text); }
+:focus-visible { outline: 2px solid var(--c66-focus); outline-offset: 2px; }
