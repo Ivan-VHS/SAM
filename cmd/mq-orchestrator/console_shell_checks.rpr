@@ -1,0 +1,18 @@
+# SAM queue console shell regressions.
+import "console_shell.rpr" as shell
+
+assert(shell["page_valid"]("queue") and shell["page_valid"]("merge-policy"), "queue pages")
+assert(shell["page_valid"]("memory") and shell["page_valid"]("neuro"), "context views")
+assert(not shell["page_valid"]("arbitrary-shell"), "unknown route rejected")
+assert(shell["console_action_decision"]("queue", "preview-queue", true, false) == "allow-preview-only", "queue preview is inert")
+assert(shell["console_action_decision"]("queue", "request-auto-merge", true, false) == "deny-confirmation-required", "auto-merge needs confirmation")
+assert(shell["console_action_decision"]("queue", "request-auto-merge", true, true) == "evaluate-canonical-merge-gate", "auto-merge routes through policy gate")
+assert(shell["auto_merge_request_decision"](false, true, true) == "deny-repository-not-allowlisted", "unknown repository denied")
+assert(shell["auto_merge_request_decision"](true, false, true) == "deny-merge-gate", "failed gate denied")
+assert(shell["auto_merge_request_decision"](true, true, false) == "deny-confirmation-required", "request needs confirmation")
+assert(shell["auto_merge_request_decision"](true, true, true) == "request-github-auto-merge-through-host-adapter", "only auto-merge host request is routed")
+assert(shell["immediate_merge_allowed"]() == false, "immediate merge is never exposed")
+assert(shell["force_push_performed_by_sam"]() == false, "SAM does not force-push")
+assert(shell["network_side_effect_adapter"]() == "github-cli-host-adapter-only", "network actions stay in the existing host adapter")
+
+emit "SAM_QUEUE_CONSOLE_SHELL:PASS"

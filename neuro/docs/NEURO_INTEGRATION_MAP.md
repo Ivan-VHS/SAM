@@ -23,7 +23,7 @@ SAM is the policy and orchestration control plane for the neural work already pr
 | DAK | Canonical 20-profile neural catalogue and user-mode compute admission | `neuro/catalog`, `neuro/reaper/examples/dak_neural_service.rpr` | Synchronized contract + executable policy fixture |
 | DAK / GUI neuro profile | Observe → measure → diagnose → propose → sandbox → validate → feature branch → human review | `neuro/contracts/dak-gui-neuro-profile.v1.json` | Supervised automation policy; does not invoke an LLM |
 | VentuSample | Deterministic offline neural audio processing, worker-thread only, no audio callback or upload | `neuro/reaper/examples/ventusample_neural_audio.rpr` | Executable admission fixture |
-| OPlague | Local read-only device evidence, unsigned/anomalous quarantine, human review | `neuro/reaper/examples/oplague_neural_device.rpr` | Executable evidence policy fixture |
+| OPlague | Local device/driver evidence, unsigned/anomalous quarantine, human review; approved Windows lifecycle requests delegated to the OPlague operation boundary | `neuro/reaper/examples/oplague_neural_device.rpr` | Executable neural evidence/admission fixture; it does not execute host operations |
 | MEMENTO | Local-first persistence, deterministic state, undo/recovery and outbox boundaries | `cmd/mq-orchestrator/memory_ledger.go`, `sql/neuro_memory_schema.sql` | Local-first metadata ledger and revocation receipt |
 
 ## Runtime layers
@@ -34,7 +34,7 @@ SAM is the policy and orchestration control plane for the neural work already pr
 4. **Response validation:** response identity and token budget must match the request and selected route. Citations remain references. Tool calls remain proposals and require request grants plus a separate host policy check.
 5. **Cognition:** deterministic feature extraction and typed composition are executable. Inference requires evidence-backed premises and a versioned rule. Prediction remains a hypothesis with uncertainty. Revisions preserve counterexamples and prior claim history.
 6. **Memory:** the ledger stores only opaque local payload references, content/source digests, a consent reference accepted only through a trusted local MemoryConsentVerifier, purpose and expiry metadata. Revocation creates a tombstone and deletion request; a trusted local storage adapter must confirm physical erasure.
-7. **Specialist policies:** audio remains offline worker-only; device evidence remains local/read-only; GUI auto-improvement remains supervised and feature-branch-only.
+7. **Specialist policies:** audio remains offline worker-only; device evidence remains local; approved host device changes are delegated through the managed executor; GUI auto-improvement remains supervised and feature-branch-only.
 
 ## Security invariants
 
