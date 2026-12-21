@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "purpose": "Path-specific agent harness with explicit language ownership and eval evidence requirements",
+  "languages": [
+    {
+      "name": "Reaper",
+      "extensions": [
+        "rpr"
+      ],
+      "owner": "Canonical merge and autonomy policy",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Python",
+      "extensions": [
+        "py"
+      ],
+      "owner": "Policy tooling and contract validators",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Shell",
+      "extensions": [
+        "sh"
+      ],
+      "owner": "GitHub adapter and operational scripts",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Go",
+      "extensions": [
+        "go"
+      ],
+      "owner": "Queue coordinator and orchestration",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "C",
+      "extensions": [
+        "c",
+        "h"
+      ],
+      "owner": "Native bounded-memory runtime",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "SQL",
+      "extensions": [
+        "sql"
+      ],
+      "owner": "Durable queue and audit store",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "extensions": [
+        "ts"
+      ],
+      "owner": "Merge gate and speculative planner",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Lua",
+      "extensions": [
+        "lua"
+      ],
+      "owner": "Rate limiting and small adapters",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "C#",
+      "extensions": [
+        "cs"
+      ],
+      "owner": "Policy evaluator adapter",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Erlang",
+      "extensions": [
+        "erl"
+      ],
+      "owner": "Supervised slot worker",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Haskell",
+      "extensions": [
+        "hs"
+      ],
+      "owner": "Pure guard and policy model",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Kotlin",
+      "extensions": [
+        "kt",
+        "kts"
+      ],
+      "owner": "State-machine adapter",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "PHP",
+      "extensions": [
+        "php"
+      ],
+      "owner": "Webhook arbitration adapter",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Rust",
+      "extensions": [
+        "rs"
+      ],
+      "owner": "Affected-graph planning and concurrency",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Swift",
+      "extensions": [
+        "swift"
+      ],
+      "owner": "Policy evaluator example",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Zig",
+      "extensions": [
+        "zig"
+      ],
+      "owner": "Ring-slot scheduler",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "extensions": [
+        "js",
+        "mjs"
+      ],
+      "owner": "Automation and test utilities",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Web UI",
+      "extensions": [
+        "html",
+        "css"
+      ],
+      "owner": "Control Center",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Qt Style Sheets",
+      "extensions": [
+        "qss"
+      ],
+      "owner": "Shared Qt design system",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    }
+  ]
+}

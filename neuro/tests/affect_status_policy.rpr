@@ -1,0 +1,15 @@
+import "../../policy/affect_status_policy.rpr" as affect
+
+make calm := ["calm_status", "calm", "detailed", true]
+make compact := ["compact_status", "compact", "concise", true]
+assert(affect["status_style_valid"](calm), "valid calm status style")
+assert(affect["status_style_valid"](compact), "valid compact status style")
+assert(not affect["status_style_valid"](["implicit", "calm", "concise", false]), "style must be explicitly selected")
+assert(affect["message_presentation_decision"]("pending", calm) == "allow-wording-only", "pending status may be worded calmly")
+assert(affect["message_presentation_decision"]("eligible", compact) == "allow-wording-only", "eligible status may be concise")
+assert(affect["message_presentation_decision"]("unknown", calm) == "allow-wording-only", "unknown remains unknown under calm wording")
+assert(affect["message_presentation_decision"]("merged", calm) == "deny-unknown-gate-result", "unknown status vocabulary rejected")
+assert(affect["merge_gate_result_preserved"]("blocked", "blocked"), "display preserves merge gate result")
+assert(not affect["merge_gate_result_preserved"]("blocked", "eligible"), "display cannot upgrade merge eligibility")
+assert(affect["merge_action_from_style"](calm) == "deny-style-cannot-trigger-merge", "style is never an action")
+emit "SAM_AFFECT_STATUS_POLICY:PASS"

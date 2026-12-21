@@ -1,31 +1,3 @@
-# SAM — Complete Product System
+# Product System
 
-## Product identity and main application
-
-**SAM** is a policy-first merge control plane. Its operator-facing product is **Gatehouse**; the existing Go command at `cmd/mq-orchestrator` is a deterministic policy prototype, not a production GitHub controller or a full desktop dashboard.
-
-## Complete stack
-
-```text
-Gatehouse — merge operations centre (CLI first)
-  ├─ PR Intake
-  ├─ Merge Gate / reason inspector
-  ├─ Queue Planner
-  ├─ Change Graph
-  ├─ Conformance Inspector
-  └─ Decision Receipt Viewer
-Application services — snapshots, eligibility, queue state and idempotency
-Policy framework — versioned merge_gate contract and reason codes
-Adapters — provider intake, checks, reviews, rulesets and auto-merge actuator
-Planning — dependency ordering, conflict prediction and test impact
-Persistence — leases, queue state, idempotency keys and receipts
-Helper tools — contract validator, fixture runner, policy simulator and audit export
-```
-
-## Safety and visual system
-
-Eligibility is a pure decision over a captured snapshot and policy version. Missing, stale or ambiguous evidence fails closed. SAM may request host auto-merge but must never issue immediate merge or weaken protection. A request is not a merge; the host result must be observed. Any dashboard uses Ivan-VHS black / white / yellow tokens and exposes source freshness, approvals, checks, blocks and reason codes.
-
-## Completion gates
-
-Production needs authenticated adapters, freshness checks, persistent idempotent queues, recovery, audit receipts, rate-limit handling and controlled end-to-end tests. Until then, label it as a local policy prototype.
+The canonical product definition, application stack, domain model, ownership boundaries and completion gates are maintained in [ARCHITECTURE.md](ARCHITECTURE.md). This file remains as a compatibility entry point for existing links; do not duplicate the system description here.
