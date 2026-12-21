@@ -1,0 +1,62 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/Reaper/blob/main/schemas/repo-language-symbiosis.v1.schema.json",
+  "schema": "repo-language-symbiosis.repository.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "role": "safe-auto-merge-policy-and-polyglot-adapters",
+  "primary_workstream": "domain-integration-engineering",
+  "surfaces": [
+    {
+      "id": "sam-reaper-merge-policy",
+      "kind": "policy-contract",
+      "maturity": "implemented",
+      "execution": "reference-runtime",
+      "owner": "sam",
+      "summary": "Canonical readable Reaper merge policy with separately tested language adapters.",
+      "evidence": [
+        "README.md",
+        "policy/merge_queue_policy.rpr",
+        "contracts/merge_gate.v1.json"
+      ]
+    },
+    {
+      "id": "sam-polyglot-adapters",
+      "kind": "adapter-set",
+      "maturity": "implemented",
+      "execution": "multiple",
+      "owner": "sam",
+      "summary": "Language adapters implement one shared gate contract; they are not independent competing controllers.",
+      "evidence": [
+        "README.md",
+        "contracts/merge_gate.v1.json"
+      ]
+    }
+  ],
+  "provides": [
+    "sam.reaper-policy-source.v1"
+  ],
+  "consumes": [
+    "reaper.sam-reference-runtime.v1"
+  ],
+  "extension_policy": {
+    "proposal": "task-scoped-source-change",
+    "task_local_registration": "proposal-only",
+    "live_grammar_mutation": false,
+    "runtime_code_loading": "verified-adapter-only",
+    "activation": "after-merge-and-qualified-build",
+    "unsupported_constructs": "preserve-opaque-or-reject",
+    "required_gates": [
+      "single canonical owner and repository scope",
+      "versioned source, semantic, ABI or data contract",
+      "static validation and explicit effect/capability declaration",
+      "positive, negative, malformed-input and boundary conformance",
+      "backend-specific execution evidence and resource-budget validation",
+      "reviewed commit and successful required CI"
+    ]
+  },
+  "preservation": [
+    "Reaper remains the canonical readable policy source; other language adapters remain testable implementation surfaces.",
+    "Only the explicitly configured GitHub adapter performs network-side effects.",
+    "Fail closed on missing checks, missing approval, ambiguous state or unavailable credentials; never bypass repository rules."
+  ]
+}
