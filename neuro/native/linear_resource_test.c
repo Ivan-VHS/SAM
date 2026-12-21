@@ -35,6 +35,15 @@ static void test_shared_and_exclusive_borrows(void) {
     assert(sam_resource_borrow(&registry, owner, SAM_BORROW_EXCLUSIVE, &exclusive) == SAM_SAFETY_OK);
     assert(sam_resource_read(&registry, owner, &value) == SAM_SAFETY_BORROW_CONFLICT);
     assert(sam_borrow_write(&registry, exclusive, 9u) == SAM_SAFETY_OK);
+
+    {
+        sam_borrow_lease malformed = exclusive;
+        malformed.mode = (sam_borrow_mode)0;
+        assert(sam_borrow_read(&registry, malformed, &value) == SAM_SAFETY_STALE_LEASE);
+        assert(sam_borrow_write(&registry, malformed, 10u) == SAM_SAFETY_STALE_LEASE);
+        assert(sam_borrow_close(&registry, malformed) == SAM_SAFETY_STALE_LEASE);
+    }
+
     assert(sam_borrow_close(&registry, exclusive) == SAM_SAFETY_OK);
     assert(sam_resource_read(&registry, owner, &value) == SAM_SAFETY_OK && value == 9u);
     sam_resource_registry_destroy(&registry);
