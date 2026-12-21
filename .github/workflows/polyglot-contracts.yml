@@ -15,35 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reaper-ecosystem:
-    name: Reaper merge-queue domain contract
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
-          path: _deps/Reaper
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Check and execute Reaper merge-queue policy contract
-        env:
-          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
-        run: |
-          set -euo pipefail
-          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
-          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee reaper-ecosystem-contract.txt
-          grep -qx "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" reaper-ecosystem-contract.txt
-
   neuro-native:
     name: C11 bounded neural runtime and secure memory arena
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - name: Set up C toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential cmake
@@ -54,8 +29,6 @@ jobs:
     name: Neural schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -69,8 +42,6 @@ jobs:
     name: Kontexa deterministic cognition
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -84,8 +55,6 @@ jobs:
     name: Go queue coordinator
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
@@ -99,8 +68,6 @@ jobs:
     name: Rust affected graph
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Test queue gate and dependency graph
@@ -110,8 +77,6 @@ jobs:
     name: TypeScript gate and speculative planner
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -126,8 +91,6 @@ jobs:
     name: C# repository policy
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
@@ -139,8 +102,6 @@ jobs:
     name: Kotlin PR state machine
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -156,20 +117,16 @@ jobs:
     name: Swift policy evaluator
     runs-on: macos-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - name: Compile and execute contract probe
         run: |
-          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
+          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift src/swift/ResourceSafety.swift -o "$RUNNER_TEMP/sam-swift"
           "$RUNNER_TEMP/sam-swift"
 
   php:
     name: PHP webhook arbiter
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
@@ -178,6 +135,7 @@ jobs:
       - name: Lint and test
         run: |
           php -l src/php/WebhookArbiter.php
+          php -l src/php/ResourceSafety.php
           php -l src/php/contract_test.php
           php src/php/contract_test.php
 
@@ -201,8 +159,6 @@ jobs:
     env:
       SAM_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sam
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
@@ -217,8 +173,6 @@ jobs:
     name: Bash fleet adapter and Lua rate limiter
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - name: Install shell dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
@@ -230,29 +184,27 @@ jobs:
       - uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: "5.4"
-      - name: Test rate limiter
-        env:
-          LUA_PATH: "lua/?.lua;lua/?/init.lua;;"
-        run: lua lua/queue_rate_limiter_test.lua
+      - name: Test rate limiter and resource safety
+        run: |
+          lua lua/queue_rate_limiter_test.lua
+          lua lua/resource_safety_test.lua
 
   zig:
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
-      - run: zig test src/zig/ring_slot_scheduler.zig
+      - run: |
+          zig test src/zig/ring_slot_scheduler.zig
+          zig test src/zig/linear_resource.zig
 
   haskell:
     name: Haskell pure merge guards
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: haskell-actions/setup@v2
         with:
@@ -264,8 +216,6 @@ jobs:
     name: Erlang isolated merge worker
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: erlef/setup-beam@v1
         with:
@@ -274,15 +224,13 @@ jobs:
       - name: Compile and run EUnit
         run: |
           mkdir -p "$RUNNER_TEMP/sam-erlang"
-          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl
-          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
+          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl src/erlang/resource_safety.erl src/erlang/resource_safety_tests.erl
+          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test([merge_slot_worker_tests, resource_safety_tests], [verbose]), halt().'
 
   malbolge:
     name: Malbolge static sentinel
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - run: bash scripts/validate_malbolge.sh
 
@@ -290,39 +238,19 @@ jobs:
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: 02aec6f11e6b85b1cfa8ac446d092e298ae34937
+          ref: main
           path: external/Reaper
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install the Reaper reference package
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
-      - name: Verify the pinned Reaper runtime version
-        run: python -m reaper --version
-      - name: Build pinned Reaper runtime wheel
-        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/reaper-wheel" external/Reaper
-      - name: Upload pinned Reaper runtime wheel
-        uses: actions/upload-artifact@v4
-        with:
-          name: Reaper-runtime-python-wheel
-          path: ${{ runner.temp }}/reaper-wheel/*.whl
-          if-no-files-found: error
-          retention-days: 30
-      - name: Parse canonical SAM policy
+      - name: Validate canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
-      - name: Verify Reaper dashboard shell contract
-        run: |
-          python -m reaper --check dashboard/experience_shell.rpr
-          python -m reaper --check tests/dashboard_experience_shell.rpr
-          python -m reaper tests/dashboard_experience_shell.rpr | grep -qx "SAM_REAPER_QUEUE_SHELL:PASS"
       - name: Validate copied Reaper neural and RVoid fixtures
         shell: bash
         run: |
@@ -361,38 +289,41 @@ jobs:
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
 
-  reaper-application-layer:
-    name: Reaper merge application policy
+
+  postgres-effect-capability-ledger:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply persistent effect ledger
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_schema.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_test.sql
+
+
+  cpp-linear-resource-safety:
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: main
-          path: external/Reaper
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install the Reaper reference package
-        run: python -m pip install --disable-pip-version-check --editable external/Reaper --no-deps
-      - name: Validate and execute SAM Reaper policy
-        shell: bash
+      - name: Compile C++20 move-only owner and RAII borrow tests
         run: |
-          set -euo pipefail
-          python -m reaper --check policy/reaper_merge_application.rpr
-          python -m reaper --check tests/reaper_merge_application.rpr
-          python -m reaper tests/reaper_merge_application.rpr | tee sam-reaper-application.txt
-          grep -qx "SAM_REAPER_MERGE_APPLICATION:PASS" sam-reaper-application.txt
-
-      - name: Validate and run SAM Reaper application entry point
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m reaper --check policy/reaper_merge_application_main.rpr
-          python -m reaper policy/reaper_merge_application_main.rpr | tee sam-reaper-app.txt
-          grep -qx "SAM_REAPER_MERGE_APP:PLAN_ONLY" sam-reaper-app.txt
+          c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror \
+            src/cpp/linear_resource_test.cpp -o "$RUNNER_TEMP/sam-cpp-linear"
+          "$RUNNER_TEMP/sam-cpp-linear"

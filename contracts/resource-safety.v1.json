@@ -1,0 +1,53 @@
+{
+  "schema": "sam.linear-resource-safety.v1",
+  "version": 1,
+  "semantics": {
+    "owner": "unique, non-copyable logical owner identified by slot, generation and owner nonce",
+    "move": "invalidates the old owner identity and issues one new owner identity without changing allocation generation",
+    "release": "requires zero active borrows, retires the owner and advances generation before slot reuse",
+    "borrow_shared": "multiple shared leases may coexist; owner writes, moves and release are blocked while any lease is active",
+    "borrow_exclusive": "exclusive lease requires no other lease and blocks owner read, write, move and release",
+    "capability": "declared source effect is a requirement only; a host-issued capability scoped to principal, resource, object generation, operation, range, sequence and quota is separately required"
+  },
+  "resource_kinds": ["file", "memory", "device", "dma", "library", "process"],
+  "rights": ["read", "write", "move", "release", "execute", "manage"],
+  "operations": {
+    "console.read": {"resource": "event_stream", "right": "read"},
+    "console.write": {"resource": "event_stream", "right": "write"},
+    "filesystem.read": {"resource": "storage", "right": "read"},
+    "filesystem.write": {"resource": "storage", "right": "write"},
+    "filesystem.metadata": {"resource": "storage", "right": "observe"},
+    "network.receive": {"resource": "network", "right": "read"},
+    "network.send": {"resource": "network", "right": "write"},
+    "clock.read": {"resource": "event_stream", "right": "observe"},
+    "process.spawn": {"resource": "process", "right": "execute"},
+    "native.invoke": {"resource": "process", "right": "execute"},
+    "device.read": {"resource": "device", "right": "read"},
+    "device.write": {"resource": "device", "right": "write"},
+    "memory.allocate": {"resource": "memory", "right": "write"},
+    "memory.release": {"resource": "memory", "right": "manage"},
+    "synchronize": {"resource": "event_stream", "right": "control"},
+    "unsafe.control": {"resource": "device", "right": "control+manage"}
+  },
+  "negative_vectors": [
+    "copy_owner",
+    "use_after_move",
+    "use_after_release",
+    "double_release",
+    "stale_generation",
+    "wrong_resource_kind",
+    "shared_and_exclusive_conflict",
+    "release_while_borrowed",
+    "exclusive_borrow_owner_read",
+    "exclusive_borrow_owner_write",
+    "unregistered_dynamic_symbol",
+    "signature_mismatch",
+    "missing_host_grant",
+    "wrong_principal",
+    "wrong_object_generation",
+    "out_of_range",
+    "replayed_sequence",
+    "quota_exhausted",
+    "expired_grant"
+  ]
+}
