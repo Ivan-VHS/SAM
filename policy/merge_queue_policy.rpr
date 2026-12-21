@@ -100,3 +100,5 @@ when sam_merge_queue_policy_valid(sam_merge_queue_policy()) {
 } otherwise {
     emit "SAM_MERGE_QUEUE_POLICY_V11:FAIL"
 }
+
+emit sam_merge_queue_policy_v11()

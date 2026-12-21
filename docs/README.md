@@ -1,5 +1,9 @@
 # SAM documentation
 
+## Controlled architecture
+
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — canonical merge-policy convergence and fail-closed adapter governance.
+
 ## Start here
 
 - [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
@@ -18,3 +22,12 @@
 - [Repository workflows](../.github/workflows/) — CI and conformance runners.
 - [Makefile](../Makefile) — local toolchain targets and test commands.
 - [Fleet auto-merge adapter](../scripts/fleet_automerge.sh) — the only remote GitHub auto-merge request path.
+
+## Repository structure
+
+- [Repository structure profile](REPOSITORY_STRUCTURE_PROFILE.md) — canonical directory map, ownership boundaries and safe migration rules.
+- [Unified repository structure standard](https://github.com/Ivan-VHS/DAK/blob/main/docs/REPOSITORY_STRUCTURE_STANDARD.md) — shared rules for files, branches, history and CI.
+
+## Repository reorganization
+
+- [Repository-specific reorganization plan](REPOSITORY_REORGANIZATION_PLAN.md) — concrete migration priorities, canonical paths, safety boundaries and acceptance checks.
