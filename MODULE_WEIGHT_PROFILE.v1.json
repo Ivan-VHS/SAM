@@ -1,0 +1,201 @@
+{
+  "schema": "ivan-vhs.module-weight-profile.v1",
+  "version": 1,
+  "project": {
+    "id": "sam",
+    "repository": "Ivan-VHS/SAM",
+    "domain": "Policy-first merge control, eligibility evaluation, queue planning and host auto-merge requests."
+  },
+  "objective": "Strengthen every merge-control module while preserving fail-closed policy and one production side-effect path: request host auto-merge, never force an immediate merge.",
+  "weighting": {
+    "scale": "1-5; 5 is highest architectural criticality and engineering priority, not a claim about current implementation quality",
+    "dimensions": [
+      {
+        "id": "functional_depth",
+        "weight": 25
+      },
+      {
+        "id": "contract_integrity",
+        "weight": 20
+      },
+      {
+        "id": "tests_and_conformance",
+        "weight": 20
+      },
+      {
+        "id": "reliability_and_safety",
+        "weight": 15
+      },
+      {
+        "id": "operations_and_observability",
+        "weight": 10
+      },
+      {
+        "id": "documentation_and_examples",
+        "weight": 10
+      }
+    ],
+    "maturity_states": [
+      "specified",
+      "implemented",
+      "tested",
+      "integrated",
+      "release_verified"
+    ],
+    "evidence_rule": "A module advances to a maturity state only when the corresponding implementation, automated checks and reproducible evidence exist. Documentation alone never proves implementation."
+  },
+  "module_completion_contract": [
+    "One stable owner and a narrow responsibility; no duplicate domain engine in another repository.",
+    "A versioned public contract for inputs, outputs, errors, state transitions and compatibility.",
+    "Bounded resource use, explicit cancellation and deterministic behavior wherever the domain permits it.",
+    "Positive, negative, boundary, malformed-input and regression tests.",
+    "Failure recovery and migration behavior documented and tested where persistent state exists.",
+    "Structured diagnostics and traceable evidence for operationally significant actions.",
+    "A runnable example and user-facing documentation tied to the actual implementation.",
+    "CI verifies the module's build, tests, contracts and package boundaries."
+  ],
+  "scoring_rule": "Priority weight and implementation maturity are separate fields. Do not invent a current percentage or mark a module release_verified until CI and release evidence prove it.",
+  "baseline_status": "not_scored",
+  "modules": [
+    {
+      "id": "normative-policy",
+      "name": "Normative merge gate contract",
+      "path": "contracts",
+      "weight": 5,
+      "purpose": "Define the single authoritative eligibility policy and stable reason codes.",
+      "uplift": [
+        "Version policy schema and defaults explicitly.",
+        "Require open, non-draft PR, approvals, resolved threads and passing required checks.",
+        "Treat missing, stale, skipped, cancelled or ambiguous evidence as blocked.",
+        "Add deterministic conformance vectors for every reason code.",
+        "Keep language adapters as replicas validated against the normative contract."
+      ],
+      "exit_gate": "All adapters return the same eligibility and reason codes for the shared corpus.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "intake-snapshot",
+      "name": "PR Intake and evidence snapshot",
+      "path": "src/ts",
+      "weight": 5,
+      "purpose": "Normalize PR, branch, check, review and ruleset evidence into a time-bounded snapshot.",
+      "uplift": [
+        "Capture source timestamps and freshness windows.",
+        "Preserve raw provider state alongside normalized state.",
+        "Detect pagination gaps and incomplete provider responses.",
+        "Add provider-independent snapshot fixtures.",
+        "Fail closed when required evidence is absent."
+      ],
+      "exit_gate": "Every policy decision references a complete, fresh and reproducible snapshot.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "merge-gate",
+      "name": "Merge Gate and decision explanations",
+      "path": "src/ts/merge-gate.ts",
+      "weight": 5,
+      "purpose": "Evaluate a snapshot as a pure deterministic function.",
+      "uplift": [
+        "Separate evidence normalization from policy evaluation.",
+        "Return stable reason codes and human-readable explanation data.",
+        "Make policy version an explicit input.",
+        "Add property tests for fail-closed behavior.",
+        "Prevent UI or adapter state from mutating the eligibility result."
+      ],
+      "exit_gate": "Identical snapshot and policy inputs always produce identical results.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "change-graph",
+      "name": "Change Graph and affected-component planner",
+      "path": "src/rust/affected_graph.rs",
+      "weight": 4,
+      "purpose": "Model repository dependencies and estimate test impact.",
+      "uplift": [
+        "Represent dependency edges and ownership explicitly.",
+        "Detect cycles and incomplete graph snapshots.",
+        "Explain which changes trigger which tests.",
+        "Support conservative fallback when impact is uncertain.",
+        "Add fixture-driven graph comparison tests."
+      ],
+      "exit_gate": "A test-impact plan is explainable and uncertainty expands, never shrinks, required coverage.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "queue-planner",
+      "name": "Speculative Queue Planner",
+      "path": "src/ts/speculative-queue.ts",
+      "weight": 4,
+      "purpose": "Order candidate work and manage queue intent without claiming host merge completion.",
+      "uplift": [
+        "Use leases and idempotency keys for retries.",
+        "Model stale, blocked, superseded and cancelled queue states.",
+        "Predict conflicts without mutating branches.",
+        "Prevent duplicate active requests for one PR.",
+        "Test crash/restart and concurrent worker behavior."
+      ],
+      "exit_gate": "Queue state remains consistent under duplicate delivery, restart and lease expiry.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "github-actuator",
+      "name": "GitHub Actuator",
+      "path": "cmd/mq-orchestrator",
+      "weight": 5,
+      "purpose": "Perform the sole production side effect: request GitHub auto-merge through the approved adapter.",
+      "uplift": [
+        "Require explicit repository and PR allow-listing.",
+        "Never invoke an immediate merge endpoint or weaken branch protection.",
+        "Check idempotent request state and provider responses.",
+        "Handle rate limits, authentication errors and transient failures.",
+        "Verify later host state before marking a request complete."
+      ],
+      "exit_gate": "The actuator requests auto-merge only and records the actual host response.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "decision-receipt",
+      "name": "Decision Receipt and audit",
+      "path": "sql",
+      "weight": 5,
+      "purpose": "Persist snapshots, policy version, decision, requested action and observed host outcome.",
+      "uplift": [
+        "Use immutable receipt identity and canonical payload hashes.",
+        "Enforce idempotent writes and append-only event history.",
+        "Separate requested, accepted, queued, merged and failed states.",
+        "Add retention and export policy.",
+        "Test duplicate, partial and out-of-order provider events."
+      ],
+      "exit_gate": "Every queue action can be reconstructed from an immutable receipt and provider evidence.",
+      "maturity": "not_scored"
+    },
+    {
+      "id": "conformance-adapters",
+      "name": "Polyglot adapters and conformance corpus",
+      "path": "src",
+      "weight": 4,
+      "purpose": "Keep secondary language implementations equivalent without turning them into separate controllers.",
+      "uplift": [
+        "Generate shared fixtures from the normative contract.",
+        "Label archival or educational adapters separately from production code.",
+        "Remove nonessential adapters from release execution paths.",
+        "Measure parity and report missing cases.",
+        "Keep one GitHub side-effect actuator."
+      ],
+      "exit_gate": "Every supported adapter passes the same contract corpus; only one adapter can mutate provider state.",
+      "maturity": "not_scored"
+    }
+  ],
+  "cross_cutting_requirements": [
+    "A module's priority weight is not a measured maturity score.",
+    "No module is considered complete solely because a directory, manifest, mockup or roadmap exists.",
+    "Cross-repository dependencies use versioned contracts and explicit producer/consumer ownership.",
+    "Build and test commands must be taken from the repository's actual toolchain; do not assume a universal build command."
+  ],
+  "exclusions": [
+    "SAM requests host auto-merge only; it must never issue immediate merge or weaken protection.",
+    "MEMENTO may store a reminder about a PR but must not poll GitHub or own queue logic."
+  ],
+  "cleanup_targets": [],
+  "review_note": "This profile records a concrete uplift target. Existing implementation maturity must be assessed from code, CI and release evidence before it is upgraded."
+}

@@ -1,0 +1,27 @@
+# SAM status message presentation adapter.
+# Wording preferences never participate in merge eligibility or GitHub actions.
+
+export craft status_style_valid(style) {
+    when kind(style) != "list" or size(style) != 4 { yield false }
+    when kind(style[0]) != "text" or kind(style[1]) != "text" or kind(style[2]) != "text" or kind(style[3]) != "boolean" { yield false }
+    when size(style[0]) == 0 or size(style[0]) > 64 { yield false }
+    when style[1] != "neutral" and style[1] != "calm" and style[1] != "compact" { yield false }
+    when style[2] != "concise" and style[2] != "standard" and style[2] != "detailed" { yield false }
+    yield style[3] == true
+}
+
+# [style_id, tone, detail, selected_explicitly]
+export craft message_presentation_decision(gate_result, style) {
+    when not status_style_valid(style) { yield "deny-invalid-or-implicit-style" }
+    when gate_result != "eligible" and gate_result != "blocked" and gate_result != "pending" and gate_result != "failed" and gate_result != "unknown" { yield "deny-unknown-gate-result" }
+    yield "allow-wording-only"
+}
+
+export craft merge_gate_result_preserved(source_result, displayed_result) {
+    yield source_result == displayed_result
+}
+
+export craft merge_action_from_style(style) {
+    when not status_style_valid(style) { yield "deny-invalid-or-implicit-style" }
+    yield "deny-style-cannot-trigger-merge"
+}

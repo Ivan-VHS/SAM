@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "name": "SAM",
+    "url": "https://github.com/Ivan-VHS/SAM"
+  },
+  "packages": [
+    {
+      "id": "gatehouse-orchestrator",
+      "name": "Gatehouse Merge Orchestrator",
+      "type": "application",
+      "description": "Source bundle for the current Go CLI policy prototype.",
+      "sources": [
+        "cmd/mq-orchestrator"
+      ],
+      "entrypoint": "cmd/mq-orchestrator/main.go"
+    },
+    {
+      "id": "merge-gate-policy",
+      "name": "Merge Gate Policy",
+      "type": "component",
+      "description": "Canonical Reaper policy and versioned contract bundle.",
+      "sources": [
+        "policy/merge_queue_policy.rpr",
+        "contracts/merge_gate.v1.json"
+      ]
+    },
+    {
+      "id": "fleet-automerge-adapter",
+      "name": "Fleet Auto-Merge Adapter",
+      "type": "component",
+      "description": "Shell adapter and explicit repository allow-list. Requires authenticated GitHub CLI when used.",
+      "sources": [
+        "scripts/fleet_automerge.sh",
+        ".github/federation-repos.json"
+      ]
+    },
+    {
+      "id": "queue-planner",
+      "name": "Queue Planner",
+      "type": "component",
+      "description": "Internal Gatehouse workflow.",
+      "installable": false,
+      "reason": "Shared orchestration module; no standalone binary artifact."
+    },
+    {
+      "id": "change-graph",
+      "name": "Change Graph",
+      "type": "component",
+      "description": "Internal Gatehouse workflow.",
+      "installable": false,
+      "reason": "Shared orchestration module; no standalone binary artifact."
+    },
+    {
+      "id": "receipt-viewer",
+      "name": "Decision Receipt Viewer",
+      "type": "component",
+      "description": "Internal Gatehouse workflow.",
+      "installable": false,
+      "reason": "Shared orchestration module; no standalone binary artifact."
+    }
+  ]
+}
