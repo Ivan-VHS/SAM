@@ -1,0 +1,85 @@
+{
+  "schema": "ivhs.application-consolidation.v1",
+  "project": "SAM",
+  "status": "contract-added; implementation remains gated by source and test evidence",
+  "product_boundary": "SAM is a polyglot safe auto-merge control plane. It must behave as one policy decision and one GitHub side-effect coordinator, not as a fleet of competing merge implementations.",
+  "application_shape": [
+    {
+      "owner": "Canonical policy",
+      "responsibility": "Reaper `.rpr` defines eligibility, risk and merge authorization policy."
+    },
+    {
+      "owner": "Adapter conformance",
+      "responsibility": "Language-specific implementations are adapters over the same versioned policy constants and shared cases; none owns independent policy truth."
+    },
+    {
+      "owner": "Queue planning",
+      "responsibility": "Go/Rust/TypeScript components provide queue simulation, affected-graph analysis and scheduling without performing the final remote side effect."
+    },
+    {
+      "owner": "Persistence",
+      "responsibility": "SQL stores targets, attempts and idempotent receipts with auditable transitions."
+    },
+    {
+      "owner": "GitHub effect adapter",
+      "responsibility": "The allow-listed GitHub/Bash adapter requests auto-merge only; GitHub retains final authority under repository rules."
+    },
+    {
+      "owner": "Operations UI/report",
+      "responsibility": "One normalized per-PR decision and fleet report aggregates check, review, label and merge-queue evidence."
+    }
+  ],
+  "canonical_workflows": [
+    "Load only repositories from the explicit allow-list and validate configuration.",
+    "Fetch PR, checks, reviews, unresolved threads, labels and current repository rules.",
+    "Evaluate the canonical Reaper policy; missing or ambiguous evidence fails closed.",
+    "Plan queue order and affected dependencies without invoking remote merge side effects.",
+    "Persist the attempt idempotently, then request GitHub auto-merge through the single approved adapter.",
+    "Reconcile the resulting GitHub state and publish an auditable decision record."
+  ],
+  "shared_contracts": [
+    "Reaper policy is canonical; cross-language constants and fixtures are generated/pinned from the same versioned contract.",
+    "Missing, pending, skipped, cancelled or ambiguous required checks never become approval.",
+    "Human review requirements, blocking labels, draft state and explicit opt-in are evaluated centrally.",
+    "Only one adapter may request GitHub auto-merge; no immediate merge, force-push, branch deletion or rule bypass.",
+    "SQL attempt IDs and idempotency keys prevent duplicate requests and preserve retry/reconciliation history."
+  ],
+  "entrypoints": [
+    "`policy/merge_queue_policy.rpr` — canonical policy.",
+    "`bash scripts/fleet_automerge.sh ...` — GitHub action adapter; dry-run is the default review path.",
+    "`contracts/merge_gate.v1.json` — shared policy cases.",
+    "`sql/merge_queue_schema.sql` — persistence contract.",
+    "Per-language adapter tests via Make targets."
+  ],
+  "state_and_lifecycle": "A PR attempt moves through discovered → evaluated → queued → auto-merge-requested → reconciled or blocked. Each transition records source revision, evidence timestamps, policy version, idempotency key and adapter receipt. Retried identical requests must not duplicate side effects.",
+  "diagnostics": "Normalize API/auth failure, missing data, pending status, policy rejection, stale head SHA, conflicting queue state, SQL failure and rate limit. Distinguish `blocked`, `retryable` and `unknown`; never retry an unknown side effect blindly.",
+  "security_boundary": "Use an explicit repository allow-list. Never execute PR-provided text, scripts or shell fragments. Do not disable protections, force-push, bypass checks/labels or call immediate merge. Credentials stay in the host environment and are never copied into result records.",
+  "verification_baseline": [
+    "`python -m reaper --check policy/merge_queue_policy.rpr`",
+    "`DRY_RUN=1 bash scripts/fleet_automerge.sh .github/federation-repos.json`",
+    "Run Go/Rust/TypeScript/C#/PHP/SQL/Bash/Lua/Zig/Haskell/Erlang/Swift/Kotlin adapter tests available in the environment.",
+    "Test missing checks, no approvals, open threads, draft PR, blocked label, stale SHA and duplicate attempt.",
+    "Use a sandbox repository to verify request-auto-merge behavior without bypassing branch rules."
+  ],
+  "unqualified_capabilities": [
+    "Immediate merge commands.",
+    "Force-push or branch-protection mutation.",
+    "Independent per-language policy decisions that drift from Reaper.",
+    "Treating speculative queue plans as successful GitHub operations."
+  ],
+  "implementation_sequence": [
+    "Inventory every language adapter and mark production, compatibility, test-only or archival status.",
+    "Generate/pin adapter vectors from the canonical Reaper policy and require exact decision parity.",
+    "Centralize GitHub evidence normalization and policy evaluation before any side effect.",
+    "Route all remote write requests through one idempotent auto-merge coordinator.",
+    "Add reconciliation and retry tests for ambiguous API outcomes before fleet-wide rollout."
+  ],
+  "acceptance": {
+    "single_owner_per_operation": true,
+    "versioned_request_result_contract": true,
+    "deterministic_errors": true,
+    "explicit_state_and_effects": true,
+    "module_and_end_to_end_tests": true,
+    "no_unverified_backend_parity": true
+  }
+}
