@@ -1,0 +1,4735 @@
+{
+  "schema": "ivhs.repository-file-inventory.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "baseline_ref": "main",
+  "baseline_tree_sha": "037528a7735b1b90886a5c892a463f9b22c737b3f46819b7985fa70b7f45cc93",
+  "generated_at": "2026-12-21",
+  "inventory_method": "complete recursive Git tree; Git blob SHA proves exact content identity",
+  "truncated": false,
+  "file_count": 506,
+  "byte_count": 2725769,
+  "language_counts": {
+    "json": 76,
+    "unknown": 30,
+    "markdown": 116,
+    "yaml": 37,
+    "shell": 8,
+    "python": 29,
+    "reaper": 108,
+    "toml": 2,
+    "csharp": 11,
+    "c-header": 6,
+    "c": 7,
+    "svg": 5,
+    "go": 14,
+    "javascript": 10,
+    "html": 4,
+    "css": 8,
+    "text": 5,
+    "sql": 6,
+    "cpp": 3,
+    "cpp-header": 2,
+    "kotlin": 5,
+    "php": 3,
+    "rust": 3,
+    "swift": 2,
+    "typescript": 6
+  },
+  "category_counts": {
+    "contracts-and-schemas": 28,
+    "other": 44,
+    "ci-and-governance": 53,
+    "documentation": 118,
+    "configuration-and-data": 48,
+    "source": 178,
+    "assets": 1,
+    "tooling": 18,
+    "tests-and-conformance": 18
+  },
+  "component_counts": {
+    ".architecture/monolith-binding.v1.json": 1,
+    ".architecture/native-application-2026.v1.json": 1,
+    ".architecture/reaper-integration-profile.v1.json": 1,
+    ".architecture/repository-systems.v1.json": 1,
+    ".editorconfig": 1,
+    ".gitattributes": 1,
+    ".github/CODEOWNERS": 1,
+    ".github/ISSUE_TEMPLATE": 3,
+    ".github/auto-merge-omega-policy.v1.json": 1,
+    ".github/auto-merge-omega.sh": 1,
+    ".github/copilot-instructions.md": 1,
+    ".github/dependabot.yml": 1,
+    ".github/federation-repos.json": 1,
+    ".github/instructions": 2,
+    ".github/language-engineering.v1.json": 1,
+    ".github/orchestration-contract.v1.json": 1,
+    ".github/pull_request_template.md": 1,
+    ".github/rulesets": 1,
+    ".github/scripts": 3,
+    ".github/workflows": 35,
+    ".gitignore": 1,
+    ".ivhs-package-manager/README.md": 1,
+    ".ivhs-package-manager/catalog.json": 1,
+    ".ivhs-package-manager/installer.py": 1,
+    ".knowledge/curriculum.yaml": 1,
+    ".knowledge/glossary.toml": 1,
+    ".knowledge/graph.json": 1,
+    ".migration/reaper-only-source-inventory.v1.json": 1,
+    ".migration/reaper-only-source-policy.v1.json": 1,
+    ".reaper/symbiosis.profile.v1.json": 1,
+    ".vhs/reciprocal-evolution.v1.json": 1,
+    ".vhs/repo-language-symbiosis.v1.json": 1,
+    ".vhs/repository-architecture.v1.json": 1,
+    ".vhs/tasks": 1,
+    "AGENTS.md": 1,
+    "ARCHITECTURE.md": 1,
+    "CHANGELOG.md": 1,
+    "COMPETITIVE_READINESS.md": 1,
+    "CONTRIBUTING.md": 1,
+    "CONTROL_CENTER.md": 1,
+    "DESIGN_REVIEW.md": 1,
+    "Directory.Build.props": 1,
+    "ECOSYSTEM_BOUNDARIES.md": 1,
+    "Ecosystem.Contracts.SmokeTests": 2,
+    "Ecosystem.Contracts": 11,
+    "FAQ.md": 1,
+    "FAQ.ru.md": 1,
+    "FAQ.uk.md": 1,
+    "FAQ.zh-CN.md": 1,
+    "GETTING_STARTED.md": 1,
+    "GETTING_STARTED.ru.md": 1,
+    "GETTING_STARTED.uk.md": 1,
+    "GETTING_STARTED.zh-CN.md": 1,
+    "IVAN_VHS_ENGINEERING_STANDARD.md": 1,
+    "LANGUAGE_PORTFOLIO.json": 1,
+    "LICENSE": 1,
+    "MODULE_WEIGHT_PROFILE.v1.json": 1,
+    "Makefile": 1,
+    "PRODUCT_SYSTEM.md": 1,
+    "README.md": 1,
+    "README.ru.md": 1,
+    "README.uk.md": 1,
+    "README.zh-CN.md": 1,
+    "REPOSITORY_COMPRESSION_STANDARD.md": 1,
+    "REPOSITORY_ORDER.md": 1,
+    "SECURITY.md": 1,
+    "assets": 2,
+    "audit": 3,
+    "cmd": 17,
+    "contracts": 4,
+    "control-center": 5,
+    "dashboard": 1,
+    "design-system": 18,
+    "distribution": 2,
+    "docs": 47,
+    "ecosystem-repository-matrix.v1.json": 1,
+    "ecosystem": 1,
+    "federation": 1,
+    "integrations": 7,
+    "lua": 4,
+    "mini-apps": 3,
+    "neuro": 101,
+    "nextgen-rollout-2026-12-19": 10,
+    "policy": 7,
+    "reaper": 66,
+    "reaper_ecosystem": 2,
+    "repository-completeness.v1.json": 1,
+    "scripts": 8,
+    "site": 2,
+    "sql": 6,
+    "src": 50,
+    "tests": 6,
+    "tools": 7,
+    "ui": 7,
+    "verify_language_portfolio.py": 1
+  },
+  "within_repository_exact_duplicate_groups": 4,
+  "within_repository_exact_duplicates": [
+    {
+      "git_blob_sha": "ed43975fbdc3084195eb94723b5f6df44eeeed1cdda7db0c7121edf5d84569ab",
+      "paths": [
+        "LICENSE",
+        "neuro/licenses/KASKAD-APACHE-2.0.txt",
+        "neuro/licenses/REAPER-APACHE-2.0.txt"
+      ]
+    },
+    {
+      "git_blob_sha": "e46b0a21f31ba2fcae941df7d6d6a0e26088ab4dc53296edc6bd0d0ab626a41a",
+      "paths": [
+        "design-system/concept-visual-system.v1.css",
+        "site/concept-visual-system.v1.css"
+      ]
+    },
+    {
+      "git_blob_sha": "63935134a4c0ce8091d514429aeb9d90202e17c3c48c529360185ef0019a2ecf",
+      "paths": [
+        "src/kotlin/src/main/kotlin/ContractProbe.kt",
+        "src/kotlin/src/main/kotlin/dak/automerge/sam/ContractProbe.kt"
+      ]
+    },
+    {
+      "git_blob_sha": "2b7bb18dabe5878be61e2a77e4b2e8aedabba5e70d06fed8d5fa1c9e3f0e47a2",
+      "paths": [
+        "src/kotlin/src/main/kotlin/PrStateMachine.kt",
+        "src/kotlin/src/main/kotlin/dak/automerge/sam/PrStateMachine.kt"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": ".architecture/monolith-binding.v1.json",
+      "git_blob_sha": "bebd96d66ff033e62fd516a1516355ad1541f3a37a73aa3cd9bfee1e7dfbc852",
+      "size_bytes": 2977,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": ".architecture/monolith-binding.v1.json"
+    },
+    {
+      "path": ".architecture/native-application-2026.v1.json",
+      "git_blob_sha": "502d7c288c74e6a67f87a1577ab4d56bb5cf162463b7715685a7a6fc03d485d5",
+      "size_bytes": 6169,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": ".architecture/native-application-2026.v1.json"
+    },
+    {
+      "path": ".architecture/reaper-integration-profile.v1.json",
+      "git_blob_sha": "2cbb002b14251cb694e9f0c78d9d70a72d1564f474420a3d6d5f2e586c6ca132",
+      "size_bytes": 2395,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": ".architecture/reaper-integration-profile.v1.json"
+    },
+    {
+      "path": ".architecture/repository-systems.v1.json",
+      "git_blob_sha": "4107aff42ce16113215913a317c27081a0b3ccdf5807d04e7b3359bcf774058b",
+      "size_bytes": 3852,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": ".architecture/repository-systems.v1.json"
+    },
+    {
+      "path": ".editorconfig",
+      "git_blob_sha": "fc6098ba41d9dc6e1c94386a98312a8af57ae33c136ac271cde58b9f06e8916b",
+      "size_bytes": 438,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": ".editorconfig"
+    },
+    {
+      "path": ".gitattributes",
+      "git_blob_sha": "5557feeabfbcc973400c200674ca89204b4883b11cc873118779a432330547e8",
+      "size_bytes": 496,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": ".gitattributes"
+    },
+    {
+      "path": ".github/CODEOWNERS",
+      "git_blob_sha": "224e713d10f92c1ac037761ecd0c8af57d7836d03b24854633bea2efe68012c9",
+      "size_bytes": 116,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "ci-and-governance",
+      "component": ".github/CODEOWNERS"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "git_blob_sha": "60c9c589580d3c889a8a7b9e47022346d11f1e0d01530abe356f3b2c2eb7c686",
+      "size_bytes": 337,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "ci-and-governance",
+      "component": ".github/ISSUE_TEMPLATE"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "git_blob_sha": "3f472adfb00e997bf40ba86bc3823dcf44fcb3a62f3a9e1fbbd08092fae56e52",
+      "size_bytes": 236,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/ISSUE_TEMPLATE"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "git_blob_sha": "3eb21b7f7ba9128eb653a73274d863fffc574e2dc0900aea2adf0c9e668fc067",
+      "size_bytes": 334,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "ci-and-governance",
+      "component": ".github/ISSUE_TEMPLATE"
+    },
+    {
+      "path": ".github/auto-merge-omega-policy.v1.json",
+      "git_blob_sha": "2b57757fc773b3a7b44d56c2f4947d02355f4ccb53469912902123e0f6f1d0d2",
+      "size_bytes": 706,
+      "mode": "100644",
+      "language": "json",
+      "category": "ci-and-governance",
+      "component": ".github/auto-merge-omega-policy.v1.json"
+    },
+    {
+      "path": ".github/auto-merge-omega.sh",
+      "git_blob_sha": "0fe0049a0eb9e2e1effe77e1208372c58a8503325b53d0c13360088ca94986f4",
+      "size_bytes": 16802,
+      "mode": "100644",
+      "language": "shell",
+      "category": "ci-and-governance",
+      "component": ".github/auto-merge-omega.sh"
+    },
+    {
+      "path": ".github/copilot-instructions.md",
+      "git_blob_sha": "75aaf7fc35fb2f3a9786b4d6dff4d08d4f672337f1748fe8832651142fdbc4c4",
+      "size_bytes": 1374,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "ci-and-governance",
+      "component": ".github/copilot-instructions.md"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "git_blob_sha": "16532eb2d466aed572095b9fddc6ad583b5054984b0cb8d1d9255e296ef9e414",
+      "size_bytes": 1384,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/dependabot.yml"
+    },
+    {
+      "path": ".github/federation-repos.json",
+      "git_blob_sha": "a032f02f87dfd93e2165997a20c83672fab0786625251a4cf32434420e0bfa95",
+      "size_bytes": 905,
+      "mode": "100644",
+      "language": "json",
+      "category": "ci-and-governance",
+      "component": ".github/federation-repos.json"
+    },
+    {
+      "path": ".github/instructions/language-harness.instructions.md",
+      "git_blob_sha": "257670fa3d1e6187b4a6f4aac02e34940cc410c536dc16880ea28aa5af34bf39",
+      "size_bytes": 3447,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "ci-and-governance",
+      "component": ".github/instructions"
+    },
+    {
+      "path": ".github/instructions/polyglot-engineering.instructions.md",
+      "git_blob_sha": "41493a337595a842fd76a4df640da737c37e7b0c0e84b03eaa0da583f730d9cd",
+      "size_bytes": 6545,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "ci-and-governance",
+      "component": ".github/instructions"
+    },
+    {
+      "path": ".github/language-engineering.v1.json",
+      "git_blob_sha": "bef22de3c779e7fd4e6940049c2caafda5b4242fad9404cda1b69cb910304b70",
+      "size_bytes": 5116,
+      "mode": "100644",
+      "language": "json",
+      "category": "ci-and-governance",
+      "component": ".github/language-engineering.v1.json"
+    },
+    {
+      "path": ".github/orchestration-contract.v1.json",
+      "git_blob_sha": "08be6ccdae4ab64bede7a053046b55289e45bf2907ada254a9e7a7bb8b4b24be",
+      "size_bytes": 1555,
+      "mode": "100644",
+      "language": "json",
+      "category": "ci-and-governance",
+      "component": ".github/orchestration-contract.v1.json"
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "git_blob_sha": "ad652d7c67f38c0ab67c06769ebf46b7d47d80c79eb41386f1bc3a4e4e8fc7ce",
+      "size_bytes": 1893,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "ci-and-governance",
+      "component": ".github/pull_request_template.md"
+    },
+    {
+      "path": ".github/rulesets/sam-main.json",
+      "git_blob_sha": "6892a8de3d866288c0a17edf9644d3536d5174b5bfe1435b73f12540da1e1fe2",
+      "size_bytes": 1107,
+      "mode": "100644",
+      "language": "json",
+      "category": "ci-and-governance",
+      "component": ".github/rulesets"
+    },
+    {
+      "path": ".github/scripts/design_review_gate.py",
+      "git_blob_sha": "6fae943d6c95d3ed077754b571ab47f88f408e4b80664e02cde5b61a6333fd1c",
+      "size_bytes": 4485,
+      "mode": "100644",
+      "language": "python",
+      "category": "ci-and-governance",
+      "component": ".github/scripts"
+    },
+    {
+      "path": ".github/scripts/validate_language_harness.py",
+      "git_blob_sha": "868d0616bf025911aeab4dec551b807bb2b960e8c87e3cdb66fafea4dfdeda28",
+      "size_bytes": 5027,
+      "mode": "100644",
+      "language": "python",
+      "category": "ci-and-governance",
+      "component": ".github/scripts"
+    },
+    {
+      "path": ".github/scripts/validate_orchestration_contract.py",
+      "git_blob_sha": "425433794871be39689313a24dd187c20cdcbbda20854579e0af9b5a02bd192f",
+      "size_bytes": 13976,
+      "mode": "100644",
+      "language": "python",
+      "category": "ci-and-governance",
+      "component": ".github/scripts"
+    },
+    {
+      "path": ".github/workflows/agent-harness.yml",
+      "git_blob_sha": "4034797202823f3dbbb78a17bfb496ae31e11891d180b50e2e61699a1ac37123",
+      "size_bytes": 1481,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/chatgpt-command-gateway.yml",
+      "git_blob_sha": "2d5ea5a9de6f1e1d81b7ab572d0d5e0fc7bbff6d6b5db0ec32eea14356ef40b6",
+      "size_bytes": 3831,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/chatgpt-github-assistant.yml",
+      "git_blob_sha": "59937e883f429876878bbcf84e45430281d75afa5661e85e5d3901d2b5d1ec54",
+      "size_bytes": 17719,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/chatgpt-github-fabric.yml",
+      "git_blob_sha": "cd163f73708beb8e4a81a8da721153a7acb5ebdc76c9a54c7acce334e6259443",
+      "size_bytes": 927,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/codeql.yml",
+      "git_blob_sha": "90667413049d7cedc5c41b4121bd610838c202d73ee1382d6020e3b9777e7b34",
+      "size_bytes": 1078,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/continuity-doctrine.yml",
+      "git_blob_sha": "95f1a13fd331aac50533bb870a07ad3d5c37e592d1e1c2bd83b90189a374c6cd",
+      "size_bytes": 921,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/control-center-contract.yml",
+      "git_blob_sha": "aada1b5e69396d748aacc8f58d42d3e3d7706587d41e3532046b2f24ef70e569",
+      "size_bytes": 858,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/design-review.yml",
+      "git_blob_sha": "74105a1269b865e12bb3301b6e1a01ccc6471d585b0beee2cd518718d90732db",
+      "size_bytes": 1083,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/ecosystem-rollout-contract.yml",
+      "git_blob_sha": "29a01783207c9c76133ba54667cb4e3824b9d0dec5cfb7086f3870016bd56978",
+      "size_bytes": 1573,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/engineering-platform-matrix.yml",
+      "git_blob_sha": "83809d04e163b3076317e3d16509ae605f7a10778ed6e6c998529983d923faf0",
+      "size_bytes": 549,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/fast-feedback.yml",
+      "git_blob_sha": "032577a4fb3beb367540a169a282760741239c6d5a0a9642049979eb83bf38a2",
+      "size_bytes": 5428,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/language-portfolio.yml",
+      "git_blob_sha": "73f26d94f9d9a688d55363d73b7a146d60a02aa5805f3c0c70a6da91c1275839",
+      "size_bytes": 640,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/merge-conveyor.yml",
+      "git_blob_sha": "19e63578e03aec3addc8887193ac23b17bbb78ccb9099a2b4b10ff104d4f970d",
+      "size_bytes": 2923,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/mq-orchestrator.yml",
+      "git_blob_sha": "c01101aa35b5b1874d11af313f05c647e612e1ccaec878c53a9a3f0e994f4931",
+      "size_bytes": 682,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/native-application-2026.yml",
+      "git_blob_sha": "775ecd3405618322da2a49c2bc243d42692998ba271fe47694b00a7e495d5734",
+      "size_bytes": 4358,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/nextgen-rollout-20261219-contract-gate.yml",
+      "git_blob_sha": "0e56e214a3a2ae33490784e6a89d7cd83fc74a6bb5779ae34ef7057ff1960702",
+      "size_bytes": 792,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/orchestration-contract.yml",
+      "git_blob_sha": "b6dd6d220f7f32d83f3d6769a8820aee857c9a01fbd2406a044925b5dcfeed34",
+      "size_bytes": 773,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/polyglot-contracts.yml",
+      "git_blob_sha": "9e855c97f45031b1d15f7cd9e78eda42632691a41bea71bed5b477c9ed04e158",
+      "size_bytes": 12635,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/publish-delivery.yml",
+      "git_blob_sha": "db48179c563858ac1e2455d5569f2e34de66479e386d94c4bac61d488439bf22",
+      "size_bytes": 1390,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/publish-site.yml",
+      "git_blob_sha": "073e791be1e58cb4647ac09d3814d9f05f652f237a024a7f174c4804c2692259",
+      "size_bytes": 1393,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/reaper-adoption.yml",
+      "git_blob_sha": "573dbf81c0aa8165e97ce853260a34f598a6080a2a1d24caf33c4cda9869c5a3",
+      "size_bytes": 1806,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/reaper-ci.rpr",
+      "git_blob_sha": "d49bbba5aabe1d39f4cd6f97dcbc27d0f0b723766070bdc77cc7a29fceecea46",
+      "size_bytes": 1332,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/reaper-ui-ux.yml",
+      "git_blob_sha": "465dcd2aa64fe275c0c51377bd52483b9e25c031067de0734f2ef6e231359a6f",
+      "size_bytes": 1081,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "git_blob_sha": "c24e41d7825cd165b1e817bdc68e4a4e83fd86ba38105c88a0d583ce6f71c773",
+      "size_bytes": 2573,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/repository-completeness.yml",
+      "git_blob_sha": "f0e94fecc3b4d82b4133acfe88934f4d3dec93363cfd331f68b737926fe67f2a",
+      "size_bytes": 874,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/repository-governance.yml",
+      "git_blob_sha": "ea73b608e07f546383cb60c9d60840df54c74a91161a13975a2b521f9b688376",
+      "size_bytes": 2150,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/repository-layout-audit.yml",
+      "git_blob_sha": "da56f62583a8fe57dc15cd0be244e7759d4e262ce1370d68bf3843af546ea452",
+      "size_bytes": 508,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/repository-structure.yml",
+      "git_blob_sha": "d266830a276bd51b20d4ff05d1160d5574e2c25450234a1868737aaa557c3b64",
+      "size_bytes": 773,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/reusable-cross-platform-build.yml",
+      "git_blob_sha": "9baeb9220ea4c433ad02212e6cd960a9d23e8af257179f2fb8fa72faddd55d5d",
+      "size_bytes": 7790,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/reusable-ecosystem-contract.yml",
+      "git_blob_sha": "78048c327aceac95f5fa2d478fb5b01cdfca43d01fe37e1b11427dd53ec9549f",
+      "size_bytes": 1310,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/reusable-ecosystem-single-pass.yml",
+      "git_blob_sha": "3984c5146d6ae1e14060f428c97e688e2f12e900403f76f4285828031761d519",
+      "size_bytes": 6731,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/sam-ecosystem.yml",
+      "git_blob_sha": "3d5abf17474ce36ba2d24c34ea3bc9430520eb6131d378378c081334c47bd9e2",
+      "size_bytes": 1362,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/secret-scan.yml",
+      "git_blob_sha": "fac42e19d96b2d96a9ebf6a112715f791550a28cac46df96827b7a09f8c67ca5",
+      "size_bytes": 840,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/update-behind-pr-branches.yml",
+      "git_blob_sha": "b24f0c11643559a48bfab085f7266fe4ce62ccfce3e7e98072f8253f7868d75b",
+      "size_bytes": 6364,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".github/workflows/workflow-static-analysis.yml",
+      "git_blob_sha": "39f36c4cd2342dbb512d6fea04683c60dd9a2ba5a062008799da6b811980d844",
+      "size_bytes": 1654,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "ci-and-governance",
+      "component": ".github/workflows"
+    },
+    {
+      "path": ".gitignore",
+      "git_blob_sha": "897eb2ea249ba181e4d7c49f43447f8fd243a90e697293aa7a5c5a9c782e4ed6",
+      "size_bytes": 394,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": ".gitignore"
+    },
+    {
+      "path": ".ivhs-package-manager/README.md",
+      "git_blob_sha": "2fffc58d5a2e4b5cc64fb71d2a9568cb559b95d7921d76bd9f6b1b5ef7c4c7e3",
+      "size_bytes": 1456,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": ".ivhs-package-manager/README.md"
+    },
+    {
+      "path": ".ivhs-package-manager/catalog.json",
+      "git_blob_sha": "6ea28ffd283cc2bcb0717056eebfb2f8c5405348142345a2835e4e277f78e17e",
+      "size_bytes": 1871,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".ivhs-package-manager/catalog.json"
+    },
+    {
+      "path": ".ivhs-package-manager/installer.py",
+      "git_blob_sha": "0837e0d542075d88799426fb283518905f3486e1e377001d6fe86f9b2e55d0e9",
+      "size_bytes": 17403,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": ".ivhs-package-manager/installer.py"
+    },
+    {
+      "path": ".knowledge/curriculum.yaml",
+      "git_blob_sha": "3e63d4d85717a76edf84abec3a3e4c6f94155dbddb3e110f6ee0f674417fa101",
+      "size_bytes": 841,
+      "mode": "100644",
+      "language": "yaml",
+      "category": "configuration-and-data",
+      "component": ".knowledge/curriculum.yaml"
+    },
+    {
+      "path": ".knowledge/glossary.toml",
+      "git_blob_sha": "2dc4f3bc09d0b35d62502db695cc06794263ca041713464ff8ad92721a199f4e",
+      "size_bytes": 860,
+      "mode": "100644",
+      "language": "toml",
+      "category": "configuration-and-data",
+      "component": ".knowledge/glossary.toml"
+    },
+    {
+      "path": ".knowledge/graph.json",
+      "git_blob_sha": "9937fc0d3b1a675d0c2fd791800bf4c0694e3d15156608718f568801c3ccb2d3",
+      "size_bytes": 1945,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".knowledge/graph.json"
+    },
+    {
+      "path": ".migration/reaper-only-source-inventory.v1.json",
+      "git_blob_sha": "9b05210e0f76373c742bebc78d440fc2701cf889517d0fcb71e64c6a03f584dd",
+      "size_bytes": 20984,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".migration/reaper-only-source-inventory.v1.json"
+    },
+    {
+      "path": ".migration/reaper-only-source-policy.v1.json",
+      "git_blob_sha": "1a5ac06ec6eea1ef602afd374abb735f58f917d3607e0b3e730af1c727f31b3a",
+      "size_bytes": 2184,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".migration/reaper-only-source-policy.v1.json"
+    },
+    {
+      "path": ".reaper/symbiosis.profile.v1.json",
+      "git_blob_sha": "dbfdc5224f675242eb3d85e92fa958da15fc033c5fb1d3d80ee6624b06024a3c",
+      "size_bytes": 2144,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".reaper/symbiosis.profile.v1.json"
+    },
+    {
+      "path": ".vhs/reciprocal-evolution.v1.json",
+      "git_blob_sha": "38f5dcbebf37ab139b59f5757c6447e675f00a6a54f0551693ffba9b8a62d224",
+      "size_bytes": 2079,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".vhs/reciprocal-evolution.v1.json"
+    },
+    {
+      "path": ".vhs/repo-language-symbiosis.v1.json",
+      "git_blob_sha": "7e21f389f227b57da2802ccfac7ec16de65ec0b0162fd8f3313aaae262a19def",
+      "size_bytes": 2348,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".vhs/repo-language-symbiosis.v1.json"
+    },
+    {
+      "path": ".vhs/repository-architecture.v1.json",
+      "git_blob_sha": "2e42191a8f2f6203c59c9f1485c1fe9c8e2cb3b20e01c21749ce671c6ac583a0",
+      "size_bytes": 6766,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".vhs/repository-architecture.v1.json"
+    },
+    {
+      "path": ".vhs/tasks/reaper-delivery-sam-merge-application.json",
+      "git_blob_sha": "b2b99e7eff85df1df75481d20ec99727ef2f4451e3644758be309f0db5b2bdb8",
+      "size_bytes": 437,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": ".vhs/tasks"
+    },
+    {
+      "path": "AGENTS.md",
+      "git_blob_sha": "820e70cadc5742c5f42d2e2d0f8f274d329b13da5a66805ab5ed15e4aacde582",
+      "size_bytes": 1529,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "AGENTS.md"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "git_blob_sha": "b29b1aaf396acea361c865d82ab506a80eece48f45d179afc8be54be9c20862d",
+      "size_bytes": 2652,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "ARCHITECTURE.md"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "git_blob_sha": "f11dda69335df8dcd0f7b12db35ba14cadbd7adb25e0a44db1fe42b2e3e3181f",
+      "size_bytes": 424,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "CHANGELOG.md"
+    },
+    {
+      "path": "COMPETITIVE_READINESS.md",
+      "git_blob_sha": "2235e0e81a2acd9ab5fd95adc0e8eb52802c6cdb7d530fb54128c30d238c8b10",
+      "size_bytes": 4177,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "COMPETITIVE_READINESS.md"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "git_blob_sha": "2ca8594d5d39b334980316fb7ce9ddca8596b36813387d01023d3b976ef7e8d6",
+      "size_bytes": 940,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "CONTRIBUTING.md"
+    },
+    {
+      "path": "CONTROL_CENTER.md",
+      "git_blob_sha": "d93dfea7ea51bd88e3ddcf8db048a6d33e21a97e58c235cd2008b926eca327c3",
+      "size_bytes": 406,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "CONTROL_CENTER.md"
+    },
+    {
+      "path": "DESIGN_REVIEW.md",
+      "git_blob_sha": "531031c3129859dd29fab212d4cea88c0157d9df2a2132b4604ff2a68606532d",
+      "size_bytes": 10736,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "DESIGN_REVIEW.md"
+    },
+    {
+      "path": "Directory.Build.props",
+      "git_blob_sha": "5e06a1c6db93d666fe65d70e5d3dd0f929f1ae262c4f97c29a410056e1d28b9a",
+      "size_bytes": 315,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "Directory.Build.props"
+    },
+    {
+      "path": "ECOSYSTEM_BOUNDARIES.md",
+      "git_blob_sha": "a6670f7e437e5c39f2f0284112a56e2e86ed07707db77809bf0d9a0e3d3687df",
+      "size_bytes": 3879,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "ECOSYSTEM_BOUNDARIES.md"
+    },
+    {
+      "path": "Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj",
+      "git_blob_sha": "9fbd3baf5d52b86ecc2d5bddaf4e6f4932fff8b5c3dc57cca0d4ee4c6a9e34a9",
+      "size_bytes": 229,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "Ecosystem.Contracts.SmokeTests"
+    },
+    {
+      "path": "Ecosystem.Contracts.SmokeTests/Program.cs",
+      "git_blob_sha": "8388b7a385d5ae0cca1c73208f0bec5b6e92c1b04907019bb773579c3ba271cc",
+      "size_bytes": 4895,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts.SmokeTests"
+    },
+    {
+      "path": "Ecosystem.Contracts/ArcadeGameUri.cs",
+      "git_blob_sha": "7fcc444f6372c06440162fc2c6e3cd529b2efa79f00220cd33ff817f27966ed7",
+      "size_bytes": 1372,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/Ecosystem.Contracts.csproj",
+      "git_blob_sha": "80ac30d9afb8c281159b5cf8a0c6d3f67d5201bef1057979613b2a590d520111",
+      "size_bytes": 192,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/EcosystemSink.cs",
+      "git_blob_sha": "b778a1d18c79636c4b0ff0e286da3999baa1e81e6001c2909f8783c7c48dc9c5",
+      "size_bytes": 3842,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/FrameBudgetEvaluator.cs",
+      "git_blob_sha": "54b67cfd65a2f34e1fd37ebbac9af21146f4fbfd385a4dcd0b086ca907a11988",
+      "size_bytes": 1823,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/FrameContracts.cs",
+      "git_blob_sha": "54cc1a7651bd8bf1c69bae4f47db47d517406cd9c05837456c5114f5e575c69e",
+      "size_bytes": 770,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/NativeFrameInputV1.cs",
+      "git_blob_sha": "9618ea93982c7f40c878641ce4e6ad14495641cd25eef8cd8fe2828185bc3f02",
+      "size_bytes": 2510,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/NativeLoopModifiersV1.cs",
+      "git_blob_sha": "1b7c75bdcd0c8ffd973179c4cbc2bf0aaeb2debdbc06ce069b7066e07a601c1e",
+      "size_bytes": 2629,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/RunReportValidator.cs",
+      "git_blob_sha": "62d40983b1828ba4c7854b4237f8875d4c2e6af96a1fe3d231c147f5a4cf9d6e",
+      "size_bytes": 2212,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/native/ecosystem_frame_input_v1.h",
+      "git_blob_sha": "ff898ea6ac3400f1584c0ab19ed60b2f1c074a7f4c0dc5120b954e84fd029494",
+      "size_bytes": 1534,
+      "mode": "100644",
+      "language": "c-header",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/native/ecosystem_loop_modifiers_v1.h",
+      "git_blob_sha": "5015e10a84ed8cf3638af5c4fdf6b69bad0fa3dacac4d8f0bc0411f74c50c20a",
+      "size_bytes": 1483,
+      "mode": "100644",
+      "language": "c-header",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "Ecosystem.Contracts/native/verify_abi.c",
+      "git_blob_sha": "9335fce30e07383a570e5a15401076b86e54ac78ba76234a6bd63ceb9224cd06",
+      "size_bytes": 685,
+      "mode": "100644",
+      "language": "c",
+      "category": "source",
+      "component": "Ecosystem.Contracts"
+    },
+    {
+      "path": "FAQ.md",
+      "git_blob_sha": "028e1afe3f2b41816506e0b58f23d43492597959342f262c3fe3b735017cfae7",
+      "size_bytes": 1500,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "FAQ.md"
+    },
+    {
+      "path": "FAQ.ru.md",
+      "git_blob_sha": "03260318bb18994c94fbcc93550cdd8208fd85c17d1d80735f0d963f6faaab9f",
+      "size_bytes": 2521,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "FAQ.ru.md"
+    },
+    {
+      "path": "FAQ.uk.md",
+      "git_blob_sha": "0b109aab93627e3ac81c60de1ea79c108f1a6b4848bade59170e0b629e4ed13b",
+      "size_bytes": 2289,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "FAQ.uk.md"
+    },
+    {
+      "path": "FAQ.zh-CN.md",
+      "git_blob_sha": "f8c5ac31c06c3f5e0503e385b891df94c4345ea55ff7976eb9ab2e393cce91e1",
+      "size_bytes": 1324,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "FAQ.zh-CN.md"
+    },
+    {
+      "path": "GETTING_STARTED.md",
+      "git_blob_sha": "bb73dfaf562e70f4108fead02eddceea7be59cc651097aa3de9a0474cdf03a0d",
+      "size_bytes": 3130,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "GETTING_STARTED.md"
+    },
+    {
+      "path": "GETTING_STARTED.ru.md",
+      "git_blob_sha": "b98538b9c4570ff472bd52fc1c315dea70b78444346bf63c2df7f442fe79f42f",
+      "size_bytes": 4982,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "GETTING_STARTED.ru.md"
+    },
+    {
+      "path": "GETTING_STARTED.uk.md",
+      "git_blob_sha": "86cdf3be60dac566a2e7004f4407ca6d49ed0fabba6654fc0144dc0610641d3b",
+      "size_bytes": 4837,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "GETTING_STARTED.uk.md"
+    },
+    {
+      "path": "GETTING_STARTED.zh-CN.md",
+      "git_blob_sha": "12866263592149981d75e3ae46adb488a9f4c17dd242ecfe2d5da511eb9d7282",
+      "size_bytes": 2880,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "GETTING_STARTED.zh-CN.md"
+    },
+    {
+      "path": "IVAN_VHS_ENGINEERING_STANDARD.md",
+      "git_blob_sha": "1f0fef1df6837738781bc2358c852198dd04ea5b0420e3d4a19bc9e84dcd8685",
+      "size_bytes": 5008,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "IVAN_VHS_ENGINEERING_STANDARD.md"
+    },
+    {
+      "path": "LANGUAGE_PORTFOLIO.json",
+      "git_blob_sha": "7b25666133ab083dd215a37240ae4727a7ecf919f403732c606dbdca46272dc7",
+      "size_bytes": 7806,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "LANGUAGE_PORTFOLIO.json"
+    },
+    {
+      "path": "LICENSE",
+      "git_blob_sha": "ed43975fbdc3084195eb94723b5f6df44eeeed1cdda7db0c7121edf5d84569ab",
+      "size_bytes": 11357,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "LICENSE"
+    },
+    {
+      "path": "MODULE_WEIGHT_PROFILE.v1.json",
+      "git_blob_sha": "3b74363ea234d592e70202a3904bf8d02f54a69576954cc8d367b7b348b0289c",
+      "size_bytes": 9205,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "MODULE_WEIGHT_PROFILE.v1.json"
+    },
+    {
+      "path": "Makefile",
+      "git_blob_sha": "a83bb7fe1766583bb79be29cc5ef96c75d661ebbbc41a051b5137dc8141aeadf",
+      "size_bytes": 3353,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "Makefile"
+    },
+    {
+      "path": "PRODUCT_SYSTEM.md",
+      "git_blob_sha": "88b4c15cfd27cc36a1401ede1081c1bd164b2b5e3bd0c4a51f5bc7dce5936dfa",
+      "size_bytes": 2624,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "PRODUCT_SYSTEM.md"
+    },
+    {
+      "path": "README.md",
+      "git_blob_sha": "950dde9da84f0424ff7666224d0b821a6d989b3e71d912362dcbf3844535a666",
+      "size_bytes": 14335,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "README.md"
+    },
+    {
+      "path": "README.ru.md",
+      "git_blob_sha": "8018d063445c96ab25a138e42177575dc25533f5317acf669a55cc5bb17850a8",
+      "size_bytes": 17935,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "README.ru.md"
+    },
+    {
+      "path": "README.uk.md",
+      "git_blob_sha": "81e651e2c84b337877a0de22fe41b1388d411cc767f1965c87e6c94907b131dd",
+      "size_bytes": 17333,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "README.uk.md"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "git_blob_sha": "499dfa07959d150b935f25212b18c2b8a2b53eb6aa7e552e68bda8c747a53422",
+      "size_bytes": 9860,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "README.zh-CN.md"
+    },
+    {
+      "path": "REPOSITORY_COMPRESSION_STANDARD.md",
+      "git_blob_sha": "64160f07bd6cb9e731b888faae59404411818d31e8db45a9eefde6f2dcccfe06",
+      "size_bytes": 7511,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "REPOSITORY_COMPRESSION_STANDARD.md"
+    },
+    {
+      "path": "REPOSITORY_ORDER.md",
+      "git_blob_sha": "3b36dbc7eff3be225493e56f3965f787389f7c67bb026e00a273d3b5802b1da9",
+      "size_bytes": 19085,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "REPOSITORY_ORDER.md"
+    },
+    {
+      "path": "SECURITY.md",
+      "git_blob_sha": "e8d3149ec43d3572ecc9923abddfeb5ab8281a79af27eee08497f47e5198f5ba",
+      "size_bytes": 1136,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "SECURITY.md"
+    },
+    {
+      "path": "assets/native-2026/sam-mark.svg",
+      "git_blob_sha": "0e39fad5c33017ea5f4c0a0cada1d523657e06a5165f2ec7f2190f3828f8ca25",
+      "size_bytes": 773,
+      "mode": "100644",
+      "language": "svg",
+      "category": "assets",
+      "component": "assets"
+    },
+    {
+      "path": "assets/type-foundry/INTEGRATION.md",
+      "git_blob_sha": "cc17bea50d6c8e6f32b4ca490b729ee4112713326bbedc127d2aa74947f0d421",
+      "size_bytes": 1001,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "assets"
+    },
+    {
+      "path": "audit/2026-12-13/BASELINE.md",
+      "git_blob_sha": "b0a7edc2d8d1cc8edffbef16fe79670e46f73245d1b77e3a242bb3c1daea1ef1",
+      "size_bytes": 5230,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "audit"
+    },
+    {
+      "path": "audit/2026-12-13/DEBT_REGISTER.md",
+      "git_blob_sha": "89af5e38dcbf6addadeb4854c82dcdc0156662b95c485564508eb76a1f3ffc19",
+      "size_bytes": 1197,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "audit"
+    },
+    {
+      "path": "audit/2026-12-13/FILE_INVENTORY.csv",
+      "git_blob_sha": "b71c5a099e01fdafed8f7ecd3275a006eb61e6492a6a90de2c4349e02b5c9b02",
+      "size_bytes": 31987,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "audit"
+    },
+    {
+      "path": "cmd/mq-orchestrator/console_shell.rpr",
+      "git_blob_sha": "8a8da999eb82bb3e065da763e07ac5b336674995d23266fa2dcd38e6724bacec",
+      "size_bytes": 3489,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/console_shell_checks.rpr",
+      "git_blob_sha": "94a978d053e4b6519cb3dbfbe29dbe3cdba9bc8de13e601df7fd9fd98835271e",
+      "size_bytes": 1635,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/go.mod",
+      "git_blob_sha": "afea8aaeebf7a4693b620ca0a232f09a46bcdfb97c8b01d9ff11007e1c0788ba",
+      "size_bytes": 60,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/internal/mergegate/gate.go",
+      "git_blob_sha": "59210ed2c7c7ecc582d92e5d246c14051a22c4f4e9627a9bae24317ee8df1043",
+      "size_bytes": 2384,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/internal/mergegate/gate_test.go",
+      "git_blob_sha": "ed87ec66f5b92e4f65f20af5ae607076270f9938152d40b8db4a2b1588a77859",
+      "size_bytes": 1839,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/linear_resource.go",
+      "git_blob_sha": "3fa4d33ff3b5001d8e69dfde17ff73da2c5dc7628759acec1e06f7297b6b4261",
+      "size_bytes": 14763,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/linear_resource_test.go",
+      "git_blob_sha": "884f0c65293b10f26f7b5820661793ec7caeeea19e9a24ea5495fb6d6f52b11d",
+      "size_bytes": 6118,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/main.go",
+      "git_blob_sha": "b5ea24bda39d0846001cb602f41d467a7aaaabe70e5306f869c962fccae5fa5e",
+      "size_bytes": 1332,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/main_test.go",
+      "git_blob_sha": "b0632cb6e10e7f7afce51be3a5b3c81702f84e74395d09b002bd000b3bb03aea",
+      "size_bytes": 3258,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/memory_ledger.go",
+      "git_blob_sha": "33982e87e9de059353d17f30f7ba1952242f953592519b92dbfa7274038cbc55",
+      "size_bytes": 7791,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/memory_ledger_test.go",
+      "git_blob_sha": "0a33ae3655631e631eefb95d98b6003099f4ac1f9ba2a59c6738ffd087dd8e49",
+      "size_bytes": 6133,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/neuro.go",
+      "git_blob_sha": "efd0264f1a10440fa59286c8dabd9d8ca544ddb045516f25e41dfdb9ad65e0aa",
+      "size_bytes": 10376,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/neuro_runtime.go",
+      "git_blob_sha": "181d25aaa086c9906d4060a511d87f374a6981d3c2814b4a1210a3848859e8e1",
+      "size_bytes": 28670,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/neuro_runtime_test.go",
+      "git_blob_sha": "37a54a2c72ca6a52c59f18be48eba50ecba3260ea60e2a81cf21d8b418bf896a",
+      "size_bytes": 16096,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/neuro_test.go",
+      "git_blob_sha": "d8bdb3de90ea9e29a84eedcc1af3973c5870c0ee69bddf2bf21dabddce89fbff",
+      "size_bytes": 4442,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/retry_policy.go",
+      "git_blob_sha": "9896190cbce1e4fbebda2236d461d65dfdfe4b0af66ab1d75b40f0293ced93cc",
+      "size_bytes": 1743,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "cmd/mq-orchestrator/retry_policy_test.go",
+      "git_blob_sha": "f30388c89671897f90c4922c477a148a1d6c60cc60c1b9fad553d053c9804838",
+      "size_bytes": 2149,
+      "mode": "100644",
+      "language": "go",
+      "category": "source",
+      "component": "cmd"
+    },
+    {
+      "path": "contracts/ecosystem_rollout.v1.json",
+      "git_blob_sha": "0482691635df8a179dc6d2407c6d2ebafc74ca2ae5d72edbd49e26454ceb89b8",
+      "size_bytes": 5787,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "contracts"
+    },
+    {
+      "path": "contracts/ecosystem_rollout.v1.schema.json",
+      "git_blob_sha": "cdeace6afbdb3a7b634aec6e4ae2ba812ada51ceb9753ce14950a8c1a44a02b5",
+      "size_bytes": 7279,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "contracts"
+    },
+    {
+      "path": "contracts/merge_gate.v1.json",
+      "git_blob_sha": "b480c64c85988740a37ba22e738ff22c2ddf269e1fd962ff4835ceea4b314a3a",
+      "size_bytes": 876,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "contracts"
+    },
+    {
+      "path": "contracts/resource-safety.v1.json",
+      "git_blob_sha": "910352a9f3ef4e2d2d5ee8f436f2f3e98795197c2eb01abba39d2c649da8ffd9",
+      "size_bytes": 2628,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "contracts"
+    },
+    {
+      "path": "control-center/app.js",
+      "git_blob_sha": "cfe508a496a5ea8d9b0aae746538fd37b31bf075300332976432886e65f11c8f",
+      "size_bytes": 10656,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "control-center"
+    },
+    {
+      "path": "control-center/catalog.json",
+      "git_blob_sha": "5b3cfe16bf722210fa2350e5085f777eca3ee4615dabc1564ce3bd81c2c8f7de",
+      "size_bytes": 6200,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "control-center"
+    },
+    {
+      "path": "control-center/index.html",
+      "git_blob_sha": "67236ae9adbfe909f9d5a45762e95088651fa30a900ba2e44fa73e0e5de1b40a",
+      "size_bytes": 2607,
+      "mode": "100644",
+      "language": "html",
+      "category": "other",
+      "component": "control-center"
+    },
+    {
+      "path": "control-center/styles.css",
+      "git_blob_sha": "1d2ad1870b32bc61f355b8aaaa4e4f5f50032674d9fc241b07d3bd935eb726c8",
+      "size_bytes": 10758,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "control-center"
+    },
+    {
+      "path": "control-center/validate.py",
+      "git_blob_sha": "67344c6cdb3b7ba754c9299e111863e46ff1aab969cde802a5a140208b0a0b58",
+      "size_bytes": 6913,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "control-center"
+    },
+    {
+      "path": "dashboard/experience_shell.rpr",
+      "git_blob_sha": "ada62139c18c1766529764c68a59dc333ca5cab8649d49375a38ec2c5a9b56e8",
+      "size_bytes": 5803,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "dashboard"
+    },
+    {
+      "path": "design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md",
+      "git_blob_sha": "4c182ddd32d0143a504e47feb93857558f794e049bebabbc9433eba01f3bf84f",
+      "size_bytes": 4954,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/FUTURE_LUMINOUS_FUNCTIONALISM_V1.md",
+      "git_blob_sha": "5ff75ad1887018ec977ce6adbacb6fd47c47628519132da9f311dbc299bb0acd",
+      "size_bytes": 6757,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/TYPOGRAPHY_SYSTEM_V1.md",
+      "git_blob_sha": "0e30db23121741119ac09a5e1aaabd0d349f395e9b066976e969bf8fce9e76fa",
+      "size_bytes": 8793,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/commercial-66.json",
+      "git_blob_sha": "d5737aa69e52ce8310f34547ad7f7fc9b4f4499bfe15cbc4e578ee5fa8fcb769",
+      "size_bytes": 11826,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/concept-visual-profile.v1.json",
+      "git_blob_sha": "f0fcb25c752222bd52cb054b10fb4ef11bb2d0c3acb832836cb03556e05f693d",
+      "size_bytes": 1309,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/concept-visual-system.v1.css",
+      "git_blob_sha": "e46b0a21f31ba2fcae941df7d6d6a0e26088ab4dc53296edc6bd0d0ab626a41a",
+      "size_bytes": 12410,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/display-profile-16x9-4k.v1.json",
+      "git_blob_sha": "5bc5eb43116af88c16da5e54e459a6762655916257fb72d0bf88abf3b09beabb",
+      "size_bytes": 3540,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/future-luminous-functionalism-v1.css",
+      "git_blob_sha": "8ed04568cbc46c5b7c99e6f0f4506725748ff49ca6fd88aa3098c3830c0b2bab",
+      "size_bytes": 4247,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/ivhs-color-system-v1.css",
+      "git_blob_sha": "2d860ad666ac1baf55af4dfc2c3e4c838e791654f56e026f7d8e183fed3f0865",
+      "size_bytes": 4635,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/ivhs-color-system-v1.qss",
+      "git_blob_sha": "1e51e673c962fb6fb696028fd951361543a795de451bbdfc8d1e1df5ee3b105f",
+      "size_bytes": 1110,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/native-application-2026.tokens.json",
+      "git_blob_sha": "d6bf82c06eff6ce6cd104e1a72b5894d0adf127ff9fcc2c7fb5a6cb52a892116",
+      "size_bytes": 3871,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/typography-v1.css",
+      "git_blob_sha": "0ae600a91bd8d65aee0768cc01ae29e189f091dbc900107161afc1a15ceeff32",
+      "size_bytes": 5652,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/typography-v1.h",
+      "git_blob_sha": "ddc23188b50d00c465f5cfc82e321e044b049ccadd9777de8c69e996a05163db",
+      "size_bytes": 2562,
+      "mode": "100644",
+      "language": "c-header",
+      "category": "source",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/typography-v1.json",
+      "git_blob_sha": "31e1cde5b7005d985c8d82abc102358c80317c1dc2f12702edf281dbff382a5b",
+      "size_bytes": 13296,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/typography-v1.qss",
+      "git_blob_sha": "77f8532cf41b041a3af7bb3da57ec12e2fa3824dd50b6b78fc894e8543618108",
+      "size_bytes": 966,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/typography-v1.schema.json",
+      "git_blob_sha": "d4b95d791c4d88e8377ae30969fcccec65499607a8828bbfcd99f2e84b68aa0e",
+      "size_bytes": 2933,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/ui-resolution-layout-v2.css",
+      "git_blob_sha": "791e9d21e4ee7f0112fdde15ae4ebae1756a9e16f439acfbda899fc961c88d23",
+      "size_bytes": 2429,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "design-system"
+    },
+    {
+      "path": "design-system/ui-resolution-layout-v2.json",
+      "git_blob_sha": "996e4f6a9323049796fb6d29270e67d9a85b8a24021ae02fc56ac89101f98d85",
+      "size_bytes": 4306,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "design-system"
+    },
+    {
+      "path": "distribution/background-update-profile.v1.json",
+      "git_blob_sha": "c8814c5e597bbfaf65ce5c2f2c29ad0234cc81ac8334788a5d4293d1e7c03d2e",
+      "size_bytes": 1721,
+      "mode": "100644",
+      "language": "json",
+      "category": "tooling",
+      "component": "distribution"
+    },
+    {
+      "path": "distribution/delivery-profile.v1.json",
+      "git_blob_sha": "a5c4f60a9d357862bf100ca3c292fb464735f30b1391ce6d5979945dd58f9f1b",
+      "size_bytes": 1187,
+      "mode": "100644",
+      "language": "json",
+      "category": "tooling",
+      "component": "distribution"
+    },
+    {
+      "path": "docs/APP_CONSOLIDATION_V1.md",
+      "git_blob_sha": "f413ce46be5a2ac14de9429d7c68168f29877a8a340adef98d306b1c32a16789",
+      "size_bytes": 5547,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/CLI_PRESENTATION_PROFILE_V1.md",
+      "git_blob_sha": "a9787348c3dc4d1d55f3b777752f98638d34d59c6e362cbef057fa9c282a2a24",
+      "size_bytes": 1177,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/CONTINUITY_DOCTRINE_V1.md",
+      "git_blob_sha": "81ad79fde3edec857e14e4ac240699be64bb347a14d848035034f50ec4730d5f",
+      "size_bytes": 22017,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/CONTINUITY_EVIDENCE_LEDGER_V1.json",
+      "git_blob_sha": "f04845db8ca27253974517fba9cbc04edf55284cad206822a981bc95df09a647",
+      "size_bytes": 76145,
+      "mode": "100644",
+      "language": "json",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/CONTROLLED_IMPLOSION_V1.md",
+      "git_blob_sha": "b52491601e9de8a711a537d2615edebf6c7dfae3d290232e59c29eabd7685895",
+      "size_bytes": 3748,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/COPYRIGHT_AUDIT_2026-12-18.md",
+      "git_blob_sha": "8c4fc24676fd7f88945c08984b255547d2c69e6d99e119e13f7abecbd6fe6f4d",
+      "size_bytes": 1656,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/DOCUMENTATION_COMPRESSION_STANDARD.md",
+      "git_blob_sha": "082e522144806c872923f89739849199d9b7f9e3384cbec7f147e30697c1678a",
+      "size_bytes": 1395,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/DOCUMENTATION_CONTROL.md",
+      "git_blob_sha": "d1b01c617eaf4a5a1c922c5b19790e9d9755feaf34c1f3681e8c1b549e25ad08",
+      "size_bytes": 3558,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/ECOSYSTEM_COMPACTION.md",
+      "git_blob_sha": "d34ed9ce1db787a4bb881d31302ee24fb6486a6b243a972c4284ee9b8e3b0c9b",
+      "size_bytes": 4256,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/ECOSYSTEM_SINGLE_PASS.md",
+      "git_blob_sha": "397d8e5fe30944da8a33cf584db373cb368d5ae5d79632aff7f4ea1ffcb09790",
+      "size_bytes": 2073,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/ECOSYSTEM_STAGED_DELIVERY_AND_ROLLOUT_V1.md",
+      "git_blob_sha": "657c475b18659feb2d826ebc73445c7dfc5295e780453f1795d96d123e83f0b6",
+      "size_bytes": 13523,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/EVOLUTION_ATLAS_2026-12-13.md",
+      "git_blob_sha": "ed5ef7e087f176ed762c35c3095967f6152cc8279c5292aff08063bb6a135ee6",
+      "size_bytes": 5832,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/EVOLUTION_ATLAS_2026-12-13.svg",
+      "git_blob_sha": "54887af9c82be6b8122b6eab4d85513da133bdb693f9a404ec327a4fa1ca0c19",
+      "size_bytes": 10179,
+      "mode": "100644",
+      "language": "svg",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/EXPERIENCE_2027_ADOPTION_MAP.md",
+      "git_blob_sha": "4a08df1e9a919061695f89b9f6f545ed667f3fb3a18a4e378f9c47a8457d8926",
+      "size_bytes": 16192,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md",
+      "git_blob_sha": "a3f9a514d52d66f93f0f0811608ac5c0edba0b68a4dc666d7b138ae62dccb973",
+      "size_bytes": 4549,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/IVHS_TYPOGRAPHY_PROFILE_133.md",
+      "git_blob_sha": "d5b59c228a486c2e4a67ea72198cb7d767e5fbd91d2186a7d45f58617a18a01c",
+      "size_bytes": 1077,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/KNOWLEDGE_MAP.md",
+      "git_blob_sha": "6356e62fea67d995bf1c17d77f24040c4dc245c75f23b0993ea9ca4464cd6c80",
+      "size_bytes": 1862,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/LEGACY_MOONTREACH_ADOPTION_V1.md",
+      "git_blob_sha": "57114028605e33be0b850e518699353a454ceb4955e01015eadb4e9446f0e4ba",
+      "size_bytes": 2733,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/NATIVE_APPLICATION_2026.md",
+      "git_blob_sha": "8a3a99528399d9bd28b617dd9667175a957879d5b7aa5c3e57abdef528422aa0",
+      "size_bytes": 4379,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/NATIVE_UI_UX_2026.md",
+      "git_blob_sha": "465a2b05cd5537ab56de198b0c31d0581a69318a5808bbc26a75aff146f76fc8",
+      "size_bytes": 2462,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/POLYGLOT_ARCHITECTURE.md",
+      "git_blob_sha": "39d062f3e675fb8fab3633dfd8366b59ff714766c25ea3ffc81bca32d98171fd",
+      "size_bytes": 3457,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/README.md",
+      "git_blob_sha": "0e612389b706d5b688b382c994a205685bc45066a0c33074a216e67fc4888d54",
+      "size_bytes": 2219,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REAPER_INTEGRATION_BOUNDARY_V1.md",
+      "git_blob_sha": "e7fa9a7fc1b32b8ad65ef6944f15a6f6f6fe11b3be7e67d3743eaefc14294a02",
+      "size_bytes": 1605,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REAPER_MIGRATION_BASELINE_V1.md",
+      "git_blob_sha": "0c175cf7e9fd8e69128385a9f9f274897fda1c6b5604fd0c785beb3908aee3ca",
+      "size_bytes": 2773,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REAPER_ONLY_SOURCE_MIGRATION_V1.md",
+      "git_blob_sha": "9d22efc323b8265cffa51c0fa7e90ee3151ec1e281fc87495bad386bc06fc427",
+      "size_bytes": 2397,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md",
+      "git_blob_sha": "323c83325fba6df2ef9bc3e629780befcb863aedd4fa6a2f8694f98254f694a2",
+      "size_bytes": 2386,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REORG_PLAN.md",
+      "git_blob_sha": "b2f15fcec0a65168aafbae6e454b38a8ca17e033f516336a381c876ca3968d9a",
+      "size_bytes": 5849,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REPOSITORY_BOUNDARIES_ADP_V1.md",
+      "git_blob_sha": "bf967692bc8060094216123f614e3f47fd295a991f124b32371dc649106c7e4c",
+      "size_bytes": 1423,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md",
+      "git_blob_sha": "01658a3372de733399e2ee0c39ef059f66be9760844d63844b4e28f9a33ef174",
+      "size_bytes": 8482,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REPOSITORY_REORGANIZATION_PLAN.md",
+      "git_blob_sha": "27a31c8aefa0348e802e601b4438af20991c3909ab06d66fefdcbd5d7d4cccc0",
+      "size_bytes": 2267,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REPOSITORY_STRUCTURE_PROFILE.md",
+      "git_blob_sha": "624126a496a419ae2bd7610deb6052b33cb31254a88d9a9860a9595f060ff723",
+      "size_bytes": 2957,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/REPOSITORY_TREE_IMPLEMENTATION_GUIDE_RU.md",
+      "git_blob_sha": "a2209bb4ffcbe549b13e9f0e37c7d510d8f755a5f84ac7a8bfc6242e845764dc",
+      "size_bytes": 65315,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/UNIFIED_DOCUMENTATION_STANDARD.md",
+      "git_blob_sha": "edfb2fd91eb5488d85f04c43d117d21d3d8d5fef613458561b6c4145d8ea0dfb",
+      "size_bytes": 1677,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/UTKA_UNIFIED_UI_UX_2026.md",
+      "git_blob_sha": "379ca7237c58c98dd8d038cbdb2d64b4c0ad9aabace65bd493ff064423c2c085",
+      "size_bytes": 14307,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/VHS_IR_V2_ADOPTION.md",
+      "git_blob_sha": "d1d70fd606701493c951b3c1400dc584b18e35090b04601f59302d964ebbaace",
+      "size_bytes": 4621,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/VISUAL_IDENTITY_RENEWAL.md",
+      "git_blob_sha": "b81fc5d2008be1c1ebc2a2c4cf89453bb2919d0ed5bc1fb73119d4feed435cc7",
+      "size_bytes": 4522,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/application-consolidation.v1.json",
+      "git_blob_sha": "21c8c523d57be458f59b79edae9069539d6d717f91b8a277d2913dd81ae6a662",
+      "size_bytes": 5495,
+      "mode": "100644",
+      "language": "json",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/engineering/PLATFORM_BUILD_ADOPTION.md",
+      "git_blob_sha": "390e5fec57ed69095c6d5fbfb14f97ba2da4ec4dd1e6ba58b33aaa099b42aa71",
+      "size_bytes": 848,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/engineering/next10/merge-queue-view-v1.md",
+      "git_blob_sha": "793772fdd074c2bf1288a7f809c8a626333c1f0a487447449833e723e6de578b",
+      "size_bytes": 3263,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/engineering/next10/queue-console-shell.md",
+      "git_blob_sha": "46c727b66c3788f67408dec1b7f2a5bd8bcbf24a7c7a3fb5eab5f4f2a1915d8c",
+      "size_bytes": 2329,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/product/APPLICATION_LAYERS_2026.md",
+      "git_blob_sha": "391c53ddc8583abd38826ce37d5cc8c0a4592851a714cecadbe544a9e553d869",
+      "size_bytes": 2814,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/standards/ENGINEERING_AND_RELEASE_200.md",
+      "git_blob_sha": "b2d0f568171a74eeb494a83b82a9884bc694b748fc343d06a573f7cb4c7cb5e8",
+      "size_bytes": 23347,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/standards/REPOSITORY_ADOPTION.md",
+      "git_blob_sha": "3ec0b7268344b71ca3d2a3ca84b2e2ab4708a4ba1d8a0dc87b374f591f012aca",
+      "size_bytes": 3121,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/uiux/hero.svg",
+      "git_blob_sha": "64070897fa608325c02b4a40eef0a3ce4f447fab5d057d1595a2fb6770875ef8",
+      "size_bytes": 3412,
+      "mode": "100644",
+      "language": "svg",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/visual-atlas/IDENTITY.md",
+      "git_blob_sha": "885aaa09eceff2af3b3e64bd5484e62d255a56d6ef22fbba5030986a58c23e4f",
+      "size_bytes": 2913,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/visual-atlas/TOOLING.svg",
+      "git_blob_sha": "566d900d86ef37e8008024a621ac964e5445aea925beb094bbafdae434e1c878",
+      "size_bytes": 3323,
+      "mode": "100644",
+      "language": "svg",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "docs/visual-atlas/atlas.svg",
+      "git_blob_sha": "c8ddcd11fb90d0af0260a3d06ae8252a9a48e2675dfb13009b407dc9a65e4593",
+      "size_bytes": 4878,
+      "mode": "100644",
+      "language": "svg",
+      "category": "documentation",
+      "component": "docs"
+    },
+    {
+      "path": "ecosystem-repository-matrix.v1.json",
+      "git_blob_sha": "f5a0d557464685b02c0bbec638663069a34bc52c9a38241540674c5b5895853b",
+      "size_bytes": 1851,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "ecosystem-repository-matrix.v1.json"
+    },
+    {
+      "path": "ecosystem/legacy-work-adoption.v1.json",
+      "git_blob_sha": "beffe3c2694e78c3357c84120abcb63d97901923468622c0119efdac38cfba32",
+      "size_bytes": 1276,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "ecosystem"
+    },
+    {
+      "path": "federation/reaper-adoption.v1.rpr",
+      "git_blob_sha": "e324526456bd23ecbac51212a02e589804059c05e64240b95893ec78bc6ef418",
+      "size_bytes": 1946,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "federation"
+    },
+    {
+      "path": "integrations/chatgpt-github/profile.v1.json",
+      "git_blob_sha": "a7e4b7c20384735d97fc731284db0c3e044f1464fa0ae9113fcf55e992cff366",
+      "size_bytes": 1942,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "integrations"
+    },
+    {
+      "path": "integrations/chatgpt/action_policy.rpr",
+      "git_blob_sha": "1ef55a6af123a60e3c525209cccc40b84a17f41e289eaac8b295dada5b4c57c7",
+      "size_bytes": 963,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "integrations"
+    },
+    {
+      "path": "integrations/chatgpt/assistant_profile.rpr",
+      "git_blob_sha": "79f8c8e934255b1a79853cb8135b07cc6b6edd884c8ada6103863e49f32a132b",
+      "size_bytes": 2208,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "integrations"
+    },
+    {
+      "path": "integrations/chatgpt_github_fabric.rpr",
+      "git_blob_sha": "83f3e9a4c0bcd1279653db44b383c50253e3a2282c38cbf3e6b715f6a046584a",
+      "size_bytes": 2359,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "integrations"
+    },
+    {
+      "path": "integrations/dak-anthem/adapter.v1.json",
+      "git_blob_sha": "a6e909d3d4ccccc5e7e5f730d8193567edbae74e937daf9c7f3c1ce027f7777a",
+      "size_bytes": 1806,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "integrations"
+    },
+    {
+      "path": "integrations/mora/README.md",
+      "git_blob_sha": "ecd03320059b580dbb79db9bc506543828ba18b12b74e3ea86ac0567d261babf",
+      "size_bytes": 885,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "integrations"
+    },
+    {
+      "path": "integrations/mora/workbench.v1.json",
+      "git_blob_sha": "7a41dda36c90e862729372eeb541b2acb14b16c68e3f8ab74c23d49fc7d70a74",
+      "size_bytes": 1697,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "integrations"
+    },
+    {
+      "path": "lua/queue_rate_limiter.lua",
+      "git_blob_sha": "5ea9df4bf101beae4cad41d8c2f16078e9f942e7ef53b4610fb331a47015563f",
+      "size_bytes": 1062,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "lua"
+    },
+    {
+      "path": "lua/queue_rate_limiter_test.lua",
+      "git_blob_sha": "89ba5f3e048cdda17ae6a9cf00204cc234b39c046bef01f031de8790042f0ef2",
+      "size_bytes": 627,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "lua"
+    },
+    {
+      "path": "lua/resource_safety.lua",
+      "git_blob_sha": "e508088983bfc8345d6129b1cd8bd09335c84d1c204ab15d16514749023f6fa6",
+      "size_bytes": 11851,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "lua"
+    },
+    {
+      "path": "lua/resource_safety_test.lua",
+      "git_blob_sha": "cc496c3d5710fb3e84d554a6ec6a9d86df55231a26445b261eeb184a7b3a7170",
+      "size_bytes": 2698,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "lua"
+    },
+    {
+      "path": "mini-apps/README.md",
+      "git_blob_sha": "06887f48366a9d44828175294812c1a57d64cf7029418e40646ce8794f6fb2ca",
+      "size_bytes": 1439,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "mini-apps"
+    },
+    {
+      "path": "mini-apps/index.html",
+      "git_blob_sha": "9447d09af5fbf9157831c0f368a8ba9a01a10825423a0f49b07a04018ece554b",
+      "size_bytes": 6196,
+      "mode": "100644",
+      "language": "html",
+      "category": "other",
+      "component": "mini-apps"
+    },
+    {
+      "path": "mini-apps/manifest.v1.json",
+      "git_blob_sha": "bcffadd32c076c356359ca7dedd3eb449e09a9ee04bc8125e60dc52f0bd05315",
+      "size_bytes": 2337,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "mini-apps"
+    },
+    {
+      "path": "neuro/CMakeLists.txt",
+      "git_blob_sha": "17596349055fdf44729dd96ff56dad97b1f87ee1cbcfa84c6e77e6f12ffa04a6",
+      "size_bytes": 1147,
+      "mode": "100644",
+      "language": "text",
+      "category": "other",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/UPSTREAM_COMPONENTS.md",
+      "git_blob_sha": "97db4c0ca2c7eb0658396d25b621b4dfb737405110e597c0c715082ba075056a",
+      "size_bytes": 4657,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/UPSTREAM_MANIFEST.json",
+      "git_blob_sha": "725632d8bb7b8f256d204518921b0ce82b3d213d2e337de57030610f66ffdf54",
+      "size_bytes": 28082,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/catalog/neural-system-catalog.v1.json",
+      "git_blob_sha": "c50ac26f11c676aabd7d2497c4faa1e352fbab0ee2c12b373446f77334d94da7",
+      "size_bytes": 5431,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/cognitive-operations.v1.json",
+      "git_blob_sha": "565e794a3d60db4580dd3f855aab14e01b41cb77c28951be9d4aa662be4b03a2",
+      "size_bytes": 2323,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/dak-gui-neuro-profile.v1.json",
+      "git_blob_sha": "af69a945e7dab58e5cfac01224c79b25f3653a80b565af5f95c38d01b53b7b9e",
+      "size_bytes": 2562,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/dak-neural-system-contract.v1.json",
+      "git_blob_sha": "06461431be271ec5ea570d1dc58370ea864a9bc91a6730ee5f52e5accb3c7f9c",
+      "size_bytes": 6799,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/kaskad-chromatic-adapter.v1.json",
+      "git_blob_sha": "8400f5c7a022d5d573033d5f89e40a743806613ce41a33c71b4bfda5e39e604d",
+      "size_bytes": 2536,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/memory-ledger.v1.json",
+      "git_blob_sha": "aca3d8af6d8de26500490e188a351d67c622ad912c30709381851d29c942124b",
+      "size_bytes": 1209,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/pytyliki-neural-system-contract.v1.json",
+      "git_blob_sha": "009d4f624be50963b22317b214a728f03a89134fabde8f86303f622d2ca354fd",
+      "size_bytes": 5886,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/pytyliki-neuro-suite.v1.json",
+      "git_blob_sha": "cb66e06f3bd1b46fdeb1c6ebda98ba3379f96c407be648a747be22c13366208f",
+      "size_bytes": 9783,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/reaper-gui-neuro-profile.v1.json",
+      "git_blob_sha": "cb1d6fea91f76ef211942b38e0cfb2a3629b25b20204cef3a0072b07e3b9f724",
+      "size_bytes": 2933,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/reaper-neural-contract.v1.json",
+      "git_blob_sha": "3504bd93c1c748cd362a259ab0610a60e454ffcabc081cc8caa4ea0a020276f6",
+      "size_bytes": 2077,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/contracts/reaper-neural-system-contract.v1.json",
+      "git_blob_sha": "f2d6334003fc3a81d516b44720279560d7444ff2ce3696bc8e5a85cb4284b105",
+      "size_bytes": 6074,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/DAK_GUI_NEURO_AUTOIMPROVEMENT.md",
+      "git_blob_sha": "d587bffaa07c0062397865ab0768f2b4fbc0f10813dc2b5ac0ba62f74714d80f",
+      "size_bytes": 5909,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/DAK_READ_ONLY_HARDWARE_AGENT.md",
+      "git_blob_sha": "639fe14df41a639a301067c325bbb3076a96ef2e8befecb45cff9db03b5063ee",
+      "size_bytes": 1397,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/DUCKOS_HARDWARE_AGENT.md",
+      "git_blob_sha": "9c0f41c327206481f16151acd111b7533a27d07d9d137a07c575f0aeeda6a162",
+      "size_bytes": 2739,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/FRAMEWORK_THREEFOLD_EXPANSION.md",
+      "git_blob_sha": "818b08b25c3172a7ed138415868991e14af0dd53953b7aa29394d69eae5a450e",
+      "size_bytes": 447,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/KASKAD_AXIOM_COMPUTATIONAL_REASONING_V1.md",
+      "git_blob_sha": "287cbe6aeb313b1c6be5a89e98979fef21a870f89da63951816b20a5d94d39f1",
+      "size_bytes": 20910,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/KASKAD_AXIOM_COMPUTATIONAL_RESEARCH_MODEL.md",
+      "git_blob_sha": "e50472d6793b70909f240636d69affadd97340565d8ff68c3f5f75649b7ae484",
+      "size_bytes": 78714,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/KASKAD_CHROMATIC_ADOPTION_V1.md",
+      "git_blob_sha": "91bd12e62e41520ae895c4fd79cbb07c8f25762a7dd1b45f154babf85447daf2",
+      "size_bytes": 1397,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/KASKAD_COGNITIVE_FUNCTIONS.md",
+      "git_blob_sha": "d8e5865c90cb7153c832e9456f858aeff67f0e126f33475556aaed0476285f77",
+      "size_bytes": 13397,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/KONTEXA_COGNITIVE_LAYER_V1.md",
+      "git_blob_sha": "07978eb457c280fa9b9c33a7d115b9146472f8f86dc1e6b22d0ddecc0bbf1f9b",
+      "size_bytes": 6522,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/MEMENTO_LOCAL_FIRST_ADOPTION_NOTES.md",
+      "git_blob_sha": "4dad55f78b75015060f6a18f8ad234b9684dc33315561c713a2369f9656893f5",
+      "size_bytes": 5564,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/NEURO_INTEGRATION_MAP.md",
+      "git_blob_sha": "b1aee41d7a2b6eea366ebc2976fe5c37cdba3f6c4ad29928024c3d2941ce98b7",
+      "size_bytes": 7811,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/OPLAGUE_SECURITY_MODEL.md",
+      "git_blob_sha": "4179c38f60eed23acf990364231f3508a070932df993010c895ce2ad770a7837",
+      "size_bytes": 5694,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/PYTYLIKI_MEMORY_ARENA.md",
+      "git_blob_sha": "a240522781b97f343d33c7dee92294c3a00466850c241ba85c96d18c67e4dc28",
+      "size_bytes": 391,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/PYTYLIKI_NEURAL_CAPACITY_EVIDENCE_V1.md",
+      "git_blob_sha": "3f9059af579670bf60e2478ed1d3ed18da49ce3614658013f5b7888ca3e30b6c",
+      "size_bytes": 1751,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/PYTYLIKI_NEURO_SUITE.md",
+      "git_blob_sha": "7310e29a3ea545e654ddc0d8a479bc8647f0a5461d6d54d7bfd10b26b238c71e",
+      "size_bytes": 6296,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/REAPER_BANKA_DOMAIN_FRAMEWORKS_V1.md",
+      "git_blob_sha": "d5d82c7910748925ee253826ddcc5a9fa969f82a3f68ebfe2c09f29896fece9f",
+      "size_bytes": 4482,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/REAPER_GUI_NEURO_AUTOIMPROVEMENT.md",
+      "git_blob_sha": "1192937726417086087734196319b55108e39f36a6b816c69c856defd82f2d70",
+      "size_bytes": 3183,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/REAPER_NEURAL_CONTRACT_SYSTEM.md",
+      "git_blob_sha": "7a0fbf4d7d2a46a5c24e8ec8250a69592e8c17633ef4ffa74ec81fe07a341299",
+      "size_bytes": 10857,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/REAPER_NEURAL_SYSTEMS_CONTRACT_V1.md",
+      "git_blob_sha": "8a28faf27b5880d9250aafbcb682861f8984f28a50c0d82652755aebce3fc8c3",
+      "size_bytes": 7984,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/RVOID_README.md",
+      "git_blob_sha": "2f70af99becc540a7d5540d47d6e55b21bc3145fce52e167b1263ae0caa99e2a",
+      "size_bytes": 11531,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/RVOID_TRANSFORMER_ARCHITECTURE_V1.md",
+      "git_blob_sha": "b64a22885f5ff6cbe1e61177d95830ab366265a136a3ab6a3a5eb0a131117d09",
+      "size_bytes": 3652,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/docs/UNIFIED_RUNTIME_V1.md",
+      "git_blob_sha": "5ebf512476503f51c967b9dd456b27855268f019bf2ebac92d2afd0b404a91a0",
+      "size_bytes": 5785,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_25_EXTENDED_MODELS.v1.json",
+      "git_blob_sha": "fe70172057081d790da2c080ba89c75395a23a1112dd625fa622f69c6a48c720",
+      "size_bytes": 77225,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_EXECUTION.md",
+      "git_blob_sha": "a64ecaf1257363fb76892b29cb9daee0ab29b36bd6b63df5e96855691bd50e0d",
+      "size_bytes": 12026,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_PLAN.v1.json",
+      "git_blob_sha": "93bf67350c5a667c577df48a80ae47dd7e08d4fd0dda3bef8f35679f6100ce70",
+      "size_bytes": 112521,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_25_EXTENDED_MODELS_114_STAGE_STATUS.v1.json",
+      "git_blob_sha": "a266b8e44375c3800e7354805d054575d584224e20bd9612197cb7bd5c531ccb",
+      "size_bytes": 17946,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_25_EXTENDED_MODELS_CONFORMANCE.md",
+      "git_blob_sha": "13e288cb181846d058a8c9905a3cc2c42b9877e0b6fc50efac38797f8f839c8b",
+      "size_bytes": 2642,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_25_EXTENDED_MODELS_MATHEMATICAL_AUDIT.md",
+      "git_blob_sha": "3fbbe36582e1b676179811ac91666d180eb6c29ed6e29002de4ed1b24efddefa",
+      "size_bytes": 5596,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/K3_REFERENCE_VECTORS.json",
+      "git_blob_sha": "2f2a6fcd07de08a9aa650c334ed26fc7da0967bd57dda5e517e8de5e3a04db70",
+      "size_bytes": 5801,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/README.md",
+      "git_blob_sha": "e2b9ab40adec6d01c20192041cd83449e457e99cfd2915ce3ce271b21688e90b",
+      "size_bytes": 2256,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/hc-crg-resilience-model.v1.json",
+      "git_blob_sha": "13a69ebba41502ae98277ad0c8080375eb00541afc8b01e37a8d840e290ffabf",
+      "size_bytes": 2146,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/k3-25-extended-models.v1.json",
+      "git_blob_sha": "b2cec5aba8ebd3bc6b179c0405ce7d0275a7297659ee7af30a23f8e3a8657195",
+      "size_bytes": 17459,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/k3-vectors.json",
+      "git_blob_sha": "bc48fcc7422dc1bd61ae8147e7f1a2e0bb0cc32103adb7a0efd502071fce166a",
+      "size_bytes": 2910,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/schemas/k3-25-extended-model-conformance.v1.schema.json",
+      "git_blob_sha": "50f13d42e72b98867627d608e2f4fb4eec8f04104275c1342abf75453747a81e",
+      "size_bytes": 1642,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/schemas/k3-25-extended-models-114-stage-status.v1.schema.json",
+      "git_blob_sha": "787c7030deefed310d9ab7627d22e5828e79e285d8ebc04c9a21b9484cba0607",
+      "size_bytes": 1717,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/schemas/k3-25-extended-models-114-stage.v1.schema.json",
+      "git_blob_sha": "1b5fb5f5cb0346adf081a30fe15494178b17a5f2b40a7f0e05953ec783ca5fa5",
+      "size_bytes": 2788,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/schemas/k3-25-extended-models.v1.schema.json",
+      "git_blob_sha": "e789df0e30b062dcad4d724f02bde4620d0b01a8c28df1c3ff58341475d7f968",
+      "size_bytes": 5002,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kaskad/schemas/k3-reference-vectors.v1.schema.json",
+      "git_blob_sha": "4920634c1f9737df732a1abb2cc3027370e4e5277285aca6d00886c78717b180",
+      "size_bytes": 5200,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kontexa/README.md",
+      "git_blob_sha": "9cc7fc191c90d5926de6d1ea28b5f8133aa6ef64b6998f10e68008e0d9108d8c",
+      "size_bytes": 2723,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kontexa/__init__.py",
+      "git_blob_sha": "b9e99ea5b545c923b03942f8fa04d241ceaf4e0c5d48f36cb2cdc116f45699f4",
+      "size_bytes": 213,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kontexa/cognition.py",
+      "git_blob_sha": "8288d1ee30a7788532c6444bf8fd32312ca4e7dee3df9cf8175b2ccd0878e72e",
+      "size_bytes": 14388,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kontexa/engine.py",
+      "git_blob_sha": "9e2ba224de04c0840e84a6d7554cb0266a8b1c7e548e656fef2e4cf1f4f19f13",
+      "size_bytes": 47061,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kontexa/frameworks.py",
+      "git_blob_sha": "58cba44eb6a9379d0ec2a3f3a55b2097401ad2e4bb66df8a164a81cf86161564",
+      "size_bytes": 4171,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/kontexa/provider.py",
+      "git_blob_sha": "92ad6415b47809652e07a39559a26c300266916638e5306a28f91b46c93eb726",
+      "size_bytes": 7126,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/licenses/KASKAD-APACHE-2.0.txt",
+      "git_blob_sha": "ed43975fbdc3084195eb94723b5f6df44eeeed1cdda7db0c7121edf5d84569ab",
+      "size_bytes": 11357,
+      "mode": "100644",
+      "language": "text",
+      "category": "other",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/licenses/PYTYLIKI-MIT.txt",
+      "git_blob_sha": "08034144d1d59b30ee35de14236ec3a1a93e6e245fa65cc9c670c5c4a17bfd54",
+      "size_bytes": 806,
+      "mode": "100644",
+      "language": "text",
+      "category": "other",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/licenses/REAPER-APACHE-2.0.txt",
+      "git_blob_sha": "ed43975fbdc3084195eb94723b5f6df44eeeed1cdda7db0c7121edf5d84569ab",
+      "size_bytes": 11357,
+      "mode": "100644",
+      "language": "text",
+      "category": "other",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/README.md",
+      "git_blob_sha": "e75a577769c0a3bacb883e44f32d969b39a4e0d1b5c854d68da47001254fcd55",
+      "size_bytes": 1378,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/include/pytyliki/memory.h",
+      "git_blob_sha": "f1f8660b3bbabd9f6edd59dc61d7e8f725acf88cf8b62a627d3100a8946215b3",
+      "size_bytes": 3715,
+      "mode": "100644",
+      "language": "c-header",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/linear_resource.c",
+      "git_blob_sha": "52fb04604f4ad0f34a1df8418c5368b212162bfe5c12d133a7248be9f7cd09b8",
+      "size_bytes": 14763,
+      "mode": "100644",
+      "language": "c",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/linear_resource.h",
+      "git_blob_sha": "1397b2c38660817516cdfa08986225763deccb0dfecbb53e581eea540da88038",
+      "size_bytes": 3179,
+      "mode": "100644",
+      "language": "c-header",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/linear_resource_test.c",
+      "git_blob_sha": "ee43ff867b4efb749fbdb2a610c0d106bafdc908a78f41c0bd8a18a79414c7cb",
+      "size_bytes": 4351,
+      "mode": "100644",
+      "language": "c",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/memory.c",
+      "git_blob_sha": "6d731f569f7d50f076c9f4c5e0121fb5a01634e05f985c30bcb99c84b8c25858",
+      "size_bytes": 14104,
+      "mode": "100644",
+      "language": "c",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/neuro_suite.c",
+      "git_blob_sha": "29a4de0619f399520760586d835f3b98a2c433d50fb2fa26691c204d37139e4c",
+      "size_bytes": 26098,
+      "mode": "100644",
+      "language": "c",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/native/neuro_suite.h",
+      "git_blob_sha": "4caefe647fb24a3bfbf1b3d421e46f2bfe2415667baa4382077bbd8880064c12",
+      "size_bytes": 6663,
+      "mode": "100644",
+      "language": "c-header",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/axiom_reasoning.rpr",
+      "git_blob_sha": "5be82057d861089870f31ad58784a185b40c28bbe9e9a66a29c5bb86b59618f9",
+      "size_bytes": 2104,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/dak_neural_service.rpr",
+      "git_blob_sha": "1e5b6317ef66e1d6f36e5c4dcff3d339a30d02b0ab66803231e597eaed7afaa7",
+      "size_bytes": 4073,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/neural_contract_system.rpr",
+      "git_blob_sha": "3fcd74ed2f8d8ca98189091337ddb5005c528d6a5d214b79b5e44f3bba3ff7fa",
+      "size_bytes": 2630,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/neural_systems.rpr",
+      "git_blob_sha": "c9400c5006fc17aab0866fdfbe132fdf54fffb6a69251359bebc72a5d2d59bc4",
+      "size_bytes": 4305,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/neuroc_smoke.rpr",
+      "git_blob_sha": "0d0ae62c74b5641654423849be8bf2c2c95761755f73cdb095cb9d28cb308545",
+      "size_bytes": 2095,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/oplague_neural_device.rpr",
+      "git_blob_sha": "61b676c4f3ff12efd81f62bb191da73171c08e4851770029817e2269b1f3e71b",
+      "size_bytes": 4382,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/pytyliki_neural_metrics.rpr",
+      "git_blob_sha": "496850527c3e38c7ecb606cbc6733cd3bece2d328c6d08114856477ea752c489",
+      "size_bytes": 4355,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/rvoid_core.rpr",
+      "git_blob_sha": "18d0e7fc38796c580f30bd824e07c3985aea62c0d50bd2ffd3bcf0ce7128a521",
+      "size_bytes": 5902,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/rvoid_model.rpr",
+      "git_blob_sha": "69ab57ae469d75c86c44c84a6eac7bbac45736742525d063564d9f5994ff322b",
+      "size_bytes": 2543,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/examples/ventusample_neural_audio.rpr",
+      "git_blob_sha": "4ef94961cf010cdbe9d20fac1f8f4bc8b0ce7df22e43f4da2c7f681574a98424",
+      "size_bytes": 4034,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/frameworks/banka/common.rpr",
+      "git_blob_sha": "7740c4cba94949f846d14947ecfddc876c4ec423778bf8f2c1da3614425a876a",
+      "size_bytes": 2673,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/frameworks/banka/languages/neuroc.rpr",
+      "git_blob_sha": "072a3f720578604a2ef20c7dc09c2aac5f55219bebea0deee315a481819ab31f",
+      "size_bytes": 2781,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/stdlib/axiom_reasoning.rpr",
+      "git_blob_sha": "a053ef4f7d6096b454cec4415b7aa443f82fdf1654a1d6541a0e372d867ed3ec",
+      "size_bytes": 17231,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/stdlib/merge_queue_workspace.rpr",
+      "git_blob_sha": "76574f97e6557f8cc03652051424c4f0cd77a21e5d51f73cdd986ea89c19da37",
+      "size_bytes": 3991,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/stdlib/neural_contract.rpr",
+      "git_blob_sha": "bd13b27dd863a2b55589db1affa3fa4a1de0fb08f8b604f782b6860bd14fbda6",
+      "size_bytes": 16702,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/stdlib/neural_systems.rpr",
+      "git_blob_sha": "9719bde93874766c47ba3392cc812380f24e01c44a388aa3df31a345204c9ffc",
+      "size_bytes": 21335,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/stdlib/rvoid_core.rpr",
+      "git_blob_sha": "ac48202384115c10dc0e67dcb40f6729d460e87bc7b8baf1cbd570eff9ea3932",
+      "size_bytes": 16102,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/stdlib/rvoid_model.rpr",
+      "git_blob_sha": "accf4b43283163664a1886b9315be36dac11023eab0e7a4aa158103badd0d501",
+      "size_bytes": 7927,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/reaper/tests/merge_queue_workspace.rpr",
+      "git_blob_sha": "6af86ed4d14bc8c982abf6901cf6eb4900acad34c13b9b69db81f8b66de74845",
+      "size_bytes": 1440,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/resource_safety.py",
+      "git_blob_sha": "075eeeba7ed41217c068917869309c3b058571432c0cc96bbbfdf37154dc0526",
+      "size_bytes": 14472,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/schemas/neural-contract.v1.schema.json",
+      "git_blob_sha": "e5288e00c3b500449353a0e9af3e87df75983c1d9c76fcb1649e1c324f8d7df1",
+      "size_bytes": 15041,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/schemas/neural-system-contract.v1.schema.json",
+      "git_blob_sha": "3d742ae588505e65a54954eed2ab9044a611a8e0e93a31aca151cccd68aa0478",
+      "size_bytes": 10270,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/schemas/neuro-suite.v1.schema.json",
+      "git_blob_sha": "eda346e824a3353dfa57dc4bd44a1ab5e4450905fb0c9e7d1853feef691fb2c5",
+      "size_bytes": 5283,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/__init__.py",
+      "git_blob_sha": "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813",
+      "size_bytes": 0,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/affect_status_policy.rpr",
+      "git_blob_sha": "63729df2885df49fdf10353eed72a2bd8abf05aab6529451f3a6635456d967d1",
+      "size_bytes": 1336,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_framework_scale3.py",
+      "git_blob_sha": "a87ea1075b5172c667f5e9440133d5d5a910249bf0cb96ad75306a143cf56a41",
+      "size_bytes": 1829,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_kontexa_cognition.py",
+      "git_blob_sha": "393180283823ba3354d6090c561baa2002ee1d2de21550ef3fcfcab85badb4c6",
+      "size_bytes": 4924,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_kontexa_engine.py",
+      "git_blob_sha": "cd60e04f01db03c5bd886c75f971d7233c138101e26978fc9b292a29195a3346",
+      "size_bytes": 14106,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_kontexa_provider.py",
+      "git_blob_sha": "3317b62b7e7d5d45847195b4fa87f27a09c48a8dabfcfc4c7bab8cf048cb8e8f",
+      "size_bytes": 3288,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_memory.c",
+      "git_blob_sha": "1cf36cb2b8c5d401e1cfadb0c70fa078ba00dbbc7cd4de94f2bb96c501e8c2e2",
+      "size_bytes": 4154,
+      "mode": "100644",
+      "language": "c",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_neuro_suite.c",
+      "git_blob_sha": "69da2dd6fe6b66de5af2f4f5011cf799b42a07449a8c4f015778f963f2f147a7",
+      "size_bytes": 6349,
+      "mode": "100644",
+      "language": "c",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "neuro/tests/test_resource_safety.py",
+      "git_blob_sha": "578529f63090c6e4e1c31a42e2390a647fb3061868862fd6a6be4efcb6523f06",
+      "size_bytes": 5419,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "neuro"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/README.md",
+      "git_blob_sha": "f4a13961376d9ae4d6bc9b8951bb5a2b84f6dd78a2bb5c4e44666dea2a84c621",
+      "size_bytes": 389,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/ecosystem/manifest.v1.json",
+      "git_blob_sha": "ea2dce0985bd6ca62dbbb4b9b3a6ef5601ada7889bb11941183f2a7b7deaaaa1",
+      "size_bytes": 2616,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/ecosystem/receipt.example.v1.json",
+      "git_blob_sha": "cf82cfd48821dd3d12391b7a8ca46914fded97716ba7fffef5fa6e6a7ad7fedc",
+      "size_bytes": 948,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "git_blob_sha": "ee86d72028189b780e2d5468ed17d080f6c94afdb262e779cd09ce9379252e53",
+      "size_bytes": 2743,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/ecosystem/vhs-exchange-envelope.v1.schema.json",
+      "git_blob_sha": "897008ce14cee0c7fcf2852e15173d8c3cee1d1c772c991939072322a8d85f42",
+      "size_bytes": 2311,
+      "mode": "100644",
+      "language": "json",
+      "category": "contracts-and-schemas",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/nextgen/CROSS_REPOSITORY_CONTRACTS.md",
+      "git_blob_sha": "bf91747192e8866bb52094fdc2556ae7029f95cc89ba880b861b7203961e98a4",
+      "size_bytes": 1526,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/nextgen/ITERATIONS.md",
+      "git_blob_sha": "7e20d5a9af232e9b8fdd28e4ff637e4f92a6656f83dfb694528aa653a7acafac",
+      "size_bytes": 1252,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/nextgen/ROADMAP.md",
+      "git_blob_sha": "4cb8cf1bbd7bc78beada2399886ecf019b80238cea0639b9704cc30bfb91ee69",
+      "size_bytes": 2007,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/tests/test_ecosystem_contracts.py",
+      "git_blob_sha": "49a3165dd3f65992266e7e84178be0f4744a3a7b124fbea63932f85920d4ea11",
+      "size_bytes": 3216,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "nextgen-rollout-2026-12-19/tools/verify_ecosystem_contracts.py",
+      "git_blob_sha": "748ce697dcc2674c8d186b03b9de59cf0a36de315d790a549d8abd00c8fdd2aa",
+      "size_bytes": 14117,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "nextgen-rollout-2026-12-19"
+    },
+    {
+      "path": "policy/affect_status_policy.rpr",
+      "git_blob_sha": "9aa7b4840839bcb5a2c6c7183e64cd82b2697a8c3636a51b95468a6dd0a1c90e",
+      "size_bytes": 1377,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "policy"
+    },
+    {
+      "path": "policy/merge_experience_v1.rpr",
+      "git_blob_sha": "e04be7fe10f13b2fdf53290688b6c3cd78938f690a1bd4d8eb96b5af541bb505",
+      "size_bytes": 4445,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "policy"
+    },
+    {
+      "path": "policy/merge_queue_policy.rpr",
+      "git_blob_sha": "a04d0055ec4671410c1466f982060f3cc39811920720bf558910b2f4c4875262",
+      "size_bytes": 1924,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "policy"
+    },
+    {
+      "path": "policy/reaper_merge_application.rpr",
+      "git_blob_sha": "25648fad50bdf4efa5c9817111d5a7a7d5709d631cc6c32a72fc48c371094b45",
+      "size_bytes": 2578,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "policy"
+    },
+    {
+      "path": "policy/reaper_merge_application_main.rpr",
+      "git_blob_sha": "f11a331e08aab26e8ea2ea73f575fba486e7fccb7078fb8116ba6ca225cd0d01",
+      "size_bytes": 506,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "policy"
+    },
+    {
+      "path": "policy/reaper_merge_queue_ui_profile.rpr",
+      "git_blob_sha": "06d40ec68609876734eb863a50e7c59f3b5651b7263d9f76e4c7e48929b8e8d3",
+      "size_bytes": 3103,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "policy"
+    },
+    {
+      "path": "policy/tests/merge_experience_v1_tests.rpr",
+      "git_blob_sha": "bd04c46ea32ea72b6bcdca6ea9fa6d28b14a5a54446bc34011f7877b1f3c1308",
+      "size_bytes": 1509,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "policy"
+    },
+    {
+      "path": "reaper/portfolio/checks/25_required_check_count.rpr",
+      "git_blob_sha": "4b1e4039d7134ea3d3010069ed8b7e246bacb0869bc07f812288f5754a74930d",
+      "size_bytes": 1085,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/checks/26_passed_check_count.rpr",
+      "git_blob_sha": "92b91d5e2bccf9d78c08ad9e84f0302e2d8b388238109602ab52857076289524",
+      "size_bytes": 1068,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/checks/27_skipped_check_count.rpr",
+      "git_blob_sha": "9a55c452a0fb48e6c205c10e4eaed3e0693cf34554f85a9827f19747064abe27",
+      "size_bytes": 1077,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/checks/28_cancelled_check_count.rpr",
+      "git_blob_sha": "7157256dd14526067f3969c9eaad9843a00fdd459d70ff16c1e64ef11810edff",
+      "size_bytes": 1095,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/checks/29_missing_check_count.rpr",
+      "git_blob_sha": "8cbb465c2252e941ae6649ea9d6a9c1d6b55298ead2f6462199f228810338f3b",
+      "size_bytes": 1077,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/checks/30_check_timeout_seconds.rpr",
+      "git_blob_sha": "1559182f14f89c46babf168509fe1d7a0f1864df80a3a84482a4713f70a4605e",
+      "size_bytes": 1090,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/credentials/43_token_scope_count.rpr",
+      "git_blob_sha": "6e711197bec688affd18da06223150f84e3394089d7fe4ce8c128f589a7b735a",
+      "size_bytes": 1061,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/credentials/44_secret_echo_bytes.rpr",
+      "git_blob_sha": "510c8120e8179d19f0b308e603627feb4af75deb51a21a3463e2c467080b4f5d",
+      "size_bytes": 1053,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/credentials/45_credential_ttl_minutes.rpr",
+      "git_blob_sha": "b304d9051d2665808e6d44206d892d94c05d9bc7cce1f4675fe7ab1bcd829e1a",
+      "size_bytes": 1117,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/credentials/46_masked_log_fields.rpr",
+      "git_blob_sha": "18af3de09ef76a9ef204dc8ba7c7c96f2f3fded8c398239d743b9e5b068309fb",
+      "size_bytes": 1073,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/credentials/47_unauthenticated_write_attempts.rpr",
+      "git_blob_sha": "11c10e4f82da0fd8cdf3e5e8181004bc930ebd1b578fbbff6b47104a2901631f",
+      "size_bytes": 1190,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/credentials/48_credential_rotation_days.rpr",
+      "git_blob_sha": "d109be35adb607348d3e4e2e607b1ac10b913d990d06e2c258d1b9d7bd57f7e8",
+      "size_bytes": 1123,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/delivery/61_approval_gate_count.rpr",
+      "git_blob_sha": "95605883af23201567d23c0d173497c13ebfffe6ea719aa68971f2d11dd73270",
+      "size_bytes": 1068,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/delivery/62_release_artifact_count.rpr",
+      "git_blob_sha": "5882a9c1c364825734362f9f2c349c9650c435139bd468f2e40c2bd2f7497e97",
+      "size_bytes": 1108,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/delivery/63_deployment_targets.rpr",
+      "git_blob_sha": "17bebfb1cb5d80184b565158977bfa1493adfe205adee04254019ade6e056914",
+      "size_bytes": 1068,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/delivery/64_rollback_steps.rpr",
+      "git_blob_sha": "94903a3525169b8b78eeb0e33ba203611d1024e593df91222c95b420b57bf7f8",
+      "size_bytes": 1040,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/delivery/65_notification_attempts.rpr",
+      "git_blob_sha": "f7e77dd855784be3bdc11f774e567ce3dedf4e6ae5bdcd3bcfde964b1501323f",
+      "size_bytes": 1099,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/delivery/66_human_confirmation_flag.rpr",
+      "git_blob_sha": "bc10225895f110ac68b8ef5bce602d57169264f101ceaaf7a526026d883a0d3b",
+      "size_bytes": 1101,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/evidence/55_provenance_fields.rpr",
+      "git_blob_sha": "4e4ac69915d2cd5547e482a9de364d9fe83a8e67b5690d2c948c85931a735820",
+      "size_bytes": 1054,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/evidence/56_artifact_digest_chars.rpr",
+      "git_blob_sha": "a1dd364e956a91b5a55f57a89ff3f731b0e992541f53bd60b839f2b4483faf77",
+      "size_bytes": 1091,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/evidence/57_audit_records.rpr",
+      "git_blob_sha": "0122e96270340e3daedc120bdbef1834d61527cdf653711adc07307b9d3d7d82",
+      "size_bytes": 1035,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/evidence/58_evidence_bytes.rpr",
+      "git_blob_sha": "df95de52858495e0e779977dd69f008e2c921bc0af504c96f2986b4adfad9e09",
+      "size_bytes": 1047,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/evidence/59_result_schema_version.rpr",
+      "git_blob_sha": "0de80bd8a35732676ce60986ef2bcf580a2f0afe3e4baf416b56ad43899429d4",
+      "size_bytes": 1094,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/evidence/60_source_commit_sha_chars.rpr",
+      "git_blob_sha": "a7fedb461e5216988e66c459dfebb990a40e0dd827c518c522e116bac75d5ca0",
+      "size_bytes": 1109,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_gate/13_required_approvals.rpr",
+      "git_blob_sha": "f8c791972a982a88782a9d26d6d7b928d888f916abef8d8475c059dad4590127",
+      "size_bytes": 1063,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_gate/14_approved_count.rpr",
+      "git_blob_sha": "f6442d3370a3f19a06832303223dfb29db97b4b9ff8fd25fcbc439f9ddb0f84e",
+      "size_bytes": 1028,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_gate/15_failed_checks.rpr",
+      "git_blob_sha": "fba6c0248b81970f94a307e11f32e8c60d1cc223aa61d3142d6ee86c52d8b403",
+      "size_bytes": 1035,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_gate/16_pending_checks.rpr",
+      "git_blob_sha": "1e7b81f5d96dc1784728f44346b54ae2c51f098c5aaf237e53f8e8cff3e85769",
+      "size_bytes": 1044,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_gate/17_blocking_labels.rpr",
+      "git_blob_sha": "ebf824c09f0e588bd933e4ce08164b9dbe5c47e338b7dcff8c7fff4806f4d46c",
+      "size_bytes": 1045,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_gate/18_automerge_intent_flag.rpr",
+      "git_blob_sha": "8f0b4960d7679675918ef418c0005ebe02f003aab91357195380fbd04406de1a",
+      "size_bytes": 1087,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_policy/37_allowed_merge_methods.rpr",
+      "git_blob_sha": "a864b9b0cc0f9122eba2c25bdc4f440e1f1984d4a4333a00aa19864c532a7d10",
+      "size_bytes": 1090,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_policy/38_force_push_permission_flag.rpr",
+      "git_blob_sha": "f1ae3d15daedb48815e49b9b3dba4c119dbe95018c384af903a6f567ea88944e",
+      "size_bytes": 1136,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_policy/39_force_push_controller_calls.rpr",
+      "git_blob_sha": "a6fa56bdf8a4280ab260018bdd5bba6917fac42177a70c9a66b14f7424241bd6",
+      "size_bytes": 1145,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_policy/40_branch_delete_calls.rpr",
+      "git_blob_sha": "cacc82dc2268fa0defd911da5d244c48af7d9edd9fa396af665c3638cc14ec9f",
+      "size_bytes": 1073,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_policy/41_protection_bypass_calls.rpr",
+      "git_blob_sha": "c5fd098f574b841099289022c7dabf5b11ac1114b646b02b29f0da9abdc4c022",
+      "size_bytes": 1109,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/merge_policy/42_immediate_merge_calls.rpr",
+      "git_blob_sha": "fea68907fdb000d76d461a3ce88c73ff08d9daaf5ee9213c605bc6b16b114310",
+      "size_bytes": 1091,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/pull_request/07_pr_number.rpr",
+      "git_blob_sha": "3b7bb3323e9e188f83d151a664756431bb0bffee6d0598fb5c4d75b42d1d7c8e",
+      "size_bytes": 1018,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/pull_request/08_changed_files.rpr",
+      "git_blob_sha": "9f38b3f746253c103e9e01def38c8183b1658168a0d350ff40f0654806dc5d6e",
+      "size_bytes": 1039,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/pull_request/09_commit_count.rpr",
+      "git_blob_sha": "4fcd311bf381e88e25d78b8505f890beff3a97fe0a1c684e1ef6ed0e65d04c4a",
+      "size_bytes": 1029,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/pull_request/10_head_sha_hex_chars.rpr",
+      "git_blob_sha": "128cd561a91d2f4cc735227783507fd8672312a2b5b98404774043a77f5858cf",
+      "size_bytes": 1072,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/pull_request/11_title_bytes.rpr",
+      "git_blob_sha": "35c69b879c5cdbd334115fd22aecd373f6b6bf53b0cc995b24a4451d1869816c",
+      "size_bytes": 1008,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/pull_request/12_fork_flag.rpr",
+      "git_blob_sha": "8a6d900e2be5466b657142c3962efbcf64aa06437a38f843e5de8bc6ebdea668",
+      "size_bytes": 983,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/queue/31_batch_build_limit.rpr",
+      "git_blob_sha": "013cce684f4e32b2a9359b7cc55d2b1686803ee2e73479bb9af9fa9b59f807e9",
+      "size_bytes": 1040,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/queue/32_batch_merge_limit.rpr",
+      "git_blob_sha": "1926fa6a3f95a00fea3a7538422e076af0717af0fe7488925a66dd156b7e692f",
+      "size_bytes": 1040,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/queue/33_queue_depth.rpr",
+      "git_blob_sha": "19f8651bfd641d8cf082cb1955ed370eb91db94642bf459418c11c4d3a739cc9",
+      "size_bytes": 1007,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/queue/34_wait_minutes.rpr",
+      "git_blob_sha": "592080bd191d3e35114e234b5c9bfc3e44a1b8c4264fde198bebe15e9aecc561",
+      "size_bytes": 1012,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/queue/35_retry_attempts.rpr",
+      "git_blob_sha": "9f497d872dfc73740fa47a8c40d2dd84976be0730fddc3191cfd8a13d611572f",
+      "size_bytes": 1018,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/queue/36_speculative_slots.rpr",
+      "git_blob_sha": "4cd902b4aff9292689a9a4563e853627b8914b3adc1ccb535c34f676821b8633",
+      "size_bytes": 1049,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/repository_registry/01_allowlisted_repo_count.rpr",
+      "git_blob_sha": "c4dade8ff9f7e8de76b3b93b8fe7dd613d9d5ab0d56f0bc12aa3b0e1d2d6eefe",
+      "size_bytes": 1130,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/repository_registry/02_repo_name_bytes.rpr",
+      "git_blob_sha": "10ab5370dd9bff67ed3b640c274bf5c591209e15bca116541988a13733322f48",
+      "size_bytes": 1058,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/repository_registry/03_branch_count.rpr",
+      "git_blob_sha": "0514d2aba25e58c18eae79b1c1ec1d4c6903b3ffa6962fefcecbb4f7073ad99e",
+      "size_bytes": 1044,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/repository_registry/04_owner_login_bytes.rpr",
+      "git_blob_sha": "d8cce408ac71ed9893740d2636fb23db3ad88d732cf88517cba80255d82d2353",
+      "size_bytes": 1072,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/repository_registry/05_configuration_version.rpr",
+      "git_blob_sha": "7a80ea43343c9f9c2594d93ae8ef7b1d26dca7fe5d23d583fe3b9a50c89a61fc",
+      "size_bytes": 1116,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/repository_registry/06_archived_repo_count.rpr",
+      "git_blob_sha": "85c78c468395436034556df76645376ce1ce5d582573e40b554b19de9cd9dc51",
+      "size_bytes": 1103,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/review/19_resolved_threads.rpr",
+      "git_blob_sha": "5ecb7ff6b2c4debc0247017896c4a79beb788092ca73b1a993c6c1edcbe18228",
+      "size_bytes": 1054,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/review/20_unresolved_threads.rpr",
+      "git_blob_sha": "4093b92b0529eb9b189ab41905f81b8e73452a42d474f8260754cbfe763e2735",
+      "size_bytes": 1072,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/review/21_reviewer_count.rpr",
+      "git_blob_sha": "6ec2b35477b3e3e61f5a1379ed358f0cbc80b54af3452a1b355b8dd3a9bd36da",
+      "size_bytes": 1027,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/review/22_approval_age_minutes.rpr",
+      "git_blob_sha": "9d268fe95652af3e38a57117ace2f58d67ab8b0e28c972ed2862a0cede00dc68",
+      "size_bytes": 1090,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/review/23_head_sha_review_match_flag.rpr",
+      "git_blob_sha": "49cf87454ed3f5f5a9923be5946ceb99df6630ff1808d2077776b01add74d380",
+      "size_bytes": 1124,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/review/24_dismissed_review_count.rpr",
+      "git_blob_sha": "48a8f79ec7c76e3ba220609f68d3c53821d24ca368bc1277a4fc073b52aff78f",
+      "size_bytes": 1108,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/workflow/49_workflow_run_count.rpr",
+      "git_blob_sha": "5ecdde7fdb1f0da3f553bb181a8d078af6b30e5758fe4f4e5189e50c232bb729",
+      "size_bytes": 1076,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/workflow/50_job_count.rpr",
+      "git_blob_sha": "c94197f11ccf56cb548c7d163cf794004beb2f840e5751dc401393cf07b84d0d",
+      "size_bytes": 995,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/workflow/51_matrix_dimensions.rpr",
+      "git_blob_sha": "83da57f8767956334d9d8c2dd6ac0600f2753e5a04dcb1f19cb7ee3aad14e0e8",
+      "size_bytes": 1051,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/workflow/52_artifact_count.rpr",
+      "git_blob_sha": "3e3f4492c1e9d54942c6c7e6bd5963cdf7b02c36dc642606949d643b3e553405",
+      "size_bytes": 1036,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/workflow/53_timeout_minutes.rpr",
+      "git_blob_sha": "47d74d25ce3d137342f379d2bdfc81383cb842aa0b1319c57e64579070f3a54c",
+      "size_bytes": 1036,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper/portfolio/workflow/54_concurrency_group_bytes.rpr",
+      "git_blob_sha": "839399225d2b558944584b2e23cec9c73d72ac2d69ab367a4e022010f9ed141b",
+      "size_bytes": 1108,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper"
+    },
+    {
+      "path": "reaper_ecosystem/domain_contract_smoke_v1.rpr",
+      "git_blob_sha": "3078002257364aebf0bf00c758fe0f15004723ca76d24dc1ea0efbb44f22a73a",
+      "size_bytes": 799,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper_ecosystem"
+    },
+    {
+      "path": "reaper_ecosystem/domain_contract_v1.rpr",
+      "git_blob_sha": "c774e039d9c060d262b2dde8b38180f6fdfc71f454aa9970c76b5b2ec7b03ca3",
+      "size_bytes": 2234,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "reaper_ecosystem"
+    },
+    {
+      "path": "repository-completeness.v1.json",
+      "git_blob_sha": "cbc7c43e3b2b299ad28f353ca5e4fd0ecbb1760eabbfa6a83781b7ecfd74433a",
+      "size_bytes": 1305,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "repository-completeness.v1.json"
+    },
+    {
+      "path": "scripts/fast_merge_queue.sh",
+      "git_blob_sha": "5f9ded871e52a25e8c1152a4cc00a67f421e73ebc24196b211a354b789351e99",
+      "size_bytes": 398,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/fleet_automerge.sh",
+      "git_blob_sha": "ca6b36db57bda69d9e7f7e5f652866da533e67c604f79f1b955aeaaec9be4147",
+      "size_bytes": 9826,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/install_vhs_type_foundry.py",
+      "git_blob_sha": "04a7aed6d3a124277bdd10f8b3afeaddbd74247ec584c055942c6b9dae273d9b",
+      "size_bytes": 2526,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/repository-layout-audit.sh",
+      "git_blob_sha": "18aa932ff0b5f3cfb97b8d0ea4dccf2a3f5b871b9504aa8b081dd4e37c7b321b",
+      "size_bytes": 1377,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/test_fleet_automerge.sh",
+      "git_blob_sha": "7143fca1a5673fa9ec8eaf8d9b827314184009b9a58608d72ee3f527e036a6d2",
+      "size_bytes": 5889,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/test_neuro_native.sh",
+      "git_blob_sha": "0544af87f8334faece8fcc8f423cd86294fe088be2ba92877a5011f8fc5f2500",
+      "size_bytes": 592,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/validate_malbolge.sh",
+      "git_blob_sha": "67c5b0b7bd91b22efeec360aef272f4e046ce4a44f89cdc8ceb3642a74c5a012",
+      "size_bytes": 369,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "scripts/validate_neuro_contracts.py",
+      "git_blob_sha": "127c96382d835523e77c273eb5f8c90fe294be4cc596dc45eedf05eac5330ed3",
+      "size_bytes": 19169,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "scripts"
+    },
+    {
+      "path": "site/concept-visual-system.v1.css",
+      "git_blob_sha": "e46b0a21f31ba2fcae941df7d6d6a0e26088ab4dc53296edc6bd0d0ab626a41a",
+      "size_bytes": 12410,
+      "mode": "100644",
+      "language": "css",
+      "category": "documentation",
+      "component": "site"
+    },
+    {
+      "path": "site/index.html",
+      "git_blob_sha": "c0f1d07e6f28215bec3cea3cce60e1889bc956f5dff5e7f31e578f73bc6fe99b",
+      "size_bytes": 16215,
+      "mode": "100644",
+      "language": "html",
+      "category": "documentation",
+      "component": "site"
+    },
+    {
+      "path": "sql/merge_queue_schema.sql",
+      "git_blob_sha": "497617457d94ea99469421003e716e90a8681f610932d9a5aa07f001cc237557",
+      "size_bytes": 2480,
+      "mode": "100644",
+      "language": "sql",
+      "category": "configuration-and-data",
+      "component": "sql"
+    },
+    {
+      "path": "sql/merge_queue_schema_test.sql",
+      "git_blob_sha": "cdabeeb3e5f30a7c08a051b1c093168fe48c529314a17cc6d401020889715e0d",
+      "size_bytes": 868,
+      "mode": "100644",
+      "language": "sql",
+      "category": "configuration-and-data",
+      "component": "sql"
+    },
+    {
+      "path": "sql/neuro_memory_schema.sql",
+      "git_blob_sha": "b53fcab3ea87e8ca5332ee6314c34d7612f8722909f6036a2ba61f52363c68b2",
+      "size_bytes": 2941,
+      "mode": "100644",
+      "language": "sql",
+      "category": "configuration-and-data",
+      "component": "sql"
+    },
+    {
+      "path": "sql/neuro_memory_schema_test.sql",
+      "git_blob_sha": "f773398450708317d9b09ebe72f9d49cf125f4feca56f53f7c780b917807b324",
+      "size_bytes": 2121,
+      "mode": "100644",
+      "language": "sql",
+      "category": "configuration-and-data",
+      "component": "sql"
+    },
+    {
+      "path": "sql/resource_safety_schema.sql",
+      "git_blob_sha": "86f8b6954862219d9bf4562dfc7e36c750c469decccc8b3ed4035e533a055bd9",
+      "size_bytes": 5613,
+      "mode": "100644",
+      "language": "sql",
+      "category": "configuration-and-data",
+      "component": "sql"
+    },
+    {
+      "path": "sql/resource_safety_test.sql",
+      "git_blob_sha": "f9866f114bef788b92f02fbbf2cbbcd227a96994c95c1b26e8e0d5219ba96a0a",
+      "size_bytes": 3758,
+      "mode": "100644",
+      "language": "sql",
+      "category": "configuration-and-data",
+      "component": "sql"
+    },
+    {
+      "path": "src/cpp/CMakeLists.txt",
+      "git_blob_sha": "74b236307205dbf0915295a329124d0dbf2a8de677394f1f69e8e90353acd9a1",
+      "size_bytes": 991,
+      "mode": "100644",
+      "language": "text",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/cpp/MergeQueueGate.cpp",
+      "git_blob_sha": "d2ef569a4e02b647d02cfa7aaf73bf25afbb44544b75aa6f195bb95e624914c8",
+      "size_bytes": 6009,
+      "mode": "100644",
+      "language": "cpp",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/cpp/MergeQueueGate.hpp",
+      "git_blob_sha": "794d421669d2064e57b1aa8af9d0cf899875a7abca58de078dae4a5c37b2de4f",
+      "size_bytes": 1353,
+      "mode": "100644",
+      "language": "cpp-header",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/cpp/MergeQueueGateTests.cpp",
+      "git_blob_sha": "7e47bbe0a648b062eb64578d5e4ebe68d45fce09170f89cf57a06d4c17189f96",
+      "size_bytes": 3532,
+      "mode": "100644",
+      "language": "cpp",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/cpp/linear_resource.hpp",
+      "git_blob_sha": "9c7c9068af20b78e63b20c43f74e4d63c1357eababe8c45b08c78cb42ebecf5f",
+      "size_bytes": 11704,
+      "mode": "100644",
+      "language": "cpp-header",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/cpp/linear_resource_test.cpp",
+      "git_blob_sha": "7913196b7dbdfb604005b0a0f58a988d943884fe9f56d326d7d40f9d2b121237",
+      "size_bytes": 1051,
+      "mode": "100644",
+      "language": "cpp",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/csharp/MergeQueueGate.cs",
+      "git_blob_sha": "08aa54fc1d43f9814fb1230293539500a6d7849ecd8886ba597d27807965e8c8",
+      "size_bytes": 4316,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/csharp/Program.cs",
+      "git_blob_sha": "d2774a4e87310aeea1be64693b91400574bace97b15d9bebba40d5394a199242",
+      "size_bytes": 3828,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/csharp/ResourceSafety.cs",
+      "git_blob_sha": "13713ab64e76ca5e7e997cd2a200c6274a68959539df501fc4b46ae16fe2a4a0",
+      "size_bytes": 16102,
+      "mode": "100644",
+      "language": "csharp",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/csharp/Sam.Policy.csproj",
+      "git_blob_sha": "739e6669448b6a0cc39436513834d7481439c836f650964d4f61400ddd4902dc",
+      "size_bytes": 247,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/erlang/merge_slot_worker.erl",
+      "git_blob_sha": "9ab3cab24dfd1d07d3850ef07d07a34d35c3f1f95de2a3d0475737a94c7c473a",
+      "size_bytes": 1912,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/erlang/merge_slot_worker_tests.erl",
+      "git_blob_sha": "b7d5220bf7ce688f53b2b51071ab2dd86d24f869cf42924189cf0cd895baebd7",
+      "size_bytes": 950,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/erlang/resource_safety.erl",
+      "git_blob_sha": "04de57a95134c3bba9bf2bc4da1ff05bcb0fa3d66192b72763d4855cd585a379",
+      "size_bytes": 13147,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/erlang/resource_safety_tests.erl",
+      "git_blob_sha": "cb47643b3184f505c51179e51d26943080fe2a69c0b5943965cce56f0ed6f9ed",
+      "size_bytes": 2888,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/haskell/Main.hs",
+      "git_blob_sha": "266f6737fab81dca202fdeb304bea4c28ea1a8962c4317882a9928fc5295348f",
+      "size_bytes": 854,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/haskell/MergeGuards.hs",
+      "git_blob_sha": "805ec46cae34b7226b9c6fc9906adf366882de29f9c1fef93718b1c6fd4f7d3e",
+      "size_bytes": 1058,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/haskell/ResourceSafety.hs",
+      "git_blob_sha": "9e943ae3c5149dac63b84c7d342bd82c5412a61a1f18350e1bdb705e361e48ec",
+      "size_bytes": 10367,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/build.gradle.kts",
+      "git_blob_sha": "bc0daa634a56741bf00c811a68a44e6f3a519e6abb77748dffe2d548c5a46c85",
+      "size_bytes": 492,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/settings.gradle.kts",
+      "git_blob_sha": "4b7f980456e5180d6f65b27a1468530db93e874d60c8c2382c41fe7a809ecff2",
+      "size_bytes": 42,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/src/main/kotlin/ContractProbe.kt",
+      "git_blob_sha": "63935134a4c0ce8091d514429aeb9d90202e17c3c48c529360185ef0019a2ecf",
+      "size_bytes": 467,
+      "mode": "100644",
+      "language": "kotlin",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/src/main/kotlin/PrStateMachine.kt",
+      "git_blob_sha": "2b7bb18dabe5878be61e2a77e4b2e8aedabba5e70d06fed8d5fa1c9e3f0e47a2",
+      "size_bytes": 1256,
+      "mode": "100644",
+      "language": "kotlin",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/src/main/kotlin/dak/automerge/sam/ContractProbe.kt",
+      "git_blob_sha": "63935134a4c0ce8091d514429aeb9d90202e17c3c48c529360185ef0019a2ecf",
+      "size_bytes": 467,
+      "mode": "100644",
+      "language": "kotlin",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/src/main/kotlin/dak/automerge/sam/PrStateMachine.kt",
+      "git_blob_sha": "2b7bb18dabe5878be61e2a77e4b2e8aedabba5e70d06fed8d5fa1c9e3f0e47a2",
+      "size_bytes": 1256,
+      "mode": "100644",
+      "language": "kotlin",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/kotlin/src/main/kotlin/dak/automerge/sam/ResourceSafety.kt",
+      "git_blob_sha": "df3bb8f26a7c70da611f53d0366449cc17c6e7ea8d32294434c623225463f1b6",
+      "size_bytes": 13843,
+      "mode": "100644",
+      "language": "kotlin",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/malbolge/README.md",
+      "git_blob_sha": "76c5e57a95693482feff9fb8d9dca32f2d4a81f1f47fa5f0da3c109909e0bf6f",
+      "size_bytes": 391,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "src"
+    },
+    {
+      "path": "src/malbolge/sentinel_probe.mb",
+      "git_blob_sha": "ad7ae9a3b9fa276c25b49cd8fd979fa73be292845c07885a8bbd4190205123c2",
+      "size_bytes": 26,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/php/ResourceSafety.php",
+      "git_blob_sha": "821d429cb07b7449f632b5cee6429721b1aad03578e0b2eae90f14f1b5e70bbe",
+      "size_bytes": 14962,
+      "mode": "100644",
+      "language": "php",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/php/WebhookArbiter.php",
+      "git_blob_sha": "e1d788911c72d6b55b7befb942ed392ff817d36ccdf61163dbe1105f745784ca",
+      "size_bytes": 1226,
+      "mode": "100644",
+      "language": "php",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/php/contract_test.php",
+      "git_blob_sha": "e0d28bcae106a606f13dd87e36ca4f917fc7fdfa4e867aeb51c524d0c1b59844",
+      "size_bytes": 3765,
+      "mode": "100644",
+      "language": "php",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/rust/Cargo.toml",
+      "git_blob_sha": "94d2065fe67febe0a4d38d3fd7475d3e094e8f0c842586800e818a07f7611d14",
+      "size_bytes": 135,
+      "mode": "100644",
+      "language": "toml",
+      "category": "configuration-and-data",
+      "component": "src"
+    },
+    {
+      "path": "src/rust/affected_graph.rs",
+      "git_blob_sha": "a9bf207502b8d9f03937a3cfd338fab49cb183a1962f985f7c7b8f4a6c95380d",
+      "size_bytes": 5187,
+      "mode": "100644",
+      "language": "rust",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/rust/cognitive.rs",
+      "git_blob_sha": "f9bc4554bff47b2f0223aa735235637fd7aeb55025dbfbe2ae5449c298d1b85b",
+      "size_bytes": 16700,
+      "mode": "100644",
+      "language": "rust",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/rust/linear_resource.rs",
+      "git_blob_sha": "e23758c8ae77ce389802c5546b879879c483af5f230753548ce380b46cc16b21",
+      "size_bytes": 18542,
+      "mode": "100644",
+      "language": "rust",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/swift/ResourceSafety.swift",
+      "git_blob_sha": "8cecb994e39d7d9276deda8fa8765845611220d9e1de2cde739274d48f25a573",
+      "size_bytes": 17782,
+      "mode": "100644",
+      "language": "swift",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/swift/RiskAndPolicyEvaluator.swift",
+      "git_blob_sha": "53a46461fcc94602f283acf76ee2a0f849f67b30ece50185990f1e0d597ddc08",
+      "size_bytes": 4242,
+      "mode": "100644",
+      "language": "swift",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/linear-resource.test.mjs",
+      "git_blob_sha": "e9596cc98e43698c5eda9fada4608f8de60f280677edf39806b14ed8b8a59d4e",
+      "size_bytes": 5190,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/linear-resource.ts",
+      "git_blob_sha": "2657c8032e60ab64cb4d1a6b670ca8e77f72815551a85cc25068a1c93ae07c1d",
+      "size_bytes": 12251,
+      "mode": "100644",
+      "language": "typescript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/merge-gate.test.mjs",
+      "git_blob_sha": "c8589fbd89e5ccdd91ba238966623e39a399a7adb1188019317d222845a26938",
+      "size_bytes": 1184,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/merge-gate.ts",
+      "git_blob_sha": "36ddbd6f75d02725144416430eb34c52e3b56fcfa62e75c4705d33eb85a5e111",
+      "size_bytes": 2019,
+      "mode": "100644",
+      "language": "typescript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/merge-scheduler.test.mjs",
+      "git_blob_sha": "4a5a48e13caf80731f7ae35af84da3dbc82f1ba245dabe5c35d59839e99af617",
+      "size_bytes": 10585,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/merge-scheduler.ts",
+      "git_blob_sha": "413abc71ca1412e591fe5435478eeb2c5a2e8679ef3b2ad45d2ce0e25152e4f5",
+      "size_bytes": 14362,
+      "mode": "100644",
+      "language": "typescript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/merge-transaction.test.mjs",
+      "git_blob_sha": "bfb2dbb433c7055a35e48dcb34888fbce59007ffe1c64417749d862ce207c719",
+      "size_bytes": 9212,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/merge-transaction.ts",
+      "git_blob_sha": "c6f0d2726a7fc5ab2cf173dcc9d9ff20f4d05c32245e4435507929407e39fd2d",
+      "size_bytes": 12647,
+      "mode": "100644",
+      "language": "typescript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/neuro-router.test.mjs",
+      "git_blob_sha": "4deccfdc82d8b702b33a520f37bff45ce8b7fad8ad655bf24a74604551620ba5",
+      "size_bytes": 3510,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/neuro-router.ts",
+      "git_blob_sha": "a654fc103e738c9b47a54f9c026b9e2025dd38a8973af135cdedacf138c58cb3",
+      "size_bytes": 8021,
+      "mode": "100644",
+      "language": "typescript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/package.json",
+      "git_blob_sha": "3873e451ac5a33d4249dd4d7f857ef4c677aa4304da2a6de880eb895016acf99",
+      "size_bytes": 266,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/speculative-queue.ts",
+      "git_blob_sha": "c624edb00ca61261dbc8f45a5e01d91b404d565f9e51d3f16a3d32ff516d84d6",
+      "size_bytes": 1167,
+      "mode": "100644",
+      "language": "typescript",
+      "category": "source",
+      "component": "src"
+    },
+    {
+      "path": "src/ts/tsconfig.json",
+      "git_blob_sha": "f3b3ac974fa04897c9de6d54b350e7394094ad2ba03ee30ec984659b9f5030d4",
+      "size_bytes": 337,
+      "mode": "100644",
+      "language": "json",
+      "category": "configuration-and-data",
+      "component": "src"
+    },
+    {
+      "path": "src/zig/linear_resource.zig",
+      "git_blob_sha": "636e90c25db9cf179c5a851c236c47328338c8fbf6f98891322a5389a2bb3997",
+      "size_bytes": 19184,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "src/zig/ring_slot_scheduler.zig",
+      "git_blob_sha": "e339cc7aa4380aea6ec99c8ade0470ceb1a27a4d19f6513886af7c67afc25b94",
+      "size_bytes": 2524,
+      "mode": "100644",
+      "language": "unknown",
+      "category": "other",
+      "component": "src"
+    },
+    {
+      "path": "tests/chatgpt_github_fabric.rpr",
+      "git_blob_sha": "4b3f4baf7a07dc95692d27c157a55618d42911c0fdca9fd8a4f568b142cc7ec6",
+      "size_bytes": 800,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "tests"
+    },
+    {
+      "path": "tests/dashboard_experience_shell.rpr",
+      "git_blob_sha": "412f4d38e9b17a558c2c1bd1140f01bc911536e77dfb4a09da8a957676428479",
+      "size_bytes": 2491,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "tests"
+    },
+    {
+      "path": "tests/reaper_merge_application.rpr",
+      "git_blob_sha": "a6500fc67ba74afc882e18ab8ef72c6bfc9be951ca533b940774f61c14a7a333",
+      "size_bytes": 1471,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "tests"
+    },
+    {
+      "path": "tests/reaper_merge_queue_ui_profile.rpr",
+      "git_blob_sha": "4dcb957d2e09e6d5d5066944171ba0fe7f2ff2156f73f5c57d62b2040d7147e7",
+      "size_bytes": 1123,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "tests-and-conformance",
+      "component": "tests"
+    },
+    {
+      "path": "tests/test_ecosystem_audit.py",
+      "git_blob_sha": "06e1560d5540cf9748afc074c2eb7adb87cb1271858409b9b0ad670501860c08",
+      "size_bytes": 4507,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "tests"
+    },
+    {
+      "path": "tests/test_ecosystem_rollout_contract.py",
+      "git_blob_sha": "716fa2fa36a97cfb4ce4030d7aa2f3177f2f7db8ecfa24eab7354c6fb37fdf2c",
+      "size_bytes": 2626,
+      "mode": "100644",
+      "language": "python",
+      "category": "tests-and-conformance",
+      "component": "tests"
+    },
+    {
+      "path": "tools/ecosystem_audit.py",
+      "git_blob_sha": "a045bd075edc611e7d5e2330503ea18089262af6089244cdcae517b2f5064802",
+      "size_bytes": 18979,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "tools/repository_knowledge.py",
+      "git_blob_sha": "5bd9fdd55ea8b212b92693f1c365789a86748030f2230f1c246415e62df438b9",
+      "size_bytes": 9483,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "tools/samctl.py",
+      "git_blob_sha": "814a7b235a548568faea956aa45e4668399f61058160ebd2e50968b365423516",
+      "size_bytes": 13335,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "tools/validate_continuity_doctrine.mjs",
+      "git_blob_sha": "d8d8b5e2d3affb5ff14d618dea71d162de0727a7871fb05a821972170728024e",
+      "size_bytes": 9916,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "tools/validate_ecosystem_rollout.py",
+      "git_blob_sha": "62dc4fbb8716d21bb814ac5c433bf570931e1b951812a5d8ae6cb05f8828d12c",
+      "size_bytes": 9404,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "tools/verify_repository_completeness.py",
+      "git_blob_sha": "58f165434ed39aff52995f61c537941affb0ff82b065880ba6fa3c0d022d712d",
+      "size_bytes": 6035,
+      "mode": "100644",
+      "language": "python",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "tools/verify_repository_structure.sh",
+      "git_blob_sha": "ef23f1637816fe6cc742f3c30f6b37038b3c8be0a4ed861e9ca2073f015d92fe",
+      "size_bytes": 2954,
+      "mode": "100644",
+      "language": "shell",
+      "category": "tooling",
+      "component": "tools"
+    },
+    {
+      "path": "ui/README.md",
+      "git_blob_sha": "a34ecb9af0be389c4c4f64efc9e0589e7fe091b8380e2baaaaced378e8173d5d",
+      "size_bytes": 827,
+      "mode": "100644",
+      "language": "markdown",
+      "category": "documentation",
+      "component": "ui"
+    },
+    {
+      "path": "ui/app.js",
+      "git_blob_sha": "73c9e9eeffba03acfeb6fc6edd84d333749682a79b712a15d74f50bcb297ad5a",
+      "size_bytes": 7078,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "ui"
+    },
+    {
+      "path": "ui/index.html",
+      "git_blob_sha": "42b2754df54f987354c8fd2376205f1fcadc55fa9c1f0180ae9378096ecae858",
+      "size_bytes": 5333,
+      "mode": "100644",
+      "language": "html",
+      "category": "other",
+      "component": "ui"
+    },
+    {
+      "path": "ui/policy.mjs",
+      "git_blob_sha": "44890fd400a209d64c1366c2f747ea3f4e9dd610baec1ed5be7d910c0feb70b1",
+      "size_bytes": 1813,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "ui"
+    },
+    {
+      "path": "ui/policy.test.mjs",
+      "git_blob_sha": "abc746ecd37267cf0f420ec3626559173da84712c45e3069e77c47d91234e9f8",
+      "size_bytes": 1612,
+      "mode": "100644",
+      "language": "javascript",
+      "category": "source",
+      "component": "ui"
+    },
+    {
+      "path": "ui/reaper_ui_ux_v1.rpr",
+      "git_blob_sha": "7cad3bc78945d0ebdce96803b27866227c2d5cc2f8d3815b390fe0cb1557e30a",
+      "size_bytes": 7667,
+      "mode": "100644",
+      "language": "reaper",
+      "category": "source",
+      "component": "ui"
+    },
+    {
+      "path": "ui/styles.css",
+      "git_blob_sha": "552e21edd3aa051e43acc3deb56c288102819b3bed4bfd9c207a9ebeb74fee42",
+      "size_bytes": 7930,
+      "mode": "100644",
+      "language": "css",
+      "category": "other",
+      "component": "ui"
+    },
+    {
+      "path": "verify_language_portfolio.py",
+      "git_blob_sha": "1ee6a10ee6aaf16268830a2afb84ee1ee3863d281494cb411e4a30299c52bd6b",
+      "size_bytes": 8686,
+      "mode": "100644",
+      "language": "python",
+      "category": "source",
+      "component": "verify_language_portfolio.py"
+    }
+  ]
+}
