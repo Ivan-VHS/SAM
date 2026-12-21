@@ -167,6 +167,11 @@ while IFS= read -r repo; do
       continue
     fi
 
+    if [[ "$ALLOW_FORKS" != "true" ]] && [[ "$(jq -r '.data.repository.pullRequest.headRepository.nameWithOwner // ""' <<<"$pr_gate_json")" != "$repo" ]]; then
+      echo "  -> #$number is from a fork; skipped."
+      continue
+    fi
+
     if ! jq -e --arg expected "$expected_head_sha" --arg author "$pr_author" '
       .data.repository.pullRequest as $pr
       | ($pr.headRefOid == $expected)
