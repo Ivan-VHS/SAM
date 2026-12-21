@@ -11,8 +11,7 @@
 - [Documentation Control](DOCUMENTATION_CONTROL.md) — SAM-specific policy, adapter, fail-closed and side-effect gates.
 - [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
 - [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
-- [Ecosystem Staged Delivery and Rollout v1](ECOSYSTEM_STAGED_DELIVERY_AND_ROLLOUT_V1.md) — automated commits, exact-SHA PR gates, producer-first integration, update rings and rollback.
-- [Machine-readable rollout contract](../contracts/ecosystem_rollout.v1.json) and [schema](../contracts/ecosystem_rollout.v1.schema.json) — versioned policy enforced by `make validate-rollout` and `make test-rollout`.
+- [Experience 2027 Adoption Map](EXPERIENCE_2027_ADOPTION_MAP.md) — product ownership, 90 capability acceptance criteria, current delivery PRs and release gates.
 
 ## Canonical policy
 

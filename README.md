@@ -13,6 +13,8 @@
 
 **Polyglot policy and merge-queue control plane.**
 
+**Experience 2027 adoption:** [90-point portfolio map](docs/EXPERIENCE_2027_ADOPTION_MAP.md) assigns capability owners, acceptance evidence, delivery phases and current implementation PRs; it is explicitly not an implementation-status claim.
+
 SAM coordinates pull-request eligibility, speculative queue planning and repository-level auto-merge. One policy contract is mirrored across C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang and Reaper. Malbolge is kept as an esoteric-language sentinel artifact and is not used for production policy execution.
 
 ## Operating model
