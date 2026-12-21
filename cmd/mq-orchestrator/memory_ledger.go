@@ -11,7 +11,6 @@ import (
 const maxMemoryRecords = 10_000
 
 var sha256Pattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
-
 type MemoryScope string
 
 const (
