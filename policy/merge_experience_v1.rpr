@@ -1,0 +1,52 @@
+# SAM merge experience v1 — queue UX only; never merges or bypasses checks.
+export craft command_catalog() { yield ["queue.overview", "pr.inspect", "checks.explain", "review.threads", "hold.reason", "automerge.request", "queue.remove", "audit.open"] }
+export craft command_valid(command) {
+    when kind(command) != "text" { yield false }
+    yield command == "queue.overview" or command == "pr.inspect" or command == "checks.explain" or command == "review.threads" or command == "hold.reason" or command == "automerge.request" or command == "queue.remove" or command == "audit.open"
+}
+export craft command_decision(command, capability, scope, confirmed) {
+    when not command_valid(command) { yield "deny-unknown-command" }
+    when kind(capability) != "text" or kind(scope) != "text" or kind(confirmed) != "boolean" { yield "deny-invalid-authority" }
+    when scope != "repository_queue" { yield "deny-scope" }
+    when (command == "queue.overview" or command == "pr.inspect" or command == "checks.explain" or command == "review.threads" or command == "hold.reason" or command == "audit.open") and capability != "sam.queue.read" { yield "deny-capability" }
+    when command == "automerge.request" and capability != "sam.automerge.request" { yield "deny-capability" }
+    when command == "queue.remove" and capability != "sam.queue.manage" { yield "deny-capability" }
+    when (command == "automerge.request" or command == "queue.remove") and confirmed != true { yield "deny-confirmation" }
+    yield "dispatch-merge-queue-policy"
+}
+export craft eligibility_verdict(open_pr, draft, checks_present, checks_green, human_approval, threads_resolved, blocking_label) {
+    when kind(open_pr) != "boolean" or kind(draft) != "boolean" or kind(checks_present) != "boolean" or kind(checks_green) != "boolean" or kind(human_approval) != "boolean" or kind(threads_resolved) != "boolean" or kind(blocking_label) != "boolean" { yield "hold-invalid-evidence" }
+    when open_pr != true { yield "hold-pr-not-open" }
+    when draft { yield "hold-draft-pr" }
+    when checks_present != true { yield "hold-missing-checks" }
+    when checks_green != true { yield "hold-failing-checks" }
+    when human_approval != true { yield "hold-human-approval" }
+    when threads_resolved != true { yield "hold-review-threads" }
+    when blocking_label { yield "hold-blocking-label" }
+    yield "eligible-to-request-automerge"
+}
+export craft merge_action_decision(action, eligibility, owner_confirmed) {
+    when kind(action) != "text" or kind(eligibility) != "text" or kind(owner_confirmed) != "boolean" { yield "deny-invalid-merge-action" }
+    when action == "force-push" or action == "bypass-checks" or action == "immediate-merge" or action == "delete-protected-branch" { yield "deny-protected-operation" }
+    when action != "request-automerge" { yield "deny-unknown-merge-action" }
+    when eligibility != "eligible-to-request-automerge" { yield "deny-ineligible-pull-request" }
+    when owner_confirmed != true { yield "deny-owner-confirmation" }
+    yield "request-github-automerge-only"
+}
+export craft queue_status_label(eligibility) {
+    when kind(eligibility) != "text" { yield "unknown" }
+    when eligibility == "eligible-to-request-automerge" { yield "ready-for-automerge-request" }
+    when eligibility == "hold-failing-checks" { yield "ci-blocked" }
+    when eligibility == "hold-human-approval" { yield "review-required" }
+    when eligibility == "hold-review-threads" { yield "conversation-required" }
+    when eligibility == "hold-draft-pr" { yield "draft" }
+    yield "held"
+}
+export craft agent_capability_decision(action, capability, scope, owner_approved) {
+    when kind(action) != "text" or kind(capability) != "text" or kind(scope) != "text" or kind(owner_approved) != "boolean" { yield "deny-invalid-authority" }
+    when action == "read" and capability == "repository.read" and scope == "repository" { yield "allow-read" }
+    when action == "write" and capability == "repository.branch.write" and scope == "feature_branch" and owner_approved { yield "allow-feature-branch-write" }
+    when action == "open-pr" and capability == "repository.pull_request.create" and scope == "repository" and owner_approved { yield "allow-pull-request-create" }
+    when action == "merge" or action == "force-push" or action == "bypass-checks" or action == "read-secret" or action == "deploy" { yield "deny-owner-only" }
+    yield "deny-ungranted-capability"
+}
