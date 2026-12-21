@@ -2,26 +2,26 @@
 <title id="title">SAM — SAFE AUTO-MERGE CONTROL PLANE</title>
 <desc id="desc">Evidence-first eligibility, speculative queues and audited requests. Part of the Ivan-VHS repository ecosystem.</desc>
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050505"/><stop offset=".55" stop-color="#111315"/><stop offset="1" stop-color="#1F1F1F"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0D0C"/><stop offset=".55" stop-color="#151918"/><stop offset="1" stop-color="#252827"/></linearGradient>
   <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1"/></pattern>
-  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE600" stop-opacity=".9"/><stop offset="1" stop-color="#FFE600" stop-opacity="0"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFC928" stop-opacity=".9"/><stop offset="1" stop-color="#FFC928" stop-opacity="0"/></linearGradient>
 </defs>
 <rect width="1200" height="320" fill="url(#bg)"/>
 <rect width="1200" height="320" fill="url(#grid)"/>
-<path d="M0 0 H1200 V8 H0Z" fill="#FFE600"/>
-<path d="M0 312 H1200 V320 H0Z" fill="#FFE600"/>
-<path d="M0 0 L210 0 L0 210Z" fill="#FFE600" opacity=".055"/>
-<path d="M720 0 H770 L570 320 H520Z M790 0 H820 L620 320 H590Z" fill="#FFE600" opacity=".06"/>
-<rect x="42" y="40" width="7" height="240" fill="#FFE600"/>
-<text x="78" y="68" fill="#FFE600" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">UTKA / DELIVERY</text>
+<path d="M0 0 H1200 V8 H0Z" fill="#FFC928"/>
+<path d="M0 312 H1200 V320 H0Z" fill="#FFC928"/>
+<path d="M0 0 L210 0 L0 210Z" fill="#FFC928" opacity=".055"/>
+<path d="M720 0 H770 L570 320 H520Z M790 0 H820 L620 320 H590Z" fill="#FFC928" opacity=".06"/>
+<rect x="42" y="40" width="7" height="240" fill="#FFC928"/>
+<text x="78" y="68" fill="#FFC928" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">UTKA / DELIVERY</text>
 <text x="78" y="163" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="86" font-weight="900" letter-spacing="-2">SAM</text>
-<text x="82" y="207" fill="#FFE600" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="1.8">SAFE AUTO-MERGE CONTROL PLANE</text>
-<text x="82" y="249" fill="#D4D4D4" font-family="Inter,Arial,sans-serif" font-size="18">Evidence-first eligibility, speculative queues and audited requests</text>
+<text x="82" y="207" fill="#FFC928" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="1.8">SAFE AUTO-MERGE CONTROL PLANE</text>
+<text x="82" y="249" fill="#E4E0D6" font-family="Inter,Arial,sans-serif" font-size="18">Evidence-first eligibility, speculative queues and audited requests</text>
 <path d="M82 272 H760" stroke="url(#edge)" stroke-width="3"/>
-<text x="82" y="297" fill="#737373" font-family="IBM Plex Mono,Consolas,monospace" font-size="12" letter-spacing="2">UNIFIED UI/UX 2026 · 50 PRODUCT PATTERNS · ACCESSIBLE BY DESIGN</text>
-<rect x="865" y="35" width="290" height="250" rx="18" fill="#050505" stroke="#FFE600" stroke-opacity=".7" stroke-width="2"/>
+<text x="82" y="297" fill="#8F897E" font-family="IBM Plex Mono,Consolas,monospace" font-size="12" letter-spacing="2">UNIFIED UI/UX 2026 · 50 PRODUCT PATTERNS · ACCESSIBLE BY DESIGN</text>
+<rect x="865" y="35" width="290" height="250" rx="18" fill="#0B0D0C" stroke="#FFC928" stroke-opacity=".7" stroke-width="2"/>
 <rect x="880" y="50" width="260" height="220" rx="12" fill="url(#grid)" stroke="#FFFFFF" stroke-opacity=".12"/>
-<path d="M940 95 V132 C940 170 975 170 1015 170 H1105 M940 235 V208 C940 170 975 170 1015 170" fill="none" stroke="#FFE600" stroke-width="7" stroke-linecap="round"/><path d="M1105 170 L1080 146 M1105 170 L1080 194" stroke="#FFFFFF" stroke-width="6" fill="none"/><circle cx="940" cy="95" r="15" fill="#FFE600"/><circle cx="940" cy="235" r="15" fill="#FFE600"/><circle cx="1105" cy="170" r="20" fill="#050505" stroke="#FFE600" stroke-width="6"/>
-<circle cx="892" cy="63" r="3" fill="#FFE600"/><circle cx="907" cy="63" r="3" fill="#FFFFFF" opacity=".6"/><circle cx="922" cy="63" r="3" fill="#FFFFFF" opacity=".3"/>
-<text x="1140" y="295" fill="#737373" font-family="IBM Plex Mono,Consolas,monospace" font-size="11" text-anchor="end">IVHS / SAM</text>
+<path d="M940 95 V132 C940 170 975 170 1015 170 H1105 M940 235 V208 C940 170 975 170 1015 170" fill="none" stroke="#3975A8" stroke-width="7" stroke-linecap="round"/><path d="M1105 170 L1080 146 M1105 170 L1080 194" stroke="#FFFFFF" stroke-width="6" fill="none"/><circle cx="940" cy="95" r="15" fill="#FFC928"/><circle cx="940" cy="235" r="15" fill="#FFC928"/><circle cx="1105" cy="170" r="20" fill="#0B0D0C" stroke="#FFC928" stroke-width="6"/>
+<circle cx="892" cy="63" r="3" fill="#FFC928"/><circle cx="907" cy="63" r="3" fill="#FFFFFF" opacity=".6"/><circle cx="922" cy="63" r="3" fill="#FFFFFF" opacity=".3"/>
+<text x="1140" y="295" fill="#8F897E" font-family="IBM Plex Mono,Consolas,monospace" font-size="11" text-anchor="end">IVHS / SAM</text>
 </svg>

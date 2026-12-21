@@ -1,0 +1,17 @@
+# SAM / review / reviewer_count
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..1000. Host adapters must supply verified values.
+export craft validate_reviewer_count(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 1000 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_reviewer_count(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_reviewer_count(1000) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_reviewer_count(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_reviewer_count(1001) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_reviewer_count("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_reviewer_count(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_REVIEW_REVIEWER_COUNT:PASS"
