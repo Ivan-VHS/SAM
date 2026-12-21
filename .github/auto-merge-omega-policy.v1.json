@@ -20,6 +20,7 @@
     "security-review-pending"
   ],
   "required_workflows": [
+    "SAM Ecosystem Gate",
     "SAM Polyglot Contracts"
   ]
 }
