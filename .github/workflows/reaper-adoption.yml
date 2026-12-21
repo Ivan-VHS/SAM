@@ -1,0 +1,49 @@
+name: Reaper adoption contract
+
+on:
+  push:
+    branches: [main, "feat/**", "integration/**"]
+    paths:
+      - "federation/reaper-adoption.v1.rpr"
+      - ".github/workflows/reaper-adoption.yml"
+  pull_request:
+    paths:
+      - "federation/reaper-adoption.v1.rpr"
+      - ".github/workflows/reaper-adoption.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out the pinned Reaper reference toolchain
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 577bc5d8b55b4a1ca93b3d509ded20205d976ce3
+          path: .reaper-toolchain
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the pinned Reaper reference runtime
+        run: python -m pip install -e .reaper-toolchain
+      - name: Parse and type-check the local Reaper adoption profile
+        run: python -m reaper --check federation/reaper-adoption.v1.rpr
+      - name: Execute the local adoption profile
+        run: |
+          python -m reaper federation/reaper-adoption.v1.rpr | tee reaper-local.out
+          grep -qx "REAPER_ADOPTION_SAM:PASS" reaper-local.out
+      - name: Parse and type-check the central nine-repository matrix
+        run: python -m reaper --check .reaper-toolchain/federation/reaper-nine-repository-adoption.v1.rpr
+      - name: Execute the central nine-repository matrix
+        run: |
+          python -m reaper .reaper-toolchain/federation/reaper-nine-repository-adoption.v1.rpr | tee reaper-matrix.out
+          grep -qx "REAPER_NINE_REPOSITORY_ADOPTION_V1:PASS" reaper-matrix.out
