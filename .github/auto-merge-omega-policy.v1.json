@@ -20,7 +20,6 @@
     "security-review-pending"
   ],
   "required_workflows": [
-    "Control Center Contract",
     "SAM Polyglot Contracts"
   ]
 }

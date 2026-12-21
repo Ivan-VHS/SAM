@@ -7,7 +7,7 @@ on:
     - cron: "*/20 * * * *"
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, reopened]
   workflow_dispatch:
 
 # This workflow only calls GitHub's PR update API. It never checks out or executes PR code.
