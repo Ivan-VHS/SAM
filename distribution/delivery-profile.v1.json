@@ -1,0 +1,47 @@
+{
+  "schema": "ivan-vhs.project-delivery-profile.v1",
+  "version": 1,
+  "project": "sam",
+  "repository": "Ivan-VHS/SAM",
+  "artifact": {
+    "workflow": "SAM Polyglot Release",
+    "name": "SAM-Polyglot-Toolchain",
+    "kind": "polyglot-safe-automerge-control-plane",
+    "current_formats": [
+      "linux-x86_64-tar.gz",
+      "windows-x64-zip",
+      "source-archive"
+    ],
+    "planned_formats": [
+      "deb",
+      "rpm",
+      "msi",
+      "msix"
+    ]
+  },
+  "channels": [
+    "nightly",
+    "beta",
+    "stable"
+  ],
+  "publication": {
+    "registry": "ghcr.io/ivan-vhs/sam-delivery",
+    "s3_replicas": 3,
+    "delta": "xdelta3-vcdiff",
+    "signature": "keyless-preview-vault-transit-stable"
+  },
+  "updates": {
+    "feed": "feeds/sam/{channel}/latest.json",
+    "client": "not-integrated",
+    "install_policy": "manual-user-install; no automatic GitHub writes or auto-merge without explicit policy gates"
+  },
+  "operations": {
+    "telemetry_default": "disabled",
+    "crash_upload": "explicit-user-submission-only"
+  },
+  "release_gate": {
+    "stable_requires_vault": true,
+    "stable_requires_three_mirrors": true,
+    "review_environment": "release-production"
+  }
+}

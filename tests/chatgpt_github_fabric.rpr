@@ -1,0 +1,10 @@
+# SAM advisory-only merge policy conformance.
+import "../integrations/chatgpt_github_fabric.rpr" as fabric
+assert(fabric["cghf_module_known"]("merge_gate_advisor"), "merge advisory module exists")
+assert(fabric["cghf_module_known"]("review_coverage_checker"), "review coverage module exists")
+assert(fabric["cghf_action_allowed"]("read.pull_requests"), "PR state can be inspected")
+assert(fabric["cghf_action_allowed"]("write.issue_comment"), "advisory can be posted")
+assert(not fabric["cghf_action_allowed"]("enable.auto_merge"), "ChatGPT cannot enable auto-merge")
+assert(not fabric["cghf_action_allowed"]("merge.pull_request"), "ChatGPT cannot merge")
+assert(not fabric["cghf_action_allowed"]("bypass.required_review"), "required review cannot be bypassed")
+emit "CHATGPT_GITHUB_FABRIC_SAM:PASS"
