@@ -1,0 +1,12 @@
+name: SAM portfolio validation entry
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  polyglot-contracts:
+    name: SAM polyglot policy and adapter conformance
+    uses: ./.github/workflows/polyglot-contracts.yml
