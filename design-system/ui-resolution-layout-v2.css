@@ -1,0 +1,53 @@
+/* IVHS UI Resolution & Layout v2 — geometry only; product colors remain local. */
+:root {
+  --ui-unit: 4px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-space-12: 48px;
+  --ui-space-16: 64px;
+  --ui-gutter: clamp(16px, 2vw, 56px);
+  --ui-panel-gap: clamp(12px, 1vw, 24px);
+  --ui-control-height: 44px;
+  --ui-content-max: 2560px;
+  --ui-density: 1;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+img, video { max-inline-size: 100%; block-size: auto; }
+picture, canvas, svg { max-inline-size: 100%; }
+button, input, select, textarea { font: inherit; }
+:where(button, [role="button"], input, select, textarea) { min-block-size: var(--ui-control-height); }
+:where(.ui-scroll-region) { min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+:where(.ui-grid-12) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--ui-panel-gap); }
+:where(.ui-grid-8) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--ui-panel-gap); }
+:where(.ui-grid-4) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ui-panel-gap); }
+:where(.ui-ratio-16-9) { aspect-ratio: 16 / 9; }
+:where(.ui-ratio-16-10) { aspect-ratio: 16 / 10; }
+:where(.ui-ratio-4-3) { aspect-ratio: 4 / 3; }
+:where(.ui-ratio-square) { aspect-ratio: 1 / 1; }
+:where(.ui-media-cover) { inline-size: 100%; block-size: 100%; object-fit: cover; }
+:where(.ui-media-contain) { inline-size: 100%; block-size: 100%; object-fit: contain; }
+:where(:focus-visible) { outline-offset: 3px; }
+@media (min-width: 1920px) {
+  :root {
+    --ui-density: clamp(1, calc(1 + (100vw - 1920px) / 12000), 1.2);
+    --ui-gutter: clamp(32px, 2.4vw, 72px);
+    --ui-panel-gap: clamp(16px, 1vw, 28px);
+    --ui-control-height: 48px;
+  }
+}
+@media (max-width: 1023px) {
+  :root { --ui-gutter: clamp(16px, 2vw, 28px); --ui-control-height: 44px; }
+  :where(.ui-grid-12) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  :root { --ui-gutter: 16px; --ui-panel-gap: 12px; }
+  :where(.ui-grid-12, .ui-grid-8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
