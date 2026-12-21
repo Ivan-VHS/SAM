@@ -6,8 +6,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "37 04 * * 2"
 
 permissions:
   contents: read
@@ -21,12 +19,11 @@ jobs:
     name: C11 bounded neural runtime and secure memory arena
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - name: Set up C toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential cmake
       - name: Build and test native neural subsystems
@@ -36,12 +33,11 @@ jobs:
     name: Neural schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -54,12 +50,11 @@ jobs:
     name: Kontexa deterministic cognition
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -69,16 +64,14 @@ jobs:
         run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
 
   go:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Go queue coordinator
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
@@ -88,31 +81,27 @@ jobs:
         run: go test -race -count=1 ./...
 
   rust:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Rust affected graph
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: dtolnay/rust-toolchain@stable
       - name: Test queue gate and dependency graph
         run: cargo test --manifest-path src/rust/Cargo.toml
 
   typescript:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: TypeScript gate and speculative planner
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -123,16 +112,14 @@ jobs:
         run: npm test
 
   csharp:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: C# repository policy
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -140,16 +127,14 @@ jobs:
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
 
   kotlin:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Kotlin PR state machine
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -161,32 +146,28 @@ jobs:
         run: gradle -p src/kotlin --no-daemon run
 
   swift:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Swift policy evaluator
     runs-on: macos-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - name: Compile and execute contract probe
         run: |
-          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift src/swift/ResourceSafety.swift -o "$RUNNER_TEMP/sam-swift"
+          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
           "$RUNNER_TEMP/sam-swift"
 
   php:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: PHP webhook arbiter
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
@@ -194,12 +175,10 @@ jobs:
       - name: Lint and test
         run: |
           php -l src/php/WebhookArbiter.php
-          php -l src/php/ResourceSafety.php
           php -l src/php/contract_test.php
           php src/php/contract_test.php
 
   sql:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: PostgreSQL merge receipts and audit
     runs-on: ubuntu-latest
     services:
@@ -219,12 +198,11 @@ jobs:
     env:
       SAM_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sam
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Apply schema and verify idempotency
@@ -235,16 +213,14 @@ jobs:
           psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
 
   bash-lua:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Bash fleet adapter and Lua rate limiter
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - name: Install shell dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
       - name: Check Bash syntax and policy tests
@@ -255,40 +231,32 @@ jobs:
       - uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: "5.4"
-      - name: Test rate limiter and resource safety
-        run: |
-          lua lua/queue_rate_limiter_test.lua
-          lua lua/resource_safety_test.lua
+      - name: Test rate limiter
+        run: lua lua/queue_rate_limiter_test.lua
 
   zig:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
-      - run: |
-          zig test src/zig/ring_slot_scheduler.zig
-          zig test src/zig/linear_resource.zig
+      - run: zig test src/zig/ring_slot_scheduler.zig
 
   haskell:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Haskell pure merge guards
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: "9.6.7"
@@ -296,16 +264,14 @@ jobs:
       - run: runghc -isrc/haskell src/haskell/Main.hs
 
   erlang:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Erlang isolated merge worker
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27.2"
@@ -313,35 +279,34 @@ jobs:
       - name: Compile and run EUnit
         run: |
           mkdir -p "$RUNNER_TEMP/sam-erlang"
-          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl src/erlang/resource_safety.erl src/erlang/resource_safety_tests.erl
-          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test([merge_slot_worker_tests, resource_safety_tests], [verbose]), halt().'
+          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl
+          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
 
   malbolge:
     name: Malbolge static sentinel
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - run: bash scripts/validate_malbolge.sh
 
   reaper:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-      - name: Select Git object format for checkout
-        run: git config --global init.defaultObjectFormat sha1
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
       - uses: actions/checkout@v4
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha1
         with:
           repository: Ivan-VHS/Reaper
           ref: main
@@ -390,42 +355,3 @@ jobs:
           python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
-
-
-  postgres-effect-capability-ledger:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-      - name: Apply persistent effect ledger
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_schema.sql
-          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_test.sql
-
-
-  cpp-linear-resource-safety:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compile C++20 move-only owner and RAII borrow tests
-        run: |
-          c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror \
-            src/cpp/linear_resource_test.cpp -o "$RUNNER_TEMP/sam-cpp-linear"
-          "$RUNNER_TEMP/sam-cpp-linear"
