@@ -1,0 +1,13 @@
+import "../merge_experience_v1.rpr" as ux
+assert(size(ux["command_catalog"]()) == 8, "SAM console commands")
+assert(ux["command_decision"]("checks.explain", "sam.queue.read", "repository_queue", false) == "dispatch-merge-queue-policy", "checks explanation")
+assert(ux["command_decision"]("automerge.request", "sam.automerge.request", "repository_queue", false) == "deny-confirmation", "auto-merge confirmation")
+assert(ux["eligibility_verdict"](true, false, true, true, true, true, false) == "eligible-to-request-automerge", "all gates pass")
+assert(ux["eligibility_verdict"](true, false, false, true, true, true, false) == "hold-missing-checks", "missing checks hold")
+assert(ux["eligibility_verdict"](true, false, true, true, false, true, false) == "hold-human-approval", "human review hold")
+assert(ux["merge_action_decision"]("request-automerge", "eligible-to-request-automerge", true) == "request-github-automerge-only", "queue uses auto-merge request")
+assert(ux["merge_action_decision"]("immediate-merge", "eligible-to-request-automerge", true) == "deny-protected-operation", "no immediate merge")
+assert(ux["merge_action_decision"]("force-push", "eligible-to-request-automerge", true) == "deny-protected-operation", "no force push")
+assert(ux["queue_status_label"]("hold-review-threads") == "conversation-required", "queue explains block")
+assert(ux["agent_capability_decision"]("merge", "repository.merge", "main", true) == "deny-owner-only", "agent cannot merge")
+emit "SAM_MERGE_EXPERIENCE_V1:PASS"

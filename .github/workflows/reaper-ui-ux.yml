@@ -1,0 +1,39 @@
+name: Reaper-native UI/UX contract
+
+on:
+  push:
+    branches: [main, "feat/**", "integration/**"]
+    paths:
+      - "ui/**"
+      - ".github/workflows/reaper-ui-ux.yml"
+  pull_request:
+    paths:
+      - "ui/**"
+      - ".github/workflows/reaper-ui-ux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-ui-ux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          path: _deps/Reaper
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Reaper reference runtime
+        run: python -m pip install -e _deps/Reaper --no-deps
+      - name: Parse Reaper UI/UX policy
+        run: python -m reaper --check ui/reaper_ui_ux_v1.rpr
+      - name: Execute Reaper UI/UX contract
+        run: |
+          python -m reaper ui/reaper_ui_ux_v1.rpr | tee reaper-ui-ux.txt
+          grep -qx "REAPER_PRODUCT_UI_PROFILE_V1_OK" reaper-ui-ux.txt
