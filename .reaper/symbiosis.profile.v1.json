@@ -1,0 +1,77 @@
+{
+  "schema": "ivan-vhs.repo-lang-symbiosis.profile.v1",
+  "version": "1.0.0",
+  "repository": {
+    "id": "sam",
+    "full_name": "Ivan-VHS/SAM",
+    "project_name": "SAM — Safe Auto-Merge"
+  },
+  "role": "Polyglot policy and merge-queue control plane",
+  "language_surfaces": [
+    {
+      "name": "Reaper",
+      "kind": "canonical-policy-language",
+      "maturity": "implemented",
+      "role": "Canonical readable merge-policy contract"
+    },
+    {
+      "name": "C# / TypeScript / Go / Rust",
+      "kind": "policy-adapters",
+      "maturity": "partial",
+      "role": "Mirrored eligibility and queue planning"
+    },
+    {
+      "name": "Kotlin / Swift / PHP / SQL / Bash / Lua / Zig / Haskell / Erlang",
+      "kind": "policy-adapters",
+      "maturity": "partial",
+      "role": "Additional policy and storage adapters"
+    }
+  ],
+  "domain": {
+    "id": "safe-auto-merge",
+    "summary": "Fail-closed PR eligibility, speculative queue planning and provider-side auto-merge requests."
+  },
+  "language_to_repository": {
+    "status": "partial",
+    "contracts": [
+      {
+        "id": "sam.reaper-policy.v1",
+        "summary": "Define the canonical fail-closed eligibility policy and its stable reason codes.",
+        "binding": "canonical-policy-and-adapters",
+        "maturity": "partial",
+        "evidence": [
+          "README.md"
+        ]
+      }
+    ]
+  },
+  "repository_to_language": {
+    "status": "partial",
+    "target_surfaces": [
+      "Reaper policy modules",
+      "polyglot policy adapters"
+    ],
+    "exports": [
+      {
+        "id": "repo.sam.merge-eligibility",
+        "summary": "Expose deterministic PR eligibility and reason codes; provider-side merge remains a separately gated effect.",
+        "binding": "reaper-policy",
+        "maturity": "partial",
+        "evidence": [
+          "README.md"
+        ]
+      }
+    ]
+  },
+  "task_evolution": {
+    "mode": "proposal-first",
+    "live_grammar_mutation": false,
+    "apply_stage": "reviewed-build-time",
+    "required_evidence": [
+      "base_revision",
+      "patch_sha256",
+      "conformance_test_ids",
+      "review_evidence_id"
+    ]
+  }
+}

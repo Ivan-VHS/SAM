@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "1.0.0",
+  "releaseTrain": "nextgen-2026.12",
+  "projects": [
+    {
+      "id": "pytyliki",
+      "name": "Pytyliki",
+      "provides": [
+        "org.ivanvhs.processor-profile/1.0",
+        "org.ivanvhs.measurement-receipt/1.0",
+        "org.ivanvhs.processor-control/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.processor-control/1.0"
+      ]
+    },
+    {
+      "id": "reaper",
+      "name": "Reaper",
+      "provides": [
+        "org.ivanvhs.compiler-diagnostic/1.0",
+        "org.ivanvhs.processor-control/1.0",
+        "org.ivanvhs.application-manifest/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.processor-control/1.0",
+        "org.ivanvhs.application-manifest/1.0"
+      ]
+    },
+    {
+      "id": "oplague",
+      "name": "OPlague",
+      "provides": [
+        "org.ivanvhs.device-inventory/1.0",
+        "org.ivanvhs.package-inspection/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.processor-profile/1.0"
+      ]
+    },
+    {
+      "id": "ventusample",
+      "name": "VentuSample",
+      "provides": [
+        "org.ivanvhs.audio-render/1.0",
+        "org.ivanvhs.sample-pack/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0"
+      ]
+    },
+    {
+      "id": "dak",
+      "name": "DAK",
+      "provides": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.duck-capability/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.compiler-diagnostic/1.0",
+        "org.ivanvhs.device-inventory/1.0"
+      ]
+    },
+    {
+      "id": "kaskad",
+      "name": "Kaskad",
+      "provides": [
+        "org.ivanvhs.proof-evidence/1.0"
+      ],
+      "consumes": []
+    },
+    {
+      "id": "ynifed",
+      "name": "Ynifed",
+      "provides": [
+        "org.ivanvhs.decision-record/1.0",
+        "org.ivanvhs.federation-manifest/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.merge-decision/1.0",
+        "org.ivanvhs.proof-evidence/1.0"
+      ]
+    },
+    {
+      "id": "memento",
+      "name": "MEMENTO",
+      "provides": [
+        "org.ivanvhs.rift-record/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.decision-record/1.0"
+      ]
+    },
+    {
+      "id": "sam",
+      "name": "SAM",
+      "provides": [
+        "org.ivanvhs.merge-decision/1.0",
+        "org.ivanvhs.repo-evidence/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.compiler-diagnostic/1.0",
+        "org.ivanvhs.measurement-receipt/1.0"
+      ]
+    },
+    {
+      "id": "kungen",
+      "name": "Kungen",
+      "provides": [
+        "org.ivanvhs.curriculum-unit/1.0"
+      ],
+      "consumes": []
+    }
+  ]
+}

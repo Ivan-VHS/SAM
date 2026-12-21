@@ -1,0 +1,42 @@
+{
+  "schema": "sam.legacy-work-adoption.v1",
+  "version": 1,
+  "workstreams": [
+    {
+      "id": "moontreach",
+      "historical_name": "MoonTreach",
+      "target": "SAM",
+      "state": "adapted_into_current_product",
+      "evidence": [
+        "policy/merge_queue_policy.rpr",
+        "contracts/merge_gate.v1.json",
+        "src/ts/merge-gate.ts",
+        "src/ts/speculative-queue.ts",
+        "scripts/fleet_automerge.sh",
+        "sql/merge_queue_schema.sql"
+      ],
+      "note": "Merge gate and speculative prefix planning are current; predictive test impact remains an evidence-gated backlog."
+    },
+    {
+      "id": "predictive-test-impact",
+      "historical_name": "Predictive Test Impact Analysis",
+      "target": "SAM",
+      "state": "not_yet_verified_as_implemented",
+      "evidence": [
+        "src/ts/speculative-queue.ts"
+      ],
+      "note": "Do not claim predictive selection until dependency graph, test mapping and false-negative tests exist."
+    }
+  ],
+  "ownership": {
+    "merge_policy": "SAM",
+    "language_policy_contract": "Reaper",
+    "operator_surface": "DAK/Mora"
+  },
+  "effects": {
+    "remote_action": "request_auto_merge_only",
+    "immediate_merge": false,
+    "change_branch_protection": false,
+    "force_push": false
+  }
+}
