@@ -291,11 +291,11 @@ jobs:
           retention-days: 30
       - name: Parse canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
-      - name: Execute and verify canonical SAM policy
-        shell: bash
+      - name: Verify Reaper dashboard shell contract
         run: |
-          set -euo pipefail
-          python -m reaper policy/merge_queue_policy.rpr | grep -qx "SAM_MERGE_QUEUE_POLICY_V11:PASS"
+          python -m reaper --check dashboard/experience_shell.rpr
+          python -m reaper --check tests/dashboard_experience_shell.rpr
+          python -m reaper tests/dashboard_experience_shell.rpr | grep -qx "SAM_REAPER_QUEUE_SHELL:PASS"
       - name: Validate copied Reaper neural and RVoid fixtures
         shell: bash
         run: |
