@@ -14,6 +14,7 @@
 - [Experience 2027 Adoption Map](EXPERIENCE_2027_ADOPTION_MAP.md) — product ownership, 90 capability acceptance criteria, current delivery PRs and release gates.
 
 ## Canonical policy
+- [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.
 
 - [Reaper policy contract](../policy/merge_queue_policy.rpr) — canonical human-readable merge-gate rules.
 - [Machine-readable merge gate](../contracts/merge_gate.v1.json) — versioned cross-language requirements.
