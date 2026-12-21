@@ -1,15 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
-<title id="t">SAM — Gatehouse Queue</title><desc id="d">A pull-request queue passes explicit eligibility gates before SAM requests host-managed auto-merge.</desc>
-<rect width="1200" height="320" fill="#1D2823"/>
-<path d="M0 242H1200M0 266H1200" stroke="#6DA6A0" stroke-width="5" opacity=".6"/>
-<path d="M0 254H1200" stroke="#E5E2D1" stroke-width="1" stroke-dasharray="18 14" opacity=".4"/>
-<g transform="translate(660 44)"><rect x="0" y="16" width="132" height="80" rx="12" fill="#E5E2D1"/><text x="66" y="50" text-anchor="middle" fill="#1D2823" font-family="monospace" font-size="12">PR TOKEN</text><text x="66" y="72" text-anchor="middle" fill="#1D2823" font-family="monospace" font-size="10">INTAKE</text>
-<path d="M145 56H220" stroke="#A5C65D" stroke-width="5"/><path d="M212 46l12 10-12 10" fill="none" stroke="#A5C65D" stroke-width="4"/>
-<path d="M240 0v112M260 0v112" stroke="#F06B4F" stroke-width="8"/><rect x="232" y="112" width="36" height="18" fill="#F06B4F"/><text x="250" y="158" fill="#E5E2D1" text-anchor="middle" font-family="monospace" font-size="11">POLICY GATE</text>
-<path d="M280 56H355" stroke="#A5C65D" stroke-width="5"/><path d="M347 46l12 10-12 10" fill="none" stroke="#A5C65D" stroke-width="4"/>
-<rect x="370" y="16" width="146" height="80" rx="12" fill="#A5C65D"/><text x="443" y="50" text-anchor="middle" fill="#1D2823" font-family="monospace" font-size="12">QUEUE PLAN</text><text x="443" y="72" text-anchor="middle" fill="#1D2823" font-family="monospace" font-size="10">REQUEST</text>
-<path d="M516 56H565" stroke="#6DA6A0" stroke-width="5"/><path d="M557 46l12 10-12 10" fill="none" stroke="#6DA6A0" stroke-width="4"/>
-<rect x="580" y="16" width="94" height="80" rx="12" fill="#31443B" stroke="#6DA6A0" stroke-width="2"/><text x="627" y="51" fill="#E5E2D1" text-anchor="middle" font-family="monospace" font-size="11">GITHUB</text><text x="627" y="71" fill="#A5C65D" text-anchor="middle" font-family="monospace" font-size="10">HOST</text></g>
-<g font-family="Arial,sans-serif"><text x="56" y="62" fill="#A5C65D" font-family="monospace" font-size="13" letter-spacing="4">POLICY-FIRST / MERGE CONTROL PLANE</text><text x="56" y="153" fill="#E5E2D1" font-size="78" font-weight="800" letter-spacing="-4">SAM</text><text x="60" y="193" fill="#F06B4F" font-size="23">Gatehouse Queue</text><text x="60" y="230" fill="#C9D2C9" font-size="15">Explain eligibility. Plan progression. Request host auto-merge.</text></g>
-<g transform="translate(56 278)" font-family="monospace" font-size="10" fill="#E5E2D1"><text>OBSERVE</text><text x="72">→</text><text x="94">EVALUATE</text><text x="181">→</text><text x="203">QUEUE</text><text x="264">→</text><text x="286">HOST RESULT</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+<title id="title">SAM — SAFE AUTO-MERGE CONTROL PLANE</title>
+<desc id="desc">Evidence-first eligibility, speculative queues and audited requests. Part of the Ivan-VHS repository ecosystem.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B0D0C"/><stop offset=".55" stop-color="#151918"/><stop offset="1" stop-color="#252827"/></linearGradient>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1"/></pattern>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFC928" stop-opacity=".9"/><stop offset="1" stop-color="#FFC928" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1200" height="320" fill="url(#bg)"/>
+<rect width="1200" height="320" fill="url(#grid)"/>
+<path d="M0 0 H1200 V8 H0Z" fill="#FFC928"/>
+<path d="M0 312 H1200 V320 H0Z" fill="#FFC928"/>
+<path d="M0 0 L210 0 L0 210Z" fill="#FFC928" opacity=".055"/>
+<path d="M720 0 H770 L570 320 H520Z M790 0 H820 L620 320 H590Z" fill="#FFC928" opacity=".06"/>
+<rect x="42" y="40" width="7" height="240" fill="#FFC928"/>
+<text x="78" y="68" fill="#FFC928" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">UTKA / DELIVERY</text>
+<text x="78" y="163" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="86" font-weight="900" letter-spacing="-2">SAM</text>
+<text x="82" y="207" fill="#FFC928" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="1.8">SAFE AUTO-MERGE CONTROL PLANE</text>
+<text x="82" y="249" fill="#E4E0D6" font-family="Inter,Arial,sans-serif" font-size="18">Evidence-first eligibility, speculative queues and audited requests</text>
+<path d="M82 272 H760" stroke="url(#edge)" stroke-width="3"/>
+<text x="82" y="297" fill="#8F897E" font-family="IBM Plex Mono,Consolas,monospace" font-size="12" letter-spacing="2">UNIFIED UI/UX 2026 · 50 PRODUCT PATTERNS · ACCESSIBLE BY DESIGN</text>
+<rect x="865" y="35" width="290" height="250" rx="18" fill="#0B0D0C" stroke="#FFC928" stroke-opacity=".7" stroke-width="2"/>
+<rect x="880" y="50" width="260" height="220" rx="12" fill="url(#grid)" stroke="#FFFFFF" stroke-opacity=".12"/>
+<path d="M940 95 V132 C940 170 975 170 1015 170 H1105 M940 235 V208 C940 170 975 170 1015 170" fill="none" stroke="#3975A8" stroke-width="7" stroke-linecap="round"/><path d="M1105 170 L1080 146 M1105 170 L1080 194" stroke="#FFFFFF" stroke-width="6" fill="none"/><circle cx="940" cy="95" r="15" fill="#FFC928"/><circle cx="940" cy="235" r="15" fill="#FFC928"/><circle cx="1105" cy="170" r="20" fill="#0B0D0C" stroke="#FFC928" stroke-width="6"/>
+<circle cx="892" cy="63" r="3" fill="#FFC928"/><circle cx="907" cy="63" r="3" fill="#FFFFFF" opacity=".6"/><circle cx="922" cy="63" r="3" fill="#FFFFFF" opacity=".3"/>
+<text x="1140" y="295" fill="#8F897E" font-family="IBM Plex Mono,Consolas,monospace" font-size="11" text-anchor="end">IVHS / SAM</text>
 </svg>
