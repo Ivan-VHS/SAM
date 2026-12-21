@@ -10,7 +10,7 @@ fail() {
   exit 1
 }
 
-for command_name in gh jq; do
+for command_name in gh jq go; do
   command -v "$command_name" >/dev/null 2>&1 || fail "'$command_name' is required."
 done
 
@@ -42,6 +42,12 @@ jq -e '
 ' "$POLICY_FILE" >/dev/null || fail "Invalid or unsafe SAM auto-merge policy."
 
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated."
+PR_AUTHOR="${PR_AUTHOR:-$(gh api user --jq .login)}"
+[[ -n "$PR_AUTHOR" ]] || fail "Could not resolve the authenticated GitHub login."
+
+GATE_BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$GATE_BUILD_DIR"' EXIT
+go build -o "$GATE_BUILD_DIR/sam-mq-gate" ./cmd/mq-orchestrator
 
 METHOD="$(jq -r '.merge_method // "squash"' "$CONFIG_FILE")"
 AUTOMERGE_LABEL="$(jq -r '.automerge_label // "automerge"' "$CONFIG_FILE")"
@@ -71,10 +77,10 @@ while IFS= read -r repo; do
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
     pr_author="$(jq -r '.author.login // ""' <<<"$pr")"
 
-    if [[ "$draft" == "true" ]]; then
-      echo "  -> #$number is a draft; skipped."
-      continue
-    fi
+    # Resolve required checks and review threads into the canonical Go policy input.
+    checks_json="$(gh pr checks "$number" -R "$repo" --json state,bucket 2>/dev/null || printf '[]')"
+    checks_present="$(jq -r 'type == "array" and length > 0' <<<"$checks_json" 2>/dev/null || printf 'false')"
+    ci_green="$(jq -r 'type == "array" and length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" 2>/dev/null || printf 'false')"
 
     if ! jq -e --arg base "$base" 'index($base) != null' <<<"$allowed_bases" >/dev/null; then
       echo "  -> #$number targets unconfigured base '$base'; skipped."
@@ -121,7 +127,43 @@ while IFS= read -r repo; do
     if ! pr_gate_json="$(gh api graphql \
       -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { headRefOid headRepository { nameWithOwner } latestReviews(first:100) { nodes { state commit { oid } author { __typename login } } pageInfo { hasNextPage } } reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
-      echo "  -> #$number approval or review-thread evidence is unavailable; skipped."
+      threads_resolved="$(jq -r '
+        .data.repository.pullRequest.reviewThreads as $threads
+        | ($threads.pageInfo.hasNextPage == false)
+          and all($threads.nodes[]; .isResolved == true)
+      ' <<<"$threads_json" 2>/dev/null || printf 'false')"
+    fi
+
+    approvals=0
+    [[ "$review" == "APPROVED" ]] && approvals=1
+    labels_json="$(jq -c '[.labels[]?.name]' <<<"$pr")"
+    auto_merge_intent="$(jq -r 'any(.[]; ascii_downcase == "auto-merge" or ascii_downcase == "automerge")' <<<"$labels_json")"
+
+    decision_input="$(jq -cn \
+      --arg repo "$repo" \
+      --arg id "$number" \
+      --arg title "$title" \
+      --argjson draft "$draft" \
+      --argjson checks_present "$checks_present" \
+      --argjson ci_green "$ci_green" \
+      --argjson approvals "$approvals" \
+      --argjson threads_resolved "$threads_resolved" \
+      --argjson auto_merge_intent "$auto_merge_intent" \
+      --argjson labels "$labels_json" \
+      '{
+        repo: $repo, id: $id, title: $title, draft: $draft, open: true,
+        checks_present: $checks_present, ci_green: $ci_green,
+        approvals: $approvals, required_approvals: 1,
+        threads_resolved: $threads_resolved,
+        auto_merge_intent: $auto_merge_intent, labels: $labels
+      }')"
+
+    decision_status=0
+    if ! decision_json="$(printf '%s\\n' "$decision_input" | "$GATE_BUILD_DIR/sam-mq-gate" evaluate)"; then
+      decision_status=$?
+    fi
+    if [[ -z "${decision_json:-}" ]]; then
+      echo "  -> #$number Go merge gate returned no result; skipped."
       continue
     fi
 
@@ -149,14 +191,9 @@ while IFS= read -r repo; do
       echo "  -> #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
       continue
     fi
-
-    if ! checks_json="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)"; then
-      echo "  -> #$number checks are failed, pending, or unavailable; skipped."
-      continue
-    fi
-
-    if ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" >/dev/null; then
-      echo "  -> #$number has no complete all-green check set; skipped."
+    if [[ "$(jq -r '.decision.allowed // false' <<<"$decision_json")" != "true" ]]; then
+      reason="$(jq -r '.decision.reason // "blocked by policy"' <<<"$decision_json")"
+      echo "  -> #$number blocked by canonical Go policy: $reason"
       continue
     fi
 
