@@ -1,6 +1,9 @@
 package mergegate
 
-import ("strings"; "unicode")
+import (
+	"strings"
+	"unicode"
+)
 
 // PullRequest is the immutable eligibility snapshot consumed by the pure gate.
 type PullRequest struct {
