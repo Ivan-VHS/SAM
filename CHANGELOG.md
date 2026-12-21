@@ -1,10 +1,9 @@
 # Changelog
 
-All notable repository-level changes are recorded here. Feature maturity is established by implementation and verification evidence, not by the presence of a changelog entry.
+All notable changes to SAM are documented here. This file starts an explicit release history; it does not imply support for earlier versions.
 
 ## Unreleased
 
-- Added the local knowledge graph, project-specific learning paths, glossary and offline knowledge CLI; the repository-completeness workflow now validates these contracts.
-
-- Add an explicit repository engineering completeness profile and machine-readable path/workflow contract.
-- Add a standard-library validator and CI gate for the profile and its local handbook links.
+- Add a governed dependency-update matrix for the Go, Rust, TypeScript and GitHub Actions surfaces.
+- Add secret-history scanning and GitHub Actions static analysis.
+- Add code ownership, security reporting guidance, contributor and issue/PR templates.

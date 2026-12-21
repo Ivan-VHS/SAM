@@ -1,18 +1,17 @@
-# Security policy — SAM
+# Security Policy
 
-## Scope
+## Supported versions
 
-This policy covers merge eligibility, repository permissions, adapter behavior, contract parsing, CI and release automation.
+Security fixes are developed against the current default branch. Older releases are not guaranteed to receive patches unless a release is explicitly marked as supported.
 
 ## Reporting a vulnerability
 
-Do not publish credentials, exploit details or unpatched vulnerability reports in a public issue or pull request. Use GitHub's **Report a vulnerability** / private vulnerability reporting facility when enabled. Otherwise contact the repository maintainer privately through GitHub with the affected revision/path, impact and a safe reproduction. Never include active credentials or private user data.
+Please do not disclose suspected vulnerabilities in public issues, pull requests, discussions, or commit messages.
 
-## Safe operation
+Use GitHub's **Report a vulnerability** control for this repository when private vulnerability reporting is enabled. Include the affected revision, impact, prerequisites, and a minimal reproduction that does not expose real user data. If private reporting is unavailable, contact the repository owner through the private contact options on the GitHub profile and ask for a secure reporting channel.
 
-- Never commit tokens, passwords, private keys or production environment files.
-- Keep GitHub Actions permissions minimal and do not expose secrets to untrusted pull-request code.
-- The remote GitHub adapter must request auto-merge only; repository rules remain the final merge gate.
-- Treat API responses, PR metadata and imported policy inputs as untrusted data.
-- Keep actions idempotent, permission-scoped and auditable.
-- Revoke exposed credentials immediately; deleting a secret from the current branch does not remove historical copies.
+Do not attach live credentials, personal data, or production secrets to a report. Revoke and rotate any credential that may already have been exposed.
+
+## Response expectations
+
+Reports are reviewed as capacity permits. No fixed response or remediation SLA is currently promised. Please allow maintainers to coordinate a fix and disclosure before publishing technical details.
