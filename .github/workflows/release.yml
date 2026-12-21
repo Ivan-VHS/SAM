@@ -1,24 +1,26 @@
-name: SAM Go Orchestrator Build and Release
+name: SAM Polyglot Release
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-    paths:
-      - "cmd/mq-orchestrator/**"
-      - ".github/workflows/release.yml"
-      - "site/**"
   pull_request:
     paths:
       - "cmd/mq-orchestrator/**"
+      - "policy/**"
+      - "contracts/**"
+      - "scripts/**"
+      - "README.md"
+      - "LICENSE"
+      - "Makefile"
       - ".github/workflows/release.yml"
+  push:
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: sam-orchestrator-${{ github.ref }}
+  group: sam-polyglot-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -81,10 +83,10 @@ jobs:
       - name: Cross-compile standalone executable
         working-directory: cmd/mq-orchestrator
         env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: "0"
-        shell: bash
+        run: go test ./...
+
+      - name: Validate shell policy adapters
         run: |
           set -euo pipefail
           mkdir -p dist/package
@@ -125,7 +127,7 @@ jobs:
           retention-days: 90
 
   publish-release:
-    name: Publish versioned Go binaries
+    name: Publish versioned SAM release
     if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-24.04
@@ -137,7 +139,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          pattern: sam-mq-orchestrator-*
+          name: SAM-Polyglot-Toolchain
           path: release-assets
           merge-multiple: true
       - name: Generate CycloneDX SBOM

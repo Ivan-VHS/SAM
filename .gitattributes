@@ -1,0 +1,28 @@
+# Normalize text files across Windows, Linux and macOS.
+* text=auto eol=lf
+
+# Keep Windows command scripts native to cmd.exe.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets must not receive text normalization or text diffs.
+*.7z binary
+*.dll binary
+*.exe binary
+*.gif binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.mp3 binary
+*.mp4 binary
+*.ogg binary
+*.pdf binary
+*.png binary
+*.so binary
+*.tar binary
+*.gz binary
+*.wav binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
