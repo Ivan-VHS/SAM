@@ -327,3 +327,50 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Touch ergonomics: preserve the compact desktop rhythm, enlarge controls on touch layouts. */
+@media (max-width: 900px) {
+  .nav-link,
+  .workspace-switch,
+  .workspace-popover button,
+  .side-help,
+  .sidebar-repo {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mobile-toggle,
+  .icon-button,
+  .github-link,
+  .command-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mobile-toggle,
+  .icon-button,
+  .github-link,
+  .command-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nav-link { min-height: 44px; }
+  .view-switch button,
+  .segmented button,
+  .filter-chip,
+  .more-menu button,
+  .more-menu a,
+  .button-primary,
+  .button-secondary,
+  .button-quiet {
+    min-height: 44px;
+  }
+
+  .more-menu button,
+  .more-menu a {
+    display: flex;
+    align-items: center;
+  }
+}
