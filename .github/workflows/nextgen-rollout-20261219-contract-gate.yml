@@ -1,0 +1,23 @@
+name: NextGen rollout contract gate
+on:
+  pull_request:
+    paths:
+      - 'nextgen-rollout-2026-12-19/**'
+      - '.github/workflows/nextgen-rollout-20261219-contract-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate exchange manifest and receipt
+        run: python nextgen-rollout-2026-12-19/tools/verify_ecosystem_contracts.py --self-test
+      - name: Run contract regression tests
+        run: python -m unittest discover -s nextgen-rollout-2026-12-19/tests -p test_ecosystem_contracts.py -v
