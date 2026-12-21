@@ -1,0 +1,57 @@
+{
+  "schema": "ivan-vhs.background-update-profile.v1",
+  "version": 1,
+  "policy_reference": "Ivan-VHS/DAK:distribution/background-update-policy.v1.json",
+  "project": "sam",
+  "repository": "Ivan-VHS/SAM",
+  "product_kind": "command-line-tool",
+  "runtime_status": "not-yet-integrated",
+  "update_mode": "on-launch",
+  "channels": [
+    "nightly",
+    "beta",
+    "stable"
+  ],
+  "default_channel": "stable",
+  "feed": {
+    "status": "planned",
+    "path": "feeds/sam/{channel}/latest.json"
+  },
+  "check": {
+    "interval_hours": 24,
+    "jitter_percent": 20,
+    "silent": true,
+    "defer_on_metered_network": true,
+    "defer_on_battery_saver": true
+  },
+  "install": {
+    "mode": "stage-and-apply-at-next-process-start",
+    "automatic_stage": true,
+    "automatic_apply": true,
+    "requires_idle": true,
+    "never_force_restart": true,
+    "never_force_reboot": true,
+    "preserve_user_data": true,
+    "ask_before_privileged_changes": true
+  },
+  "verification": {
+    "transport": "HTTPS",
+    "hash": "SHA-256",
+    "signature": "Cosign",
+    "provenance": "GitHub Actions build provenance",
+    "fail_closed": true,
+    "verify_repository_identity": true
+  },
+  "data": {
+    "preserve_local_data": true,
+    "backup_before_schema_migration": true,
+    "silent_destructive_migration": false,
+    "rollback_on_health_failure": true
+  },
+  "notes": [
+    "Do not create a permanent background daemon for a command-line utility.",
+    "Check on invocation and stage a verified replacement without disrupting the running process.",
+    "Apply only before a subsequent process start; preserve policy files, queue state and audit logs.",
+    "Never issue immediate merge operations as part of an update."
+  ]
+}

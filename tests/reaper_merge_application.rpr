@@ -1,0 +1,18 @@
+import "../policy/reaper_merge_application.rpr" as merge
+
+make green := ["pr-101", true, false, true, 1, true, true, false]
+make draft := ["pr-102", true, true, true, 2, true, true, false]
+make pending := ["pr-103", true, false, false, 2, true, true, false]
+make missing_intent := ["pr-104", true, false, true, 2, true, false, false]
+assert(merge["pull_request_record_valid"](green), "well-formed pull request")
+assert(not merge["pull_request_record_valid"](["pr-bad", true, false]), "truncated pull request rejected")
+assert(merge["merge_eligibility"](green, 1) == "ELIGIBLE_FOR_GITHUB_AUTOMERGE_REQUEST", "fully reviewed PR becomes eligible for host request")
+assert(merge["merge_eligibility"](draft, 1) == "DENY_DRAFT_PULL_REQUEST", "draft cannot enter queue")
+assert(merge["merge_eligibility"](pending, 1) == "DENY_CI_NOT_GREEN", "non-green CI fails closed")
+assert(merge["merge_eligibility"](missing_intent, 1) == "DENY_MISSING_AUTOMERGE_INTENT", "PR must opt into auto-merge")
+assert(merge["merge_eligibility"](green, 2) == "DENY_INSUFFICIENT_HUMAN_APPROVAL", "approval floor is enforced")
+make plan := merge["merge_plan"]([green, pending], 1)
+assert(plan[0] == "PLAN_ONLY_NO_REMOTE_SIDE_EFFECT", "Reaper plan never performs a remote merge")
+assert(size(plan[1]) == 1 and size(plan[2]) == 1, "eligible and withheld PRs are separated")
+assert(not merge["queue_batch_valid"]([green, green]), "duplicate PR identity rejected")
+emit "SAM_REAPER_MERGE_APPLICATION:PASS"

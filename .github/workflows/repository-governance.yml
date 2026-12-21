@@ -1,0 +1,62 @@
+name: Repository Governance
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-governance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  governance:
+    name: Repository Governance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Validate governance contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s LICENSE
+          test -s .github/CODEOWNERS
+          grep -Fqx '* @Ivan-VHS' .github/CODEOWNERS
+
+          shopt -s nullglob
+          manifests=(.github/rulesets/*.json)
+          if (( ${#manifests[@]} == 0 )); then
+            echo "::error::No repository ruleset manifest found."
+            exit 1
+          fi
+
+          for manifest in "${manifests[@]}"; do
+            jq -e '
+              .target == "branch" and
+              .enforcement == "active" and
+              (.conditions.ref_name.include | index("~DEFAULT_BRANCH") != null) and
+              (.rules | any(.type == "deletion")) and
+              (.rules | any(.type == "non_fast_forward")) and
+              (.rules | any(.type == "required_linear_history")) and
+              (.rules | any(.type == "required_signatures")) and
+              (.rules | any(.type == "pull_request" and
+                .parameters.allowed_merge_methods == ["squash"] and
+                .parameters.required_approving_review_count == 1 and
+                .parameters.require_last_push_approval == true and
+                .parameters.dismiss_stale_reviews_on_push == true)) and
+              (.rules | any(.type == "required_status_checks" and
+                (.parameters.required_status_checks | any(.context == "Repository Governance")) and
+                .parameters.strict_required_status_checks_policy == true))
+            ' "$manifest" >/dev/null
+          done
+          echo "Repository governance manifests are valid."

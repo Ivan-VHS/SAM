@@ -1,0 +1,262 @@
+{
+  "schema": "ivhs.language-portfolio.v1",
+  "repository": "Ivan-VHS/SAM",
+  "component_catalog": "user-supplied-300-language-components-v1",
+  "component_count": 300,
+  "project_scope": "SAM is a polyglot merge-queue control plane. Reaper is the canonical readable policy; network side effects remain in the explicitly configured GitHub/Bash adapter. Each language adapter is a separate implementation and must fail closed on ambiguous policy state.",
+  "surfaces": [
+    {
+      "id": "typescript-gate",
+      "language": "TypeScript",
+      "role": "Merge-gate decisions, neuro-router and speculative queue planning",
+      "maturity": "implemented",
+      "feature_families": [
+        "core-syntax",
+        "types-contracts",
+        "runtime-memory",
+        "compiler-analysis",
+        "tooling-ecosystem",
+        "formal-ai-governance"
+      ],
+      "capabilities": [
+        "pure eligibility decision",
+        "queue planning primitives",
+        "Node contract tests"
+      ],
+      "source_evidence": [
+        "src/ts/merge-gate.ts",
+        "src/ts/neuro-router.ts",
+        "src/ts/speculative-queue.ts"
+      ],
+      "test_evidence": [
+        "src/ts/merge-gate.test.mjs",
+        "src/ts/neuro-router.test.mjs"
+      ],
+      "limits": [
+        "The TypeScript policy surface does not itself perform GitHub network-side effects."
+      ]
+    },
+    {
+      "id": "go-queue-orchestrator",
+      "language": "Go",
+      "role": "Queue orchestration, batch planning and memory-ledger operations",
+      "maturity": "implemented",
+      "feature_families": [
+        "types-contracts",
+        "runtime-memory",
+        "standard-library",
+        "tooling-ecosystem"
+      ],
+      "capabilities": [
+        "queue orchestrator entry point",
+        "typed queue planning modules",
+        "Go unit tests"
+      ],
+      "source_evidence": [
+        "cmd/mq-orchestrator/main.go",
+        "cmd/mq-orchestrator/memory_ledger.go"
+      ],
+      "test_evidence": [
+        "cmd/mq-orchestrator/main_test.go",
+        "cmd/mq-orchestrator/memory_ledger_test.go"
+      ],
+      "limits": [
+        "External repository actions are constrained by the explicit allow-list and policy gate."
+      ]
+    },
+    {
+      "id": "bash-github-adapter",
+      "language": "Bash",
+      "role": "Explicit GitHub CLI fleet adapter and safe auto-merge request path",
+      "maturity": "implemented",
+      "feature_families": [
+        "tooling-ecosystem",
+        "formal-ai-governance"
+      ],
+      "capabilities": [
+        "repository allow-list consumption",
+        "dry-run support",
+        "auto-merge-only action tests"
+      ],
+      "source_evidence": [
+        "scripts/fleet_automerge.sh",
+        "scripts/fast_merge_queue.sh"
+      ],
+      "test_evidence": [
+        "scripts/test_fleet_automerge.sh"
+      ],
+      "limits": [
+        "The adapter requests auto-merge; it does not force-push, bypass rules or invoke immediate merge."
+      ]
+    },
+    {
+      "id": "php-webhook-adapter",
+      "language": "PHP",
+      "role": "Webhook eligibility arbiter",
+      "maturity": "implemented",
+      "feature_families": [
+        "core-syntax",
+        "types-contracts",
+        "tooling-ecosystem"
+      ],
+      "capabilities": [
+        "webhook gate adapter",
+        "CLI contract test"
+      ],
+      "source_evidence": [
+        "src/php/WebhookArbiter.php"
+      ],
+      "test_evidence": [
+        "src/php/contract_test.php"
+      ],
+      "limits": [
+        "This adapter is not the canonical policy owner."
+      ]
+    },
+    {
+      "id": "lua-rate-limiter",
+      "language": "Lua",
+      "role": "Bounded token-bucket rate limiter",
+      "maturity": "implemented",
+      "feature_families": [
+        "core-syntax",
+        "runtime-memory",
+        "standard-library"
+      ],
+      "capabilities": [
+        "token-bucket primitive",
+        "Lua unit test"
+      ],
+      "source_evidence": [
+        "lua/queue_rate_limiter.lua"
+      ],
+      "test_evidence": [
+        "lua/queue_rate_limiter_test.lua"
+      ],
+      "limits": [
+        "Rate limiting does not replace the central merge eligibility policy."
+      ]
+    },
+    {
+      "id": "erlang-worker",
+      "language": "Erlang",
+      "role": "Isolated merge-slot worker",
+      "maturity": "implemented",
+      "feature_families": [
+        "runtime-memory",
+        "tooling-ecosystem"
+      ],
+      "capabilities": [
+        "isolated worker process",
+        "EUnit worker tests"
+      ],
+      "source_evidence": [
+        "src/erlang/merge_slot_worker.erl"
+      ],
+      "test_evidence": [
+        "src/erlang/merge_slot_worker_tests.erl"
+      ],
+      "limits": [
+        "Worker isolation does not grant permission to bypass GitHub repository rules."
+      ]
+    },
+    {
+      "id": "sql-state-schema",
+      "language": "SQL",
+      "role": "Repository target and idempotent merge-attempt state",
+      "maturity": "implemented",
+      "feature_families": [
+        "types-contracts",
+        "standard-library",
+        "formal-ai-governance"
+      ],
+      "capabilities": [
+        "merge-queue relational schema",
+        "schema smoke/constraint test"
+      ],
+      "source_evidence": [
+        "sql/merge_queue_schema.sql"
+      ],
+      "test_evidence": [
+        "sql/merge_queue_schema_test.sql"
+      ],
+      "limits": [
+        "Database schema validation is distinct from live GitHub state verification."
+      ]
+    },
+    {
+      "id": "polyglot-secondary-adapters",
+      "language": "C# / Rust / Kotlin / Swift / Haskell / Zig",
+      "role": "Secondary typed policy, graph, state-machine and scheduling adapters",
+      "maturity": "partial",
+      "feature_families": [
+        "core-syntax",
+        "types-contracts",
+        "runtime-memory",
+        "compiler-analysis"
+      ],
+      "capabilities": [
+        "language-specific policy/queue modules",
+        "independent toolchain build targets"
+      ],
+      "source_evidence": [
+        "src/csharp/MergeQueueGate.cs",
+        "src/rust/affected_graph.rs",
+        "src/kotlin/PrStateMachine.kt",
+        "src/swift/RiskAndPolicyEvaluator.swift",
+        "src/haskell/MergeGuards.hs",
+        "src/zig/ring_slot_scheduler.zig"
+      ],
+      "test_evidence": [],
+      "limits": [
+        "The README documents separate runners; this profile does not claim complete cross-language equivalence for every adapter."
+      ]
+    },
+    {
+      "id": "malbolge-sentinel",
+      "language": "Malbolge",
+      "role": "Archival esoteric-language sentinel artifact",
+      "maturity": "archival",
+      "feature_families": [
+        "core-syntax",
+        "formal-ai-governance"
+      ],
+      "capabilities": [
+        "static sentinel encoding check"
+      ],
+      "source_evidence": [
+        "src/malbolge/sentinel_probe.mb",
+        "src/malbolge/README.md"
+      ],
+      "test_evidence": [
+        "scripts/validate_malbolge.sh"
+      ],
+      "limits": [
+        "Malbolge is not executed by the production merge worker or normal CI policy path."
+      ]
+    },
+    {
+      "id": "reaper-canonical-policy",
+      "language": "Reaper (.rpr)",
+      "role": "Canonical human-readable merge queue and force-push policy",
+      "maturity": "specification",
+      "feature_families": [
+        "core-syntax",
+        "types-contracts",
+        "formal-ai-governance"
+      ],
+      "capabilities": [
+        "canonical policy module",
+        "versioned cross-language policy contract"
+      ],
+      "source_evidence": [
+        "policy/merge_queue_policy.rpr",
+        "contracts/merge_gate.v1.json"
+      ],
+      "test_evidence": [],
+      "limits": [
+        "Reaper policy checking is read-only; the configured Bash/GitHub adapter is the only documented network-side-effect boundary."
+      ]
+    }
+  ]
+}

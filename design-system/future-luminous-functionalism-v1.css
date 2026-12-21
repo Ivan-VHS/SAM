@@ -1,0 +1,159 @@
+/*
+ * Future Luminous Functionalism UI v1
+ * Palette-neutral material layer. Load AFTER the product stylesheet.
+ * Do not define brand, accent, status, telemetry or measurement colors here.
+ */
+:root {
+  --lf-radius-panel: 18px;
+  --lf-radius-control: 12px;
+  --lf-radius-small: 9px;
+  --lf-elevation-1: 0 3px 9px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255, 255, 255, .12);
+  --lf-elevation-2: 0 10px 24px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .18);
+  --lf-elevation-3: 0 18px 34px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .2);
+  --lf-recessed: inset 0 2px 5px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .08);
+  --lf-motion-fast: 140ms;
+  --lf-motion-panel: 220ms;
+  --lf-ease: cubic-bezier(.2, .72, .2, 1);
+}
+
+/* Shared Control Center: add depth without touching existing colors. */
+.bar {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18), inset 0 -1px 0 rgba(255, 255, 255, .08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+aside,
+.card,
+.stat,
+.quick {
+  position: relative;
+  isolation: isolate;
+  box-shadow: var(--lf-elevation-2);
+}
+
+aside { border-radius: var(--lf-radius-panel); }
+.card { border-radius: var(--lf-radius-panel); }
+.stat { border-radius: var(--lf-radius-control); }
+.quick { border-radius: var(--lf-radius-panel); }
+
+.card::before,
+aside::before,
+.quick::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.search {
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-recessed);
+}
+
+.filter,
+.buttons a {
+  box-shadow: var(--lf-elevation-1);
+  transition: box-shadow var(--lf-motion-fast) var(--lf-ease),
+              transform var(--lf-motion-fast) var(--lf-ease);
+}
+
+.primary {
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .24),
+              inset 0 -1px 0 rgba(0, 0, 0, .14);
+}
+
+.secondary {
+  box-shadow: var(--lf-elevation-1);
+}
+
+.card,
+aside,
+.stat,
+.quick {
+  transition: box-shadow var(--lf-motion-panel) var(--lf-ease),
+              transform var(--lf-motion-panel) var(--lf-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover,
+  aside:hover,
+  .quick:hover {
+    box-shadow: var(--lf-elevation-3);
+  }
+  .filter:hover,
+  .buttons a:hover {
+    box-shadow: var(--lf-elevation-2);
+  }
+}
+
+:where(button, .buttons a, .filter, input, select, textarea, [role="button"]):focus-visible {
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  aside,
+  .stat,
+  .quick,
+  .filter,
+  .buttons a {
+    transition: none !important;
+  }
+}
+
+/*
+ * Reusable material utilities for product screens. These classes only supply
+ * geometry and light; the caller keeps its own background, text and accent.
+ */
+.lf-raised {
+  border-radius: var(--lf-radius-panel);
+  box-shadow: var(--lf-elevation-2);
+}
+.lf-raised:hover { box-shadow: var(--lf-elevation-3); }
+.lf-recessed {
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-recessed);
+}
+.lf-glass {
+  border-radius: var(--lf-radius-panel);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: var(--lf-elevation-2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.lf-paper-stack {
+  border-radius: var(--lf-radius-small);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .12), 0 9px 18px rgba(0, 0, 0, .16),
+              inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.lf-strata {
+  border-radius: var(--lf-radius-panel);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, .08),
+              0 7px 0 rgba(0, 0, 0, .10),
+              0 14px 28px rgba(0, 0, 0, .20);
+}
+.lf-contour {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.lf-contour::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .18;
+  background: repeating-radial-gradient(ellipse at 50% 50%,
+    transparent 0 13px, rgba(255, 255, 255, .22) 14px 15px, transparent 16px 24px);
+}
+.lf-node {
+  border-radius: 999px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .18),
+              inset 0 1px 0 rgba(255, 255, 255, .22),
+              inset 0 -2px 3px rgba(0, 0, 0, .18);
+}
