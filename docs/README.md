@@ -1,5 +1,9 @@
 # SAM documentation
 
+## Controlled architecture
+
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — canonical merge-policy convergence and fail-closed adapter governance.
+
 ## Start here
 
 - [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
