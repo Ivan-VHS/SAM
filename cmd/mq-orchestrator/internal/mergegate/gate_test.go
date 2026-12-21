@@ -46,7 +46,7 @@ func TestConventionalTitleScopesAndBreakingChanges(t *testing.T) {
 			t.Errorf("expected accepted Conventional Commit title: %q", title)
 		}
 	}
-	for _, title := range []string{" feat: edge", "feat:", "quick fix", "feat(scope: bad): title", "feat(scope with space): title", "feat(one)(two): title", "feat(scope!!): title", "feat:no separator space", "feat: trailing space ", "feat: line one\\nline two"} {
+	for _, title := range []string{" feat: edge", "feat:", "quick fix", "feat(scope: bad): title", "feat(scope with space): title", "feat(one)(two): title", "feat(scope!!): title", "feat:no separator space", "feat: trailing space ", "feat: line one\nline two"} {
 		if isConventionalTitle(title) {
 			t.Errorf("expected rejected title: %q", title)
 		}
