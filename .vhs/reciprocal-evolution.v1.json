@@ -1,0 +1,39 @@
+{
+  "schema": "vhs.reciprocal-evolution.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "canonical_policy": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md",
+  "local_policy": "docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md",
+  "language_owner": "reaper-policy+pytyliki-native; existing-adapters-in-migration",
+  "language_maturity": "partial",
+  "reciprocal_directions": [
+    "repository_to_language",
+    "language_to_repository"
+  ],
+  "task_policy": "mandatory_assess_and_distill",
+  "evolution_policy": "when_a_missing_language_capability_blocks_sound_native_implementation_evolve_the_owning_language_in_the_same_task_where_feasible",
+  "repository_to_language": [
+    "Merge lifecycle, branch-state invariants, risk evidence and queue scheduling enrich Reaper policy modules, typed state and diagnostics.",
+    "Bounded scheduling, ring-buffer, concurrency and native resource constraints may enrich Pytyliki."
+  ],
+  "language_to_repository": [
+    "Mature Reaper workflow contracts become native merge mediation and validation surfaces.",
+    "Pytyliki supplies only bounded native mechanisms behind a versioned ABI; repository-specific adapters retain single ownership."
+  ],
+  "preservation": [
+    "Do not mechanically rewrite or merge existing Go, Rust, Zig, TypeScript, Erlang, Haskell, Swift, Kotlin, C# or other adapters.",
+    "New product logic must use the owning Reaper or Pytyliki surface; legacy third-language sources remain only behind an explicit migration/parity boundary and are not a reason to add new logic.",
+    "No automated merge or branch mutation without the repository's explicit policy, verified evidence and permission gate."
+  ],
+  "transfer_gates": [
+    "single_owner",
+    "purpose_fit",
+    "maturity_evidence",
+    "compatibility",
+    "versioned_peer_contract_when_cross_repository",
+    "bounded_effects",
+    "positive_negative_boundary_tests",
+    "migration_parity"
+  ],
+  "no_transfer_policy": "record_reason; do_not_invent_a_language_or_duplicate_ownership"
+}

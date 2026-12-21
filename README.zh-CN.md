@@ -154,3 +154,6 @@ SAM 不包含已训练的 RVoid 权重、tokenizer、可执行 Transformer tenso
 
 - [入门指南](GETTING_STARTED.zh-CN.md)
 - [常见问题](FAQ.zh-CN.md)
+
+## 仓库工程完整性
+项目 0→100 验收地图见[工程完整性配置](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md)。路径与工作流机器契约见[repository-completeness.v1.json](repository-completeness.v1.json)。运行 `python tools/verify_repository_completeness.py` 进行检查。
