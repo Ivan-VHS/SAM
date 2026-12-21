@@ -43,27 +43,27 @@ jobs:
       - name: Run portable launch checks
         env:
           IVHS_LAUNCHCHECK_COMMANDS: |
-          [
-            {
-              "name": "Launch SAM management CLI",
-              "command": [
-                "{python}",
-                "tools/samctl.py",
-                "--help"
-              ],
-              "timeout_seconds": 60
-            },
-            {
-              "name": "Run SAM Rust tests",
-              "command": [
-                "cargo",
-                "test",
-                "--manifest-path",
-                "src/rust/Cargo.toml"
-              ],
-              "timeout_seconds": 900
-            }
-          ]
+            [
+              {
+                "name": "Launch SAM management CLI",
+                "command": [
+                  "{python}",
+                  "tools/samctl.py",
+                  "--help"
+                ],
+                "timeout_seconds": 60
+              },
+              {
+                "name": "Run SAM Rust tests",
+                "command": [
+                  "cargo",
+                  "test",
+                  "--manifest-path",
+                  "src/rust/Cargo.toml"
+                ],
+                "timeout_seconds": 900
+              }
+            ]
           IVHS_ALLOW_EMPTY: "0"
         run: python scripts/ivhs_platform_launchcheck.py
 
