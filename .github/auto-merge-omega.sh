@@ -131,6 +131,19 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
+  branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    block_pr "base branch protection state could not be read; refusing auto-merge"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  }
+  if [[ "$branch_protected" != "true" ]]; then
+    block_pr "base branch is not protected; automatic merge is disabled"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
   runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
     [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml" and .name != "Merge Conveyor") ]
     | sort_by([.name, .event, .updated_at])
@@ -311,6 +324,19 @@ while IFS= read -r encoded_pr; do
   final_bad_statuses="$(jq -r '[.[] | select(.state != "success") | (.context + ": " + .state)] | join("; ")' <<< "$final_statuses")"
   if [[ -n "$final_bad_statuses" ]]; then
     block_pr "final commit-status recheck found pending or unsuccessful statuses: $final_bad_statuses"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
+  final_branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    block_pr "final branch protection state could not be read; refusing automatic merge"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  }
+  if [[ "$final_branch_protected" != "true" ]]; then
+    block_pr "base branch is no longer protected; automatic merge is disabled"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
