@@ -1,0 +1,21 @@
+schema_version = 1
+
+[terms.eligibility]
+name = "Merge eligibility"
+definition = "The explicit policy result that a change satisfies the required repository and CI conditions for merge consideration."
+
+[terms.merge_queue]
+name = "Merge queue"
+definition = "The coordinated process that orders and revalidates changes before integration."
+
+[terms.canonical_policy]
+name = "Canonical policy"
+definition = "The single authoritative definition of the merge decision, independent from language-specific adapters."
+
+[terms.adapter]
+name = "Adapter"
+definition = "A language- or platform-specific interface that transports inputs and performs explicitly permitted side effects."
+
+[terms.auto_merge]
+name = "Auto-merge"
+definition = "A GitHub feature request that enables merge after required checks and repository rules pass; it is not an instruction to bypass them."

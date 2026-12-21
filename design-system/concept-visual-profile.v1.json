@@ -1,0 +1,45 @@
+{
+  "schema": "ivhs.concept-visual-profile.v1",
+  "profile_version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "product_surface": "safe-auto-merge-control-plane",
+  "default_family": "chronos",
+  "available_families": [
+    "aether",
+    "neonpulse",
+    "bioroot",
+    "chronos",
+    "voxel",
+    "origami"
+  ],
+  "enabled_mechanics": [
+    "accordion-queue",
+    "docs-files-folio",
+    "multi-tool-pocket",
+    "chat-envelope"
+  ],
+  "application_patterns": [
+    "merge-queue-timeline",
+    "policy-check-accordion",
+    "repository-target-pocket",
+    "PR-evidence-folio",
+    "approval-notice-envelope"
+  ],
+  "invariants": {
+    "preserve_existing_brand_palette": true,
+    "preserve_status_and_data_visualization_semantics": true,
+    "preserve_accessible_focus_and_keyboard_navigation": true,
+    "honor_reduced_motion": true,
+    "keep_domain_workers_and_real_time_paths_free_of_presentation_code": true
+  },
+  "do_not_do": [
+    "never imply a PR is eligible before canonical gates pass",
+    "visual state follows actual checks and reviews",
+    "only the approved GitHub adapter performs network-side effects"
+  ],
+  "adapters": {
+    "web": "design-system/concept-visual-system.v1.css",
+    "qt": "design-system/concept-visual-system.v1.qss",
+    "tkinter": "design-system/concept_tk.py"
+  }
+}

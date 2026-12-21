@@ -1,0 +1,32 @@
+# Local Reaper adoption profile for SAM.
+make local_profile := [
+    "vhs.reaper.repository_adoption.v1",
+    "Ivan-VHS/SAM",
+    "Domain & Integration Engineering",
+    "merge_policy",
+    "Canonical pull-request eligibility, merge queue contracts, safe auto-merge request policy and audit evidence.",
+    "Reaper is canonical readable policy. The explicit GitHub/Bash adapter performs network effects; other language adapters remain independently tested mirrors.",
+    "policy source present; cross-language fleet parity pending",
+    "Validate the local profile and central matrix; test missing, pending, skipped and failed checks, approval state, unresolved threads and blocking labels.",
+    "Never bypass checks or approvals, force-push, disable rules or request immediate merge; missing and ambiguous evidence must fail closed."
+]
+
+export craft local_profile_valid(candidate) {
+    when kind(candidate) != "list" { yield false }
+    when size(candidate) != 9 { yield false }
+    when candidate[0] != "vhs.reaper.repository_adoption.v1" { yield false }
+    when candidate[1] != "Ivan-VHS/SAM" { yield false }
+    when candidate[2] != "Language Engineering" and
+         candidate[2] != "Hardware & Native Engineering" and
+         candidate[2] != "Domain & Integration Engineering" { yield false }
+    when kind(candidate[3]) != "text" or candidate[3] == "" { yield false }
+    when kind(candidate[4]) != "text" or candidate[4] == "" { yield false }
+    when kind(candidate[5]) != "text" or candidate[5] == "" { yield false }
+    when kind(candidate[6]) != "text" or candidate[6] == "" { yield false }
+    when kind(candidate[7]) != "text" or candidate[7] == "" { yield false }
+    yield kind(candidate[8]) == "text" and candidate[8] != ""
+}
+
+assert(local_profile_valid(local_profile), "the SAM adoption profile must be complete")
+assert(not local_profile_valid([]), "an empty SAM profile must fail closed")
+emit "REAPER_ADOPTION_SAM:PASS"

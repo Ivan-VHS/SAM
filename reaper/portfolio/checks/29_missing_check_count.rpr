@@ -1,0 +1,17 @@
+# SAM / checks / missing_check_count
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 0..10000. Host adapters must supply verified values.
+export craft validate_missing_check_count(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 0 or value > 10000 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_missing_check_count(0) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_missing_check_count(10000) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_missing_check_count(-1) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_missing_check_count(10001) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_missing_check_count("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_missing_check_count(0.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_CHECKS_MISSING_CHECK_COUNT:PASS"
