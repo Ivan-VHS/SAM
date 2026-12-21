@@ -1,0 +1,59 @@
+# Unified assistant profile. Public craft names are preserved; sections remain grouped by responsibility.
+
+# This file is the canonical home for memory, repository context and review policy.
+
+# SAM: durable repository evidence; no credentials or private prompts.
+craft assistant_memory_fields() {
+    yield ["repository", "commit_sha", "issue_number", "pull_request_number", "decision", "evidence_status", "source_url", "recorded_at"]
+}
+
+craft assistant_never_store() {
+    yield ["api_keys", "access_tokens", "passwords", "private_keys", "session_cookies", "personal_secrets", "unredacted_private_payloads"]
+}
+
+craft assistant_memory_retention_mode() {
+    yield "explicit_repository_evidence_only"
+}
+
+# SAM: repository identity and strict domain ownership.
+craft assistant_repository_name() {
+    yield "Ivan-VHS/SAM"
+}
+
+craft assistant_repository_mission() {
+    yield [
+        "SAM owns canonical repository automation and merge-readiness policy across its documented adapter boundaries.",
+        "Decisions must be deterministic, idempotent, auditable and safe under retries and concurrent queue updates.",
+        "Re-evaluate PR head SHA, required reviews, branch protection and CI immediately before eligibility decisions.",
+        "Unknown, stale, pending or missing evidence means blocked."
+    ]
+}
+
+craft assistant_authoritative_sources() {
+    yield ["AGENTS.md", "README.md", "ARCHITECTURE.md", "CONTROL_CENTER.md", "repository source and tests"]
+}
+
+# SAM: repository-specific review dimensions.
+craft assistant_review_dimensions() {
+    yield [
+        "Pull-request head SHA freshness and base-branch consistency.",
+        "Required review states, dismissals and unresolved review threads.",
+        "Required CI checks, expected contexts and run completion.",
+        "Branch protection, rulesets and merge-queue compatibility.",
+        "Idempotency keys, race handling, audit trail and rollback behavior."
+    ]
+}
+
+craft assistant_review_evidence_fields() {
+    yield [
+        "repo_full_name",
+        "pr_number",
+        "head_sha",
+        "base_sha",
+        "required_reviews",
+        "check_runs",
+        "ruleset_snapshot",
+        "evaluated_at",
+        "decision"
+    ]
+}
