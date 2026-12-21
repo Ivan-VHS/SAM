@@ -2,7 +2,8 @@
 set -euo pipefail
 
 CONFIG_FILE="${1:-.github/federation-repos.json}"
-DRY_RUN="${DRY_RUN:-0}"
+POLICY_FILE="${SAM_POLICY_FILE:-.github/auto-merge-omega-policy.v1.json}"
+DRY_RUN="${DRY_RUN:-1}"
 
 fail() {
   printf '[ERROR] %s\n' "$*" >&2
@@ -14,12 +15,31 @@ for command_name in gh jq go; do
 done
 
 [[ -f "$CONFIG_FILE" ]] || fail "Configuration file not found: $CONFIG_FILE"
+[[ -f "$POLICY_FILE" ]] || fail "Policy file not found: $POLICY_FILE"
+
 jq -e '
-  (.schema_version == 1)
+  .schema_version == 1
   and (.repositories | type == "array")
   and ((.merge_method // "squash") | IN("squash", "merge", "rebase"))
-  and all(.repositories[]; (.repo | type == "string" and test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")))
+  and ((.automerge_label // "automerge") | type == "string" and length > 0)
+  and all(.repositories[];
+    (.repo | type == "string" and test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
+    and ((.base_branches // ["main"]) | type == "array" and length > 0)
+  )
 ' "$CONFIG_FILE" >/dev/null || fail "Invalid SAM federation configuration."
+
+jq -e '
+  .schema_version == 1
+  and .base_branch == "main"
+  and (.merge_method | IN("squash", "merge", "rebase"))
+  and .require_explicit_opt_in == true
+  and .require_human_approval == true
+  and .require_current_head_approval == true
+  and .require_resolved_review_threads == true
+  and .require_all_checks_successful == true
+  and (.blocking_labels | type == "array")
+  and (.required_workflows | type == "array" and length > 0)
+' "$POLICY_FILE" >/dev/null || fail "Invalid or unsafe SAM auto-merge policy."
 
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated."
 
@@ -28,6 +48,10 @@ trap 'rm -rf "$GATE_BUILD_DIR"' EXIT
 go build -o "$GATE_BUILD_DIR/sam-mq-gate" ./cmd/mq-orchestrator
 
 METHOD="$(jq -r '.merge_method // "squash"' "$CONFIG_FILE")"
+AUTOMERGE_LABEL="$(jq -r '.automerge_label // "automerge"' "$CONFIG_FILE")"
+BLOCKING_LABELS="$(jq -c '.blocking_labels' "$POLICY_FILE")"
+REQUIRED_CHECKS="$(jq -r '.required_workflows[]' "$POLICY_FILE")"
+ALLOW_FORKS="$(jq -r '.allow_fork_prs // false' "$POLICY_FILE")"
 REPOS="$(jq -r '.repositories[] | select(.enabled == true) | .repo' "$CONFIG_FILE")"
 
 [[ -n "$REPOS" ]] || {
@@ -40,7 +64,7 @@ while IFS= read -r repo; do
   echo "[FLEET-AUTOMERGE] Scanning $repo"
 
   allowed_bases="$(jq -c --arg repo "$repo" '.repositories[] | select(.repo == $repo) | (.base_branches // ["main"])' "$CONFIG_FILE")"
-  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName)"
+  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid)"
 
   while IFS= read -r pr; do
     number="$(jq -r '.number' <<<"$pr")"
@@ -48,6 +72,7 @@ while IFS= read -r repo; do
     draft="$(jq -r '.isDraft' <<<"$pr")"
     review="$(jq -r '.reviewDecision // "REVIEW_REQUIRED"' <<<"$pr")"
     base="$(jq -r '.baseRefName' <<<"$pr")"
+    expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
 
     # Resolve required checks and review threads into the canonical Go policy input.
     checks_json="$(gh pr checks "$number" -R "$repo" --json state,bucket 2>/dev/null || printf '[]')"
@@ -108,7 +133,71 @@ while IFS= read -r repo; do
       continue
     fi
 
-    # Queue the PR for GitHub auto-merge. Never use an immediate merge or bypass flag.
+    missing_check=""
+    while IFS= read -r required_check; do
+      [[ -n "$required_check" ]] || continue
+      if ! jq -e --arg required "$required_check" '
+        any(.[]; .name == $required
+          and (((.state // "") == "SUCCESS") or ((.bucket // "") == "pass")))
+      ' <<<"$checks_json" >/dev/null; then
+        missing_check="$required_check"
+        break
+      fi
+    done <<<"$REQUIRED_CHECKS"
+
+    if [[ -n "$missing_check" ]]; then
+      echo "  -> #$number is missing successful required check '$missing_check'; skipped."
+      continue
+    fi
+
+    # Re-read the PR after review/check evaluation. Refuse a stale or changed snapshot.
+    if ! final_pr="$(gh api "repos/$repo/pulls/$number" 2>/dev/null)"; then
+      echo "  -> #$number final PR snapshot is unavailable; skipped."
+      continue
+    fi
+
+    final_head="$(jq -r '.head.sha // ""' <<<"$final_pr")"
+    final_state="$(jq -r '.state // ""' <<<"$final_pr")"
+    final_base="$(jq -r '.base.ref // ""' <<<"$final_pr")"
+    final_repo="$(jq -r '.head.repo.full_name // ""' <<<"$final_pr")"
+    final_draft="$(jq -r '.draft // true' <<<"$final_pr")"
+    final_mergeable="$(jq -r '.mergeable // "unknown"' <<<"$final_pr")"
+    final_mergeable_state="$(jq -r '.mergeable_state // "unknown"' <<<"$final_pr")"
+
+    if [[ "$final_state" != "open" || "$final_head" != "$expected_head_sha" ||
+          "$final_base" != "$base" || "$final_repo" != "$repo" ||
+          "$final_draft" != "false" || "$final_mergeable" != "true" ||
+          "$final_mergeable_state" == "dirty" || "$final_mergeable_state" == "behind" ||
+          "$final_mergeable_state" == "blocked" || "$final_mergeable_state" == "unknown" ]]; then
+      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped."
+      continue
+    fi
+
+    # Recheck the full green status set after re-reading the exact PR head.
+    if ! final_checks="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)" ||
+       ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$final_checks" >/dev/null; then
+      echo "  -> #$number final check snapshot is not completely green; skipped."
+      continue
+    fi
+
+    missing_check=""
+    while IFS= read -r required_check; do
+      [[ -n "$required_check" ]] || continue
+      if ! jq -e --arg required "$required_check" '
+        any(.[]; .name == $required
+          and (((.state // "") == "SUCCESS") or ((.bucket // "") == "pass")))
+      ' <<<"$final_checks" >/dev/null; then
+        missing_check="$required_check"
+        break
+      fi
+    done <<<"$REQUIRED_CHECKS"
+
+    if [[ -n "$missing_check" ]]; then
+      echo "  -> #$number final check snapshot lacks '$missing_check'; skipped."
+      continue
+    fi
+
+    # Queue auto-merge only. GitHub re-evaluates all repository rules before merging.
     if [[ "$DRY_RUN" == "1" ]]; then
       echo "  -> [DRY_RUN] eligible: gh pr merge $number -R $repo --auto --$METHOD"
     else
