@@ -22,13 +22,13 @@ jobs:
         rid: [win-x64, linux-x64]
     steps:
       - name: Check out the calling repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           persist-credentials: false
 
       - name: Check out the pinned SAM control plane
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
           ref: ${{ inputs.control-plane-ref }}
@@ -108,13 +108,13 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Check out the calling repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           persist-credentials: false
 
       - name: Check out the pinned SAM control plane
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
           ref: ${{ inputs.control-plane-ref }}
