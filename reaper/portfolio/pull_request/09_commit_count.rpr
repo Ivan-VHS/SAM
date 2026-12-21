@@ -1,0 +1,17 @@
+# SAM / pull_request / commit_count
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..100000. Host adapters must supply verified values.
+export craft validate_commit_count(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 100000 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_commit_count(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_commit_count(100000) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_commit_count(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_commit_count(100001) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_commit_count("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_commit_count(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_PULL_REQUEST_COMMIT_COUNT:PASS"
