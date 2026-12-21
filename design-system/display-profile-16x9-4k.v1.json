@@ -1,0 +1,97 @@
+{
+  "schema": "ivhs.display-profile.v1",
+  "profile": "16:9 UHD 4K",
+  "canonical_canvas": {
+    "width_px": 3840,
+    "height_px": 2160,
+    "aspect_ratio": "16:9",
+    "orientation": "landscape"
+  },
+  "desktop_window": {
+    "preferred_aspect_ratio": "16:9",
+    "reference_size_px": {
+      "width": 1920,
+      "height": 1080
+    },
+    "uhd_max_size_px": {
+      "width": 2560,
+      "height": 1440
+    },
+    "screen_coverage": 0.94,
+    "centered_on_available_work_area": true,
+    "respect_taskbar_and_safe_areas": true,
+    "screen_height_coverage": 0.92,
+    "resizable": true,
+    "aspect_ratio_policy": "16:9 on desktop; adaptive reflow on narrow or short work areas"
+  },
+  "scaling": {
+    "windows_dpi_awareness": "per-monitor-v2",
+    "use_system_dpi_scale": true,
+    "force_fixed_1x_scaling": false,
+    "typography": "DPI-aware, readable at native 4K density",
+    "layout": "fluid grids, proportional spacing, scalable controls",
+    "runtime_coordinate_space": "logical-pixels",
+    "device_pixel_ratio": "native per-monitor DPI; follow OS scaling",
+    "asset_master_scale": 10,
+    "asset_export_scales": [
+      1,
+      2,
+      3,
+      5,
+      10
+    ],
+    "vector_first": true,
+    "no_false_detail_upscaling": true
+  },
+  "responsive_fallbacks": [
+    {
+      "min_width_px": 2560,
+      "layout": "wide-4k",
+      "target_aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 1600,
+      "layout": "wide-desktop",
+      "target_aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 1024,
+      "layout": "compact-desktop",
+      "columns": 12,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 768,
+      "layout": "tablet",
+      "columns": 8,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 480,
+      "layout": "large-mobile",
+      "columns": 4,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 0,
+      "layout": "single-column-or-stacked",
+      "columns": 4,
+      "allow_reflow": true
+    }
+  ],
+  "implementation_rules": [
+    "Treat 3840x2160 as the canonical visual-regression and capture canvas; keep runtime coordinates in logical pixels.",
+    "Prepare raster masters at 10x from vector or high-resolution sources. Export 1x, 2x, 3x, 5x and 10x variants; select the smallest variant that satisfies native device-pixel ratio.",
+    "Do not enlarge a low-resolution bitmap and describe the interpolated pixels as new detail. Recreate or replace it from a vector/source master.",
+    "Desktop windows should target 94% of available work-area width and 92% of available work-area height, capped at 2560x1440 logical pixels.",
+    "Keep a 16:9 desktop composition where it fits; never force 16:9 when it clips content. Allow users to resize windows and reflow panels.",
+    "Use the monitor work area and per-monitor operating-system DPI scale; never assume physical pixels equal logical pixels.",
+    "At UHD, expand workspace width, grid columns, panel spacing and typography proportionally rather than leaving a small fixed-size island.",
+    "Use 4px base spacing and 8px major spacing increments; align content to shared grid tracks.",
+    "At tablet and mobile sizes, collapse columns before controls or text become too narrow; mobile content uses intrinsic height and vertical scrolling.",
+    "Preserve each product's palette, semantic status colors and visual identity.",
+    "Keep all controls reachable without clipping and respect taskbars, notches, safe areas and fixed docks."
+  ]
+}
