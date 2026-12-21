@@ -1,0 +1,11 @@
+# Reaper CLI entry point for SAM's fail-closed merge queue planner.
+import "reaper_merge_application.rpr" as merge
+
+make eligible := ["pr-101", true, false, true, 1, true, true, false]
+make withheld := ["pr-102", true, false, false, 2, true, true, false]
+make plan := merge["merge_plan"]([eligible, withheld], 1)
+emit "SAM REAPER MERGE CONTROL"
+emit plan[0]
+emit "Eligible pull requests: " ++ text(size(plan[1]))
+emit "Withheld pull requests: " ++ text(size(plan[2]))
+emit "SAM_REAPER_MERGE_APP:PLAN_ONLY"

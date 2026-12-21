@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# JavaScript / TypeScript
+**/node_modules/
+npm-debug.log*
+
+# Rust
+**/target/
+
+# .NET
+**/bin/
+**/obj/
+
+# Build and test output
+/build/
+cmake-build-*/
+dist/
+coverage/
+*.log
+
+# Editors and operating systems
+.idea/
+.vs/
+.DS_Store
+Thumbs.db

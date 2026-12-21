@@ -17,6 +17,12 @@
       "title": "Системные приложения",
       "items": [
         {
+          "name": "SAM Queue Kit",
+          "path": "mini-apps/index.html",
+          "detail": "Локальное приложение-контейнер с 5 мини-приложениями этого репозитория.",
+          "status": "host"
+        },
+        {
           "name": "SAM Control CLI",
           "path": "tools/samctl.py",
           "detail": "Инспекция репозитория и проверка workflow-контрактов.",

@@ -87,6 +87,11 @@ enum SAMSwiftContractProbe {
         let policy = RepositoryPolicy()
         precondition(policy.forcePushEnabled)
         precondition(RiskAndPolicyEvaluator.allowsMergeMethod("squash", policy: policy))
+        do {
+            try ResourceSafetyProbe.run()
+        } catch {
+            fatalError("resource safety probe failed: \(error)")
+        }
         print("SAM_SWIFT_CONTRACT:PASS")
     }
 }

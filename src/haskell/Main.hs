@@ -1,6 +1,7 @@
 module Main where
 
 import MergeGuards
+import ResourceSafety (runResourceSafetyProbe)
 
 eligible :: QueueEvidence
 eligible = QueueEvidence
@@ -23,4 +24,5 @@ main = do
     then fail "red CI must block queue admission" else pure ()
   if canAutoMerge (eligible { approvals = 0 }) /= Rejected "approval_required"
     then fail "missing approval must block queue admission" else pure ()
+  runResourceSafetyProbe
   putStrLn "SAM_HASKELL_CONTRACT:PASS"

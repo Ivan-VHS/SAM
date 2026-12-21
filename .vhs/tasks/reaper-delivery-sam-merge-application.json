@@ -1,0 +1,13 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "reaper-delivery-sam-merge-application",
+  "repository": "Ivan-VHS/SAM",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "reaper",
+  "selected_languages": [
+    "c",
+    "reaper"
+  ],
+  "rationale": "Reaper implements deterministic fail-closed merge eligibility; the SAM host adapter alone retains all GitHub side effects."
+}

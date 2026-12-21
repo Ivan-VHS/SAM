@@ -1,0 +1,17 @@
+# SAM / repository_registry / repo_name_bytes
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..100. Host adapters must supply verified values.
+export craft validate_repo_name_bytes(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 100 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_repo_name_bytes(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_repo_name_bytes(100) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_repo_name_bytes(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_repo_name_bytes(101) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_repo_name_bytes("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_repo_name_bytes(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_REPOSITORY_REGISTRY_REPO_NAME_BYTES:PASS"
