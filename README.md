@@ -170,22 +170,6 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
 
-## Unified GitHub control plane
+## Local merge control room
 
-SAM is the canonical control plane for the Ivan-VHS repository fleet. The same reusable GitHub Actions contract is called by each project, while each repository keeps its own native build and test workflows.
-
-Install the small YAML parser once, then run the same CLI from the SAM checkout:
-
-```sh
-python -m pip install PyYAML==6.0.2
-python tools/samctl.py verify --repo ../Pytyliki
-python tools/samctl.py audit --repo ../Reaper --format json
-python tools/samctl.py fleet list
-python tools/samctl.py fleet dry-run
-```
-
-Use `make sam-verify`, `make sam-audit`, `make fleet-list`, or `make fleet-dry` from this repository. The live queue command is deliberately explicit: `python tools/samctl.py fleet request --confirm`.
-
-The fleet adapter only requests GitHub auto-merge. It never performs an immediate merge, force-push, branch rewrite, or protection bypass. A PR must carry the configured `automerge` label, target an allow-listed base branch, use a Conventional Commit title, have a human approval on its exact current head SHA, have all review threads resolved, pass every reported check, and pass the named SAM workflow contract. Fork PRs and blocking labels are rejected by default. GitHub remains responsible for the final merge decision under repository rules.
-
-The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
+A read-only browser workbench for evaluating local eligibility fixtures is available in [`ui/`](ui/README.md). It does not connect to GitHub or perform merge actions. Run it with `python -m http.server 4173 --directory ui` and open `http://127.0.0.1:4173`.
