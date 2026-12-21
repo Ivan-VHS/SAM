@@ -1,0 +1,36 @@
+name: Design Review Gate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: design-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  design-review:
+    name: design-review-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Self-test review-gate logic
+        run: python3 .github/scripts/design_review_gate.py --self-test
+
+      - name: Collect changed paths and enforce the PR attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename' > "${RUNNER_TEMP}/pr-files.txt"
+          python3 .github/scripts/design_review_gate.py \
+            --event "${GITHUB_EVENT_PATH}" \
+            --files "${RUNNER_TEMP}/pr-files.txt"
