@@ -1,5 +1,15 @@
 # SAM — Safe Auto-Merge
 
+> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
+
+**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+
+
+![SAM unified UI/UX hero](docs/uiux/hero.svg)
+
+**Unified UI/UX 2026:** shared components, accessibility and motion contract; [50-pattern product UX specification](docs/UTKA_UNIFIED_UI_UX_2026.md) (design inventory, not an implementation-status claim).
+
+
 **Polyglot policy and merge-queue control plane.**
 
 SAM coordinates pull-request eligibility, speculative queue planning and repository-level auto-merge. One policy contract is mirrored across C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang and Reaper. Malbolge is kept as an esoteric-language sentinel artifact and is not used for production policy execution.
@@ -131,7 +141,7 @@ SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kas
 - **Transformer descriptor:** the RVoid decoder-only Transformer v1 contract (RMSNorm, RoPE, GQA, SwiGLU) and parameter estimator are included. They validate architecture and artifact metadata; they do not load weights or execute Transformer inference.
 - **Cognitive/evidence operations:** Rust implements bounded numeric feature extraction, typed composition, evidence-backed inference, model prediction as a hypothesis, and counterexample-driven append-only revision. Reaper's Kontexa module adds a Structural Shield, semantic document chunking, context graph, glossary/numeric QA, deterministic motif timelines and heuristic rhythm/prosody signals. Its optional provider adapter is not invoked automatically and requires a separate admitted host route. Kaskad AXIOM and Vyunenko references remain explicit research specifications. K3-ETM-25 and K3-ETM-114 are retained as research registries and lifecycle plans only; the 2,850-stage snapshot records zero proven, implemented or independently reviewed models. Reaper's NeuroC profile is imported as a read-only neurodata contract: inspect/plan/simulate only, no execute mode, host dispatch or neural write/stimulation.
 - **Memory ledger:** Go and PostgreSQL keep only opaque local payload references, hashes, source provenance, purpose and expiry. A trusted local `MemoryConsentVerifier` must validate the explicit consent receipt before storage. Revocation/expiry produces a tombstone plus a payload-deletion request; physical deletion is not claimed until a trusted local storage adapter confirms it.
-- **Domain policies:** Reaper fixtures cover DAK user-mode neural admission, Pytyliki read-only neural-capacity recommendations, VentuSample offline worker-only audio processing, OPlague local read-only device evidence, and Banka NeuroC metadata-only admission (inspect/plan/simulate, no execute, no neural writes, no host dispatch).
+- **Domain policies:** Reaper fixtures cover DAK user-mode neural admission, Pytyliki read-only neural-capacity recommendations, VentuSample offline worker-only audio processing, OPlague local device/driver evidence with approved host lifecycle operations delegated to its managed transaction executor, and Banka NeuroC metadata-only admission (inspect/plan/simulate, no execute, no neural writes, no host dispatch).
 
 ### Run the native neuro tests
 
@@ -145,6 +155,14 @@ The full matrix also runs C11, Go, Rust, TypeScript, SQL, Kontexa cognition/docu
 
 SAM does not contain trained RVoid weights, a tokenizer, an executable Transformer tensor runtime, GPU backend, multimodal foundation model or secure federated weight-aggregation transport. Pytyliki's C11 code is a bounded dense-network runtime, not a Transformer. SELITOL validates peer metadata only; Ghostery is a policy gate, not an OS sandbox. Kaskad's cognitive terms describe computational operations over typed data and evidence, not human consciousness. Tool calls remain proposals and require a separately granted trusted-host adapter. Remote inference, telemetry, memory persistence and training remain disabled unless an explicit versioned contract and trusted adapter permit them.
 
+
+
+## Documentation and governance
+
+- [Documentation index](docs/README.md) — canonical map of policy, contracts and verification.
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md) — shared editorial and semantic rules.
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md) — SAM-specific gates and source ownership.
+- [Compression and integrity standard](docs/DOCUMENTATION_COMPRESSION_STANDARD.md) — shared lossless consolidation rules.
 
 ## New contributor resources
 
