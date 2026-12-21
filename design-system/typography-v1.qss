@@ -1,0 +1,41 @@
+/* IVHS Unified Typography System — UTS-30.
+   Optional Qt Widgets adapter. Apply dynamic property typographyRole where noted.
+   Qt uses the named local family when installed and falls back to the platform default. */
+QWidget {
+    font-family: "Inter";
+}
+
+QLineEdit, QComboBox, QAbstractButton, QMenu, QTabBar, QToolTip {
+    font-family: "Inter";
+}
+
+QPlainTextEdit, QTextEdit, QTableView, QTreeView, QListView {
+    font-family: "IBM Plex Sans";
+}
+
+QPlainTextEdit[typographyRole="code"],
+QTextEdit[typographyRole="code"] {
+    font-family: "JetBrains Mono";
+}
+
+QLabel[typographyRole="display"] {
+    font-family: "Archivo Black";
+    font-weight: 800;
+}
+
+QLabel[typographyRole="editorial"] {
+    font-family: "Literata";
+}
+
+QLabel[typographyRole="condensed"] {
+    font-family: "Oswald";
+}
+
+QLabel[typographyRole="script"] {
+    font-family: "Caveat";
+}
+
+QTableView[typographyRole="data"],
+QTreeView[typographyRole="data"] {
+    font-family: "IBM Plex Mono";
+}
