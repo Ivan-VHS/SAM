@@ -1,5 +1,9 @@
 # SAM documentation
 
+## Controlled architecture
+
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — canonical merge-policy convergence and fail-closed adapter governance.
+
 ## Start here
 
 - [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
@@ -7,6 +11,8 @@
 - [Documentation Control](DOCUMENTATION_CONTROL.md) — SAM-specific policy, adapter, fail-closed and side-effect gates.
 - [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
 - [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
+- [Ecosystem Staged Delivery and Rollout v1](ECOSYSTEM_STAGED_DELIVERY_AND_ROLLOUT_V1.md) — automated commits, exact-SHA PR gates, producer-first integration, update rings and rollback.
+- [Machine-readable rollout contract](../contracts/ecosystem_rollout.v1.json) and [schema](../contracts/ecosystem_rollout.v1.schema.json) — versioned policy enforced by `make validate-rollout` and `make test-rollout`.
 
 ## Canonical policy
 
@@ -18,3 +24,12 @@
 - [Repository workflows](../.github/workflows/) — CI and conformance runners.
 - [Makefile](../Makefile) — local toolchain targets and test commands.
 - [Fleet auto-merge adapter](../scripts/fleet_automerge.sh) — the only remote GitHub auto-merge request path.
+
+## Repository structure
+
+- [Repository structure profile](REPOSITORY_STRUCTURE_PROFILE.md) — canonical directory map, ownership boundaries and safe migration rules.
+- [Unified repository structure standard](https://github.com/Ivan-VHS/DAK/blob/main/docs/REPOSITORY_STRUCTURE_STANDARD.md) — shared rules for files, branches, history and CI.
+
+## Repository reorganization
+
+- [Repository-specific reorganization plan](REPOSITORY_REORGANIZATION_PLAN.md) — concrete migration priorities, canonical paths, safety boundaries and acceptance checks.

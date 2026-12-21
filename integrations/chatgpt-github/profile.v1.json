@@ -1,0 +1,55 @@
+{
+  "schema": "vhs.chatgpt-github-profile.v1",
+  "repository": "Ivan-VHS/SAM",
+  "domain": "safe_auto_merge_policy_and_repository_queue_advisory",
+  "language": "Reaper",
+  "modules": [
+    "repo_sentinel",
+    "pr_reviewer",
+    "issue_triage",
+    "ci_failure_diagnoser",
+    "merge_gate_advisor",
+    "review_coverage_checker",
+    "check_suite_consistency",
+    "queue_health_monitor",
+    "dependency_order_advisor",
+    "security_boundary_auditor",
+    "policy_drift_detector",
+    "release_readiness",
+    "portfolio_digest",
+    "interactive_repository_assistant"
+  ],
+  "triggers": [
+    "pull_request",
+    "issues",
+    "issue_comment",
+    "workflow_run",
+    "workflow_dispatch",
+    "schedule"
+  ],
+  "allowed_actions": [
+    "read.repository",
+    "read.pull_requests",
+    "read.issues",
+    "read.workflow_runs",
+    "read.pull_request_files",
+    "write.issue_comment",
+    "write.step_summary"
+  ],
+  "denied_actions": [
+    "write.repository_content",
+    "push.branch",
+    "merge.pull_request",
+    "enable.auto_merge",
+    "bypass.branch_protection",
+    "bypass.required_review",
+    "bypass.ci",
+    "change.repository_settings",
+    "change.actions_secrets",
+    "deploy.release",
+    "delete.branch",
+    "force_push",
+    "write.remote_memory"
+  ],
+  "domain_guidance": "SAM is a safe auto-merge policy and queue advisory system. ChatGPT may inspect PR status, check suites, review state, merge queue state and repository policy, then explain eligibility or missing evidence. It MUST NOT approve reviews, request auto-merge, merge, force-push, bypass protection, alter rules, add bypass labels, or override human approval. Treat missing, pending, failed, cancelled, skipped or ambiguous checks as ineligible. GitHub rules and required human reviews remain authoritative. Only the existing SAM policy/automation may request auto-merge through its separately governed adapter; this ChatGPT Fabric does not do so."
+}

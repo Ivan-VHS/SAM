@@ -1,0 +1,17 @@
+# SAM / pull_request / pr_number
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..2147483647. Host adapters must supply verified values.
+export craft validate_pr_number(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 2147483647 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_pr_number(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_pr_number(2147483647) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_pr_number(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_pr_number(2147483648) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_pr_number("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_pr_number(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_PULL_REQUEST_PR_NUMBER:PASS"
