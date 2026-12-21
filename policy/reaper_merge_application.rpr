@@ -1,0 +1,53 @@
+# SAM Reaper application policy: deterministic, fail-closed merge eligibility.
+# This module plans eligibility only. GitHub auto-merge remains a separate,
+# permissioned host adapter and GitHub performs the final merge after its rules.
+export make DEFAULT_MINIMUM_APPROVALS := 1
+export make MAX_QUEUE_BATCH := 5
+
+export craft pull_request_record_valid(pr) {
+    when kind(pr) != "list" or size(pr) != 8 { yield false }
+    when kind(pr[0]) != "text" or pr[0] == "" { yield false }
+    when kind(pr[1]) != "boolean" or kind(pr[2]) != "boolean" or kind(pr[3]) != "boolean" { yield false }
+    when kind(pr[4]) != "number" or kind(pr[5]) != "boolean" or kind(pr[6]) != "boolean" or kind(pr[7]) != "boolean" { yield false }
+    when pr[4] < 0 or pr[4] > 100 or pr[4] % 1 != 0 { yield false }
+    yield true
+}
+
+export craft merge_eligibility(pr, minimum_approvals) {
+    when not pull_request_record_valid(pr) { yield "DENY_MALFORMED_PULL_REQUEST" }
+    when kind(minimum_approvals) != "number" or minimum_approvals < 1 or minimum_approvals > 10 or minimum_approvals % 1 != 0 { yield "DENY_INVALID_APPROVAL_POLICY" }
+    when pr[1] != true { yield "DENY_CLOSED_PULL_REQUEST" }
+    when pr[2] == true { yield "DENY_DRAFT_PULL_REQUEST" }
+    when pr[3] != true { yield "DENY_CI_NOT_GREEN" }
+    when pr[4] < minimum_approvals { yield "DENY_INSUFFICIENT_HUMAN_APPROVAL" }
+    when pr[5] != true { yield "DENY_UNRESOLVED_REVIEW_THREADS" }
+    when pr[6] != true { yield "DENY_MISSING_AUTOMERGE_INTENT" }
+    when pr[7] == true { yield "DENY_BLOCKING_LABEL" }
+    yield "ELIGIBLE_FOR_GITHUB_AUTOMERGE_REQUEST"
+}
+
+export craft queue_batch_valid(pull_requests) {
+    when kind(pull_requests) != "list" or size(pull_requests) > MAX_QUEUE_BATCH { yield false }
+    vary seen := []
+    each pr in pull_requests {
+        when not pull_request_record_valid(pr) { yield false }
+        when contains(seen, pr[0]) { yield false }
+        change seen := push(seen, pr[0])
+    }
+    yield true
+}
+
+export craft merge_plan(pull_requests, minimum_approvals) {
+    when not queue_batch_valid(pull_requests) { yield ["DENY_INVALID_QUEUE_BATCH", [], []] }
+    vary eligible := []
+    vary withheld := []
+    each pr in pull_requests {
+        make decision := merge_eligibility(pr, minimum_approvals)
+        when decision == "ELIGIBLE_FOR_GITHUB_AUTOMERGE_REQUEST" {
+            change eligible := push(eligible, [pr[0], decision])
+        } otherwise {
+            change withheld := push(withheld, [pr[0], decision])
+        }
+    }
+    yield ["PLAN_ONLY_NO_REMOTE_SIDE_EFFECT", eligible, withheld]
+}

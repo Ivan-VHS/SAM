@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "sam",
+    "name": "SAM",
+    "repository": "Ivan-VHS/SAM",
+    "domain": "Policy-first pull-request eligibility, merge queue planning and GitHub auto-merge actuation"
+  },
+  "releaseTrain": "nextgen-2026.12",
+  "contracts": {
+    "provided": [
+      {
+        "id": "org.ivanvhs.merge-decision/1.0",
+        "version": "1.0",
+        "direction": "provided"
+      },
+      {
+        "id": "org.ivanvhs.repo-evidence/1.0",
+        "version": "1.0",
+        "direction": "provided"
+      }
+    ],
+    "consumed": [
+      {
+        "id": "org.ivanvhs.application-manifest/1.0",
+        "version": "1.0",
+        "direction": "consumed",
+        "mode": "validated-snapshot"
+      },
+      {
+        "id": "org.ivanvhs.compiler-diagnostic/1.0",
+        "version": "1.0",
+        "direction": "consumed",
+        "mode": "validated-snapshot"
+      },
+      {
+        "id": "org.ivanvhs.measurement-receipt/1.0",
+        "version": "1.0",
+        "direction": "consumed",
+        "mode": "validated-snapshot"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "sam.intake",
+      "maturity": "contract-ready",
+      "runtimeAdapter": "not-included-in-this-overlay"
+    },
+    {
+      "id": "sam.merge-gate",
+      "maturity": "contract-ready",
+      "runtimeAdapter": "not-included-in-this-overlay"
+    },
+    {
+      "id": "sam.change-graph",
+      "maturity": "contract-ready",
+      "runtimeAdapter": "not-included-in-this-overlay"
+    },
+    {
+      "id": "sam.queue-plan",
+      "maturity": "contract-ready",
+      "runtimeAdapter": "not-included-in-this-overlay"
+    },
+    {
+      "id": "sam.github-actuator",
+      "maturity": "contract-ready",
+      "runtimeAdapter": "not-included-in-this-overlay"
+    },
+    {
+      "id": "sam.decision-receipt",
+      "maturity": "contract-ready",
+      "runtimeAdapter": "not-included-in-this-overlay"
+    }
+  ],
+  "guardrails": [
+    "One canonical readable policy is authoritative; language adapters are conforming implementations, not competing controllers.",
+    "Only the GitHub actuator may request host auto-merge.",
+    "Never bypass required reviews, CI checks, branch protection or rulesets.",
+    "Idempotency and evidence freshness are required for every action request.",
+    "A request accepted by the host is not the same as a completed merge."
+  ],
+  "qualityGates": [
+    "manifest-and-example-validation",
+    "provider-consumer-contract-graph",
+    "foreign-producer-rejection",
+    "undeclared-contract-rejection",
+    "payload-integrity-validation",
+    "project-native-ci-before-merge"
+  ]
+}

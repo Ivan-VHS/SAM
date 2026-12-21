@@ -3,9 +3,6 @@ name: Update Behind Pull Request Branches
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/update-behind-pr-branches.yml"
-      - ".github/auto-merge-omega-policy.v1.json"
   schedule:
     - cron: "*/20 * * * *"
   pull_request:
@@ -15,7 +12,6 @@ on:
 
 # This workflow only calls GitHub's PR update API. It never checks out or executes PR code.
 permissions:
-  actions: write
   contents: write
   pull-requests: write
 
@@ -114,8 +110,7 @@ jobs:
             local update_output update_status
             if update_output="$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$number/update-branch" \
               -f "expected_head_sha=$current_sha" 2>&1)"; then
-              echo "Updated PR #$number; dispatching required validation workflows."
-              dispatch_required_workflows "$number" "$head_branch"
+              echo "Updated PR #$number; GitHub will emit the normal synchronize event."
             else
               update_status=$?
               if grep -Fq "HTTP 422" <<< "$update_output"; then

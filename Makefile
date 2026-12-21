@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request validate-rollout test-rollout test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
 samctl:
 	python tools/samctl.py --help
@@ -19,6 +19,12 @@ fleet-dry:
 
 fleet-request:
 	python tools/samctl.py fleet request --confirm
+
+validate-rollout:
+	python tools/validate_ecosystem_rollout.py --repo-root .
+
+test-rollout:
+	python -m unittest discover -s tests -p 'test_ecosystem_rollout_contract.py' -v
 
 test-neuro-native:
 	bash scripts/test_neuro_native.sh
@@ -81,9 +87,12 @@ test-malbolge:
 
 test-reaper:
 	python -m reaper --check policy/merge_queue_policy.rpr
+	python -m reaper --check dashboard/experience_shell.rpr
+	python -m reaper --check tests/dashboard_experience_shell.rpr
+	python -m reaper tests/dashboard_experience_shell.rpr
 	python -m reaper --check neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
 	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
 
-test-all: sam-verify test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+test-all: sam-verify validate-rollout test-rollout test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper

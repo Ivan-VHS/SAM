@@ -1,0 +1,356 @@
+/* IVHS Concept Surface Layer 2026
+ * Material and interaction primitives only. Product palettes, status colours,
+ * data visualisations and typography remain owned by each repository.
+ */
+:root {
+  --cv-panel: var(--ivhs-surface, var(--surface, var(--panel, rgba(255,255,255,.055))));
+  --cv-raised: var(--ivhs-surface-raised, var(--raised, var(--panel2, rgba(255,255,255,.085))));
+  --cv-ink: var(--ivhs-text, var(--text, var(--ink, currentColor)));
+  --cv-muted: var(--ivhs-text-muted, var(--muted, currentColor));
+  --cv-border: var(--ivhs-border, var(--line, color-mix(in srgb, currentColor 18%, transparent)));
+  --cv-accent: var(--ivhs-accent, var(--accent, currentColor));
+  --cv-focus: var(--ivhs-focus, var(--focus, var(--cv-accent)));
+  --cv-motion-fast: 120ms;
+  --cv-motion-panel: 220ms;
+  --cv-motion-open: 320ms;
+}
+[data-concept-family] {
+  --cv-radius: 16px;
+  --cv-radius-small: 10px;
+  --cv-elevation: 0 18px 42px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.08);
+  --cv-relief: 0 1px rgba(255,255,255,.10), 0 -1px rgba(0,0,0,.16);
+  --cv-edge: 1px solid var(--cv-border);
+  --cv-shape: none;
+}
+[data-concept-family="aether"] {
+  --cv-radius: 24px;
+  --cv-radius-small: 16px;
+  --cv-elevation: 0 22px 58px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.24);
+  --cv-relief: inset 0 1px rgba(255,255,255,.32), 0 1px rgba(0,0,0,.06);
+}
+[data-concept-family="neonpulse"] {
+  --cv-radius: 14px;
+  --cv-radius-small: 9px;
+  --cv-elevation: 0 18px 46px rgba(0,0,0,.32), 0 0 0 1px color-mix(in srgb, var(--cv-accent) 18%, transparent);
+  --cv-relief: inset 0 0 0 1px color-mix(in srgb, var(--cv-accent) 20%, transparent);
+}
+[data-concept-family="bioroot"] {
+  --cv-radius: 30px 14px 26px 14px;
+  --cv-radius-small: 18px 8px 16px 8px;
+  --cv-elevation: 0 18px 40px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.18);
+  --cv-relief: inset 0 1px rgba(255,255,255,.22), 0 1px rgba(0,0,0,.08);
+}
+[data-concept-family="chronos"] {
+  --cv-radius: 12px;
+  --cv-radius-small: 7px;
+  --cv-elevation: 0 16px 36px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.12);
+  --cv-relief: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(0,0,0,.12);
+}
+[data-concept-family="voxel"] {
+  --cv-radius: 4px;
+  --cv-radius-small: 2px;
+  --cv-elevation: 6px 6px 0 rgba(0,0,0,.16), 0 16px 28px rgba(0,0,0,.12);
+  --cv-relief: inset 0 0 0 1px rgba(255,255,255,.12);
+}
+[data-concept-family="origami"] {
+  --cv-radius: 8px;
+  --cv-radius-small: 4px;
+  --cv-elevation: 0 16px 34px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.30);
+  --cv-relief: inset 0 1px rgba(255,255,255,.42), 0 1px rgba(0,0,0,.10);
+}
+
+.cv-surface,
+.cv-card,
+.cv-panel {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  color: var(--cv-ink);
+  background: var(--cv-panel);
+  border: var(--cv-edge);
+  border-radius: var(--cv-radius);
+  box-shadow: var(--cv-elevation);
+}
+.cv-surface::after,
+.cv-card::after,
+.cv-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(148deg, rgba(255,255,255,.075), transparent 36%, rgba(0,0,0,.055));
+}
+.cv-card { padding: clamp(14px, 2.2vw, 24px); }
+.cv-panel { padding: clamp(16px, 2.5vw, 28px); }
+.cv-raised {
+  background: var(--cv-raised);
+  box-shadow: var(--cv-relief), 0 8px 22px rgba(0,0,0,.12);
+}
+.cv-action {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 16px;
+  color: inherit;
+  background: var(--cv-raised);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-small);
+  box-shadow: var(--cv-relief);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--cv-motion-fast) ease, box-shadow var(--cv-motion-fast) ease, border-color var(--cv-motion-fast) ease;
+}
+.cv-action:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--cv-accent) 60%, var(--cv-border)); }
+.cv-action:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(0,0,0,.16); }
+.cv-action:focus-visible,
+.cv-accordion > summary:focus-visible,
+.cv-envelope > summary:focus-visible {
+  outline: 2px solid var(--cv-focus);
+  outline-offset: 3px;
+}
+.cv-kicker {
+  margin: 0;
+  color: var(--cv-muted);
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .14em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+.cv-meta { color: var(--cv-muted); font-size: .82rem; line-height: 1.45; }
+.cv-icon-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  aspect-ratio: 1;
+  color: inherit;
+  background: var(--cv-raised);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-small);
+  box-shadow: var(--cv-relief);
+}
+
+/* Origami / accordion: native details keeps keyboard and touch behaviour. */
+.cv-accordion,
+.cv-envelope {
+  overflow: clip;
+  color: inherit;
+  background: var(--cv-panel);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius);
+  box-shadow: var(--cv-relief);
+}
+.cv-accordion + .cv-accordion,
+.cv-envelope + .cv-envelope { margin-top: 10px; }
+.cv-accordion > summary,
+.cv-envelope > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding: 13px 18px;
+  color: inherit;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.cv-accordion > summary::-webkit-details-marker,
+.cv-envelope > summary::-webkit-details-marker { display: none; }
+.cv-accordion > summary::after,
+.cv-envelope > summary::after {
+  content: "+";
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cv-border);
+  border-radius: 50%;
+  transition: transform var(--cv-motion-panel) ease;
+}
+.cv-accordion[open] > summary::after,
+.cv-envelope[open] > summary::after { transform: rotate(45deg); }
+.cv-accordion__body {
+  padding: 4px 18px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--cv-border) 70%, transparent);
+  animation: cv-unfold var(--cv-motion-open) cubic-bezier(.2,.7,.2,1) both;
+}
+.cv-accordion[open] > summary { box-shadow: inset 0 -1px color-mix(in srgb, var(--cv-border) 55%, transparent); }
+
+/* Portfolio folio: layered document leaves with an obvious reading order. */
+.cv-folio {
+  display: grid;
+  grid-template-columns: minmax(112px, .72fr) minmax(0, 1.8fr);
+  gap: 0;
+  overflow: hidden;
+  color: inherit;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius);
+  background: var(--cv-panel);
+  box-shadow: var(--cv-elevation);
+}
+.cv-folio__cover {
+  position: relative;
+  min-height: 150px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--cv-raised);
+  border-right: 1px solid var(--cv-border);
+  box-shadow: inset -8px 0 16px rgba(0,0,0,.08);
+}
+.cv-folio__cover::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, transparent 49%, color-mix(in srgb, var(--cv-border) 72%, transparent) 50%, var(--cv-panel) 54%);
+}
+.cv-folio__sheets { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 8px; padding: 12px; }
+.cv-folio__sheet {
+  min-width: 0;
+  padding: 12px;
+  background: color-mix(in srgb, var(--cv-raised) 72%, transparent);
+  border: 1px solid var(--cv-border);
+  border-radius: calc(var(--cv-radius-small) * .8);
+  box-shadow: inset 0 1px rgba(255,255,255,.10);
+}
+
+/* Multi-tool pocket: individually labelled compartments, no mystery controls. */
+.cv-pocket {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius);
+  background: var(--cv-raised);
+  box-shadow: var(--cv-relief), var(--cv-elevation);
+}
+.cv-pocket__slot {
+  min-width: 0;
+  min-height: 76px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-small);
+  background: var(--cv-panel);
+}
+
+/* Soundbox: a contained media surface; it never starts playback on its own. */
+.cv-soundbox {
+  display: grid;
+  grid-template-columns: minmax(88px, .62fr) minmax(0, 1.4fr);
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius);
+  background: var(--cv-panel);
+  box-shadow: var(--cv-elevation);
+}
+.cv-soundbox__art {
+  min-height: 112px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-small);
+  background: var(--cv-raised);
+  box-shadow: var(--cv-relief);
+}
+.cv-soundbox__tracks { display: grid; gap: 8px; align-content: center; }
+.cv-soundbox__track { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border: 1px solid var(--cv-border); border-radius: 7px; }
+
+/* Envelope: notification/message reveal remains explicit and user-triggered. */
+.cv-envelope { transform-origin: 50% 0; }
+.cv-envelope__letter {
+  margin: 0 14px 14px;
+  padding: 16px;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-small);
+  background: var(--cv-raised);
+  animation: cv-unfold var(--cv-motion-open) cubic-bezier(.2,.7,.2,1) both;
+}
+.cv-unfold { perspective: 900px; }
+.cv-unfold__panel { transform-origin: top center; transition: transform var(--cv-motion-open) cubic-bezier(.2,.7,.2,1); }
+.cv-unfold.is-open .cv-unfold__panel { transform: rotateX(0); }
+.cv-unfold:not(.is-open) .cv-unfold__panel { transform: rotateX(-8deg); }
+
+/* Family signatures change geometry and material, never semantic data colours. */
+[data-concept-family="aether"] .cv-surface,
+[data-concept-family="aether"] .cv-card,
+[data-concept-family="aether"] .cv-panel { backdrop-filter: blur(14px) saturate(1.12); }
+[data-concept-family="neonpulse"] .cv-surface,
+[data-concept-family="neonpulse"] .cv-card,
+[data-concept-family="neonpulse"] .cv-panel { box-shadow: var(--cv-elevation), 0 0 22px color-mix(in srgb, var(--cv-accent) 8%, transparent); }
+[data-concept-family="bioroot"] .cv-surface::after,
+[data-concept-family="bioroot"] .cv-card::after { background: radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.12), transparent 58%); }
+[data-concept-family="chronos"] .cv-surface,
+[data-concept-family="chronos"] .cv-card,
+[data-concept-family="chronos"] .cv-panel { background-image: radial-gradient(circle at 50% 0%, rgba(255,255,255,.055), transparent 62%); }
+[data-concept-family="voxel"] .cv-surface,
+[data-concept-family="voxel"] .cv-card,
+[data-concept-family="voxel"] .cv-panel { box-shadow: var(--cv-elevation); }
+[data-concept-family="origami"] .cv-fold {
+  position: relative;
+  isolation: isolate;
+}
+[data-concept-family="origami"] .cv-fold::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(135deg, transparent 48%, color-mix(in srgb, var(--cv-border) 72%, transparent) 50%, var(--cv-raised) 53%);
+  filter: drop-shadow(-1px 1px 1px rgba(0,0,0,.16));
+}
+
+/* Layout remains useful on narrow screens and at high zoom. */
+@media (max-width: 680px) {
+  .cv-folio { grid-template-columns: 1fr; }
+  .cv-folio__cover { min-height: 76px; border-right: 0; border-bottom: 1px solid var(--cv-border); }
+  .cv-pocket { grid-template-columns: 1fr 1fr; }
+  .cv-soundbox { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-action,
+  .cv-accordion > summary::after,
+  .cv-envelope > summary::after,
+  .cv-unfold__panel { transition-duration: 1ms !important; }
+  .cv-accordion__body,
+  .cv-envelope__letter { animation: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-concept-family="aether"] .cv-surface,
+  [data-concept-family="aether"] .cv-card,
+  [data-concept-family="aether"] .cv-panel { backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .cv-surface, .cv-card, .cv-panel, .cv-accordion, .cv-envelope, .cv-folio, .cv-pocket, .cv-soundbox {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+  .cv-action { border: 1px solid ButtonText; }
+}
+@keyframes cv-unfold {
+  from { opacity: .4; transform: translateY(-5px) scaleY(.96); transform-origin: top center; }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}

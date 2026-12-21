@@ -16,7 +16,7 @@ export make RVOID_MAX_CITATIONS := 256
 export make RVOID_MODALITIES := ["text", "image", "audio", "video", "document", "code"]
 export make RVOID_TASKS := ["chat", "reasoning", "coding", "vision", "audio", "video", "search", "agent", "embedding", "reranking", "summarization"]
 export make RVOID_CAPABILITIES := ["chat", "reasoning", "coding", "vision", "audio_input", "audio_output", "video", "web_search", "tool_call", "json_mode", "streaming", "long_context", "embeddings", "reranking"]
-export make RVOID_ADAPTERS := ["ollama", "llama_cpp", "openai_compatible", "gemini_api", "qwen_api"]
+export make RVOID_ADAPTERS := ["ollama", "llama_cpp", "openai_compatible", "openai_responses", "anthropic_api", "gemini_api", "qwen_api"]
 export make RVOID_TOOLS := ["web_search", "file_search", "read_project", "run_tests", "write_project", "image_generation", "audio_transcription"]
 export make RVOID_PRIVACY_MODES := ["local_only", "remote_allowed"]
 export make RVOID_LIFECYCLE_STATES := ["contract_only", "validated", "bound", "disabled"]
@@ -152,7 +152,7 @@ export craft validate_provider(item) {
     when contains(["ollama", "llama_cpp"], item[3]) and item[2] != "local" {
         yield "RVOID-MODEL-0012: Ollama and llama.cpp adapters must be local"
     }
-    when contains(["gemini_api", "qwen_api"], item[3]) and item[2] != "remote" {
+    when contains(["openai_compatible", "openai_responses", "anthropic_api", "gemini_api", "qwen_api"], item[3]) and item[2] != "remote" {
         yield "RVOID-MODEL-0013: vendor API adapters must be remote"
     }
     when not contains(RVOID_LIFECYCLE_STATES, item[10]) {
