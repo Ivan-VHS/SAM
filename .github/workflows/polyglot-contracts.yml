@@ -204,7 +204,7 @@ jobs:
           for script in scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh; do bash -n "$script"; done
           bash scripts/test_fleet_automerge.sh
           shellcheck scripts/fleet_automerge.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh
-      - uses: leafo/gh-actions-lua@v10
+      - uses: leafo/gh-actions-lua@v13
         with:
           luaVersion: "5.4"
       - name: Test rate limiter
