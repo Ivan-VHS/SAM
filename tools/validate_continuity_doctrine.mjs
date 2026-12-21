@@ -91,7 +91,7 @@ export function audit(root, expectedRepository = "") {
       if (!item.candidate_evidence?.length) errors.push(`${id} implemented without evidence`);
       if (typeof item.verified_revision !== "string" || item.verified_revision.length < 7) errors.push(`${id} implemented without verified_revision`);
     }
-    if (item.status === "partial" && item.verification_command.startsWith(UNASSIGNED)) errors.push(`${id} partial without an assigned check`);
+    if (item.status === "partial" && item.verification_command.startsWith(UNASSIGNED)) errors.push(`${id} partial status needs an assigned check`);
     if (item.status === "planned" && !item.verification_command.startsWith(UNASSIGNED)) warnings.push(`${id} is planned but has a check command; review status`);
   }
   return { errors, warnings, counts, repository: ledger.repository };
@@ -138,7 +138,7 @@ function selfTest() {
     partialClaim.controls[0].status = "partial";
     fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(partialClaim));
     const partialResult = audit(root, "test/project");
-    if (!partialResult.errors.some(message => message.includes("partial status needs an assigned check"))) throw new Error("Unverified partial claim was not rejected");
+    if (!partialResult.errors.some(message => message.includes("partial without an assigned check"))) throw new Error("Unverified partial claim was not rejected");
 
     const unsafePath = JSON.parse(JSON.stringify(baseline));
     unsafePath.controls[0].candidate_evidence = [{ path: "../../outside", meaning: "malicious traversal test" }];

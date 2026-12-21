@@ -1,0 +1,142 @@
+# Reaper-native UI/UX profile v1 — SAM Safe Auto-Merge.
+# Canonical product-specific interaction policy; native host effects remain explicit.
+
+export make PRODUCT_UI_SCHEMA := "reaper.product-ui-profile.v1"
+export make PRODUCT_UI_VERSION := 1
+export make PRODUCT_UI_ID := "sam"
+export make PRODUCT_UI_TITLE := "SAM Safe Auto-Merge"
+
+export craft product_ui_page_catalog() { yield [["overview","Merge eligibility overview","sam.policy.inspect"],["repositories","Configured repository allow-list","sam.repositories.read"],["pull-requests","Pull request inventory","sam.pull_requests.read"],["queue","Speculative merge queue","sam.queue.inspect"],["policy","Canonical Reaper merge policy","sam.policy.read"],["checks","Required CI checks","sam.checks.read"],["review-threads","Approval and resolved review threads","sam.reviews.read"],["audit","Merge request audit receipts","sam.audit.read"],["settings","Explicit fleet settings","sam.settings.write"]] }
+
+export craft product_ui_text_valid(value) {
+    when kind(value) != "text" { yield false }
+    yield size(trim(value)) > 0
+}
+
+export craft product_ui_unique(values) {
+    when kind(values) != "list" { yield false }
+    each index in range(0, size(values)) {
+        each other in range(index + 1, size(values)) {
+            when values[index] == values[other] { yield false }
+        }
+    }
+    yield true
+}
+
+export craft product_ui_profile_contract_valid() {
+    when PRODUCT_UI_VERSION != 1 or not product_ui_text_valid(PRODUCT_UI_ID) { yield false }
+    make catalog := product_ui_page_catalog()
+    when size(catalog) < 1 or size(catalog) > 32 { yield false }
+    vary ids := []
+    each page in catalog {
+        when kind(page) != "list" or size(page) != 3 { yield false }
+        each field in page { when not product_ui_text_valid(field) { yield false } }
+        change ids := push(ids, page[0])
+    }
+    yield product_ui_unique(ids)
+}
+
+export craft product_ui_page_valid(page_id) {
+    when not product_ui_text_valid(page_id) { yield false }
+    each page in product_ui_page_catalog() {
+        when page[0] == page_id { yield true }
+    }
+    yield false
+}
+
+export craft product_ui_page_capability(page_id) {
+    each page in product_ui_page_catalog() {
+        when page[0] == page_id { yield page[2] }
+    }
+    yield ""
+}
+
+export craft product_ui_layout(width, height, scale_milli) {
+    when kind(width) != "number" or kind(height) != "number" or kind(scale_milli) != "number" {
+        yield ["ERR", "viewport values must be numeric"]
+    }
+    when width < 320 or width > 32768 or height < 240 or height > 32768 {
+        yield ["ERR", "viewport outside supported bounds"]
+    }
+    when scale_milli < 1000 or scale_milli > 3000 or scale_milli % 1 != 0 {
+        yield ["ERR", "DPI scale must be an integer per-mille value from 1000 to 3000"]
+    }
+    when width <= 820 { yield ["OK", ["narrow", 1, width, height, scale_milli]] }
+    when width <= 1280 { yield ["OK", ["medium", 2, width, height, scale_milli]] }
+    yield ["OK", ["wide", 3, width, height, scale_milli]]
+}
+
+export craft product_ui_theme_tokens() { yield ["#050505", "#FFFFFF", "#FFD700", "#050505"] }
+export craft product_ui_theme_valid(tokens) { yield tokens == product_ui_theme_tokens() }
+
+export craft product_ui_motion_budget(requested_ms, reduced_motion, eco_mode) {
+    when kind(requested_ms) != "number" or requested_ms < 0 or requested_ms > 5000 {
+        yield ["ERR", "invalid motion duration"]
+    }
+    when kind(reduced_motion) != "boolean" or kind(eco_mode) != "boolean" {
+        yield ["ERR", "motion preferences must be boolean"]
+    }
+    when reduced_motion or eco_mode {
+        when requested_ms > 80 { yield ["OK", [80, "bounded-fade-only"]] }
+        yield ["OK", [requested_ms, "bounded-fade-only"]]
+    }
+    when requested_ms > 380 { yield ["OK", [380, "expressive-capped"]] }
+    yield ["OK", [requested_ms, "expressive"]]
+}
+
+export craft product_ui_focus_order_valid(controls) {
+    when kind(controls) != "list" or size(controls) > 128 { yield false }
+    vary ids := []
+    each control in controls {
+        when kind(control) != "list" or size(control) != 3 { yield false }
+        when not product_ui_text_valid(control[0]) or not product_ui_text_valid(control[1]) { yield false }
+        when kind(control[2]) != "boolean" or contains(ids, control[0]) { yield false }
+        change ids := push(ids, control[0])
+    }
+    yield true
+}
+
+export craft product_ui_action_needs_confirmation(action) {
+    yield contains(["delete", "replace", "publish", "export", "generate", "restore", "merge", "shutdown", "change-display", "apply"], action)
+}
+
+export craft product_ui_action_decision(page_id, action, scope, capability_granted, confirmed) {
+    when not product_ui_page_valid(page_id) { yield "deny-unknown-page" }
+    when not product_ui_text_valid(action) { yield "deny-invalid-action" }
+    when kind(scope) != "text" or kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when scope != "app_session" { yield "deny-scope" }
+    when capability_granted != true { yield "deny-capability" }
+    when product_ui_action_needs_confirmation(action) and confirmed != true {
+        yield "deny-confirmation"
+    }
+    yield "prepare-authorized-host-request"
+}
+
+export craft product_ui_status_valid(status) {
+    yield contains(["success", "warning", "error", "info", "pending", "unavailable"], status)
+}
+
+assert(product_ui_profile_contract_valid(), "product UI profile is malformed")
+assert(product_ui_page_valid("overview"), "first product route is missing")
+assert(not product_ui_page_valid("unknown-page"), "unknown route was accepted")
+assert(product_ui_page_capability("overview") == "sam.policy.inspect", "route capability mismatch")
+assert(product_ui_layout(820, 600, 1500)[1][0] == "narrow", "narrow breakpoint mismatch")
+assert(product_ui_layout(821, 600, 1250)[1][0] == "medium", "medium breakpoint mismatch")
+assert(product_ui_layout(1280, 800, 1000)[1][0] == "medium", "medium upper breakpoint mismatch")
+assert(product_ui_layout(1281, 900, 2000)[1][0] == "wide", "wide breakpoint mismatch")
+assert(product_ui_layout(0, 900, 1000)[0] == "ERR", "invalid viewport accepted")
+assert(product_ui_theme_valid(["#050505", "#FFFFFF", "#FFD700", "#050505"]), "canonical palette rejected")
+assert(not product_ui_theme_valid(["#050505", "#B0B0B0", "#FFD700", "#050505"]), "muted text palette accepted")
+assert(product_ui_motion_budget(320, true, false)[1][0] == 80, "reduced motion budget mismatch")
+assert(product_ui_motion_budget(500, false, true)[1][0] == 80, "eco motion budget mismatch")
+assert(product_ui_motion_budget(500, false, false)[1][0] == 380, "expressive motion cap mismatch")
+make focus_controls := [["nav.home", "Home", true], ["action.open", "Open workspace", true], ["action.export", "Export report", false]]
+assert(product_ui_focus_order_valid(focus_controls), "accessible focus sequence rejected")
+assert(not product_ui_focus_order_valid([["same", "One", true], ["same", "Two", true]]), "duplicate focus target accepted")
+assert(product_ui_action_decision("overview", "delete", "app_session", true, false) == "deny-confirmation", "unconfirmed destructive action accepted")
+assert(product_ui_action_decision("overview", "delete", "app_session", true, true) == "prepare-authorized-host-request", "confirmed action rejected")
+assert(product_ui_action_decision("overview", "open", "global", true, true) == "deny-scope", "global scope accepted")
+assert(product_ui_status_valid("unavailable") and not product_ui_status_valid("healthy_fake"), "status vocabulary mismatch")
+emit "REAPER_PRODUCT_UI_PROFILE_V1_OK"
