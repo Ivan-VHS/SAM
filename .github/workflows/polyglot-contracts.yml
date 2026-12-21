@@ -94,9 +94,22 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
-      - name: Build and execute contract probe
+          dotnet-version: "10.0.x"
+      - name: Build and execute SAM repository policy probe
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
+      - name: Build and execute shared ecosystem contract smoke suite
+        run: dotnet run --project Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release
+      - name: Verify C11 and C17 loop-modifier ABI
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ecosystem-abi"
+          for standard in c11 c17; do
+            cc -std="$standard" -Wall -Wextra -Werror -pedantic \
+              -I Ecosystem.Contracts/native \
+              Ecosystem.Contracts/native/verify_abi.c \
+              -o "$RUNNER_TEMP/ecosystem-abi/verify-$standard"
+            "$RUNNER_TEMP/ecosystem-abi/verify-$standard"
+          done
 
   cpp:
     name: C++20 merge queue policy parity
