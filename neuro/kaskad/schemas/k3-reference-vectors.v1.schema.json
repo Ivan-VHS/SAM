@@ -87,6 +87,12 @@
           "status": {
             "type": "string",
             "const": "reference_expected_not_execution_pass"
+          },
+          "input_profile": {
+            "type": "string",
+            "enum": [
+              "K3-PAD"
+            ]
           }
         },
         "allOf": [
@@ -154,7 +160,7 @@
           },
           "decimal": {
             "type": "string",
-            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            "pattern": "^(?:0|[1-9][0-9]*)$"
           },
           "separator_count": {
             "type": "integer",
@@ -164,6 +170,7 @@
             "type": "boolean"
           },
           "profile": {
+            "type": "string",
             "enum": [
               "K3",
               "K3-PAD",
@@ -215,6 +222,14 @@
         "canonical_word": {
           "type": "string",
           "minLength": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "canonical",
+            "K3-PAD",
+            "K3-RAW"
+          ]
         }
       }
     }
