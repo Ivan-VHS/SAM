@@ -1,1 +1,86 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050505"><title>Ivan-VHS · System Control Center</title><link rel="stylesheet" href="./styles.css"></head><body><header class="bar"><a class="brand" href="#"><b>IVAN-VHS</b><small>SYSTEM CONTROL / 2026</small></a><nav><a id="repo" target="_blank">REPOSITORY ↗</a><a id="actions" target="_blank">CI / ACTIONS ↗</a><a id="releases" target="_blank">RELEASES ↗</a></nav></header><main><section class="hero"><p class="eyebrow">● PROJECT OPERATING SURFACE <span id="repoName"></span></p><div class="heroGrid"><div><p class="yellow" id="product"></p><h1 id="title">System Control Center</h1><p class="tag" id="tag"></p><p class="desc" id="desc"></p><div class="buttons"><a id="mainLink" class="primary" target="_blank">ОТКРЫТЬ ГЛАВНОЕ ПРИЛОЖЕНИЕ ↗</a><a id="mapLink" class="secondary" href="../CONTROL_CENTER.md" target="_blank">КАРТА СИСТЕМЫ ↗</a></div></div><aside><small>PRIMARY APPLICATION</small><h2 id="mainName"></h2><p id="mainRole"></p><label>ENTRY POINT</label><code id="mainPath"></code><p id="mainStatus" class="status"></p></aside></div><div id="stats" class="stats"></div></section><section class="catalogue"><div class="sectionHead"><div><p class="yellow">SYSTEM MAP / LIVE INDEX</p><h2>Слои и компоненты</h2></div><p class="desc note">Поиск по приложениям, системам, подсистемам, фреймворкам, графике и инженерным слоям. Наличие пути не означает production-readiness.</p></div><div class="controls"><label class="search">⌕ <input id="q" type="search" placeholder="Найти модуль, приложение или инструмент…"><kbd>CTRL K</kbd></label><div id="filters" class="filters"></div></div><p id="count" class="yellow"></p><div id="cards" class="cards"></div><p id="empty" hidden>Ничего не найдено.</p></section><section class="quick"><div><p class="yellow">ENGINEERING DESK</p><h2>Быстрые действия</h2><p>Документация, безопасность, исходный код и релизы.</p></div><div id="quickLinks"></div></section><footer><span>IVAN-VHS / ENGINEERED WITH INTENT</span><span id="footRepo"></span><span>CONTROL CENTER · CATALOG V1</span></footer></main><script type="module" src="./app.js"></script></body></html>
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="Product workspace and system control center">
+  <title>Product Control Center</title>
+  <link rel="stylesheet" href="../design-system/ivhs-color-system-v1.css" onerror="this.remove()">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#screen">Перейти к содержимому</a>
+  <div class="app-frame">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="На главную">
+        <span class="brand-mark">V</span>
+        <span class="brand-copy"><strong>IVAN-VHS <i>/</i> <span id="brand-product">PRODUCT</span></strong><small>PRODUCT OPERATING SURFACE</small></span>
+      </a>
+
+      <div class="workspace-switch-wrap">
+        <button class="workspace-switch" id="workspace-switch" type="button" aria-expanded="false">
+          <span class="workspace-symbol">▦</span>
+          <span><small>ТЕКУЩЕЕ ПРОСТРАНСТВО</small><strong>Главное пространство</strong></span>
+          <span class="switch-chevron">⌄</span>
+        </button>
+        <div class="workspace-popover" id="workspace-popover" hidden>
+          <button type="button" data-page="home"><span>⌂</span><span><b>Главная</b><small>Сводка продукта</small></span></button>
+          <button type="button" data-page="workspace"><span>▦</span><span><b>Каталог систем</b><small>Модули и приложения</small></span></button>
+          <button type="button" data-page="inspector"><span>⌖</span><span><b>Инспектор</b><small>Выбранный компонент</small></span></button>
+        </div>
+      </div>
+
+      <p class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</p>
+      <nav class="side-nav" id="side-nav" aria-label="Основная навигация"></nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-status" id="sidebar-status"></div>
+      <div class="sidebar-bottom">
+        <button type="button" class="side-help" data-action="help"><span>?</span> Справка и команды <kbd>⌘K</kbd></button>
+        <a id="sidebar-repo" class="sidebar-repo" target="_blank" rel="noreferrer"><span>↗</span> Открыть репозиторий</a>
+      </div>
+      <div class="sidebar-version"><span>IVHS WORKSPACE</span><span>LOCAL · V2</span></div>
+    </aside>
+
+    <section class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" type="button" data-action="toggle-sidebar" aria-label="Открыть меню">☰</button>
+          <div class="crumb-wrap">
+            <div class="breadcrumbs" id="breadcrumbs">РАБОЧЕЕ ПРОСТРАНСТВО / ГЛАВНАЯ</div>
+            <div class="top-context" id="top-context">Локальная продуктовая панель</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="command-trigger" type="button" data-action="command"><span>⌕</span> Поиск и команды <kbd>Ctrl K</kbd></button>
+          <button class="icon-button" type="button" data-action="theme" aria-label="Переключить тему" title="Переключить тему">◐</button>
+          <button class="icon-button" type="button" id="more-trigger" data-action="more-menu" aria-label="Дополнительное меню" aria-expanded="false">···</button>
+          <a class="github-link" id="top-repo" target="_blank" rel="noreferrer" aria-label="Открыть GitHub">↗</a>
+          <div class="more-menu" id="more-menu" hidden>
+            <button type="button" data-page="settings">⚙ Настройки</button>
+            <button type="button" data-action="quick-actions">⚡ Быстрые действия</button>
+            <button type="button" data-action="onboarding-restart">◇ Повторить знакомство</button>
+            <a id="menu-actions" target="_blank" rel="noreferrer">GitHub Actions ↗</a>
+            <a id="menu-releases" target="_blank" rel="noreferrer">Релизы ↗</a>
+          </div>
+        </div>
+      </header>
+
+      <main class="screen" id="screen" tabindex="-1">
+        <div class="loading-state"><span class="loading-mark">V</span><p>Подготовка рабочего пространства…</p></div>
+      </main>
+
+      <footer class="app-footer">
+        <span>IVAN-VHS <i>·</i> PRODUCT WORKSPACE</span>
+        <span id="footer-product">LOCAL CATALOGUE · НЕ LIVE-МЕТРИКИ</span>
+        <span><a id="footer-readme" target="_blank" rel="noreferrer">README ↗</a><a id="footer-security" target="_blank" rel="noreferrer">SECURITY ↗</a></span>
+      </footer>
+    </section>
+  </div>
+
+  <div id="modal-root"></div>
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
