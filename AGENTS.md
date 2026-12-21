@@ -1,26 +1,10 @@
-# Repository Agent Rules
+# SAM repository instructions
 
-Read [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md), [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md), [CONTROL_CENTER.md](CONTROL_CENTER.md) and the applicable policy documents before making changes.
+SAM's exclusive product authority is automated GitHub pull-request eligibility, speculative merge-queue planning and fleet auto-merge requests. Follow `docs/REPOSITORY_BOUNDARIES_ADP_V1.md` and the [canonical ADP domain ownership policy](https://github.com/Ivan-VHS/Reaper/blob/adp/domain-boundaries-20261213/docs/ADAPTIVE_DISTILLATION_AND_DOMAIN_OWNERSHIP_V1.md).
 
-
-
-## Continuity Doctrine — mandatory
-
-Before changing code, data, documentation, automation, CI or release behavior, read [Continuity Doctrine v1](docs/CONTINUITY_DOCTRINE_V1.md).
-
-- Treat its ten laws and all 100 controls (C001–C100) as normative repository rules.
-- Each control must have a stack-native executable tool, validator, test, CI gate, runtime guard or equivalent verifiable mechanism, with owner and evidence. No empty controls, waivers or inapplicable status.
-- Preserve existing repository-specific architecture, ownership, security, product and AutoForge rules. The doctrine supplements them; it does not authorize cross-repository ownership changes or generic rewrites.
-- Do not use names, characters, factions, places, slogans, symbols, distinctive iconography or copied text from another fictional setting. Keep all terminology original and neutral.
-- Do not claim implementation or production readiness from a policy, roadmap, mock, manifest, catalog or unrun check. Report exact evidence and remaining gaps.
-- For every change, preserve contracts, use bounded resources, test failure paths, keep rollback possible and update the evidence ledger.
-
-
-## SAM-specific safeguards
-
-- Keep the canonical policy contract authoritative; adapters must demonstrate behavioral parity.
-- Re-evaluate pull-request head SHA, required reviews, branch protection and required CI results immediately before eligibility decisions.
-- Missing, stale, pending or unknown evidence means blocked, not eligible.
-- Use GitHub auto-merge only after all required conditions are satisfied. Never substitute immediate merge, force-push or protection bypass.
-- Keep decisions deterministic, idempotent, auditable and safe under retries or concurrent queue updates.
-- Preserve the existing polyglot adapter boundaries and do not let secondary adapters redefine canonical policy semantics.
+- Keep merge eligibility policy, queue planning and merge-attempt records SAM-owned; Reaper owns language semantics, not SAM's product rules.
+- The GitHub/Bash adapter may request auto-merge only after every SAM gate passes. Never use an immediate merge or bypass operation.
+- Inspect only repositories explicitly listed in SAM's allow-list.
+- Missing, pending, failed, cancelled, skipped or ambiguous review/check data means fail closed.
+- Do not copy the fleet controller into peer repositories or make SAM a universal workflow engine.
+- Preserve idempotency and source-attributed audit receipts.
