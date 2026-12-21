@@ -1,0 +1,147 @@
+name: Fast Feedback Quality Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "feature/**"
+      - "fix/**"
+      - "bugfix/**"
+      - "integration/**"
+      - "chore/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-feedback-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed-file-integrity:
+    name: Changed-file integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Check out source without write credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed files and detect workflow edits
+        id: diff
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse "${HEAD_SHA}^" 2>/dev/null || true)"
+          fi
+
+          if [[ -n "${BASE_SHA}" ]]; then
+            git diff --check "${BASE_SHA}" "${HEAD_SHA}" --
+            mapfile -d '' -t changed_files < <(
+              git diff --name-only --diff-filter=ACMR -z "${BASE_SHA}" "${HEAD_SHA}"
+            )
+          else
+            git diff-tree --root --check "${HEAD_SHA}"
+            mapfile -d '' -t changed_files < <(
+              git diff-tree --root --no-commit-id --name-only --diff-filter=ACMR -r -z "${HEAD_SHA}"
+            )
+          fi
+
+          workflow_files_changed=false
+          json_files=0
+          checked_files=0
+
+          for path in "${changed_files[@]}"; do
+            [[ -e "${path}" || -L "${path}" ]] || continue
+            checked_files=$((checked_files + 1))
+
+            if [[ "${path}" =~ [[:space:]]$ ]]; then
+              echo "::error file=${path}::Tracked filename ends with whitespace."
+              exit 1
+            fi
+
+            if [[ -L "${path}" && ! -e "${path}" ]]; then
+              echo "::error file=${path}::Broken symbolic link detected."
+              exit 1
+            fi
+
+            case "${path}" in
+              .github/workflows/*|.github/actions/*|.github/*.yml|.github/*.yaml)
+                workflow_files_changed=true
+                ;;
+            esac
+
+            if [[ -f "${path}" && "${path}" == *.json ]]; then
+              node -e '
+                const fs = require("node:fs");
+                const path = process.argv[1];
+                try {
+                  JSON.parse(fs.readFileSync(path, "utf8"));
+                } catch (error) {
+                  console.error(`Invalid JSON in ${path}: ${error.message}`);
+                  process.exit(1);
+                }
+              ' "${path}"
+              json_files=$((json_files + 1))
+            fi
+
+            if [[ -f "${path}" && ! -L "${path}" ]]; then
+              limit_bytes=10485760
+              case "${path}" in
+                assets/*|fixtures/*|testdata/*|vendor/*|third_party/*)
+                  limit_bytes=52428800
+                  ;;
+              esac
+              file_bytes="$(stat -c '%s' -- "${path}")"
+              if (( file_bytes > limit_bytes )); then
+                echo "::error file=${path}::Changed file is ${file_bytes} bytes; limit is ${limit_bytes}. Keep build outputs out of Git or use Git LFS for intentional large assets."
+                exit 1
+              fi
+            fi
+
+            if [[ -f "${path}" ]] && grep -Iq . "${path}"; then
+              if grep -q '^<<<<<<< ' "${path}" && grep -q '^>>>>>>> ' "${path}"; then
+                echo "::error file=${path}::Unresolved merge-conflict markers detected."
+                grep -nE '^(<<<<<<< |=======|>>>>>>> )' "${path}" || true
+                exit 1
+              fi
+            fi
+          done
+
+          echo "workflow_files_changed=${workflow_files_changed}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Fast feedback"
+            echo "- Changed files inspected: ${checked_files}"
+            echo "- Changed JSON files parsed: ${json_files}"
+            echo "- Workflow sources changed: ${workflow_files_changed}"
+            echo "- Whitespace errors, broken symlinks, conflict markers and oversized files: checked"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Install verified actionlint
+        if: steps.diff.outputs.workflow_files_changed == 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          version="1.7.12"
+          archive="${RUNNER_TEMP}/actionlint_${version}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location \
+            "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz" \
+            --output "${archive}"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  ${archive}" | sha256sum --check
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}" actionlint
+          sudo install -m 0755 "${RUNNER_TEMP}/actionlint" /usr/local/bin/actionlint
+
+      - name: Lint every GitHub Actions workflow when workflow sources change
+        if: steps.diff.outputs.workflow_files_changed == 'true'
+        run: actionlint -color -shellcheck=

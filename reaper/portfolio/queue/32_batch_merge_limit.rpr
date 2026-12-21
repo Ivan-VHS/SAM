@@ -1,0 +1,17 @@
+# SAM / queue / batch_merge_limit
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..5. Host adapters must supply verified values.
+export craft validate_batch_merge_limit(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 5 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_batch_merge_limit(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_batch_merge_limit(5) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_batch_merge_limit(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_batch_merge_limit(6) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_batch_merge_limit("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_batch_merge_limit(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_QUEUE_BATCH_MERGE_LIMIT:PASS"

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "artifactId": "urn:ivanvhs:sam:fixture-001",
+  "contractId": "org.ivanvhs.merge-decision/1.0",
+  "artifactType": "merge.decision.v1",
+  "createdAt": "2026-12-19T00:00:00Z",
+  "traceId": "8a4e7d5f-a06e-4a66-8c2d-5a0f31d21db7",
+  "producer": {
+    "id": "sam",
+    "version": "0.1.0-fixture"
+  },
+  "consumer": null,
+  "payload": {
+    "repository": "Ivan-VHS/fixture",
+    "pullRequest": 1,
+    "policyVersion": "1.0.0",
+    "eligible": false,
+    "reasonCodes": [
+      "FIXTURE_REQUIRED_CHECK_MISSING"
+    ],
+    "actuation": "not-requested",
+    "hostState": "not-observed"
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "11fedbbdbfc836e0e106b52d91488c5d87ee6dd95a553709b3475eb4aad20966"
+  },
+  "provenance": {
+    "sourceRef": "synthetic-fixture",
+    "toolVersion": "nextgen-contract-validator/1.0.0",
+    "limitations": [
+      "fixture data only; not a production execution result"
+    ]
+  }
+}

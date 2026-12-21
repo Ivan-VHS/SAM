@@ -1,0 +1,53 @@
+name: Ecosystem Staged Rollout Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/federation-repos.json"
+      - "contracts/ecosystem_rollout.v1.json"
+      - "contracts/ecosystem_rollout.v1.schema.json"
+      - "tools/validate_ecosystem_rollout.py"
+      - "tests/test_ecosystem_rollout_contract.py"
+      - ".github/workflows/ecosystem-rollout-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/federation-repos.json"
+      - "contracts/ecosystem_rollout.v1.json"
+      - "contracts/ecosystem_rollout.v1.schema.json"
+      - "tools/validate_ecosystem_rollout.py"
+      - "tests/test_ecosystem_rollout_contract.py"
+      - ".github/workflows/ecosystem-rollout-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecosystem-rollout-contract-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate rollout contract and fleet allow-list
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate machine-readable contract
+        run: python tools/validate_ecosystem_rollout.py --repo-root .
+
+      - name: Run positive and negative contract tests
+        run: python -m unittest discover -s tests -p "test_ecosystem_rollout_contract.py" -v

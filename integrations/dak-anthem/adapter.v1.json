@@ -1,0 +1,58 @@
+{
+  "id": "sam.queue",
+  "contract": "dak-anthem.mobile.v1",
+  "version": 1,
+  "capability": "sam.queue.inspect",
+  "adapter_kind": "read-only-queue-inspector",
+  "source_of_truth": "SAM canonical Reaper policy, queue-gate implementations and GitHub adapter evidence",
+  "execution": "Review imported or explicitly fetched queue snapshots; a mobile viewer does not receive merge authority or GitHub credentials",
+  "input": {
+    "type": "sam.queue-snapshot.v1",
+    "max_bytes": 1048576
+  },
+  "output": {
+    "type": "sam.mobile-review.v1",
+    "must_include": [
+      "repository",
+      "pull_request",
+      "gate_decision",
+      "required_evidence"
+    ]
+  },
+  "readiness": "contract-defined",
+  "product": {
+    "name": "SAM",
+    "repository": "Ivan-VHS/SAM",
+    "role": "Read-only merge-queue and CI evidence review"
+  },
+  "platforms": {
+    "dak_anthem": {
+      "status": "catalogue-only",
+      "delivery": "DAK ANTHEM shell catalogue; native host required for connected services"
+    },
+    "android": {
+      "status": "responsive-web-profile",
+      "delivery": "Browser/PWA surface; no Android system privileges"
+    },
+    "ios": {
+      "status": "responsive-web-profile",
+      "delivery": "Safari-compatible web surface where supported; no iOS entitlements"
+    },
+    "linux_mobile": {
+      "status": "responsive-web-profile",
+      "delivery": "Responsive browser surface; native integration is separate"
+    }
+  },
+  "permissions": [],
+  "limits": {
+    "max_payload_bytes": 1048576,
+    "write_authority": false,
+    "credential_storage": false
+  },
+  "deny": [
+    "merge or auto-merge requests from the mobile viewer",
+    "bypassing CI, human review or repository rules",
+    "treating missing evidence as success",
+    "storing GitHub credentials in browser storage"
+  ]
+}

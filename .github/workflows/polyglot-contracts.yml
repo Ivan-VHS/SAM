@@ -15,6 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  reaper-ecosystem:
+    name: Reaper merge-queue domain contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
+          path: _deps/Reaper
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check and execute Reaper merge-queue policy contract
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
+          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee reaper-ecosystem-contract.txt
+          grep -qx "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" reaper-ecosystem-contract.txt
+
   neuro-native:
     name: C11 bounded neural runtime and secure memory arena
     runs-on: ubuntu-latest
@@ -208,6 +231,8 @@ jobs:
         with:
           luaVersion: "5.4"
       - name: Test rate limiter
+        env:
+          LUA_PATH: "lua/?.lua;lua/?/init.lua;;"
         run: lua lua/queue_rate_limiter_test.lua
 
   zig:
@@ -273,15 +298,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: main
+          ref: 02aec6f11e6b85b1cfa8ac446d092e298ae34937
           path: external/Reaper
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install the Reaper reference package
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
-      - name: Validate canonical SAM policy
+      - name: Verify the pinned Reaper runtime version
+        run: python -m reaper --version
+      - name: Build pinned Reaper runtime wheel
+        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/reaper-wheel" external/Reaper
+      - name: Upload pinned Reaper runtime wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reaper-runtime-python-wheel
+          path: ${{ runner.temp }}/reaper-wheel/*.whl
+          if-no-files-found: error
+          retention-days: 30
+      - name: Parse canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
+      - name: Verify Reaper dashboard shell contract
+        run: |
+          python -m reaper --check dashboard/experience_shell.rpr
+          python -m reaper --check tests/dashboard_experience_shell.rpr
+          python -m reaper tests/dashboard_experience_shell.rpr | grep -qx "SAM_REAPER_QUEUE_SHELL:PASS"
       - name: Validate copied Reaper neural and RVoid fixtures
         shell: bash
         run: |

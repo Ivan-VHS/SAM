@@ -1,0 +1,70 @@
+{
+  "schema": "ivhs.repo-mini-app-suite.v1",
+  "version": 1,
+  "application": {
+    "id": "sam-mini-app-suite",
+    "name": "SAM Queue Kit",
+    "tagline": "Мини-приложения для безопасной очереди слияний и контроля GitHub",
+    "description": "Мини-приложения для безопасной очереди слияний и контроля GitHub. Набор из 5 локальных мини-приложений этого репозитория. Исходные материалы и инструменты сохраняют свои контракты."
+  },
+  "repository": {
+    "full_name": "Ivan-VHS/SAM",
+    "default_branch": "main"
+  },
+  "categories": [
+    {
+      "id": "queue",
+      "title": "Очередь"
+    },
+    {
+      "id": "github",
+      "title": "GitHub"
+    },
+    {
+      "id": "quality",
+      "title": "Проверки"
+    }
+  ],
+  "apps": [
+    {
+      "id": "sam-control",
+      "name": "SAM Control CLI",
+      "category": "queue",
+      "description": "Инспекция репозитория и проверка workflow-контрактов.",
+      "path": "tools/samctl.py",
+      "status": "primary"
+    },
+    {
+      "id": "queue-orchestrator",
+      "name": "Go Queue Orchestrator",
+      "category": "queue",
+      "description": "Сервисная точка планирования merge queue.",
+      "path": "cmd/mq-orchestrator/main.go",
+      "status": "partial"
+    },
+    {
+      "id": "fleet-auto-merge",
+      "name": "Fleet Auto-Merge Adapter",
+      "category": "github",
+      "description": "Запрос GitHub auto-merge только после прохождения policy gate.",
+      "path": "scripts/fleet_automerge.sh",
+      "status": "tool"
+    },
+    {
+      "id": "fast-queue-helper",
+      "name": "Fast Queue Helper",
+      "category": "queue",
+      "description": "Вспомогательная обработка workflow очереди.",
+      "path": "scripts/fast_merge_queue.sh",
+      "status": "tool"
+    },
+    {
+      "id": "auto-merge-tests",
+      "name": "Auto-Merge Tests",
+      "category": "quality",
+      "description": "Проверки поведения fleet auto-merge adapter.",
+      "path": "scripts/test_fleet_automerge.sh",
+      "status": "tool"
+    }
+  ]
+}
