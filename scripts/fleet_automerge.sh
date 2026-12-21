@@ -66,7 +66,7 @@ while IFS= read -r repo; do
   echo "[FLEET-AUTOMERGE] Scanning $repo"
 
   allowed_bases="$(jq -c --arg repo "$repo" '.repositories[] | select(.repo == $repo) | (.base_branches // ["main"])' "$CONFIG_FILE")"
-  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid)"
+  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid,author)"
 
   while IFS= read -r pr; do
     number="$(jq -r '.number' <<<"$pr")"
@@ -75,15 +75,57 @@ while IFS= read -r repo; do
     review="$(jq -r '.reviewDecision // "REVIEW_REQUIRED"' <<<"$pr")"
     base="$(jq -r '.baseRefName' <<<"$pr")"
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
+    pr_author="$(jq -r '.author.login // ""' <<<"$pr")"
 
     # Resolve required checks and review threads into the canonical Go policy input.
     checks_json="$(gh pr checks "$number" -R "$repo" --json state,bucket 2>/dev/null || printf '[]')"
     checks_present="$(jq -r 'type == "array" and length > 0' <<<"$checks_json" 2>/dev/null || printf 'false')"
     ci_green="$(jq -r 'type == "array" and length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" 2>/dev/null || printf 'false')"
 
-    threads_resolved="false"
-    if threads_json="$(gh api graphql \
-      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
+    if ! jq -e --arg base "$base" 'index($base) != null' <<<"$allowed_bases" >/dev/null; then
+      echo "  -> #$number targets unconfigured base '$base'; skipped."
+      continue
+    fi
+
+    if [[ "$review" != "APPROVED" ]]; then
+      echo "  -> #$number has no approved human review; skipped."
+      continue
+    fi
+
+    if [[ -z "$expected_head_sha" ]]; then
+      echo "  -> #$number has no current head SHA; skipped."
+      continue
+    fi
+
+    if [[ -z "$pr_author" ]]; then
+      echo "  -> #$number has no PR author identity; skipped."
+      continue
+    fi
+
+    if ! jq -e --arg label "$AUTOMERGE_LABEL" '
+      any(.labels[]?; ((.name // "") | ascii_downcase) == ($label | ascii_downcase))
+    ' <<<"$pr" >/dev/null; then
+      echo "  -> #$number lacks explicit '$AUTOMERGE_LABEL' opt-in label; skipped."
+      continue
+    fi
+
+    if jq -e --argjson blocked "$BLOCKING_LABELS" '
+      any(.labels[]?; ((.name // "") | ascii_downcase) as $name
+        | any($blocked[]; ascii_downcase == $name))
+    ' <<<"$pr" >/dev/null; then
+      echo "  -> #$number has a blocking label; skipped."
+      continue
+    fi
+
+    conventional_title_re='^(feat|fix|chore|perf|refactor|test|docs|ci|revert)(\([^)]*\))?!?:[[:space:]].+'
+    if [[ ! "$title" =~ $conventional_title_re ]]; then
+      echo "  -> #$number title is not Conventional Commits; skipped."
+      continue
+    fi
+
+    # One complete GraphQL snapshot binds approval and threads to the exact current head.
+    if ! pr_gate_json="$(gh api graphql \
+      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { headRefOid headRepository { nameWithOwner } latestReviews(first:100) { nodes { state commit { oid } author { __typename login } } pageInfo { hasNextPage } } reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
       threads_resolved="$(jq -r '
         .data.repository.pullRequest.reviewThreads as $threads
@@ -124,9 +166,24 @@ while IFS= read -r repo; do
       echo "  -> #$number Go merge gate returned no result; skipped."
       continue
     fi
-    if [[ "$(jq -r '.ok // false' <<<"$decision_json")" != "true" ]]; then
-      reason="$(jq -r '.error.message // "invalid gate result"' <<<"$decision_json")"
-      echo "  -> #$number policy evaluation failed: $reason; skipped."
+
+    if ! jq -e --arg expected "$expected_head_sha" --arg author "$pr_author" '
+      .data.repository.pullRequest as $pr
+      | ($pr.headRefOid == $expected)
+        and ($pr.latestReviews.pageInfo.hasNextPage == false)
+        and any($pr.latestReviews.nodes[];
+          .state == "APPROVED"
+          and .commit.oid == $expected
+          and .author.__typename == "User"
+          and .author.login != $author
+        )
+        and all($pr.latestReviews.nodes[];
+          .state != "CHANGES_REQUESTED" or .author.login == $author
+        )
+        and ($pr.reviewThreads.pageInfo.hasNextPage == false)
+        and all($pr.reviewThreads.nodes[]; .isResolved == true)
+    ' <<<"$pr_gate_json" >/dev/null; then
+      echo "  -> #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
       continue
     fi
     if [[ "$(jq -r '.decision.allowed // false' <<<"$decision_json")" != "true" ]]; then
