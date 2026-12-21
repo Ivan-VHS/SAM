@@ -1,18 +1,4 @@
-# Build and test output
-/build/
-/dist/
-**/build/
-**/dist/
-**/target/
-coverage/
-*.gcda
-*.gcno
-*.profraw
-*.profdata
-*.test
-*.out
-
-# Python tooling
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -20,20 +6,35 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+.venv/
+venv/
+ENV/
 
-# JavaScript tooling
+# Local environment
+.env
+.env.*
+!.env.example
+
+# JavaScript / TypeScript
 **/node_modules/
-.npm/
-.turbo/
+npm-debug.log*
 
-# Local databases and transient state
-*.sqlite
-*.sqlite3
-*.db-journal
+# Rust
+**/target/
+
+# .NET
+**/bin/
+**/obj/
+
+# Build and test output
+/build/
+cmake-build-*/
+dist/
+coverage/
 *.log
-*.tmp
-*.swp
 
-# Operating systems
+# Editors and operating systems
+.idea/
+.vs/
 .DS_Store
 Thumbs.db
