@@ -202,6 +202,26 @@ def command_fleet_list(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def command_fleet_audit(args: argparse.Namespace) -> int:
+    script = ROOT / "tools" / "ecosystem_audit.py"
+    command = [
+        sys.executable,
+        str(script),
+        "--config", str(Path(args.config).resolve()),
+        "--repos-root", str(Path(args.repos_root).resolve()),
+        "--stale-days", str(args.stale_days),
+        "--large-object-mib", str(args.large_object_mib),
+        "--format", args.format,
+    ]
+    if args.output:
+        command.extend(["--output", str(Path(args.output).resolve())])
+    try:
+        return subprocess.run(command, cwd=ROOT, check=False).returncode
+    except OSError as exc:
+        print(f"ERROR: cannot start fleet audit: {exc}", file=sys.stderr)
+        return 2
+
 def command_fleet_run(args: argparse.Namespace) -> int:
     if args.mode == "request" and not args.confirm:
         print(
@@ -280,6 +300,22 @@ def build_parser() -> argparse.ArgumentParser:
     listing = fleet_commands.add_parser("list", help="list configured repositories")
     listing.add_argument("--config", default=str(DEFAULT_CONFIG))
     listing.set_defaults(handler=command_fleet_list)
+
+    audit = fleet_commands.add_parser(
+        "audit", help="measure local Git, LFS, branch, and workflow hygiene"
+    )
+    audit.add_argument("--config", default=str(DEFAULT_CONFIG))
+    audit.add_argument(
+        "--repos-root", default=str(ROOT.parent),
+        help="directory containing one local clone per repository name"
+    )
+    audit.add_argument("--stale-days", type=int, default=90)
+    audit.add_argument("--large-object-mib", type=int, default=10)
+    audit.add_argument(
+        "--format", choices=("text", "json", "markdown"), default="text"
+    )
+    audit.add_argument("--output", help="optional output file")
+    audit.set_defaults(handler=command_fleet_audit)
 
     for mode, help_text in (
         ("dry-run", "evaluate auto-merge eligibility without side effects"),
