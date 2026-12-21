@@ -7,6 +7,9 @@ on:
   issue_comment:
     types: [created]
   workflow_run:
+    workflows:
+      - "SAM Ecosystem Gate"
+      - "SAM Polyglot Contracts"
     types: [completed]
   workflow_dispatch:
   schedule:
