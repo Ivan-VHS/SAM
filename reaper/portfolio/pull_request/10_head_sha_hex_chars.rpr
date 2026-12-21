@@ -1,0 +1,17 @@
+# SAM / pull_request / head_sha_hex_chars
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 40..40. Host adapters must supply verified values.
+export craft validate_head_sha_hex_chars(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 40 or value > 40 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_head_sha_hex_chars(40) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_head_sha_hex_chars(40) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_head_sha_hex_chars(39) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_head_sha_hex_chars(41) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_head_sha_hex_chars("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_head_sha_hex_chars(40.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_PULL_REQUEST_HEAD_SHA_HEX_CHARS:PASS"

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "default_branch": "main",
+  "policy_file": ".github/auto-merge-omega-policy.v1.json",
+  "merge_controller": {
+    "workflow_file": ".github/workflows/merge-conveyor.yml",
+    "workflow_name": "Merge Conveyor",
+    "events": {
+      "pull_request_review": [
+        "submitted",
+        "edited",
+        "dismissed"
+      ],
+      "workflow_run": "completed",
+      "workflow_run_sources": "policy.required_workflows",
+      "push_branch": "main",
+      "schedule": "*/15 * * * *",
+      "workflow_dispatch": true,
+      "pull_request_entrypoint": "pull_request_review+workflow_run"
+    },
+    "concurrency": {
+      "group": "repository+pull-request-or-head",
+      "cancel_in_progress": false
+    }
+  },
+  "branch_updater": {
+    "workflow_file": ".github/workflows/update-behind-pr-branches.yml",
+    "schedule": "*/10 * * * *",
+    "workflow_dispatch": true,
+    "base_branch": "main",
+    "same_repository_only": true,
+    "exclude_drafts": true,
+    "checkout_pull_request_source": false,
+    "after_update": "dispatch_required_workflows_from_policy"
+  },
+  "review_policy": {
+    "allowed_modes": [
+      "human",
+      "copilot"
+    ],
+    "require_exact_head_approval": true,
+    "require_resolved_review_threads": true,
+    "fork_prs_allowed": false,
+    "merge_method": "squash"
+  },
+  "validation_workflow": {
+    "workflow_file": ".github/workflows/orchestration-contract.yml",
+    "workflow_name": "Orchestration Contract",
+    "events": [
+      "pull_request",
+      "push",
+      "workflow_dispatch"
+    ]
+  }
+}

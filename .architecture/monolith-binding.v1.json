@@ -1,0 +1,70 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Ivan-VHS/DAK/main/.architecture/monolith-binding.v1.schema.json",
+  "schema": "ivhs.monolith-binding.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "standard": {
+    "repository": "Ivan-VHS/DAK",
+    "path": "docs/IVHS_MONOLITHIC_PLATFORM_STANDARD_V1.md",
+    "version": "1.0.0"
+  },
+  "architecture_style": "modular-monolith",
+  "portfolio_role": "Canonical portfolio control plane for repository intake, merge eligibility, dependency-aware queues, GitHub auto-merge requests and decision receipts.",
+  "canonical_capabilities": [
+    "repository-intake",
+    "merge-eligibility",
+    "dependency-aware-queue-planning",
+    "GitHub-auto-merge-actuation",
+    "decision-receipts"
+  ],
+  "forbidden_duplicate_capabilities": [
+    "product-build-logic",
+    "product-domain-runtime",
+    "OS-policy",
+    "audio-engine"
+  ],
+  "module_model": {
+    "composition_root": "SAM merge-queue orchestrator with one canonical policy decision and one allow-listed GitHub actuator.",
+    "layers": [
+      "repository-snapshot",
+      "canonical-merge-policy",
+      "change-and-dependency-graph",
+      "queue-planner",
+      "GitHub-actuator",
+      "decision-receipts-and-conformance"
+    ],
+    "dependency_rule": "acyclic; dependencies point inward; adapters and hosts depend on domain contracts"
+  },
+  "runtime_boundaries": [
+    "Eligibility and queue planning are pure and side-effect-free.",
+    "Only the allow-listed GitHub actuator performs network-side merge actions after the policy gate succeeds.",
+    "Missing, stale or ambiguous CI/review evidence fails closed; no branch-protection bypass or immediate merge shortcut."
+  ],
+  "integration_contracts": [
+    {
+      "peer": "Ivan-VHS/DAK",
+      "purpose": "Read repository platform metadata and publish verified release evidence.",
+      "boundary": "GitHub API and versioned metadata; SAM does not modify product runtime code outside reviewed changes."
+    },
+    {
+      "peer": "Ivan-VHS/Reaper",
+      "purpose": "Use Reaper as the canonical readable policy contract where the SAM implementation declares it.",
+      "boundary": "Policy adapter and conformance fixtures; SAM owns merge policy execution."
+    },
+    {
+      "peer": "Ivan-VHS/VentuSample",
+      "purpose": "Orchestrate repository change and release evidence for the audio product.",
+      "boundary": "Repository governance only; VentuSample owns audio build and runtime behavior."
+    }
+  ],
+  "migration_gates": [
+    "inventory-files-targets-modules-and-consumers",
+    "assign-one-canonical-owner-per-capability",
+    "publish-versioned-contracts-for-cross-repository-exchange",
+    "validate-acyclic-module-dependency-graph",
+    "run-focused-tests-and-old-new-parity-checks",
+    "verify-clean-build-and-runtime-security-boundaries",
+    "retire-duplicates-only-after-consumer-migration-evidence"
+  ],
+  "status": "governance-binding-added; implementation-inventory-required"
+}

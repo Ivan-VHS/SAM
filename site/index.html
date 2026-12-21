@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080a0c">
+<meta name="description" content="A polyglot policy and merge-queue control plane. SAM evaluates pull-request eligibility, plans queue operations and requests GitHub auto-merge only when explicit conditions pass.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SAM — Ivan-VHS">
+<meta property="og:description" content="A polyglot policy and merge-queue control plane. SAM evaluates pull-request eligibility, plans queue operations and requests GitHub auto-merge only when explicit conditions pass.">
+<title>SAM — SAFE AUTO-MERGE / POLICY / QUEUE CONTROL</title>
+<style>
+:root{color-scheme:dark;--bg:#080a0c;--panel:#111518;--panel2:#171c20;--ink:#f4f5f3;--muted:#a5adb1;--line:#31383c;--accent:#ffd600;--accent2:#fff3a6;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.wrap{width:min(calc(100% - 48px),var(--max));margin:auto}.skip{position:absolute;left:-9999px;top:0;background:var(--accent);color:#080a0c;padding:10px}.skip:focus{left:12px;z-index:50}.topbar{border-bottom:1px solid var(--line);background:#080a0ceF;position:sticky;top:0;z-index:20;backdrop-filter:blur(16px)}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;gap:12px;align-items:center;font-weight:850;letter-spacing:.06em}.mark{width:34px;height:34px;border:1px solid var(--accent);display:grid;place-items:center;color:var(--accent);font-weight:900;transform:rotate(-8deg)}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.18em;font-weight:600}.navlinks{display:flex;gap:25px;align-items:center;font-size:13px;color:#c6ccce}.navlinks a:hover{color:var(--accent)}.pill{border:1px solid var(--line);padding:9px 14px;color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.hero{padding:104px 0 78px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}.hero:after{content:"";position:absolute;width:560px;height:560px;border:1px solid #ffd60018;border-radius:50%;right:-120px;top:-190px;box-shadow:0 0 0 46px #ffd60009,0 0 0 92px #ffd60005;pointer-events:none}.eyebrow,.section-label{font:700 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--accent);letter-spacing:.17em;text-transform:uppercase}.hero h1{font-size:clamp(46px,7vw,90px);line-height:.98;letter-spacing:-.065em;max-width:850px;margin:24px 0}.hero h1 em{color:var(--accent);font-style:normal}.deck{font-size:clamp(18px,2vw,22px);color:#d7dcdd;max-width:700px;line-height:1.55}.summary{max-width:710px;color:var(--muted);font-size:16px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}.btn{display:inline-flex;align-items:center;gap:12px;padding:14px 19px;font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;border:1px solid var(--line)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#090b0d}.btn.secondary:hover{border-color:var(--accent);color:var(--accent)}.meta{display:flex;gap:22px;flex-wrap:wrap;margin-top:44px;color:#858f93;font:10px ui-monospace,monospace;letter-spacing:.1em}.meta span:before{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);margin:0 9px 1px 0}.section{padding:76px 0;border-bottom:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;gap:30px;align-items:end;margin-bottom:32px}.section h2{font-size:clamp(30px,4vw,48px);letter-spacing:-.05em;line-height:1.08;margin:12px 0 0}.section-intro{max-width:450px;color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.feature{background:var(--panel);border:1px solid var(--line);padding:23px;min-height:220px}.num{font:11px ui-monospace,monospace;color:var(--accent)}.feature h3{font-size:18px;line-height:1.2;margin:28px 0 10px}.feature p{font-size:13px;color:var(--muted);margin:0}.flow{background:var(--panel);border:1px solid var(--line);padding:27px 30px;color:var(--accent2);font:14px/2 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.boundary{border-left:3px solid var(--accent);padding:18px 22px;background:#151710;color:#d7d9ce;max-width:920px}.boundary strong{display:block;color:var(--accent);font-size:11px;letter-spacing:.13em;margin-bottom:7px}.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.codebox{background:#050708;border:1px solid var(--line);padding:25px;position:relative}.codebox pre{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#e3e7e7;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace}.copy{position:absolute;right:18px;top:17px;background:transparent;border:1px solid var(--line);color:var(--accent);padding:7px 10px;cursor:pointer;font:11px ui-monospace,monospace}.resources{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.resource{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;background:var(--panel);border:1px solid var(--line);font-size:13px}.resource:hover{border-color:var(--accent);color:var(--accent)}.download{display:flex;justify-content:space-between;gap:24px;align-items:center;background:var(--accent);color:#080a0c;padding:28px 32px}.download h3{font-size:26px;letter-spacing:-.04em;margin:0 0 5px}.download p{margin:0;font-size:13px;max-width:650px}.download a{background:#080a0c;color:#fff;padding:13px 17px;font-size:12px;font-weight:800;white-space:nowrap}.footer{padding:32px 0 46px;display:flex;justify-content:space-between;gap:25px;color:#899296;font-size:12px}.footer strong{color:var(--ink)}.mobile-toggle{display:none;background:none;color:var(--ink);border:1px solid var(--line);padding:9px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.resources{grid-template-columns:repeat(2,1fr)}.section-head{display:block}.section-intro{margin-top:18px}.hero{padding-top:78px}}
+@media(max-width:620px){.wrap{width:min(calc(100% - 30px),var(--max))}.nav{height:64px}.mobile-toggle{display:block}.navlinks{display:none;position:absolute;top:64px;left:0;right:0;background:#080a0c;border-bottom:1px solid var(--line);padding:20px;flex-direction:column;align-items:flex-start}.navlinks.open{display:flex}.pill{display:none}.hero{padding:66px 0 54px}.hero:after{right:-330px;opacity:.5}.hero h1{font-size:48px}.section{padding:55px 0}.grid,.split,.resources{grid-template-columns:1fr}.feature{min-height:0}.download{display:block;padding:23px}.download a{display:inline-block;margin-top:18px}.footer{display:block}.footer span{display:block;margin-top:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.merge-flow{max-width:960px;margin:34px 0 0;padding:12px 18px;background:#101214;border:1px solid var(--line);overflow:hidden}.merge-flow svg{display:block;width:100%;height:auto}.merge-flow text{letter-spacing:.08em}@media(max-width:650px){.merge-flow{overflow-x:auto}.merge-flow svg{min-width:700px}}
+</style>
+<link rel="stylesheet" href="concept-visual-system.v1.css">
+</head>
+<body data-concept-family="chronos">
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar"><div class="wrap nav">
+<a class="brand" href="#top"><span class="mark">S</span><span>SAM<small>IVAN-VHS / PRODUCT SITE</small></span></a>
+<button class="mobile-toggle" id="menu" aria-expanded="false" aria-controls="links">MENU</button>
+<nav class="navlinks" id="links" aria-label="Main navigation"><a href="#capabilities">Capabilities</a><a href="#architecture">Architecture</a><a href="#start">Get started</a><a href="#resources">Documentation</a></nav>
+<a class="pill" href="https://github.com/Ivan-VHS/SAM/releases">Releases ↗</a>
+</div></div>
+<header class="hero" id="top"><div class="wrap">
+<div class="eyebrow">SAFE AUTO-MERGE / POLICY / QUEUE CONTROL</div>
+<h1>Automate the queue.<br><em>Never skip the gate.</em></h1>
+<p class="deck">A polyglot policy and merge-queue control plane. SAM evaluates pull-request eligibility, plans queue operations and requests GitHub auto-merge only when explicit conditions pass.</p>
+<p class="summary">SAM is designed to fail closed. Missing, pending, failed or ambiguous review/check evidence blocks eligibility. GitHub retains final control of the merge under repository rules and required checks.</p>
+<div class="actions"><a class="btn primary" href="https://github.com/Ivan-VHS/SAM/releases">Explore downloads <span>↗</span></a><a class="btn secondary" href="https://github.com/Ivan-VHS/SAM">View source <span>↗</span></a></div>
+<div class="merge-flow" role="img" aria-label="Illustrative sequence: pull request, evidence checks, policy gate and GitHub auto-merge">
+<svg viewBox="0 0 960 116" xmlns="http://www.w3.org/2000/svg">
+ <path d="M120 56H840" stroke="#4A4A4A" stroke-width="2"/>
+ <path d="M120 56H840" stroke="#FFE600" stroke-width="1.2" stroke-dasharray="3 10"/>
+ <g font-family="monospace" text-anchor="middle">
+  <g><rect x="70" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#777"/><circle cx="120" cy="56" r="5" fill="#D4D4D4"/><text x="120" y="104" fill="#D4D4D4" font-size="10">PULL REQUEST</text></g>
+  <g><rect x="310" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#777"/><circle cx="360" cy="56" r="5" fill="#D4D4D4"/><text x="360" y="104" fill="#D4D4D4" font-size="10">EVIDENCE</text></g>
+  <g><rect x="550" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#FFE600"/><circle cx="600" cy="56" r="5" fill="#FFE600"/><text x="600" y="104" fill="#FFE600" font-size="10">POLICY GATE</text></g>
+  <g><rect x="790" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#777"/><circle cx="840" cy="56" r="5" fill="#D4D4D4"/><text x="840" y="104" fill="#D4D4D4" font-size="10">AUTO-MERGE</text></g>
+  <text x="20" y="14" text-anchor="start" fill="#FFE600" font-size="10" letter-spacing="2">FAIL-CLOSED QUEUE MODEL</text>
+ </g>
+</svg></div>
+<div class="meta"><span>OPEN SOURCE</span><span>IVAN-VHS</span><span>BUILT WITH EVIDENCE</span></div>
+</div></header>
+<main id="main">
+<section class="section" id="capabilities"><div class="wrap">
+<div class="section-head"><div><div class="section-label">01 / WHAT IT DOES</div><h2>Useful by design.<br>Honest about scope.</h2></div><p class="section-intro">SAM is designed to fail closed. Missing, pending, failed or ambiguous review/check evidence blocks eligibility. GitHub retains final control of the merge under repository rules and required checks.</p></div>
+<div class="grid"><article class="feature cv-card"><span class="num">01</span><h3>Canonical policy</h3><p>Reaper expresses the readable policy contract shared by independent language adapters.</p></article><article class="feature"><span class="num">02</span><h3>Strict eligibility gate</h3><p>Check PR state, draft status, title, CI, approvals, resolved threads, opt-in and blocking labels.</p></article><article class="feature"><span class="num">03</span><h3>Queue planning</h3><p>Use Go, Rust and TypeScript primitives for bounded queue and affected-graph planning.</p></article><article class="feature"><span class="num">04</span><h3>Auditable adapters</h3><p>Keep remote effects in the GitHub/Bash adapter; tests validate language implementations independently.</p></article></div>
+</div></section>
+<section class="section" id="architecture"><div class="wrap">
+<div class="section-head"><div><div class="section-label">02 / HOW IT FITS TOGETHER</div><h2>One clear path<br>through the system.</h2></div></div>
+<div class="flow cv-card">GitHub PR facts → policy and evidence gate → queue plan → explicit auto-merge request → GitHub final rules</div>
+<div style="height:18px"></div>
+<div class="boundary"><strong>IMPLEMENTATION BOUNDARY</strong>SAM requests GitHub auto-merge; it does not issue an immediate merge command or bypass protections. The GitHub adapter is the network-side-effect boundary. Malbolge is an archival sentinel, not production policy code.</div>
+</div></section>
+<section class="section" id="start"><div class="wrap">
+<div class="section-head"><div><div class="section-label">03 / START HERE</div><h2>Build from source.</h2></div><p class="section-intro">Use the repository instructions for the supported toolchain and target. A successful build only qualifies the targets and tests that actually ran.</p></div>
+<div class="split">
+<div class="codebox cv-card"><span class="section-label">QUICK START</span><button class="copy" type="button" data-copy="cmd">COPY</button><pre id="cmd">make test-go
+# Or test the Go orchestration module directly:
+cd cmd/mq-orchestrator &amp;&amp; go test ./...</pre></div>
+<div class="codebox"><span class="section-label">BUILD & RELEASE STATUS</span><p style="color:#d9dfe0;font-size:14px;margin:16px 0 0">The Go merge-queue orchestrator is being packaged for Windows x64, Linux x64 and macOS ARM64 as a versioned release and a main-branch Actions artifact.</p><p style="color:#9ba5a9;font-size:12px;margin:20px 0 0">Build logs and generated packages are published by GitHub Actions. Check the latest run before treating an artifact as a supported release.</p><a class="btn secondary" style="margin-top:20px" href="https://github.com/Ivan-VHS/SAM/actions">Open build history ↗</a></div>
+</div>
+</div></section>
+<section class="section" id="resources"><div class="wrap">
+<div class="section-head"><div><div class="section-label">04 / THE PROJECT LIBRARY</div><h2>Read the source<br>of truth.</h2></div><p class="section-intro">Specifications and implementation status live with the code. This page is the product entry point, not a substitute for source documentation.</p></div>
+<div class="resources"><a class="resource cv-card" href="https://github.com/Ivan-VHS/SAM/blob/main/ARCHITECTURE.md"><span>Architecture</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/policy/merge_queue_policy.rpr"><span>Policy and merge gate</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/\..github/federation-repos.json"><span>Fleet allow-list</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/docs/README.md"><span>Documentation index</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/GETTING_STARTED.md"><span>Getting started</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/issues"><span>Report an issue</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/discussions"><span>Community discussions</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/LICENSE"><span>License</span><b>↗</b></a>
+</div>
+</div></section>
+<section class="section"><div class="wrap"><div class="download"><div><h3>SAM is open for inspection.</h3><p>Read the implementation, review the current release notes and use the verified build that matches your platform.</p></div><a href="https://github.com/Ivan-VHS/SAM/releases">OPEN RELEASES ↗</a></div></div></section>
+</main>
+<footer class="wrap footer"><strong>IVAN-VHS · SAM</strong><span>Independent project documentation · <a href="https://github.com/Ivan-VHS/SAM">GitHub ↗</a> · <a href="#top">Back to top ↑</a></span></footer>
+<script>
+const toggle=document.getElementById('menu'),links=document.getElementById('links');
+toggle.addEventListener('click',()=>{const open=links.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const text=document.getElementById(button.dataset.copy).textContent;try{await navigator.clipboard.writeText(text);button.textContent='COPIED';}catch{button.textContent='SELECT TO COPY';}setTimeout(()=>button.textContent='COPY',1800);}));
+</script>
+</body>
+</html>

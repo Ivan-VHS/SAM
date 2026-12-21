@@ -1,54 +1,42 @@
-# SAM — Gatehouse Merge Control Architecture
+# SAM — System Core
 
-## Product identity
+**SAM** is a policy-first merge control plane. **Gatehouse** evaluates pull-request evidence, plans queue progression and requests the host's auto-merge mechanism; GitHub remains the merge authority.
 
-**SAM is a policy-first merge control plane.** It evaluates pull-request evidence, plans safe queue progression and requests the repository host's auto-merge mechanism. It does not replace GitHub's merge engine or bypass required reviews, checks and repository rules.
+## One control graph
 
-The new organizing idea is **Gatehouse**:
+```text
+Observe → Normalize → Evaluate → Explain → Queue
+       → Request Auto-Merge → Reconcile Host Result
+```
 
-`Observe → Evaluate → Explain → Queue → Request Auto-Merge → Verify Host Result`
+## Compact domain model
 
-## Domain vocabulary
-
-| Canonical name | Responsibility |
+| Core part | Responsibility |
 |---|---|
-| **Intake** | Normalized PR, branch, check, review and repository-rule snapshot. |
-| **Merge Gate** | Deterministic eligibility decision with reason codes. |
-| **Change Graph** | Dependency and affected-component relationships used for queue planning. |
-| **Queue Planner** | Ordering, conflict prediction and speculative test scheduling. |
-| **GitHub Actuator** | The only production adapter permitted to request auto-merge. |
-| **Decision Receipt** | Immutable snapshot of evidence, policy version, requested action and observed host result. |
-| **Conformance Corpus** | Shared test vectors for every supported language adapter. |
+| **Intake** | Normalized PR, branch, checks, reviews and rules snapshot. |
+| **Merge Gate** | Pure eligibility decision with stable reason codes. |
+| **Change Graph** | Dependencies, affected components and impact. |
+| **Queue Planner** | Ordering, conflict prediction and speculative test planning. |
+| **GitHub Actuator** | Sole production adapter allowed to request auto-merge. |
+| **Decision Receipt** | Policy, evidence, requested action and observed host result. |
+| **Conformance Corpus** | Shared test vectors for retained language adapters. |
 
-## Simplify the implementation portfolio
+## Policy and state
 
-The repository currently mirrors policy behavior across many languages. That is useful as a conformance experiment but must not create fifteen production controllers. Keep one normative policy contract and one production control path. Other language implementations are optional adapters or conformance fixtures; remove them from release builds unless they have a real supported consumer and independent maintenance value.
+Eligibility is a pure function of a captured snapshot and versioned `merge_gate.v1` policy. Missing, stale or ambiguous checks/reviews fail closed with a reason. Queue state uses leases and idempotency keys; retries must not duplicate side effects. The GitHub Actuator requests auto-merge only—it never issues an immediate merge or weakens branch protection. A request is not a merge: accepted, queued, cancelled and completed states are reconciled from the host. A timeout remains unknown/pending, never fabricated success.
 
-The policy source remains explicit and versioned. Reaper may be used as a readable authoring/validation surface, but SAM's release behavior is anchored to a reviewed, machine-readable `merge_gate.v1` contract and conformance vectors. No runtime dependency on the entire Reaper toolchain is required for the basic merge decision.
+Maintain one normative policy and one production control path. Reaper may be a readable authoring/validation surface. Other language implementations are optional adapters or conformance fixtures; keep them in release builds only when a supported consumer justifies their maintenance.
 
-## Safety and state model
+## Product and ownership
 
-Eligibility is a pure function of a captured snapshot and a policy version. Missing, stale or ambiguous check/review data fails closed with a reason. Queue state is persisted with idempotency keys and leases so retries cannot duplicate side effects. The GitHub Actuator requests auto-merge only; it never issues an immediate merge command or weakens branch protection.
+Gatehouse is CLI-first: PR intake, gate/reason inspection, queue planning, change graph, conformance and receipt review. SAM owns eligibility, queue plans, policy evidence and auto-merge requests. GitHub owns protected merge execution; CI providers own checks; Reaper owns language semantics. No global mutable singleton is required.
 
-A request is not a merge. SAM must observe the host's later state and record whether the request was accepted, remained queued, was cancelled or completed. A timeout produces an unknown/pending result, never a fabricated success.
+## Verification and invariants
 
-## Ownership boundaries
+Production readiness requires authenticated adapters, evidence freshness, persistent idempotent queues, recovery, audit receipts, rate-limit handling and controlled end-to-end tests.
 
-SAM owns PR eligibility, merge queue planning, policy evidence and the GitHub auto-merge request. GitHub owns the actual protected merge. CI providers own check execution. Reaper owns language semantics. No repository-wide global state or shared mutable singleton is required.
-
-## First vertical slice
-
-1. Freeze `merge_gate.v1` and stable reason codes.
-2. Make one pure eligibility engine consume a captured PR snapshot.
-3. Add a single GitHub Actuator with dry-run and idempotent auto-merge request.
-4. Persist Decision Receipts and reconcile host outcomes.
-5. Reduce language adapters to those with a real runtime consumer; run all retained adapters against the same conformance corpus.
-6. Test missing checks, stale reviews, retries, rate limits, cancellation and host-side policy rejection.
-
-## Invariants
-
-- No bypass of GitHub branch protection or required review/check policy.
-- Auto-merge request and completed merge are distinct states.
 - Unknown evidence fails closed.
+- Requests and completed merges are distinct states.
 - Every side effect has an idempotency key and receipt.
-- Policy decisions are reproducible from their input snapshot and policy version.
+- Decisions are reproducible from snapshot plus policy version.
+- Repository protection is never bypassed.
