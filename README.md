@@ -1,13 +1,14 @@
 # SAM — Safe Auto-Merge
 
 > **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
+> **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
 
 **Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
 
 
-![SAM unified UI/UX hero](docs/uiux/hero.svg)
+![SAM — Gatehouse Queue](docs/uiux/hero.svg)
 
-**Unified UI/UX 2026:** shared components, accessibility and motion contract; [50-pattern product UX specification](docs/UTKA_UNIFIED_UI_UX_2026.md) (design inventory, not an implementation-status claim).
+**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
 
 
 **Polyglot policy and merge-queue control plane.**
@@ -141,7 +142,7 @@ SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kas
 - **Transformer descriptor:** the RVoid decoder-only Transformer v1 contract (RMSNorm, RoPE, GQA, SwiGLU) and parameter estimator are included. They validate architecture and artifact metadata; they do not load weights or execute Transformer inference.
 - **Cognitive/evidence operations:** Rust implements bounded numeric feature extraction, typed composition, evidence-backed inference, model prediction as a hypothesis, and counterexample-driven append-only revision. Reaper's Kontexa module adds a Structural Shield, semantic document chunking, context graph, glossary/numeric QA, deterministic motif timelines and heuristic rhythm/prosody signals. Its optional provider adapter is not invoked automatically and requires a separate admitted host route. Kaskad AXIOM and Vyunenko references remain explicit research specifications. K3-ETM-25 and K3-ETM-114 are retained as research registries and lifecycle plans only; the 2,850-stage snapshot records zero proven, implemented or independently reviewed models. Reaper's NeuroC profile is imported as a read-only neurodata contract: inspect/plan/simulate only, no execute mode, host dispatch or neural write/stimulation.
 - **Memory ledger:** Go and PostgreSQL keep only opaque local payload references, hashes, source provenance, purpose and expiry. A trusted local `MemoryConsentVerifier` must validate the explicit consent receipt before storage. Revocation/expiry produces a tombstone plus a payload-deletion request; physical deletion is not claimed until a trusted local storage adapter confirms it.
-- **Domain policies:** Reaper fixtures cover DAK user-mode neural admission, Pytyliki read-only neural-capacity recommendations, VentuSample offline worker-only audio processing, OPlague local read-only device evidence, and Banka NeuroC metadata-only admission (inspect/plan/simulate, no execute, no neural writes, no host dispatch).
+- **Domain policies:** Reaper fixtures cover DAK user-mode neural admission, Pytyliki read-only neural-capacity recommendations, VentuSample offline worker-only audio processing, OPlague local device/driver evidence with approved host lifecycle operations delegated to its managed transaction executor, and Banka NeuroC metadata-only admission (inspect/plan/simulate, no execute, no neural writes, no host dispatch).
 
 ### Run the native neuro tests
 
@@ -170,7 +171,7 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
 
-## Unified GitHub control plane
+## Application consolidation
 
 SAM is the canonical control plane for the Ivan-VHS repository fleet. The same reusable GitHub Actions contract is called by each project, while each repository keeps its own native build and test workflows.
 
@@ -189,3 +190,7 @@ Use `make sam-verify`, `make sam-audit`, `make fleet-list`, or `make fleet-dry` 
 The fleet adapter only requests GitHub auto-merge. It never performs an immediate merge, force-push, branch rewrite, or protection bypass. A PR must carry the configured `automerge` label, target an allow-listed base branch, use a Conventional Commit title, have a human approval on its exact current head SHA, have all review threads resolved, pass every reported check, and pass the named SAM workflow contract. Fork PRs and blocking labels are rejected by default. GitHub remains responsible for the final merge decision under repository rules.
 
 The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
+
+## Ecosystem boundary
+
+See [ECOSYSTEM_BOUNDARIES.md](ECOSYSTEM_BOUNDARIES.md) for this repository's domain ownership, permitted integrations, and cross-project change gates.
