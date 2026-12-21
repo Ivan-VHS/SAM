@@ -41,12 +41,12 @@ func TestEvaluateCanQueue(t *testing.T) {
 }
 
 func TestConventionalTitleScopesAndBreakingChanges(t *testing.T) {
-	for _, title := range []string{"feat(queue): plan", "fix!: reject stale evidence", "refactor(gate)!: tighten checks"} {
+	for _, title := range []string{"feat(queue): plan", "fix!: reject stale evidence", "refactor(gate)!: tighten checks", "feat(scope-1)!: breaking change"} {
 		if !isConventionalTitle(title) {
 			t.Errorf("expected accepted Conventional Commit title: %q", title)
 		}
 	}
-	for _, title := range []string{" feat: edge", "feat:", "quick fix", "feat(scope: bad): title"} {
+	for _, title := range []string{" feat: edge", "feat:", "quick fix", "feat(scope: bad): title", "feat(scope with space): title", "feat(one)(two): title", "feat(scope!!): title", "feat:no separator space", "feat: trailing space ", "feat: line one\\nline two"} {
 		if isConventionalTitle(title) {
 			t.Errorf("expected rejected title: %q", title)
 		}
