@@ -37,8 +37,9 @@
   .download { padding: 40px 46px; }
 }
 </style>
+<link rel="stylesheet" href="../design-system/concept-visual-system.v1.css">
 </head>
-<body>
+<body data-concept-family="chronos">
 <a class="skip" href="#main">Skip to content</a>
 <div class="topbar"><div class="wrap nav">
 <a class="brand" href="#top"><span class="mark">S</span><span>SAM<small>IVAN-VHS / PRODUCT SITE</small></span></a>
@@ -57,18 +58,18 @@
 <main id="main">
 <section class="section" id="capabilities"><div class="wrap">
 <div class="section-head"><div><div class="section-label">01 / WHAT IT DOES</div><h2>Useful by design.<br>Honest about scope.</h2></div><p class="section-intro">SAM is designed to fail closed. Missing, pending, failed or ambiguous review/check evidence blocks eligibility. GitHub retains final control of the merge under repository rules and required checks.</p></div>
-<div class="grid"><article class="feature"><span class="num">01</span><h3>Canonical policy</h3><p>Reaper expresses the readable policy contract shared by independent language adapters.</p></article><article class="feature"><span class="num">02</span><h3>Strict eligibility gate</h3><p>Check PR state, draft status, title, CI, approvals, resolved threads, opt-in and blocking labels.</p></article><article class="feature"><span class="num">03</span><h3>Queue planning</h3><p>Use Go, Rust and TypeScript primitives for bounded queue and affected-graph planning.</p></article><article class="feature"><span class="num">04</span><h3>Auditable adapters</h3><p>Keep remote effects in the GitHub/Bash adapter; tests validate language implementations independently.</p></article></div>
+<div class="grid"><article class="feature cv-card"><span class="num">01</span><h3>Canonical policy</h3><p>Reaper expresses the readable policy contract shared by independent language adapters.</p></article><article class="feature"><span class="num">02</span><h3>Strict eligibility gate</h3><p>Check PR state, draft status, title, CI, approvals, resolved threads, opt-in and blocking labels.</p></article><article class="feature"><span class="num">03</span><h3>Queue planning</h3><p>Use Go, Rust and TypeScript primitives for bounded queue and affected-graph planning.</p></article><article class="feature"><span class="num">04</span><h3>Auditable adapters</h3><p>Keep remote effects in the GitHub/Bash adapter; tests validate language implementations independently.</p></article></div>
 </div></section>
 <section class="section" id="architecture"><div class="wrap">
 <div class="section-head"><div><div class="section-label">02 / HOW IT FITS TOGETHER</div><h2>One clear path<br>through the system.</h2></div></div>
-<div class="flow">GitHub PR facts → policy and evidence gate → queue plan → explicit auto-merge request → GitHub final rules</div>
+<div class="flow cv-card">GitHub PR facts → policy and evidence gate → queue plan → explicit auto-merge request → GitHub final rules</div>
 <div style="height:18px"></div>
 <div class="boundary"><strong>IMPLEMENTATION BOUNDARY</strong>SAM requests GitHub auto-merge; it does not issue an immediate merge command or bypass protections. The GitHub adapter is the network-side-effect boundary. Malbolge is an archival sentinel, not production policy code.</div>
 </div></section>
 <section class="section" id="start"><div class="wrap">
 <div class="section-head"><div><div class="section-label">03 / START HERE</div><h2>Build from source.</h2></div><p class="section-intro">Use the repository instructions for the supported toolchain and target. A successful build only qualifies the targets and tests that actually ran.</p></div>
 <div class="split">
-<div class="codebox"><span class="section-label">QUICK START</span><button class="copy" type="button" data-copy="cmd">COPY</button><pre id="cmd">make test-go
+<div class="codebox cv-card"><span class="section-label">QUICK START</span><button class="copy" type="button" data-copy="cmd">COPY</button><pre id="cmd">make test-go
 # Or test the Go orchestration module directly:
 cd cmd/mq-orchestrator &amp;&amp; go test ./...</pre></div>
 <div class="codebox"><span class="section-label">BUILD & RELEASE STATUS</span><p style="color:#d9dfe0;font-size:14px;margin:16px 0 0">The Go merge-queue orchestrator is being packaged for Windows x64, Linux x64 and macOS ARM64 as a versioned release and a main-branch Actions artifact.</p><p style="color:#9ba5a9;font-size:12px;margin:20px 0 0">Build logs and generated packages are published by GitHub Actions. Check the latest run before treating an artifact as a supported release.</p><a class="btn secondary" style="margin-top:20px" href="https://github.com/Ivan-VHS/SAM/actions">Open build history ↗</a></div>
@@ -76,7 +77,7 @@ cd cmd/mq-orchestrator &amp;&amp; go test ./...</pre></div>
 </div></section>
 <section class="section" id="resources"><div class="wrap">
 <div class="section-head"><div><div class="section-label">04 / THE PROJECT LIBRARY</div><h2>Read the source<br>of truth.</h2></div><p class="section-intro">Specifications and implementation status live with the code. This page is the product entry point, not a substitute for source documentation.</p></div>
-<div class="resources"><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/ARCHITECTURE.md"><span>Architecture</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/policy/merge_queue_policy.rpr"><span>Policy and merge gate</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/\..github/federation-repos.json"><span>Fleet allow-list</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/docs/README.md"><span>Documentation index</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/GETTING_STARTED.md"><span>Getting started</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/issues"><span>Report an issue</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/discussions"><span>Community discussions</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/LICENSE"><span>License</span><b>↗</b></a>
+<div class="resources"><a class="resource cv-card" href="https://github.com/Ivan-VHS/SAM/blob/main/ARCHITECTURE.md"><span>Architecture</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/policy/merge_queue_policy.rpr"><span>Policy and merge gate</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/\..github/federation-repos.json"><span>Fleet allow-list</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/docs/README.md"><span>Documentation index</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/GETTING_STARTED.md"><span>Getting started</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/issues"><span>Report an issue</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/discussions"><span>Community discussions</span><b>↗</b></a><a class="resource" href="https://github.com/Ivan-VHS/SAM/blob/main/LICENSE"><span>License</span><b>↗</b></a>
 </div>
 </div></section>
 <section class="section"><div class="wrap"><div class="download"><div><h3>SAM is open for inspection.</h3><p>Read the implementation, review the current release notes and use the verified build that matches your platform.</p></div><a href="https://github.com/Ivan-VHS/SAM/releases">OPEN RELEASES ↗</a></div></div></section>
