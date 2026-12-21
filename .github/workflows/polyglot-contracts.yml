@@ -98,6 +98,18 @@ jobs:
       - name: Build and execute contract probe
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
 
+  cpp:
+    name: C++20 merge queue policy parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++20 policy library and tests
+        run: cmake -S src/cpp -B build/sam-cpp -DCMAKE_BUILD_TYPE=Release
+      - name: Build with strict warnings
+        run: cmake --build build/sam-cpp --parallel 2
+      - name: Run policy parity tests
+        run: ctest --test-dir build/sam-cpp --output-on-failure
+
   kotlin:
     name: Kotlin PR state machine
     runs-on: ubuntu-latest
