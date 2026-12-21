@@ -123,6 +123,10 @@ jobs:
                 echo "::notice::PR #$number could not be updated automatically because GitHub reported a merge conflict; leaving it for maintainer resolution."
                 return 0
               fi
+              if grep -Fq 'without `workflows` permission' <<< "$update_output"; then
+                echo "::notice::PR #$number needs a maintainer rebase: GitHub does not grant this token permission to update workflow files."
+                return 0
+              fi
               echo "::error::PR #$number branch update failed: $update_output" >&2
               return "$update_status"
             fi
