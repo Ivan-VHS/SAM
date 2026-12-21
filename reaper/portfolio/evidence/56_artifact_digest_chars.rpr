@@ -1,0 +1,17 @@
+# SAM / evidence / artifact_digest_chars
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 64..64. Host adapters must supply verified values.
+export craft validate_artifact_digest_chars(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 64 or value > 64 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_artifact_digest_chars(64) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_artifact_digest_chars(64) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_artifact_digest_chars(63) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_artifact_digest_chars(65) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_artifact_digest_chars("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_artifact_digest_chars(64.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_EVIDENCE_ARTIFACT_DIGEST_CHARS:PASS"

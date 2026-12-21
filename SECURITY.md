@@ -1,23 +1,17 @@
 # Security Policy
 
-## Scope
+## Supported versions
 
-This policy covers the current `main` branch and published release tags of SAM, including policy evaluation, merge queue coordination, GitHub adapters, credentials handling, audit receipts and CI workflows. Experimental language adapters are not presumed production-authorized.
+Security fixes are developed against the current default branch. Older releases are not guaranteed to receive patches unless a release is explicitly marked as supported.
 
 ## Reporting a vulnerability
 
-Do not publish access tokens, private repository data, exploitable workflow details, personal data, or weaponizable proof-of-concept material in a public issue or pull request.
+Please do not disclose suspected vulnerabilities in public issues, pull requests, discussions, or commit messages.
 
-Use GitHub private vulnerability reporting for this repository when it is enabled. If unavailable, contact the repository maintainer through a private GitHub channel and include the affected commit, component, permission scope, concise reproduction steps, impact and sanitized logs. Revoke exposed credentials immediately; never paste token values into reports.
+Use GitHub's **Report a vulnerability** control for this repository when private vulnerability reporting is enabled. Include the affected revision, impact, prerequisites, and a minimal reproduction that does not expose real user data. If private reporting is unavailable, contact the repository owner through the private contact options on the GitHub profile and ask for a secure reporting channel.
 
-## Security invariants
+Do not attach live credentials, personal data, or production secrets to a report. Revoke and rotate any credential that may already have been exposed.
 
-- Default-deny on missing, stale or ambiguous policy evidence.
-- Require least-privilege credentials and never log secrets.
-- Keep auto-merge operations bounded, auditable and fail-closed.
-- Tests must use mocks or isolated repositories; do not run destructive merge or force-push tests against live repositories.
-- An adapter or language implementation is not authorized for production side effects merely because it passes syntax tests.
+## Response expectations
 
-## Response and disclosure
-
-Reports are triaged for reproducibility, affected versions and privilege impact. No response-time SLA or long-term-support commitment is implied. Coordinate public disclosure after a fix or mitigation is available.
+Reports are reviewed as capacity permits. No fixed response or remediation SLA is currently promised. Please allow maintainers to coordinate a fix and disclosure before publishing technical details.

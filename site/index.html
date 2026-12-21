@@ -15,27 +15,7 @@
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.resources{grid-template-columns:repeat(2,1fr)}.section-head{display:block}.section-intro{margin-top:18px}.hero{padding-top:78px}}
 @media(max-width:620px){.wrap{width:min(calc(100% - 30px),var(--max))}.nav{height:64px}.mobile-toggle{display:block}.navlinks{display:none;position:absolute;top:64px;left:0;right:0;background:#080a0c;border-bottom:1px solid var(--line);padding:20px;flex-direction:column;align-items:flex-start}.navlinks.open{display:flex}.pill{display:none}.hero{padding:66px 0 54px}.hero:after{right:-330px;opacity:.5}.hero h1{font-size:48px}.section{padding:55px 0}.grid,.split,.resources{grid-template-columns:1fr}.feature{min-height:0}.download{display:block;padding:23px}.download a{display:inline-block;margin-top:18px}.footer{display:block}.footer span{display:block;margin-top:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-
-@media screen and (min-width: 2560px) and (min-height: 1440px) and (min-aspect-ratio: 16/9) {
-  :root { --max: 2600px; }
-  body { font-size: 18px; line-height: 1.72; }
-  .nav { height: 92px; }
-  .hero { padding: clamp(150px, 9vh, 220px) 0 130px; }
-  .hero h1 { max-width: 1400px; font-size: clamp(90px, 5.6vw, 156px); }
-  .deck { max-width: 1120px; font-size: clamp(26px, 1.8vw, 38px); }
-  .summary { max-width: 1100px; font-size: 19px; }
-  .section { padding-block: clamp(100px, 7vh, 160px); }
-  .section h2 { font-size: clamp(52px, 3.2vw, 88px); }
-  .grid { gap: 20px; }
-  .feature { min-height: 280px; padding: 32px; }
-  .feature h3 { font-size: 24px; }
-  .feature p, .section-intro { font-size: 17px; }
-  .flow, .codebox { padding: 36px; font-size: 17px; }
-  .split { gap: 24px; }
-  .resources { gap: 16px; }
-  .resource { padding: 22px 24px; font-size: 16px; }
-  .download { padding: 40px 46px; }
-}
+.merge-flow{max-width:960px;margin:34px 0 0;padding:12px 18px;background:#101214;border:1px solid var(--line);overflow:hidden}.merge-flow svg{display:block;width:100%;height:auto}.merge-flow text{letter-spacing:.08em}@media(max-width:650px){.merge-flow{overflow-x:auto}.merge-flow svg{min-width:700px}}
 </style>
 <link rel="stylesheet" href="concept-visual-system.v1.css">
 </head>
@@ -53,6 +33,18 @@
 <p class="deck">A polyglot policy and merge-queue control plane. SAM evaluates pull-request eligibility, plans queue operations and requests GitHub auto-merge only when explicit conditions pass.</p>
 <p class="summary">SAM is designed to fail closed. Missing, pending, failed or ambiguous review/check evidence blocks eligibility. GitHub retains final control of the merge under repository rules and required checks.</p>
 <div class="actions"><a class="btn primary" href="https://github.com/Ivan-VHS/SAM/releases">Explore downloads <span>↗</span></a><a class="btn secondary" href="https://github.com/Ivan-VHS/SAM">View source <span>↗</span></a></div>
+<div class="merge-flow" role="img" aria-label="Illustrative sequence: pull request, evidence checks, policy gate and GitHub auto-merge">
+<svg viewBox="0 0 960 116" xmlns="http://www.w3.org/2000/svg">
+ <path d="M120 56H840" stroke="#4A4A4A" stroke-width="2"/>
+ <path d="M120 56H840" stroke="#FFE600" stroke-width="1.2" stroke-dasharray="3 10"/>
+ <g font-family="monospace" text-anchor="middle">
+  <g><rect x="70" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#777"/><circle cx="120" cy="56" r="5" fill="#D4D4D4"/><text x="120" y="104" fill="#D4D4D4" font-size="10">PULL REQUEST</text></g>
+  <g><rect x="310" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#777"/><circle cx="360" cy="56" r="5" fill="#D4D4D4"/><text x="360" y="104" fill="#D4D4D4" font-size="10">EVIDENCE</text></g>
+  <g><rect x="550" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#FFE600"/><circle cx="600" cy="56" r="5" fill="#FFE600"/><text x="600" y="104" fill="#FFE600" font-size="10">POLICY GATE</text></g>
+  <g><rect x="790" y="29" width="100" height="54" rx="5" fill="#141414" stroke="#777"/><circle cx="840" cy="56" r="5" fill="#D4D4D4"/><text x="840" y="104" fill="#D4D4D4" font-size="10">AUTO-MERGE</text></g>
+  <text x="20" y="14" text-anchor="start" fill="#FFE600" font-size="10" letter-spacing="2">FAIL-CLOSED QUEUE MODEL</text>
+ </g>
+</svg></div>
 <div class="meta"><span>OPEN SOURCE</span><span>IVAN-VHS</span><span>BUILT WITH EVIDENCE</span></div>
 </div></header>
 <main id="main">

@@ -1,9 +1,19 @@
-# Repository task rules
+# SAM repository engineering agreement
 
-Merge mediation, queue policy, coordination and project-specific adapters. Reaper is the target for new general policy/orchestration; Pytyliki for new bounded native mechanisms.
+SAM is the policy-first merge control plane. It owns pull-request eligibility, queue planning, idempotency, decision receipts, host-result reconciliation and the single GitHub auto-merge actuator.
 
-## Reciprocal repository-language evolution v1 (mandatory)
+## Reaper relationship
 
-Apply [the local reciprocal-evolution profile](docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md), the machine-readable policy at `.vhs/reciprocal-evolution.v1.json`, and the canonical [Reaper standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md) for every non-trivial task.
+Reaper is the canonical readable policy and language-semantics owner. SAM consumes Reaper policy through CI conformance. The versioned `contracts/merge_gate.v1.json` is the machine-readable execution contract; the production merge worker does not require an embedded Reaper runtime.
 
-Assess both directions: repository capabilities that should enrich the owning language, and mature language capabilities that should enrich this repository. Distill by purpose, ownership, maturity, compatibility and evidence; never copy blindly or duplicate ownership. When a missing language capability blocks safe native implementation, evolve the owning language in the same task where feasible, add native positive/negative/boundary tests, then use it. Record concrete no-transfer reasons. Preserve local formats, provenance, resource bounds and safety boundaries. Do not invent an executable language for a content-only project. Never claim compilation, execution, parity or automated action without fresh evidence.
+## Implementation boundaries
+
+- Keep one normative merge policy and one production GitHub actuator. Other language implementations are conformance adapters or fixtures, not competing production controllers.
+- Missing, stale or ambiguous reviews/checks fail closed.
+- Request GitHub auto-merge only. Never perform an immediate merge or bypass host branch protection, approvals or required checks.
+- Every external side effect needs an idempotency key and an auditable receipt.
+- Keep CI permissions least-privilege and workflows bounded.
+
+## Cross-repository code standard
+
+Follow the [Reaper Ecosystem Repository Integration v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/ECOSYSTEM_REPOSITORY_INTEGRATION_V1.md) and [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md). Preserve each language's idioms, APIs, serialization and tests. Do not mass-format, mass-rename or add production language controllers solely for uniformity.
