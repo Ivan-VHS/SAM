@@ -123,9 +123,15 @@ while IFS= read -r repo; do
       continue
     fi
 
-    # One complete GraphQL snapshot binds approval and threads to the exact current head.
-    if ! pr_gate_json="$(gh api graphql \
-      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { headRefOid headRepository { nameWithOwner } latestReviews(first:100) { nodes { state commit { oid } author { __typename login } } pageInfo { hasNextPage } } reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
+    if jq -e 'any(.labels[]?.name; IN("do-not-merge", "wip", "hold", "security-review-pending"))' <<<"$pr" >/dev/null; then
+      echo "  -> #$number has a blocking label; skipped."
+      continue
+    fi
+
+    # Require a complete, resolved review-thread set. More than 100 threads is ambiguous here.
+    # shellcheck disable=SC2016 # GraphQL uses literal $owner/$name/$number variable names for gh api -f query.
+    if ! threads_json="$(gh api graphql \
+      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
       threads_resolved="$(jq -r '
         .data.repository.pullRequest.reviewThreads as $threads

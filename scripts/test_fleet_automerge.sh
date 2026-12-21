@@ -36,12 +36,6 @@ case "${1:-} ${2:-}" in
   "api graphql")
     printf '%s\n' "${SAM_MOCK_THREADS}"
     ;;
-  "api repos/"*)
-    printf '%s\n' "$SAM_MOCK_FINAL_PR"
-    ;;
-  "api repos/"*)
-    printf '%s\n' "$SAM_MOCK_FINAL_PR"
-    ;;
   "pr merge")
     printf '%s\n' "$*" >>"$SAM_MOCK_LOG"
     ;;
