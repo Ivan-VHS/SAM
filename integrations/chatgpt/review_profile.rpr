@@ -1,0 +1,24 @@
+# SAM: repository-specific review dimensions.
+craft assistant_review_dimensions() {
+    yield [
+        "Pull-request head SHA freshness and base-branch consistency.",
+        "Required review states, dismissals and unresolved review threads.",
+        "Required CI checks, expected contexts and run completion.",
+        "Branch protection, rulesets and merge-queue compatibility.",
+        "Idempotency keys, race handling, audit trail and rollback behavior."
+    ]
+}
+
+craft assistant_review_evidence_fields() {
+    yield [
+        "repo_full_name",
+        "pr_number",
+        "head_sha",
+        "base_sha",
+        "required_reviews",
+        "check_runs",
+        "ruleset_snapshot",
+        "evaluated_at",
+        "decision"
+    ]
+}

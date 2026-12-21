@@ -1,0 +1,532 @@
+{
+  "schema_version": "1.0.0",
+  "system": "COMMERCIAL 66",
+  "palette": [
+    {
+      "number": 1,
+      "name": "Porcelain",
+      "hex": "#F8F7F2",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 2,
+      "name": "Warm Mist",
+      "hex": "#F0EEE7",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 3,
+      "name": "Soft Sand",
+      "hex": "#E4E0D6",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 4,
+      "name": "Stone",
+      "hex": "#D3CEC2",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 5,
+      "name": "Taupe",
+      "hex": "#B8B2A5",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 6,
+      "name": "Warm Gray",
+      "hex": "#8F897E",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 7,
+      "name": "Graphite Gray",
+      "hex": "#66645D",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 8,
+      "name": "Charcoal",
+      "hex": "#3F4140",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 9,
+      "name": "Ink",
+      "hex": "#252827",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 10,
+      "name": "Night",
+      "hex": "#151918",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 11,
+      "name": "Pure White",
+      "hex": "#FFFFFF",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 12,
+      "name": "Deep Black",
+      "hex": "#0B0D0C",
+      "group": "neutral",
+      "role": "surface-and-structure"
+    },
+    {
+      "number": 13,
+      "name": "Vanilla",
+      "hex": "#FFF4C2",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 14,
+      "name": "Soft Lemon",
+      "hex": "#FFE58A",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 15,
+      "name": "Golden Light",
+      "hex": "#FFD34E",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 16,
+      "name": "Signal Yellow",
+      "hex": "#FFC928",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 17,
+      "name": "Rich Gold",
+      "hex": "#F4B900",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 18,
+      "name": "Amber Gold",
+      "hex": "#DDA000",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 19,
+      "name": "Antique Gold",
+      "hex": "#B88200",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 20,
+      "name": "Deep Ochre",
+      "hex": "#8F6500",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 21,
+      "name": "Dark Gold",
+      "hex": "#5F4700",
+      "group": "gold",
+      "role": "primary-action-and-warmth"
+    },
+    {
+      "number": 22,
+      "name": "Cream Peach",
+      "hex": "#FFF0E3",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 23,
+      "name": "Soft Apricot",
+      "hex": "#FFD9B8",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 24,
+      "name": "Peach",
+      "hex": "#FFBE8A",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 25,
+      "name": "Tangerine Light",
+      "hex": "#FFA15C",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 26,
+      "name": "Warm Orange",
+      "hex": "#F4863D",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 27,
+      "name": "Action Orange",
+      "hex": "#E96B2C",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 28,
+      "name": "Burnt Orange",
+      "hex": "#C6531F",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 29,
+      "name": "Copper",
+      "hex": "#963D1B",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 30,
+      "name": "Dark Copper",
+      "hex": "#622B19",
+      "group": "orange",
+      "role": "energy-and-action"
+    },
+    {
+      "number": 31,
+      "name": "Rose Cream",
+      "hex": "#FFE9E5",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 32,
+      "name": "Blush",
+      "hex": "#FFC9C0",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 33,
+      "name": "Soft Coral",
+      "hex": "#FFA79B",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 34,
+      "name": "Coral",
+      "hex": "#F78375",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 35,
+      "name": "Living Red",
+      "hex": "#E9635B",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 36,
+      "name": "Crimson Coral",
+      "hex": "#D84A45",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 37,
+      "name": "Rich Red",
+      "hex": "#B83236",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 38,
+      "name": "Deep Crimson",
+      "hex": "#8F252F",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 39,
+      "name": "Burgundy",
+      "hex": "#5A1C28",
+      "group": "red",
+      "role": "attention-and-emotion"
+    },
+    {
+      "number": 40,
+      "name": "Mint White",
+      "hex": "#EAF3E9",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 41,
+      "name": "Pale Sage",
+      "hex": "#CDE4CC",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 42,
+      "name": "Soft Green",
+      "hex": "#A9D2A9",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 43,
+      "name": "Fresh Green",
+      "hex": "#7FB987",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 44,
+      "name": "Natural Green",
+      "hex": "#5E9C6A",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 45,
+      "name": "Growth Green",
+      "hex": "#438253",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 46,
+      "name": "Forest",
+      "hex": "#2F6843",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 47,
+      "name": "Deep Forest",
+      "hex": "#214D35",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 48,
+      "name": "Dark Emerald",
+      "hex": "#153629",
+      "group": "green",
+      "role": "growth-and-positive-state"
+    },
+    {
+      "number": 49,
+      "name": "Ice Blue",
+      "hex": "#E8F1FA",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 50,
+      "name": "Cloud Blue",
+      "hex": "#C9DDF1",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 51,
+      "name": "Soft Sky",
+      "hex": "#A7C8E6",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 52,
+      "name": "Clear Blue",
+      "hex": "#7EACD5",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 53,
+      "name": "Ocean Blue",
+      "hex": "#588FC1",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 54,
+      "name": "Trust Blue",
+      "hex": "#3975A8",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 55,
+      "name": "Royal Blue",
+      "hex": "#285B87",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 56,
+      "name": "Deep Navy",
+      "hex": "#1B4165",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 57,
+      "name": "Midnight Blue",
+      "hex": "#122B45",
+      "group": "blue",
+      "role": "trust-and-technology"
+    },
+    {
+      "number": 58,
+      "name": "Lilac White",
+      "hex": "#F0ECF9",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 59,
+      "name": "Mist Lavender",
+      "hex": "#DCD3F0",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 60,
+      "name": "Soft Lilac",
+      "hex": "#C5B5E6",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 61,
+      "name": "Lavender",
+      "hex": "#A993D7",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 62,
+      "name": "Orchid",
+      "hex": "#8E73C4",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 63,
+      "name": "Royal Violet",
+      "hex": "#7359A8",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 64,
+      "name": "Deep Violet",
+      "hex": "#594387",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 65,
+      "name": "Dark Plum",
+      "hex": "#40315F",
+      "group": "violet",
+      "role": "premium-and-creative"
+    },
+    {
+      "number": 66,
+      "name": "Midnight Purple",
+      "hex": "#2A2140",
+      "group": "violet",
+      "role": "premium-and-creative"
+    }
+  ],
+  "semantic": {
+    "dark": {
+      "page": "#0B0D0C",
+      "surface": "#151918",
+      "surfaceRaised": "#252827",
+      "surfaceActive": "#3F4140",
+      "text": "#FFFFFF",
+      "textSecondary": "#E4E0D6",
+      "textMuted": "#B8B2A5",
+      "border": "#66645D",
+      "accent": "#FFC928",
+      "accentHover": "#DDA000",
+      "accentText": "#0B0D0C",
+      "selection": "#3F4140",
+      "selectionBorder": "#FFC928",
+      "focus": "#FFF4C2",
+      "warning": "#DDA000",
+      "warningText": "#0B0D0C",
+      "success": "#438253",
+      "danger": "#D84A45",
+      "info": "#3975A8",
+      "identityAccent": "#3975A8"
+    },
+    "light": {
+      "page": "#F8F7F2",
+      "surface": "#FFFFFF",
+      "surfaceRaised": "#F0EEE7",
+      "surfaceActive": "#FFE58A",
+      "text": "#0B0D0C",
+      "textSecondary": "#3F4140",
+      "textMuted": "#66645D",
+      "border": "#D3CEC2",
+      "accent": "#FFC928",
+      "accentHover": "#DDA000",
+      "accentText": "#0B0D0C",
+      "selection": "#FFE58A",
+      "selectionBorder": "#8F6500",
+      "focus": "#285B87",
+      "warning": "#B88200",
+      "warningText": "#0B0D0C",
+      "success": "#2F6843",
+      "danger": "#8F252F",
+      "info": "#285B87",
+      "identityAccent": "#3975A8"
+    }
+  },
+  "composition": {
+    "neutralSurfaces": "60%",
+    "structuralContrast": "25%",
+    "primaryAccent": "10%",
+    "secondaryAndStatus": "5%"
+  },
+  "project": {
+    "repository": "SAM",
+    "identityAccent": "#3975A8",
+    "identityName": "Trust Blue"
+  },
+  "rules": [
+    "Use 60/25/10/5 as a visible-area guide, not as a requirement to show all 66 colors at once.",
+    "Keep one dominant project accent; keep secondary/status accents within the final 5%.",
+    "Use dark ink on gold/yellow surfaces; never use white text on yellow.",
+    "Preserve semantic colors for success, warning, error and information; also label states with text or icons.",
+    "Do not recolor measured audio waveforms, scientific data, diagnostic results, karate/technique diagrams or user media as brand chrome."
+  ]
+}

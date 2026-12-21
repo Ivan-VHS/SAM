@@ -15,3 +15,72 @@ if (!permissions.ForcePushEnabled || !MergeQueueGate.CanUseRepositoryPermissions
     throw new InvalidOperationException("repository permissions do not match the SAM policy");
 
 Console.WriteLine("SAM_CSHARP_CONTRACT:PASS");
+
+
+// Linear resource, borrow and host-authority conformance.
+var memoryOwner = ResourceOwner<int>.Create(
+    41, ResourceKind.Memory,
+    ResourceRights.Read | ResourceRights.Write | ResourceRights.Move | ResourceRights.Release);
+var sharedOne = memoryOwner.Borrow(BorrowMode.Shared);
+var sharedTwo = memoryOwner.Borrow(BorrowMode.Shared);
+if (sharedOne.Read() != 41) throw new InvalidOperationException("shared borrow lost value");
+try
+{
+    memoryOwner.Move();
+    throw new InvalidOperationException("move with active borrows must fail");
+}
+catch (ResourceSafetyException error) when (error.Code == "borrow-conflict") { }
+sharedOne.Dispose();
+sharedTwo.Dispose();
+var exclusive = memoryOwner.Borrow(BorrowMode.Exclusive);
+try
+{
+    memoryOwner.Read();
+    throw new InvalidOperationException("exclusive borrow must block owner reads");
+}
+catch (ResourceSafetyException error) when (error.Code == "borrow-conflict") { }
+exclusive.Write(42);
+exclusive.Dispose();
+if (memoryOwner.Read() != 42) throw new InvalidOperationException("exclusive borrow write was not retained");
+
+var registry = new DynamicCallRegistry();
+registry.Register("storage.read", new DynamicCallContract(
+    "v1(move:Memory)->int",
+    new[] { new DynamicParameter(typeof(ResourceOwner<int>), DynamicOwnership.Move) },
+    new[] { EffectOperation.FilesystemRead },
+    typeof(int),
+    values => ((ResourceOwner<int>)values[0]!).Read()));
+var authority = new HostCapabilityAuthority();
+var capabilityRequest = new CapabilityRequest(
+    "sam-host", "storage/log", "file-1", 3,
+    EffectOperation.FilesystemRead, 0, 64);
+var oldOwner = ResourceOwner<int>.Create(
+    77, ResourceKind.Memory,
+    ResourceRights.Read | ResourceRights.Move | ResourceRights.Release);
+try
+{
+    registry.Dispatch("storage.read", "v1(move:Memory)->int", new object?[] { oldOwner },
+        authority, new Dictionary<EffectOperation, CapabilityToken>(),
+        "sam-host", "storage/log", "file-1", 3, 0, 64, 10);
+    throw new InvalidOperationException("declared effects must not authorize a host call");
+}
+catch (ResourceSafetyException error) when (error.Code == "missing-grant") { }
+if (oldOwner.Read() != 77) throw new InvalidOperationException("failed admission consumed the owner");
+
+var grant = authority.Issue(capabilityRequest, expiresAt: 100, quota: 1);
+var authorizedResult = registry.Dispatch(
+    "storage.read", "v1(move:Memory)->int", new object?[] { oldOwner },
+    authority, new Dictionary<EffectOperation, CapabilityToken>
+    {
+        [EffectOperation.FilesystemRead] = grant
+    },
+    "sam-host", "storage/log", "file-1", 3, 0, 64, 10);
+if (!Equals(authorizedResult, 77)) throw new InvalidOperationException("authorized dispatch failed");
+try
+{
+    oldOwner.Read();
+    throw new InvalidOperationException("moved-from owner must be stale");
+}
+catch (ResourceSafetyException error) when (error.Code == "stale-owner") { }
+
+Console.WriteLine("SAM_CSHARP_RESOURCE_SAFETY:PASS");

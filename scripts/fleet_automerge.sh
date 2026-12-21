@@ -190,7 +190,7 @@ while IFS= read -r repo; do
           "$final_draft" != "false" || "$final_mergeable" != "true" ||
           "$final_mergeable_state" == "dirty" || "$final_mergeable_state" == "behind" ||
           "$final_mergeable_state" == "blocked" || "$final_mergeable_state" == "unknown" ]]; then
-      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped."
+      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped (state=$final_state head=$final_head expected=$expected_head_sha base=$final_base expected_base=$base repo=$final_repo expected_repo=$repo draft=$final_draft mergeable=$final_mergeable mergeable_state=$final_mergeable_state)."
       continue
     fi
 
