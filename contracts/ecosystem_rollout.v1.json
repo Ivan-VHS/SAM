@@ -1,0 +1,199 @@
+{
+  "$schema": "./ecosystem_rollout.v1.schema.json",
+  "schema": "sam.ecosystem-rollout.v1",
+  "version": 1,
+  "fleet_source": ".github/federation-repos.json",
+  "default_branch": "main",
+  "task_envelope": {
+    "required_fields": [
+      "task_id",
+      "repository",
+      "base_sha",
+      "scope",
+      "constraints",
+      "acceptance_tests",
+      "dependencies",
+      "risk",
+      "budget"
+    ],
+    "base_sha_length": 40,
+    "scope_policy": "explicit-path-and-capability-allowlist",
+    "proposal_evidence": [
+      "changed_paths",
+      "contract_impact",
+      "commands_run",
+      "raw_test_results",
+      "dependency_and_license_changes",
+      "unresolved_risks"
+    ]
+  },
+  "commit_policy": {
+    "feature_branch_required": true,
+    "direct_default_branch_writes": false,
+    "force_push": false,
+    "history_rewrite": false,
+    "one_repository_per_branch": true,
+    "small_reviewable_commits": true,
+    "conventional_commits": true,
+    "exact_head_sha_ci_required": true,
+    "stale_head_invalidates_prior_ci": true,
+    "auto_merge_request_only": true
+  },
+  "pull_request_gate": {
+    "require_open": true,
+    "reject_draft": true,
+    "require_allowlisted_repository": true,
+    "required_checks_must_be_present": true,
+    "required_checks_must_succeed": true,
+    "fail_closed_conclusions": [
+      "failure",
+      "cancelled",
+      "timed_out",
+      "action_required",
+      "skipped",
+      "neutral",
+      "missing",
+      "unknown"
+    ],
+    "minimum_human_approvals": 1,
+    "require_resolved_threads": true,
+    "require_conventional_title": true,
+    "blocking_labels": [
+      "do-not-merge",
+      "wip",
+      "hold",
+      "security-review-pending"
+    ],
+    "require_dependency_satisfaction": true,
+    "allow_auto_merge_request": true
+  },
+  "human_review_required_for": [
+    "kernel-boot-memory-driver-and-privilege",
+    "security-policy-and-repository-permissions",
+    "language-semantics-compiler-ir-abi-and-serialized-formats",
+    "mathematical-axioms-theorem-proof-status",
+    "package-signing-release-provenance-and-deployment",
+    "github-workflows-and-rulesets"
+  ],
+  "integration_sequence": [
+    "contract-owner-publishes-compatible-schema-and-fixtures",
+    "producer-implements-and-tests-export",
+    "producer-pins-immutable-commit-or-artifact",
+    "consumer-adapters-update-one-at-a-time",
+    "producer-consumer-conformance-on-exact-pins",
+    "fleet-compatibility-matrix-updated",
+    "legacy-path-retired-after-consumer-audit-and-rollback-proof"
+  ],
+  "rollout_rings": [
+    {
+      "id": "canary",
+      "order": 1,
+      "promotion_requires": [
+        "artifact-digest-verified",
+        "clean-install-or-upgrade",
+        "boot-and-critical-service-health",
+        "smoke-tests",
+        "recovery-receipt"
+      ]
+    },
+    {
+      "id": "limited",
+      "order": 2,
+      "promotion_requires": [
+        "canary-observation-window-passed",
+        "no-critical-regressions",
+        "compatibility-and-data-migration-validated",
+        "rollback-rehearsed"
+      ]
+    },
+    {
+      "id": "broad",
+      "order": 3,
+      "promotion_requires": [
+        "limited-cohort-health-thresholds-passed",
+        "support-and-recovery-path-available",
+        "telemetry-complete"
+      ]
+    },
+    {
+      "id": "stable",
+      "order": 4,
+      "promotion_requires": [
+        "release-provenance-complete",
+        "signature-verified-where-required",
+        "compatibility-matrix-updated",
+        "documentation-published"
+      ]
+    }
+  ],
+  "stop_conditions": [
+    "signature-or-digest-invalid",
+    "source-provenance-missing",
+    "boot-failure",
+    "critical-service-not-ready",
+    "crash-or-restart-threshold-breached",
+    "abi-or-schema-incompatibility",
+    "data-integrity-failure",
+    "device-or-driver-regression",
+    "resource-exhaustion-or-unbounded-backpressure",
+    "required-telemetry-unknown"
+  ],
+  "rollback": {
+    "required": true,
+    "preserve_last_known_good": true,
+    "preserve_failed_attempt_receipt": true,
+    "never_silently_downgrade_user_data": true,
+    "migration_strategies": [
+      "expand-migrate-contract",
+      "dual-read-versioned-format",
+      "tested-restore-receipt"
+    ],
+    "unknown_restore_safety_requires_operator": true
+  },
+  "receipt_fields": [
+    "task_id",
+    "repository",
+    "base_sha",
+    "head_sha",
+    "branch",
+    "pull_request_url",
+    "dependency_prs",
+    "changed_paths",
+    "contract_versions",
+    "automation_identity",
+    "human_reviewers",
+    "workflow_run_ids",
+    "required_check_conclusions",
+    "test_commands",
+    "artifact_ids_and_digests",
+    "target_tuple",
+    "merge_request_state",
+    "merge_state",
+    "release_version_and_publication_state",
+    "rollout_ring",
+    "install_health",
+    "rollback_outcome"
+  ],
+  "forbidden_actions": [
+    "direct-default-branch-commit",
+    "force-push",
+    "history-rewrite",
+    "ruleset-or-branch-protection-bypass",
+    "required-check-bypass",
+    "review-bypass",
+    "secret-or-credential-commit",
+    "unreviewed-release-publish",
+    "unqualified-device-deployment"
+  ],
+  "invariants": [
+    "SAM owns the fleet allow-list and merge-request controller; each repository owns its own source and release.",
+    "An automated proposal is never accepted as test evidence.",
+    "CI and review evidence must refer to the exact PR head SHA.",
+    "Missing or ambiguous states fail closed.",
+    "Cross-repository rollout is producer-first and consumer-at-a-time.",
+    "Canary, limited, broad and stable promotion require independent target evidence.",
+    "GitHub auto-merge request is not an immediate merge.",
+    "Code merge, artifact publication and target installation are separate states.",
+    "Unknown telemetry is not healthy."
+  ]
+}

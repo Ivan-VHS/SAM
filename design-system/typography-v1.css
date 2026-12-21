@@ -1,0 +1,116 @@
+/* IVHS Unified Typography System — UTS-30.
+   Host-installed fonts only. No remote requests and no embedded font binaries.
+   Import from the shared color layer or include directly in a local UI stylesheet. */
+@layer ivhs-typography.tokens, ivhs-typography.base, ivhs-typography.utilities;
+
+@layer ivhs-typography.tokens {
+  :root {
+    --ivhs-font-ui: Inter, "Noto Sans", "Segoe UI", Arial, sans-serif;
+    --ivhs-font-body: "Source Sans 3", "Noto Sans", "Segoe UI", Arial, sans-serif;
+    --ivhs-font-humanist: Ubuntu, "Source Sans 3", "Noto Sans", "Segoe UI", sans-serif;
+    --ivhs-font-engineering: "IBM Plex Sans", Inter, "Noto Sans", "Segoe UI", sans-serif;
+    --ivhs-font-editorial: Literata, "PT Serif", Lora, Georgia, serif;
+    --ivhs-font-serif: "PT Serif", Lora, Georgia, serif;
+    --ivhs-font-slab: Bitter, "Zilla Slab", Georgia, serif;
+    --ivhs-font-condensed: Oswald, "Roboto Condensed", Teko, "Arial Narrow", sans-serif;
+    --ivhs-font-display: "Archivo Black", "Russo One", Inter, "Noto Sans", sans-serif;
+    --ivhs-font-code: "JetBrains Mono", "IBM Plex Mono", "Fira Code", "PT Mono", Consolas, monospace;
+    --ivhs-font-data: "IBM Plex Mono", "PT Mono", "Noto Sans Mono", Consolas, monospace;
+    --ivhs-font-script: Caveat, "Marck Script", "Bad Script", "Noto Sans", cursive;
+    --ivhs-font-brand: Lobster, Pacifico, Comforter, "Comforter Brush", "Noto Sans", cursive;
+    --ivhs-font-brush: "Comforter Brush", Comforter, "Noto Sans", cursive;
+  }
+}
+
+@layer ivhs-typography.base {
+  :where(body, button, input, select, textarea) { font-family: var(--ivhs-font-ui); }
+  :where(code, pre, kbd, samp) { font-family: var(--ivhs-font-code); }
+  :where([data-typography-role="display"]) { font-family: var(--ivhs-font-display); }
+  :where([data-typography-role="editorial"]) { font-family: var(--ivhs-font-editorial); }
+  :where([data-typography-role="code"]) { font-family: var(--ivhs-font-code); }
+  :where([data-typography-role="data"]) {
+    font-family: var(--ivhs-font-data);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  :where([data-typography-role="script"]) { font-family: var(--ivhs-font-script); }
+}
+
+@layer ivhs-typography.utilities {
+  .type-ui { font-family: var(--ivhs-font-ui); }
+  .type-body { font-family: var(--ivhs-font-body); }
+  .type-humanist { font-family: var(--ivhs-font-humanist); }
+  .type-engineering { font-family: var(--ivhs-font-engineering); }
+  .type-editorial { font-family: var(--ivhs-font-editorial); }
+  .type-serif { font-family: var(--ivhs-font-serif); }
+  .type-slab { font-family: var(--ivhs-font-slab); }
+  .type-condensed { font-family: var(--ivhs-font-condensed); }
+  .type-display { font-family: var(--ivhs-font-display); }
+  .type-code { font-family: var(--ivhs-font-code); }
+  .type-data {
+    font-family: var(--ivhs-font-data);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .type-script { font-family: var(--ivhs-font-script); }
+  .type-brand { font-family: var(--ivhs-font-brand); }
+  .type-brush { font-family: var(--ivhs-font-brush); }
+}
+
+.typeface-inter { font-family: "Inter", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+
+.typeface-manrope { font-family: "Manrope", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+
+.typeface-ubuntu { font-family: "Ubuntu", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+
+.typeface-ibm-plex-sans { font-family: "IBM Plex Sans", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+
+.typeface-source-sans-3 { font-family: "Source Sans 3", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+
+.typeface-noto-sans { font-family: "Noto Sans", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+
+.typeface-pt-serif { font-family: "PT Serif", "Noto Serif", Georgia, serif; }
+
+.typeface-lora { font-family: "Lora", "Noto Serif", Georgia, serif; }
+
+.typeface-literata { font-family: "Literata", "Noto Serif", Georgia, serif; }
+
+.typeface-playfair-display { font-family: "Playfair Display", "Noto Serif", Georgia, serif; }
+
+.typeface-cormorant-garamond { font-family: "Cormorant Garamond", "Noto Serif", Georgia, serif; }
+
+.typeface-bitter { font-family: "Bitter", "Noto Serif", Georgia, serif; }
+
+.typeface-zilla-slab { font-family: "Zilla Slab", "Noto Serif", Georgia, serif; }
+
+.typeface-oswald { font-family: "Oswald", "Inter", "Noto Sans", "Segoe UI", sans-serif; }
+
+.typeface-teko { font-family: "Teko", "Inter", "Noto Sans", "Segoe UI", sans-serif; }
+
+.typeface-roboto-condensed { font-family: "Roboto Condensed", "Inter", "Noto Sans", "Segoe UI", sans-serif; }
+
+.typeface-archivo-black { font-family: "Archivo Black", "Inter", "Noto Sans", "Segoe UI", sans-serif; }
+
+.typeface-russo-one { font-family: "Russo One", "Inter", "Noto Sans", "Segoe UI", sans-serif; }
+
+.typeface-jetbrains-mono { font-family: "JetBrains Mono", "Noto Sans Mono", Consolas, monospace; }
+
+.typeface-ibm-plex-mono { font-family: "IBM Plex Mono", "Noto Sans Mono", Consolas, monospace; }
+
+.typeface-fira-code { font-family: "Fira Code", "Noto Sans Mono", Consolas, monospace; }
+
+.typeface-pt-mono { font-family: "PT Mono", "Noto Sans Mono", Consolas, monospace; }
+
+.typeface-caveat { font-family: "Caveat", "Noto Sans", cursive; }
+
+.typeface-marck-script { font-family: "Marck Script", "Noto Sans", cursive; }
+
+.typeface-bad-script { font-family: "Bad Script", "Noto Sans", cursive; }
+
+.typeface-lobster { font-family: "Lobster", "Noto Sans", cursive; }
+
+.typeface-pacifico { font-family: "Pacifico", "Noto Sans", cursive; }
+
+.typeface-comforter { font-family: "Comforter", "Noto Sans", cursive; }
+
+.typeface-comforter-brush { font-family: "Comforter Brush", "Noto Sans", cursive; }
+
+.typeface-miama-nueva { font-family: "Miama Nueva", "Noto Sans", cursive; }

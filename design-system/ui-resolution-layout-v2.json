@@ -1,0 +1,80 @@
+{
+  "schema": "ivhs.ui-resolution-layout.v2",
+  "purpose": "Shared high-density asset, responsive geometry, and layout contract. Product palettes and semantic status colors remain owned by each application.",
+  "canvas": {
+    "reference": { "width_px": 1920, "height_px": 1080, "aspect_ratio": "16:9" },
+    "canonical_visual_regression": { "width_px": 3840, "height_px": 2160, "aspect_ratio": "16:9" },
+    "desktop_window": {
+      "preferred_aspect_ratio": "16:9",
+      "maximum_logical_size_px": { "width": 2560, "height": 1440 },
+      "target_work_area_coverage": { "width": 0.94, "height": 0.92 },
+      "center_on_available_work_area": true,
+      "respect_os_safe_areas_and_taskbar": true,
+      "allow_resize": true,
+      "reflow_when_aspect_ratio_changes": true
+    }
+  },
+  "resolution": {
+    "runtime_coordinate_space": "logical-pixels",
+    "device_pixel_ratio": "native-per-monitor",
+    "runtime_scaling": "follow-operating-system-dpi; do-not-force-css-zoom-or-fixed-1x",
+    "vector_first": true,
+    "raster_master_scale": 10,
+    "export_scale_factors": [1, 2, 3, 5, 10],
+    "runtime_asset_selection": "select the smallest asset that meets the active device pixel ratio; keep 10x exports for capture, print, and archival use",
+    "legacy_assets": "Do not claim added detail by interpolating small raster images. Replace with vector masters or regenerate from the original source."
+  },
+  "layout_grid": {
+    "base_unit_px": 4,
+    "columns": { "desktop": 12, "tablet": 8, "mobile": 4 },
+    "spacing_scale_px": [4, 8, 12, 16, 24, 32, 48, 64],
+    "gutter": {
+      "desktop": "clamp(24px, 2vw, 56px)",
+      "tablet": "clamp(16px, 2vw, 32px)",
+      "mobile": "16px"
+    },
+    "content_width": {
+      "desktop": "min(96vw, 2560px)",
+      "tablet": "min(100%, 1200px)",
+      "mobile": "100%"
+    },
+    "minimum_interactive_target_px": 44,
+    "preferred_touch_target_px": 48,
+    "minimum_control_height_px": 40
+  },
+  "breakpoints_px": [
+    { "min": 0, "max": 479, "layout": "mobile-single-column", "columns": 4 },
+    { "min": 480, "max": 767, "layout": "large-mobile", "columns": 4 },
+    { "min": 768, "max": 1023, "layout": "tablet", "columns": 8 },
+    { "min": 1024, "max": 1599, "layout": "desktop-compact", "columns": 12 },
+    { "min": 1600, "max": 2559, "layout": "desktop-wide", "columns": 12 },
+    { "min": 2560, "max": null, "layout": "uhd-workspace", "columns": 12 }
+  ],
+  "aspect_ratios": {
+    "desktop_workspace": "16:9 preferred, never enforced when it clips content",
+    "hero_media": "16:9",
+    "editor_preview": "16:10",
+    "standard_card_media": "4:3",
+    "app_icon": "1:1",
+    "avatar": "1:1",
+    "mobile_content": "intrinsic-height with vertical scrolling; never force 16:9"
+  },
+  "composition_rules": [
+    "Use minmax(0, 1fr), min-width: 0, and min-height: 0 in nested grids and flex layouts to prevent overflow.",
+    "Use clamp() for container gutters, panel padding, typography, and control dimensions across display densities.",
+    "Keep a consistent 4px spacing rhythm; use 8px multiples for major layout gaps.",
+    "Align related elements to shared grid tracks; do not distribute space with arbitrary per-element offsets.",
+    "Use object-fit: cover only for decorative or crop-safe media; use contain for logos, diagrams, and product UI captures.",
+    "Preserve the native aspect ratio of icons, screenshots, video, and artwork; do not stretch to fill containers.",
+    "At narrow widths, move secondary panels below primary content and collapse columns before text becomes unreadable.",
+    "Keep dense workspaces scrollable; no essential control may be clipped behind a fixed footer, dock, or title bar.",
+    "Preserve every product's existing palette and semantic status colors. This contract changes geometry and density, not product identity."
+  ],
+  "quality_gates": [
+    "Visual regression at 3840x2160, 2560x1440, 1920x1080, 1366x768, 768x1024, and 390x844.",
+    "No horizontal overflow at supported viewport sizes.",
+    "No clipped text, controls, modal actions, or safe-area content.",
+    "All screenshot and export masters can be rendered at 10x without upscaling a lower-resolution raster source.",
+    "DPI changes and moving between monitors must preserve logical control sizes and readable typography."
+  ]
+}

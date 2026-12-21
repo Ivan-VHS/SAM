@@ -66,3 +66,19 @@ test("multimodal requests require an opaque artifact reference", () => {
     artifactRefs: ["local://"],
   })).decision, "deny");
 });
+
+
+test("remote Responses and Anthropic adapters are admitted by the shared registry", () => {
+  const requestArgs = request({ privacy: "remote_allowed" });
+  for (const adapter of ["openai_responses", "anthropic_api"]) {
+    const provider = local({
+      id: `remote.${adapter}`,
+      family: "remote",
+      adapter,
+      trust: "verified_remote",
+    });
+    const result = routeNeuroRequest([provider], requestArgs);
+    assert.equal(result.decision, "admit", `${adapter}: ${result.reason}`);
+    assert.equal(result.adapter, adapter);
+  }
+});
