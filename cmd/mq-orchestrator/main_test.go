@@ -1,6 +1,11 @@
 package main
 
-import "testing"
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+	"testing"
+)
 
 func eligiblePR() PullRequest {
 	return PullRequest{
@@ -20,6 +25,10 @@ func TestEvaluateCanQueue(t *testing.T) {
 		name string
 		edit func(*PullRequest)
 	}{
+		{"missing repository", func(p *PullRequest) { p.Repo = "" }},
+		{"malformed repository", func(p *PullRequest) { p.Repo = "Ivan-VHS" }},
+		{"missing PR identity", func(p *PullRequest) { p.ID = "" }},
+		{"malformed PR identity", func(p *PullRequest) { p.ID = "PR 1" }},
 		{"draft", func(p *PullRequest) { p.Draft = true }},
 		{"closed", func(p *PullRequest) { p.Open = false }},
 		{"missing checks", func(p *PullRequest) { p.ChecksPresent = false }},
@@ -38,6 +47,28 @@ func TestEvaluateCanQueue(t *testing.T) {
 				t.Fatalf("expected rejection, got %+v", got)
 			}
 		})
+	}
+}
+
+func TestValidateUniquePullRequestBatch(t *testing.T) {
+	first := eligiblePR()
+	second := eligiblePR()
+	second.ID = "PR-2"
+	if err := ValidateUniquePullRequestBatch([]PullRequest{first, second}); err != nil {
+		t.Fatalf("distinct pull requests rejected: %v", err)
+	}
+
+	duplicate := first
+	duplicate.Repo = "ivan-vhs/sam"
+	duplicate.ID = "pr-1"
+	if err := ValidateUniquePullRequestBatch([]PullRequest{first, duplicate}); err == nil {
+		t.Fatal("case-insensitive duplicate identity was accepted")
+	}
+
+	otherRepository := first
+	otherRepository.Repo = "Ivan-VHS/DAK"
+	if err := ValidateUniquePullRequestBatch([]PullRequest{first, otherRepository}); err != nil {
+		t.Fatalf("same PR id in another repository rejected: %v", err)
 	}
 }
 
@@ -65,5 +96,56 @@ func TestBisectBatchReturnsNilWhenBatchPasses(t *testing.T) {
 func TestBisectBatchRejectsNilOracle(t *testing.T) {
 	if _, _, err := BisectBatch(nil, nil); err == nil {
 		t.Fatal("expected nil oracle error")
+	}
+}
+
+func TestEvaluateCommandEmitsVersionedDecision(t *testing.T) {
+	input := `{"repo":"Ivan-VHS/SAM","id":"42","title":"feat(queue): add canonical gate","draft":false,"open":true,"ci_green":true,"checks_present":true,"approvals":1,"required_approvals":1,"threads_resolved":true,"auto_merge_intent":true,"labels":[]}`
+	var output bytes.Buffer
+	if code := evaluateCommand(strings.NewReader(input), &output); code != 0 {
+		t.Fatalf("expected eligible request, exit=%d, output=%s", code, output.String())
+	}
+	var result commandResult
+	if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+		t.Fatalf("invalid JSON result: %v", err)
+	}
+	if result.Schema != "sam.merge-decision.v1" || !result.OK || result.Decision == nil || !result.Decision.Allowed {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+}
+
+func TestEvaluateCommandUsesCanonicalGateForMissingIntent(t *testing.T) {
+	input := `{"repo":"Ivan-VHS/SAM","id":"43","title":"feat(queue): missing opt-in","draft":false,"open":true,"ci_green":true,"checks_present":true,"approvals":1,"required_approvals":1,"threads_resolved":true,"auto_merge_intent":false,"labels":[]}`
+	var output bytes.Buffer
+	if code := evaluateCommand(strings.NewReader(input), &output); code != 2 {
+		t.Fatalf("expected blocked request exit 2, got %d", code)
+	}
+	var result commandResult
+	if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+		t.Fatalf("invalid JSON result: %v", err)
+	}
+	if !result.OK || result.Decision == nil || result.Decision.Allowed ||
+		result.Decision.Reason != "auto-merge intent is missing" {
+		t.Fatalf("unexpected policy result: %+v", result)
+	}
+}
+
+func TestEvaluateCommandRejectsUnknownAndMalformedFields(t *testing.T) {
+	for _, input := range []string{
+		`{"repo":"x","id":"1","title":"feat: x","unknown":true}`,
+		`{"repo":"","id":"1","title":"feat: x"}`,
+			`{"repo":"x","id":"1","title":"feat: x"} {}`,
+	} {
+		var output bytes.Buffer
+		if code := evaluateCommand(strings.NewReader(input), &output); code != 2 {
+			t.Fatalf("expected invalid request exit 2, got %d for %s", code, input)
+		}
+		var result commandResult
+		if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+			t.Fatalf("invalid error JSON: %v", err)
+		}
+		if result.OK || result.Error == nil || result.Schema != "sam.merge-decision.v1" {
+			t.Fatalf("unexpected error result: %+v", result)
+		}
 	}
 }

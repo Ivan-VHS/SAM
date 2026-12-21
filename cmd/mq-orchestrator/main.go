@@ -1,37 +1,109 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"sort"
 	"strings"
 )
 
 type PullRequest struct {
-	Repo             string
-	ID               string
-	Title            string
-	Draft            bool
-	Open             bool
-	CIGreen          bool
-	ChecksPresent    bool
-	Approvals        int
-	RequiredApprovals int
-	ThreadsResolved  bool
-	AutoMergeIntent  bool
-	Labels           []string
+	Repo              string   `json:"repo"`
+	ID                string   `json:"id"`
+	Title             string   `json:"title"`
+	Draft             bool     `json:"draft"`
+	Open              bool     `json:"open"`
+	CIGreen           bool     `json:"ci_green"`
+	ChecksPresent     bool     `json:"checks_present"`
+	Approvals         int      `json:"approvals"`
+	RequiredApprovals int      `json:"required_approvals"`
+	ThreadsResolved   bool     `json:"threads_resolved"`
+	AutoMergeIntent   bool     `json:"auto_merge_intent"`
+	Labels            []string `json:"labels"`
 }
 
 type GateDecision struct {
-	Allowed bool
-	Reason  string
+	Allowed bool   `json:"allowed"`
+	Reason  string `json:"reason"`
+}
+
+type commandResult struct {
+	Schema   string       `json:"schema"`
+	OK       bool         `json:"ok"`
+	Decision *GateDecision `json:"decision,omitempty"`
+	Error    *commandError `json:"error,omitempty"`
+}
+
+type commandError struct {
+	Code    string `json:"code"`
+	Phase   string `json:"phase"`
+	Message string `json:"message"`
 }
 
 var blockingLabels = map[string]struct{}{
 	"do-not-merge": {}, "wip": {}, "hold": {}, "security-review-pending": {},
 }
 
+func validatePullRequestIdentity(pr PullRequest) string {
+	if strings.TrimSpace(pr.Repo) != pr.Repo || strings.Count(pr.Repo, "/") != 1 {
+		return "repository identity must be owner/name"
+	}
+	parts := strings.SplitN(pr.Repo, "/", 2)
+	if parts[0] == "" || parts[1] == "" || parts[0] == "." || parts[0] == ".." ||
+		parts[1] == "." || parts[1] == ".." {
+		return "repository identity must contain a valid owner and repository"
+	}
+	for index, part := range parts {
+		for _, character := range part {
+			valid := character >= 'a' && character <= 'z' ||
+				character >= 'A' && character <= 'Z' ||
+				character >= '0' && character <= '9' || character == '-'
+			if index == 1 {
+				valid = valid || character == '_' || character == '.'
+			}
+			if !valid {
+				return "repository identity contains an unsupported character"
+			}
+		}
+	}
+	if pr.ID == "" || strings.TrimSpace(pr.ID) != pr.ID ||
+		strings.ContainsAny(pr.ID, " \t\r\n/#") {
+		return "pull request identity is missing or malformed"
+	}
+	for _, character := range pr.ID {
+		if !((character >= 'a' && character <= 'z') ||
+			(character >= 'A' && character <= 'Z') ||
+			(character >= '0' && character <= '9') ||
+			character == '-' || character == '_' || character == '.') {
+			return "pull request identity contains an unsupported character"
+		}
+	}
+	return ""
+}
+
+// ValidateUniquePullRequestBatch rejects incomplete or repeated repository/PR identities.
+func ValidateUniquePullRequestBatch(prs []PullRequest) error {
+	seen := make(map[string]struct{}, len(prs))
+	for index, pr := range prs {
+		if reason := validatePullRequestIdentity(pr); reason != "" {
+			return fmt.Errorf("pull request at index %d: %s", index, reason)
+		}
+		key := strings.ToLower(pr.Repo) + "#" + strings.ToLower(pr.ID)
+		if _, exists := seen[key]; exists {
+			return fmt.Errorf("duplicate pull request identity: %s#%s", pr.Repo, pr.ID)
+		}
+		seen[key] = struct{}{}
+	}
+	return nil
+}
+
 func EvaluateCanQueue(pr PullRequest) GateDecision {
+	if reason := validatePullRequestIdentity(pr); reason != "" {
+		return GateDecision{Reason: reason}
+	}
 	switch {
 	case !pr.Open:
 		return GateDecision{Reason: "pull request is not open"}
@@ -126,11 +198,60 @@ func sortedLabels(labels []string) []string {
 	return result
 }
 
-func main() {
-	policy := PullRequest{
-		Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
-		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
-		Title: "feat(queue): add speculative planner",
+func writeCommandError(output io.Writer, code, phase, message string) {
+	_ = json.NewEncoder(output).Encode(commandResult{
+		Schema: "sam.merge-decision.v1",
+		OK: false,
+		Error: &commandError{Code: code, Phase: phase, Message: message},
+	})
+}
+
+// evaluateCommand is the one machine-readable policy boundary used by the
+// fleet adapter. It never performs GitHub or filesystem side effects.
+func evaluateCommand(input io.Reader, output io.Writer) int {
+	decoder := json.NewDecoder(io.LimitReader(input, 1<<20))
+	decoder.DisallowUnknownFields()
+	var request PullRequest
+	if err := decoder.Decode(&request); err != nil {
+		writeCommandError(output, "SAM-E1001", "decode", err.Error())
+		return 2
 	}
-	fmt.Printf("SAM queue gate: %+v\n", EvaluateCanQueue(policy))
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		writeCommandError(output, "SAM-E1001", "decode", "input must contain exactly one JSON object")
+		return 2
+	}
+	if strings.TrimSpace(request.Repo) == "" || strings.TrimSpace(request.ID) == "" ||
+		strings.TrimSpace(request.Title) == "" || request.Approvals < 0 ||
+		request.RequiredApprovals < 0 {
+		writeCommandError(output, "SAM-E1002", "validation", "repo, id, title and non-negative approval counts are required")
+		return 2
+	}
+	decision := EvaluateCanQueue(request)
+	result := commandResult{
+		Schema: "sam.merge-decision.v1",
+		OK: true,
+		Decision: &decision,
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 2
+	}
+	if !decision.Allowed {
+		return 2
+	}
+	return 0
+}
+
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == "evaluate" {
+		os.Exit(evaluateCommand(os.Stdin, os.Stdout))
+	}
+	if len(os.Args) == 2 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
+		fmt.Println("SAM merge gate")
+		fmt.Println("Usage: sam-mq-orchestrator evaluate < request.json")
+		fmt.Println("Reads one bounded PullRequest JSON object and emits sam.merge-decision.v1.")
+		return
+	}
+	fmt.Fprintln(os.Stderr, "usage: sam-mq-orchestrator evaluate < request.json")
+	os.Exit(2)
 }
