@@ -1,5 +1,9 @@
 # SAM — Safe Auto-Merge
 
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проєкт є частиною інженерного портфеля зі спільною візуальною оболонкою; явна політика злиття SAM, правила схвалення та межі безпеки репозиторіїв залишаються визначальними. [Стандарт бренду портфеля](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
 **Полімовна система політик і керування чергою злиття.**
 
 SAM координує перевірку допустимості pull request, попереднє планування черги та auto-merge на рівні репозиторію. Єдиний контракт політики відображено на C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang і Reaper. Malbolge збережено як артефакт езотеричної мови; він не використовується для production-виконання політики.

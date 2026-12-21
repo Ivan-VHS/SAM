@@ -1,5 +1,9 @@
 # SAM — Safe Auto-Merge
 
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** 本项目采用统一的作品集视觉外壳，同时保留 SAM 明确的合并策略、审批门槛和仓库安全边界。[作品集品牌规范](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md)。
+
 **多语言策略与合并队列控制系统。**
 
 SAM 协调 pull request 资格判断、预演队列规划以及仓库级 auto-merge。统一策略契约映射到 C#、TypeScript、Go、Rust、Kotlin、Swift、PHP、SQL、Bash、Lua、Zig、Haskell、Erlang 和 Reaper。Malbolge 作为晦涩语言的 sentinel 教育/归档文件保留，不用于生产策略执行。
