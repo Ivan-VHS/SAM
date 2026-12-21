@@ -120,7 +120,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and execute contract probe
         run: |
-          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
+          swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift src/swift/ResourceSafety.swift -o "$RUNNER_TEMP/sam-swift"
           "$RUNNER_TEMP/sam-swift"
 
   php:
@@ -135,6 +135,7 @@ jobs:
       - name: Lint and test
         run: |
           php -l src/php/WebhookArbiter.php
+          php -l src/php/ResourceSafety.php
           php -l src/php/contract_test.php
           php src/php/contract_test.php
 
@@ -183,8 +184,10 @@ jobs:
       - uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: "5.4"
-      - name: Test rate limiter
-        run: lua lua/queue_rate_limiter_test.lua
+      - name: Test rate limiter and resource safety
+        run: |
+          lua lua/queue_rate_limiter_test.lua
+          lua lua/resource_safety_test.lua
 
   zig:
     name: Zig speculative slot scheduler
@@ -194,7 +197,9 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
-      - run: zig test src/zig/ring_slot_scheduler.zig
+      - run: |
+          zig test src/zig/ring_slot_scheduler.zig
+          zig test src/zig/linear_resource.zig
 
   haskell:
     name: Haskell pure merge guards
@@ -219,8 +224,8 @@ jobs:
       - name: Compile and run EUnit
         run: |
           mkdir -p "$RUNNER_TEMP/sam-erlang"
-          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl
-          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
+          erlc -o "$RUNNER_TEMP/sam-erlang" src/erlang/merge_slot_worker.erl src/erlang/merge_slot_worker_tests.erl src/erlang/resource_safety.erl src/erlang/resource_safety_tests.erl
+          erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test([merge_slot_worker_tests, resource_safety_tests], [verbose]), halt().'
 
   malbolge:
     name: Malbolge static sentinel
@@ -283,3 +288,42 @@ jobs:
           python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
+
+
+  postgres-effect-capability-ledger:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply persistent effect ledger
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_schema.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f sql/resource_safety_test.sql
+
+
+  cpp-linear-resource-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 move-only owner and RAII borrow tests
+        run: |
+          c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror \
+            src/cpp/linear_resource_test.cpp -o "$RUNNER_TEMP/sam-cpp-linear"
+          "$RUNNER_TEMP/sam-cpp-linear"

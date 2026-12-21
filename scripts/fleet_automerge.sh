@@ -10,7 +10,7 @@ fail() {
   exit 1
 }
 
-for command_name in gh jq; do
+for command_name in gh jq go; do
   command -v "$command_name" >/dev/null 2>&1 || fail "'$command_name' is required."
 done
 
@@ -42,6 +42,12 @@ jq -e '
 ' "$POLICY_FILE" >/dev/null || fail "Invalid or unsafe SAM auto-merge policy."
 
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not authenticated."
+PR_AUTHOR="${PR_AUTHOR:-$(gh api user --jq .login)}"
+[[ -n "$PR_AUTHOR" ]] || fail "Could not resolve the authenticated GitHub login."
+
+GATE_BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$GATE_BUILD_DIR"' EXIT
+go build -o "$GATE_BUILD_DIR/sam-mq-gate" ./cmd/mq-orchestrator
 
 METHOD="$(jq -r '.merge_method // "squash"' "$CONFIG_FILE")"
 AUTOMERGE_LABEL="$(jq -r '.automerge_label // "automerge"' "$CONFIG_FILE")"
@@ -60,7 +66,7 @@ while IFS= read -r repo; do
   echo "[FLEET-AUTOMERGE] Scanning $repo"
 
   allowed_bases="$(jq -c --arg repo "$repo" '.repositories[] | select(.repo == $repo) | (.base_branches // ["main"])' "$CONFIG_FILE")"
-  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid)"
+  prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid,author)"
 
   while IFS= read -r pr; do
     number="$(jq -r '.number' <<<"$pr")"
@@ -69,11 +75,12 @@ while IFS= read -r repo; do
     review="$(jq -r '.reviewDecision // "REVIEW_REQUIRED"' <<<"$pr")"
     base="$(jq -r '.baseRefName' <<<"$pr")"
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
+    pr_author="$(jq -r '.author.login // ""' <<<"$pr")"
 
-    if [[ "$draft" == "true" ]]; then
-      echo "  -> #$number is a draft; skipped."
-      continue
-    fi
+    # Resolve required checks and review threads into the canonical Go policy input.
+    checks_json="$(gh pr checks "$number" -R "$repo" --json state,bucket 2>/dev/null || printf '[]')"
+    checks_present="$(jq -r 'type == "array" and length > 0' <<<"$checks_json" 2>/dev/null || printf 'false')"
+    ci_green="$(jq -r 'type == "array" and length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" 2>/dev/null || printf 'false')"
 
     if ! jq -e --arg base "$base" 'index($base) != null' <<<"$allowed_bases" >/dev/null; then
       echo "  -> #$number targets unconfigured base '$base'; skipped."
@@ -87,6 +94,11 @@ while IFS= read -r repo; do
 
     if [[ -z "$expected_head_sha" ]]; then
       echo "  -> #$number has no current head SHA; skipped."
+      continue
+    fi
+
+    if [[ -z "$pr_author" ]]; then
+      echo "  -> #$number has no PR author identity; skipped."
       continue
     fi
 
@@ -111,11 +123,53 @@ while IFS= read -r repo; do
       continue
     fi
 
-    # One complete GraphQL snapshot binds approval and threads to the exact current head.
-    if ! pr_gate_json="$(gh api graphql \
-      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { headRefOid headRepository { nameWithOwner } latestReviews(first:100) { nodes { state commit { oid } author { __typename login } } pageInfo { hasNextPage } } reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
+    if jq -e 'any(.labels[]?.name; IN("do-not-merge", "wip", "hold", "security-review-pending"))' <<<"$pr" >/dev/null; then
+      echo "  -> #$number has a blocking label; skipped."
+      continue
+    fi
+
+    # Require a complete, resolved review-thread set. More than 100 threads is ambiguous here.
+    # shellcheck disable=SC2016 # GraphQL uses literal $owner/$name/$number variable names for gh api -f query.
+    if ! threads_json="$(gh api graphql \
+      -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
-      echo "  -> #$number approval or review-thread evidence is unavailable; skipped."
+      threads_resolved="$(jq -r '
+        .data.repository.pullRequest.reviewThreads as $threads
+        | ($threads.pageInfo.hasNextPage == false)
+          and all($threads.nodes[]; .isResolved == true)
+      ' <<<"$threads_json" 2>/dev/null || printf 'false')"
+    fi
+
+    approvals=0
+    [[ "$review" == "APPROVED" ]] && approvals=1
+    labels_json="$(jq -c '[.labels[]?.name]' <<<"$pr")"
+    auto_merge_intent="$(jq -r 'any(.[]; ascii_downcase == "auto-merge" or ascii_downcase == "automerge")' <<<"$labels_json")"
+
+    decision_input="$(jq -cn \
+      --arg repo "$repo" \
+      --arg id "$number" \
+      --arg title "$title" \
+      --argjson draft "$draft" \
+      --argjson checks_present "$checks_present" \
+      --argjson ci_green "$ci_green" \
+      --argjson approvals "$approvals" \
+      --argjson threads_resolved "$threads_resolved" \
+      --argjson auto_merge_intent "$auto_merge_intent" \
+      --argjson labels "$labels_json" \
+      '{
+        repo: $repo, id: $id, title: $title, draft: $draft, open: true,
+        checks_present: $checks_present, ci_green: $ci_green,
+        approvals: $approvals, required_approvals: 1,
+        threads_resolved: $threads_resolved,
+        auto_merge_intent: $auto_merge_intent, labels: $labels
+      }')"
+
+    decision_status=0
+    if ! decision_json="$(printf '%s\\n' "$decision_input" | "$GATE_BUILD_DIR/sam-mq-gate" evaluate)"; then
+      decision_status=$?
+    fi
+    if [[ -z "${decision_json:-}" ]]; then
+      echo "  -> #$number Go merge gate returned no result; skipped."
       continue
     fi
 
@@ -124,7 +178,7 @@ while IFS= read -r repo; do
       continue
     fi
 
-    if ! jq -e --arg expected "$expected_head_sha" '
+    if ! jq -e --arg expected "$expected_head_sha" --arg author "$pr_author" '
       .data.repository.pullRequest as $pr
       | ($pr.headRefOid == $expected)
         and ($pr.latestReviews.pageInfo.hasNextPage == false)
@@ -132,6 +186,10 @@ while IFS= read -r repo; do
           .state == "APPROVED"
           and .commit.oid == $expected
           and .author.__typename == "User"
+          and .author.login != $author
+        )
+        and all($pr.latestReviews.nodes[];
+          .state != "CHANGES_REQUESTED" or .author.login == $author
         )
         and ($pr.reviewThreads.pageInfo.hasNextPage == false)
         and all($pr.reviewThreads.nodes[]; .isResolved == true)
@@ -139,14 +197,9 @@ while IFS= read -r repo; do
       echo "  -> #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
       continue
     fi
-
-    if ! checks_json="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)"; then
-      echo "  -> #$number checks are failed, pending, or unavailable; skipped."
-      continue
-    fi
-
-    if ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" >/dev/null; then
-      echo "  -> #$number has no complete all-green check set; skipped."
+    if [[ "$(jq -r '.decision.allowed // false' <<<"$decision_json")" != "true" ]]; then
+      reason="$(jq -r '.decision.reason // "blocked by policy"' <<<"$decision_json")"
+      echo "  -> #$number blocked by canonical Go policy: $reason"
       continue
     fi
 
@@ -164,6 +217,53 @@ while IFS= read -r repo; do
 
     if [[ -n "$missing_check" ]]; then
       echo "  -> #$number is missing successful required check '$missing_check'; skipped."
+      continue
+    fi
+
+    # Re-read the PR after review/check evaluation. Refuse a stale or changed snapshot.
+    if ! final_pr="$(gh api "repos/$repo/pulls/$number" 2>/dev/null)"; then
+      echo "  -> #$number final PR snapshot is unavailable; skipped."
+      continue
+    fi
+
+    final_head="$(jq -r '.head.sha // ""' <<<"$final_pr")"
+    final_state="$(jq -r '.state // ""' <<<"$final_pr")"
+    final_base="$(jq -r '.base.ref // ""' <<<"$final_pr")"
+    final_repo="$(jq -r '.head.repo.full_name // ""' <<<"$final_pr")"
+    final_draft="$(jq -r '.draft // true' <<<"$final_pr")"
+    final_mergeable="$(jq -r '.mergeable // "unknown"' <<<"$final_pr")"
+    final_mergeable_state="$(jq -r '.mergeable_state // "unknown"' <<<"$final_pr")"
+
+    if [[ "$final_state" != "open" || "$final_head" != "$expected_head_sha" ||
+          "$final_base" != "$base" || "$final_repo" != "$repo" ||
+          "$final_draft" != "false" || "$final_mergeable" != "true" ||
+          "$final_mergeable_state" == "dirty" || "$final_mergeable_state" == "behind" ||
+          "$final_mergeable_state" == "blocked" || "$final_mergeable_state" == "unknown" ]]; then
+      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped."
+      continue
+    fi
+
+    # Recheck the full green status set after re-reading the exact PR head.
+    if ! final_checks="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)" ||
+       ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$final_checks" >/dev/null; then
+      echo "  -> #$number final check snapshot is not completely green; skipped."
+      continue
+    fi
+
+    missing_check=""
+    while IFS= read -r required_check; do
+      [[ -n "$required_check" ]] || continue
+      if ! jq -e --arg required "$required_check" '
+        any(.[]; .name == $required
+          and (((.state // "") == "SUCCESS") or ((.bucket // "") == "pass")))
+      ' <<<"$final_checks" >/dev/null; then
+        missing_check="$required_check"
+        break
+      fi
+    done <<<"$REQUIRED_CHECKS"
+
+    if [[ -n "$missing_check" ]]; then
+      echo "  -> #$number final check snapshot lacks '$missing_check'; skipped."
       continue
     fi
 

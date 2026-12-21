@@ -140,6 +140,20 @@ pub struct RevisionRecord {
     pub reason: String,
 }
 
+/// A stable, serializable explanation of why a cognitive claim exists.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClaimExplanation {
+    pub id: String,
+    pub statement: String,
+    pub status: EpistemicStatus,
+    pub confidence_ppm: u32,
+    pub uncertainty_ppm: u32,
+    pub evidence: Vec<EvidenceRef>,
+    pub premises: Vec<String>,
+    pub rule_id: Option<String>,
+    pub revision: u32,
+}
+
 #[derive(Debug, Default)]
 pub struct CognitiveLedger {
     claims: BTreeMap<String, CognitiveClaim>,
@@ -294,6 +308,42 @@ impl CognitiveLedger {
         Ok(())
     }
 
+    pub fn explain_claim(&self, id: &str) -> Result<ClaimExplanation, CognitiveError> {
+        let claim = self.claims.get(id).ok_or(CognitiveError::UnknownClaim)?;
+        Ok(ClaimExplanation {
+            id: claim.id.clone(),
+            statement: claim.statement.clone(),
+            status: claim.status,
+            confidence_ppm: claim.confidence_ppm,
+            uncertainty_ppm: claim.uncertainty_ppm,
+            evidence: claim.evidence.clone(),
+            premises: claim.premises.clone(),
+            rule_id: claim.rule_id.clone(),
+            revision: claim.revision,
+        })
+    }
+
+    /// Return every claim explanation in stable ID order for deterministic UI rendering.
+    pub fn explain_all_claims(&self) -> Vec<ClaimExplanation> {
+        let mut explanations: Vec<ClaimExplanation> = self
+            .claims
+            .values()
+            .map(|claim| ClaimExplanation {
+                id: claim.id.clone(),
+                statement: claim.statement.clone(),
+                status: claim.status,
+                confidence_ppm: claim.confidence_ppm,
+                uncertainty_ppm: claim.uncertainty_ppm,
+                evidence: claim.evidence.clone(),
+                premises: claim.premises.clone(),
+                rule_id: claim.rule_id.clone(),
+                revision: claim.revision,
+            })
+            .collect();
+        explanations.sort_by(|left, right| left.id.cmp(&right.id));
+        explanations
+    }
+
     pub fn claim(&self, id: &str) -> Option<&CognitiveClaim> {
         self.claims.get(id)
     }
@@ -352,6 +402,43 @@ mod tests {
         ledger.support_claim("h1", vec![evidence("ev1", 'a')]).unwrap();
         ledger.infer("derived-ok", "derived with a rule trace", "rule.v1", &["h1"], vec![evidence("ev2", 'b')]).unwrap();
         assert_eq!(ledger.claim("derived-ok").unwrap().status, EpistemicStatus::EvidenceBacked);
+    }
+
+    #[test]
+    fn claim_explanation_exposes_rule_premises_evidence_and_uncertainty() {
+        let mut ledger = CognitiveLedger::new();
+        ledger.add_hypothesis("premise-1", "measured premise", 700_000, 100_000,
+            vec![evidence("source-1", 'a')]).unwrap();
+        ledger.support_claim("premise-1", vec![evidence("source-2", 'b')]).unwrap();
+        ledger.infer("claim-1", "derived conclusion", "rule.release-risk.v2",
+            &["premise-1"], vec![evidence("source-3", 'c')]).unwrap();
+
+        let explanation = ledger.explain_claim("claim-1").unwrap();
+        assert_eq!(explanation.id, "claim-1");
+        assert_eq!(explanation.statement, "derived conclusion");
+        assert_eq!(explanation.status, EpistemicStatus::EvidenceBacked);
+        assert_eq!(explanation.rule_id.as_deref(), Some("rule.release-risk.v2"));
+        assert_eq!(explanation.premises, vec!["premise-1"]);
+        assert_eq!(explanation.evidence.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(),
+            vec!["source-3"]);
+        assert_eq!(explanation.confidence_ppm, ledger.claim("claim-1").unwrap().confidence_ppm);
+        assert_eq!(explanation.uncertainty_ppm, ledger.claim("claim-1").unwrap().uncertainty_ppm);
+        assert_eq!(ledger.explain_claim("missing"), Err(CognitiveError::UnknownClaim));
+    }
+
+    #[test]
+    fn all_claim_explanations_are_stable_and_read_only() {
+        let mut ledger = CognitiveLedger::new();
+        ledger.add_hypothesis("z-claim", "second", 700_000, 100_000,
+            vec![evidence("ev-z", 'z')]).unwrap();
+        ledger.add_hypothesis("a-claim", "first", 650_000, 120_000,
+            vec![evidence("ev-a", 'a')]).unwrap();
+
+        let before = ledger.explain_all_claims();
+        assert_eq!(before.iter().map(|claim| claim.id.as_str()).collect::<Vec<_>>(),
+            vec!["a-claim", "z-claim"]);
+        assert_eq!(before, ledger.explain_all_claims());
+        assert!(ledger.claim("a-claim").is_some());
     }
 
     #[test]

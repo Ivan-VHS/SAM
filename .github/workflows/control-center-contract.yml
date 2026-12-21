@@ -1,0 +1,20 @@
+name: Control Center Contract
+on:
+  push:
+    branches: [main]
+    paths: ["control-center/**", "CONTROL_CENTER.md", ".github/workflows/control-center-contract.yml"]
+  pull_request:
+    paths: ["control-center/**", "CONTROL_CENTER.md", ".github/workflows/control-center-contract.yml"]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Initialize SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python control-center/validate.py

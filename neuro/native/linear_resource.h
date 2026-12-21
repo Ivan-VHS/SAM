@@ -4,9 +4,6 @@
 #include <stdatomic.h>
 #include <stdint.h>
 
-#define SAM_LINEAR_RESOURCE_SLOTS 64u
-#define SAM_LINEAR_SHARED_BORROWS 16u
-
 typedef enum {
     SAM_RESOURCE_FILE = 1, SAM_RESOURCE_MEMORY, SAM_RESOURCE_DEVICE,
     SAM_RESOURCE_DMA, SAM_RESOURCE_LIBRARY, SAM_RESOURCE_PROCESS
@@ -31,7 +28,8 @@ typedef enum {
     SAM_SAFETY_BORROW_CONFLICT,
     SAM_SAFETY_STALE_LEASE,
     SAM_SAFETY_LEASE_LIMIT,
-    SAM_SAFETY_ID_EXHAUSTED
+    SAM_SAFETY_ID_EXHAUSTED,
+    SAM_SAFETY_OUT_OF_MEMORY
 } sam_safety_status;
 
 typedef struct {
@@ -53,8 +51,9 @@ typedef struct {
     uint32_t generation;
     uint64_t owner_id;
     uint64_t exclusive_lease;
-    uint64_t shared_leases[SAM_LINEAR_SHARED_BORROWS];
+    uint64_t *shared_leases;
     uint32_t shared_count;
+    uint32_t shared_capacity;
     sam_resource_kind kind;
     uint32_t rights;
     uint8_t active;
@@ -67,10 +66,14 @@ typedef struct {
     uint64_t next_owner;
     uint64_t next_lease;
     uint32_t capacity;
-    sam_resource_slot slots[SAM_LINEAR_RESOURCE_SLOTS];
+    sam_resource_slot *slots;
 } sam_resource_registry;
 
-sam_safety_status sam_resource_registry_init(sam_resource_registry *registry, uint32_t capacity);
+/* Initial capacity may be zero; the registry grows as slots and leases are needed.
+ * Capacity is limited only by the uint32_t handle index and available memory. */
+sam_safety_status sam_resource_registry_init(sam_resource_registry *registry, uint32_t initial_capacity);
+/* Call only after all users have stopped accessing the registry. */
+void sam_resource_registry_destroy(sam_resource_registry *registry);
 sam_safety_status sam_resource_acquire(sam_resource_registry *registry, sam_resource_kind kind,
     uint32_t rights, uint64_t payload, sam_owner_handle *out);
 sam_safety_status sam_resource_read(sam_resource_registry *registry, sam_owner_handle owner, uint64_t *out);

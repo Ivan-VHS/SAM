@@ -1,0 +1,17 @@
+# SAM / merge_policy / allowed_merge_methods
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..3. Host adapters must supply verified values.
+export craft validate_allowed_merge_methods(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 3 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_allowed_merge_methods(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_allowed_merge_methods(3) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_allowed_merge_methods(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_allowed_merge_methods(4) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_allowed_merge_methods("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_allowed_merge_methods(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_MERGE_POLICY_ALLOWED_MERGE_METHODS:PASS"
