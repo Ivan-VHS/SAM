@@ -34,7 +34,7 @@ button, input, select, textarea { font: inherit; }
 :where(:focus-visible) { outline-offset: 3px; }
 @media (min-width: 1920px) {
   :root {
-    --ui-density: clamp(1, calc(1 + (100vw - 1920px) / 12000), 1.2);
+    --ui-density: 1.1;
     --ui-gutter: clamp(32px, 2.4vw, 72px);
     --ui-panel-gap: clamp(16px, 1vw, 28px);
     --ui-control-height: 48px;
