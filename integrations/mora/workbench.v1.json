@@ -1,0 +1,51 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/DAK/blob/main/schemas/mora-workbench.v1.schema.json",
+  "schema": "mora.workbench.v1",
+  "version": 1,
+  "id": "sam",
+  "project": "Ivan-VHS/SAM",
+  "repository": "https://github.com/Ivan-VHS/SAM",
+  "display_name": "SAM Merge Queue Workbench",
+  "summary": "Read-only governance surface for merge-queue policy, gate evidence, approval state and release-package provenance.",
+  "kind": "merge_queue_control_plane",
+  "surface": {
+    "mode": "panel_only",
+    "entrypoint": null,
+    "default_view": "queue_overview"
+  },
+  "theme": {
+    "theme_environment": "MORA_THEME_MODE",
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "inherits_shell_tokens": true,
+    "supports_reduced_motion": true,
+    "visual_reference": "warm_boutique_editorial",
+    "visual_reference_status": "design_target_only"
+  },
+  "policy": {
+    "local_only": true,
+    "network_access": false,
+    "external_process_launch": false,
+    "auto_execute": false,
+    "writes": "read_only"
+  },
+  "capabilities": [
+    "merge-policy-review",
+    "queue-gate-inspection",
+    "approval-evidence-review",
+    "release-artifact-review",
+    "repository-contract-navigation"
+  ],
+  "constraints": [
+    "The panel is read-only and does not submit GitHub API mutations or change branch protection.",
+    "Merge eligibility is displayed as evidence; human review and upstream SAM gates remain authoritative.",
+    "No remote content is fetched during panel initialization or background refresh.",
+    "The panel cannot start shell commands, launch executables or perform automatic merges."
+  ],
+  "maturity": {
+    "status": "specified",
+    "verification_status": "not_run"
+  }
+}
