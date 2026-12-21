@@ -66,7 +66,7 @@ jobs:
           if [[ "$GOOS" == "windows" ]]; then suffix=".exe"; fi
           go build -trimpath -ldflags="-s -w" -o "dist/sam-mq-orchestrator-${{ matrix.suffix }}$suffix" .
           sha256sum dist/* > dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sam-mq-orchestrator-${{ matrix.suffix }}
           path: cmd/mq-orchestrator/dist/*
