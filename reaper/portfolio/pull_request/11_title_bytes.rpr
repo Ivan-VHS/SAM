@@ -1,0 +1,17 @@
+# SAM / pull_request / title_bytes
+# Pure Reaper reference contract for GitHub repository governance and fail-closed merge admission.
+# Accepted integer range: 1..256. Host adapters must supply verified values.
+export craft validate_title_bytes(value) {
+    when kind(value) != "number" { yield "REJECT_TYPE" }
+    when value % 1 != 0 { yield "REJECT_INTEGER" }
+    when value < 1 or value > 256 { yield "REJECT_RANGE" }
+    yield "ACCEPT"
+}
+
+assert(validate_title_bytes(1) == "ACCEPT", "lower boundary must be accepted")
+assert(validate_title_bytes(256) == "ACCEPT", "upper boundary must be accepted")
+assert(validate_title_bytes(0) == "REJECT_RANGE", "below-range value must be rejected")
+assert(validate_title_bytes(257) == "REJECT_RANGE", "above-range value must be rejected")
+assert(validate_title_bytes("invalid") == "REJECT_TYPE", "non-numeric value must be rejected")
+assert(validate_title_bytes(1.5) == "REJECT_INTEGER", "fractional value must be rejected")
+emit "SAM_PULL_REQUEST_TITLE_BYTES:PASS"
