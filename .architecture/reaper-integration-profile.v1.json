@@ -1,0 +1,46 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/Reaper/blob/main/schemas/reaper-integration-profile.v1.schema.json",
+  "schema": "ivan-vhs.reaper-integration-profile/v1",
+  "version": 1,
+  "project": {
+    "id": "sam",
+    "repository": "Ivan-VHS/SAM",
+    "role": "merge_control_plane"
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "registry": "https://github.com/Ivan-VHS/Reaper/blob/main/.architecture/ecosystem-repository-registry.v1.json",
+    "relationship": "policy_conformance",
+    "maturity": "ci_conformance",
+    "adapter": "sam.reaper-policy-conformance"
+  },
+  "ownership": [
+    "Reaper owns canonical language semantics and the readable merge-policy source.",
+    "SAM owns PR eligibility, queue planning, idempotency, decision receipts, reconciliation and its single GitHub auto-merge actuator.",
+    "contracts/merge_gate.v1.json is the versioned machine-readable contract consumed by SAM's execution path.",
+    "Other language implementations are conformance adapters/fixtures, not independent production merge controllers."
+  ],
+  "runtime_integration": {
+    "status": "ci_conformance",
+    "claim": "The pinned Reaper reference runtime is used in CI to check and execute policy/conformance fixtures. SAM's production merge worker does not require the entire Reaper toolchain to evaluate the machine-readable merge_gate contract.",
+    "evidence": [
+      "policy/merge_queue_policy.rpr",
+      "contracts/merge_gate.v1.json",
+      ".github/workflows/polyglot-contracts.yml",
+      "ARCHITECTURE.md",
+      "README.md"
+    ]
+  },
+  "shared_standard": {
+    "version": "1.1",
+    "authority": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md",
+    "local_rule": "Repository-local domain, language, ABI, security and documentation standards refine this baseline; they do not weaken it."
+  },
+  "invariants": [
+    "Unknown, stale, absent or ambiguous check/review evidence fails closed.",
+    "SAM may request GitHub auto-merge only; GitHub owns and completes the actual merge under repository rules.",
+    "Never bypass branch protection, approvals or required checks, and never replace an auto-merge request with an immediate merge operation.",
+    "Every external side effect must have an idempotency key and an auditable decision receipt.",
+    "Keep conformance adapters aligned to one normative policy and shared test corpus."
+  ]
+}

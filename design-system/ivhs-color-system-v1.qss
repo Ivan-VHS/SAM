@@ -1,0 +1,14 @@
+/* COMMERCIAL 66 — Qt Widgets semantic adapter. */
+QWidget { background: #151918; color: #FFFFFF; }
+QFrame, QGroupBox { background: #252827; color: #FFFFFF; border: 1px solid #66645D; border-radius: 8px; }
+QLineEdit, QComboBox, QPlainTextEdit, QTextEdit, QListView, QTreeView, QTableView {
+  background: #0B0D0C; color: #FFFFFF; border: 1px solid #66645D;
+  selection-background-color: #3F4140; selection-color: #FFFFFF;
+}
+QPushButton, QToolButton { background: #FFC928; color: #0B0D0C; border: 1px solid #DDA000; padding: 8px 12px; border-radius: 6px; font-weight: 700; }
+QPushButton:hover, QToolButton:hover { background: #FFD34E; border-color: #B88200; }
+QPushButton:pressed, QToolButton:pressed { background: #DDA000; }
+QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus, QPushButton:focus, QToolButton:focus { border: 2px solid #FFF4C2; }
+QProgressBar { background: #3F4140; color: #FFFFFF; border: 1px solid #66645D; border-radius: 4px; text-align: center; }
+QProgressBar::chunk { background: #438253; }
+QToolTip { background: #252827; color: #FFFFFF; border: 1px solid #D3CEC2; }
