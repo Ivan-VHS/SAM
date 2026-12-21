@@ -1,0 +1,57 @@
+{
+  "schema": "kaskad.chromatic-adapter.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "theory": {
+    "id": "KCH-1",
+    "repository": "Ivan-VHS/Kaskad",
+    "document": "docs/KASKAD_CHROMATIC_HARMONY_THEORY_V1.md",
+    "formula_catalogue": "docs/KASKAD_CHROMATIC_FORMULA_CATALOGUE_V1.json"
+  },
+  "palette_authority": {
+    "shared_contract": "Ivan-VHS/Kaskad/design-system/IVHS_COLOR_SYSTEM_V1.md",
+    "automatic_token_replacement": false,
+    "ui_implementation_claim": false
+  },
+  "application_scope": "SAM policy/orchestration control plane; neuro contracts, evidence status, routing and operator-facing summaries",
+  "semantic_roles": {
+    "policy": "declared policy state",
+    "routing": "provider route lifecycle",
+    "memory": "consent/retention/revocation lifecycle",
+    "evidence": "source-backed evidence status",
+    "focus": "operator navigation"
+  },
+  "non_recolorable_data": [
+    "consent and privacy state",
+    "memory deletion/revocation receipts",
+    "provider trust and routing admission",
+    "model lifecycle and evidence status",
+    "audio/device domain status from specialist adapters"
+  ],
+  "geometry": {
+    "hue": "S1 shortest-arc metric",
+    "perceptual": "OKLab/OKLCH",
+    "neutral_chroma_threshold": 0.0001,
+    "contrast": "WCAG relative luminance"
+  },
+  "forge_shells": {
+    "source": "user-provided design sketch only",
+    "variants": [],
+    "adaptation": "SAM is not a desktop shell. Shell archetypes are not adopted as runtime UI components.",
+    "glass_budget": "No rendering layer is asserted by this contract."
+  },
+  "validation": {
+    "status_not_color_only": true,
+    "evidence_before_state": true,
+    "no_ui_runtime_claim": true,
+    "repository_checks": "Validate JSON schema, contract references and that no state is inferred from a display color."
+  },
+  "invariants": [
+    "IVHS Triad 22 remains stable; this adapter is additive and does not mutate its 22 values.",
+    "Repository-native theme provider remains the palette owner; KCH proposes and measures but never silently replaces tokens.",
+    "Near-neutral colors with OKLab chroma C <= 0.0001 have undefined hue and are excluded from hue-wheel scoring.",
+    "Check actual WCAG relative-luminance contrast pairs: 4.5:1 normal text, 3:1 large text.",
+    "Statuses and safety meaning are never color-only; data, telemetry, waveforms, diagnostics and evidence colors are hard constraints.",
+    "Weighted harmony scores are context-specific decision aids, not universal theorems of beauty."
+  ]
+}

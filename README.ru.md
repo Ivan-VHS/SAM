@@ -1,5 +1,9 @@
 # SAM — Safe Auto-Merge
 
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проект входит в инженерный портфель с общей визуальной оболочкой; явная политика слияния SAM, правила одобрения и границы безопасности репозиториев остаются определяющими. [Стандарт портфельного бренда](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
 **Полиглотная система политик и управления очередью слияния.**
 
 SAM координирует проверку допустимости pull request, предварительное планирование очереди и auto-merge на уровне репозитория. Единый контракт политики отражён на C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang и Reaper. Malbolge сохранён как артефакт эзотерического языка и не используется для production-выполнения политики.
@@ -154,3 +158,6 @@ SAM не содержит обученных весов RVoid, токениза�
 
 - [Начало работы](GETTING_STARTED.ru.md)
 - [Частые вопросы](FAQ.ru.md)
+
+## Полнота инженерной организации репозитория
+Карта приёмки проекта по шкале 0→100: [профиль инженерной полноты](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Машинный контракт путей и workflow: [repository-completeness.v1.json](repository-completeness.v1.json). Проверка запускается командой `python tools/verify_repository_completeness.py`.
