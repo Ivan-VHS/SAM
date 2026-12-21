@@ -1,6 +1,6 @@
 package mergegate
 
-import "strings"
+import ("strings"; "unicode")
 
 // PullRequest is the immutable eligibility snapshot consumed by the pure gate.
 type PullRequest struct {
@@ -57,24 +57,45 @@ func EvaluateCanQueue(pr PullRequest) GateDecision {
 }
 
 func isConventionalTitle(title string) bool {
-	if strings.TrimSpace(title) != title || title == "" {
+	if title == "" || strings.TrimSpace(title) != title || strings.ContainsAny(title, "\r\n") {
 		return false
 	}
-	colon := strings.Index(title, ":")
-	if colon < 1 || colon == len(title)-1 {
+	separator := strings.Index(title, ": ")
+	if separator < 1 || separator+2 >= len(title) {
 		return false
 	}
-	header := title[:colon]
+
+	header := title[:separator]
+	subject := title[separator+2:]
+	if subject == "" || strings.TrimSpace(subject) != subject {
+		return false
+	}
+
+	// Conventional Commit scopes are optional but, when present, must be a
+	// single balanced pair with a non-empty, whitespace-free value.
 	if strings.HasSuffix(header, "!") {
 		header = strings.TrimSuffix(header, "!")
 	}
+	typeName := header
 	if open := strings.IndexByte(header, '('); open >= 0 {
-		if !strings.HasSuffix(header, ")") || open == 0 || open == len(header)-2 {
+		if !strings.HasSuffix(header, ")") || open == 0 {
 			return false
 		}
-		header = header[:open]
+		scope := header[open+1 : len(header)-1]
+		if scope == "" || strings.ContainsAny(scope, "()!:") {
+			return false
+		}
+		for _, character := range scope {
+			if unicode.IsSpace(character) || unicode.IsControl(character) {
+				return false
+			}
+		}
+		typeName = header[:open]
+	} else if strings.ContainsAny(header, ")!:") {
+		return false
 	}
-	switch header {
+
+	switch typeName {
 	case "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert":
 		return true
 	default:
