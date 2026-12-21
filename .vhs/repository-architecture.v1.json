@@ -1,0 +1,221 @@
+{
+  "product": "SAM",
+  "primary_domain": "pull-request eligibility, queue planning and host auto-merge requests",
+  "architecture_mode": "control_plane",
+  "core": {
+    "name": "Gatehouse / Merge Gate",
+    "responsibility": "Evaluate repository evidence, produce deterministic eligibility decisions, plan queues and request host auto-merge.",
+    "owner": "local_repository"
+  },
+  "layers": [
+    {
+      "id": "foundation",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "src/",
+        "cmd/"
+      ],
+      "responsibility": "Deterministic policy primitives, reason codes and bounded queue values.",
+      "next_action": "Keep eligibility a pure function of snapshot and policy version."
+    },
+    {
+      "id": "contracts",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "contracts/",
+        "policy/"
+      ],
+      "responsibility": "Merge gate policy, receipt and adapter conformance contracts.",
+      "next_action": "Freeze reason-code meanings and version serialized state."
+    },
+    {
+      "id": "systems",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "src/",
+        "neuro/"
+      ],
+      "responsibility": "Evidence intake, gate evaluation and queue planning.",
+      "next_action": "Keep one normative policy and one production control path."
+    },
+    {
+      "id": "frameworks",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "contracts/",
+        "src/"
+      ],
+      "responsibility": "Adapter conformance and queue orchestration.",
+      "next_action": "Retain only adapters with real consumers and passing conformance."
+    },
+    {
+      "id": "subroutines",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "cmd/",
+        "lua/",
+        "sql/"
+      ],
+      "responsibility": "Snapshots, queue ordering, idempotency and audit operations.",
+      "next_action": "Keep side effects behind one explicit GitHub actuator."
+    },
+    {
+      "id": "applications",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "cmd/"
+      ],
+      "responsibility": "CLI and control-plane surface.",
+      "next_action": "Distinguish pending, accepted, cancelled and completed states."
+    },
+    {
+      "id": "tools",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "tools/",
+        "scripts/"
+      ],
+      "responsibility": "Dry-run, diagnostics, adapter tests and release tools.",
+      "next_action": "Test stale/missing evidence and retries."
+    },
+    {
+      "id": "design",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "design-system/"
+      ],
+      "responsibility": "Merge decision, status and operator feedback.",
+      "next_action": "Do not represent requested auto-merge as completed merge."
+    },
+    {
+      "id": "coordination",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "policy/",
+        "contracts/"
+      ],
+      "responsibility": "Queue state, leases and host reconciliation.",
+      "next_action": "Use idempotency keys and persisted evidence snapshots."
+    },
+    {
+      "id": "flagship",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "cmd/"
+      ],
+      "responsibility": "Gatehouse CLI and queue workflow composition.",
+      "next_action": "Complete observe-evaluate-request-reconcile with a receipt."
+    },
+    {
+      "id": "delivery",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "Makefile",
+        ".github/"
+      ],
+      "responsibility": "Language conformance, dry-run and release workflow.",
+      "next_action": "Keep host effects opt-in and test no-network dry-run."
+    }
+  ],
+  "integrations": [
+    {
+      "peer": "Ivan-VHS/Reaper",
+      "direction": "incoming",
+      "artifact": "Canonical policy contract and typed workflow semantics",
+      "transfer_mode": "versioned_contract",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Pytyliki",
+      "direction": "incoming",
+      "artifact": "Optional bounded graph/queue primitives after correctness and performance tests",
+      "transfer_mode": "versioned_contract",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/OPlague",
+      "direction": "incoming",
+      "artifact": "Release/package evidence references",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/VentuSample",
+      "direction": "incoming",
+      "artifact": "Build and deterministic render artifact receipts",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/DAK",
+      "direction": "incoming",
+      "artifact": "Build, ABI and QEMU verification evidence",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Kaskad",
+      "direction": "incoming",
+      "artifact": "Reproducible publication/build evidence patterns",
+      "transfer_mode": "knowledge_pattern",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Ynifed",
+      "direction": "outgoing",
+      "artifact": "Merge decisions, alternatives and host outcomes as audit records",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/MEMENTO",
+      "direction": "outgoing",
+      "artifact": "Follow-up reminders linked to canonical PR/merge state",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Kungen",
+      "direction": "incoming",
+      "artifact": "Documentation-release review patterns",
+      "transfer_mode": "knowledge_pattern",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    }
+  ],
+  "guardrails": [
+    "SAM requests auto-merge; the host performs the actual merge.",
+    "Missing, stale or ambiguous reviews/checks fail closed.",
+    "Never bypass required protections or issue an immediate merge command.",
+    "An accepted request is not a completed merge."
+  ],
+  "schema": "ivan-vhs.repository-architecture.v1",
+  "version": "1.0.0",
+  "portfolio": "Ivan-VHS",
+  "repository": "Ivan-VHS/SAM",
+  "naming": {
+    "standard": "Ivan-VHS Naming Standard v1",
+    "wordmark": "Ivan-VHS",
+    "reserved_prefix": "VHS",
+    "preserve_domain_vocabulary": true
+  }
+}

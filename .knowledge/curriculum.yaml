@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "tracks": {
+    "newcomer": {
+      "title": "Newcomer — understand merge policy and queue flow",
+      "steps": [
+        "overview",
+        "onboarding",
+        "architecture",
+        "merge_policy",
+        "knowledge_map"
+      ]
+    },
+    "contributor": {
+      "title": "Contributor — change a gate or adapter safely",
+      "steps": [
+        "overview",
+        "architecture",
+        "merge_policy",
+        "documentation_standard",
+        "knowledge_map",
+        "completeness_profile",
+        "changelog"
+      ]
+    },
+    "maintainer": {
+      "title": "Maintainer — qualify merge automation and policy ownership",
+      "steps": [
+        "architecture",
+        "merge_policy",
+        "documentation_standard",
+        "completeness_profile",
+        "changelog"
+      ]
+    }
+  }
+}
