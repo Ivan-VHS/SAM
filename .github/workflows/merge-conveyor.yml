@@ -77,9 +77,15 @@ jobs:
             .schema_version == 1 and
             .base_branch == "main" and
             .merge_method == "squash" and
-            (.require_human_approval == true or .require_copilot_approval == true) and
+            .require_human_approval == true and
+            .require_copilot_approval == false and
+            .require_branch_protection == true and
+            .allow_branch_protection_bypass == false and
             .require_current_head_approval == true and
             .require_resolved_review_threads == true and
+            .require_explicit_opt_in == true and
+            .automerge_label == "automerge" and
+            (.blocking_labels | type == "array" and length > 0) and
             (.required_workflows | type == "array" and length > 0)
           ' .github/auto-merge-omega-policy.v1.json >/dev/null
           bash .github/auto-merge-omega.sh
