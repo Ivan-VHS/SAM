@@ -1,5 +1,7 @@
 # SAM — Safe Auto-Merge
 
+> Мапа проєктів: [єдиний каталог проєктів Ivan-VHS](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+
 ![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
 **IVAN-VHS / IMPERIAL NOIR & GLASS.** Проєкт є частиною інженерного портфеля зі спільною візуальною оболонкою; явна політика злиття SAM, правила схвалення та межі безпеки репозиторіїв залишаються визначальними. [Стандарт бренду портфеля](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
