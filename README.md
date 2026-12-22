@@ -204,3 +204,8 @@ The reusable workflow audits YAML structure and repository workflow drift; it do
 ## Commercial 66 visual system
 
 This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. SAM identity accent: **Trust Blue** (`#3975A8`). CI eligibility, review, queue and safety states retain their explicit status colors and labels.
+
+
+## Product core audit
+
+The selected main-application modules, observed implementation status, source paths and productization gates are recorded in [PRODUCT_CORE_AUDIT_V1.json](product-core/PRODUCT_CORE_AUDIT_V1.json). The manifest is an audited selection and integration contract; its status labels do not claim runtime or release verification.
