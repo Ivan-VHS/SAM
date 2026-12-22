@@ -1,0 +1,45 @@
+{
+  "schema": "bav.ecosystem.consumer.v1",
+  "ecosystem": "Ivan-VHS",
+  "product": "BAV",
+  "owners": {
+    "endpoint_security": "Ivan-VHS/DAK",
+    "ecosystem_contract": "Ivan-VHS/Reaper",
+    "repository_policy": "Ivan-VHS/Reaper"
+  },
+  "contracts": {
+    "endpoint_bundle": "DAK.bav.security-bundle.v1",
+    "repository_report": "bav.security.report.v1",
+    "repository_policy": "beelzebul.security.v1",
+    "context_policy": "bav.red-sparrow-defender.v1"
+  },
+  "repository": "Ivan-VHS/SAM",
+  "role": "pipeline_adapter",
+  "components": [
+    {
+      "id": "ci.security-gate",
+      "surface": "Fresh repository and dependency security evidence in PR eligibility",
+      "state": "specified",
+      "mode": "advisory",
+      "evidence": "Fail closed for missing, stale, failed or ambiguous BAV evidence before merge eligibility."
+    },
+    {
+      "id": "merge.policy",
+      "surface": "Security-aware merge queue eligibility",
+      "state": "partial",
+      "mode": "human_approved",
+      "evidence": "Existing SAM gate remains authoritative; this manifest does not request auto-merge."
+    }
+  ],
+  "non_goals": [
+    "No merge eligibility from a stale or missing security result.",
+    "No direct deployment or endpoint quarantine control."
+  ],
+  "forbidden_side_effects": [
+    "bypass_required_checks",
+    "merge_with_unknown_security",
+    "sample_upload",
+    "scanned_content_execution",
+    "silent_delete"
+  ]
+}
