@@ -1,0 +1,78 @@
+name: Cross-platform launch check
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivhs-launchcheck-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    name: ${{ matrix.label }} launch and runtime checks
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            label: Linux
+          - os: windows-latest
+            label: Windows
+          - os: macos-latest
+            label: macOS
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run portable launch checks
+        env:
+          IVHS_LAUNCHCHECK_COMMANDS: |
+            [
+              {
+                "name": "Launch SAM management CLI",
+                "command": [
+                  "{python}",
+                  "tools/samctl.py",
+                  "--help"
+                ],
+                "timeout_seconds": 60
+              },
+              {
+                "name": "Run SAM Rust tests",
+                "command": [
+                  "cargo",
+                  "test",
+                  "--manifest-path",
+                  "src/rust/Cargo.toml"
+                ],
+                "timeout_seconds": 900
+              }
+            ]
+          IVHS_ALLOW_EMPTY: "0"
+        run: python scripts/ivhs_platform_launchcheck.py
+
+      - name: Upload platform launch report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivhs-launchcheck-${{ matrix.label }}-${{ github.run_attempt }}
+          path: .ivhs-launchcheck-report.json
+          if-no-files-found: warn
+          retention-days: 30
