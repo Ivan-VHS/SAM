@@ -1,0 +1,64 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/DAK/blob/main/schemas/mora-visual-adapter.v1.schema.json",
+  "schema": "mora.visual-adapter.v1",
+  "version": 1,
+  "id": "sam",
+  "project": "Ivan-VHS/SAM",
+  "role": "repository-policy-and-merge-control",
+  "visual_system": {
+    "name": "Mora Unified Graphical System",
+    "schema": "mora.visual-system.v2",
+    "version": "2.0.0",
+    "canonical_repository": "Ivan-VHS/DAK",
+    "canonical_contract": "design-system/mora/mora-system.v2.json",
+    "canonical_palette": "mora/theme.json",
+    "reference": "https://github.com/Ivan-VHS/DAK/tree/main/design-system/mora"
+  },
+  "inheritance": {
+    "shell_chrome": "mora-owned",
+    "surface_grammar": true,
+    "spacing_and_grid": true,
+    "typography_roles": true,
+    "corner_geometry": true,
+    "focus_and_input_states": true,
+    "minimum_target_size": true,
+    "motion_and_eco_policy": true,
+    "material_depth": true,
+    "accessibility": true
+  },
+  "palette_ownership": {
+    "shell": "DAK canonical black-white-signal-yellow",
+    "application_surfaces": "preserve-existing-product-palette",
+    "domain_accents": "preserve-existing-product-palette",
+    "data_series": "preserve-existing-product-semantics",
+    "status": "shared-semantic-roles-with-label-or-icon",
+    "imported_content": "preserve-original-colors"
+  },
+  "application_ownership": {
+    "information_architecture": "product-owned",
+    "domain_state": "product-owned",
+    "navigation_and_data_density": "product-owned",
+    "specialist_visualizations": "product-owned",
+    "content_renderer": "native-product-renderer"
+  },
+  "native_adoption": {
+    "window_policy": "product-owned-until-window-profile-is-published",
+    "host_chrome": "mora",
+    "window_ownership": "native-host-policy",
+    "dpi_and_text_scaling": "host-native",
+    "minimum_interactive_target_px": 44
+  },
+  "runtime": {
+    "local_assets_only": true,
+    "remote_css": false,
+    "remote_theme_fetch": false,
+    "arbitrary_css_injection": false,
+    "manifest_command_execution": false,
+    "application_launch": "explicit-host-policy-only"
+  },
+  "maturity": {
+    "status": "adapter-contract-only",
+    "verification_status": "not-run",
+    "required_next_step": "migrate product renderer surfaces and run its native UI tests"
+  }
+}
