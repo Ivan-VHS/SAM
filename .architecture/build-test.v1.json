@@ -1,0 +1,34 @@
+{
+  "schema": "ivhs.build-test.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "workflow_dir": ".github/workflows",
+  "root_manifest_candidates": [
+    "CMakeLists.txt",
+    "Cargo.toml",
+    "pyproject.toml",
+    "package.json",
+    "Makefile",
+    "meson.build",
+    "go.mod",
+    "Directory.Build.props",
+    "build.gradle",
+    "pom.xml"
+  ],
+  "test_roots": [
+    "tests",
+    "test",
+    "conformance"
+  ],
+  "policy": {
+    "build_authority": "Existing language-native build manifests; architecture metadata must not duplicate executable build commands.",
+    "test_authority": "Existing CI workflows plus module-graph test references.",
+    "required_behavior": [
+      "clean-build",
+      "focused-module-tests",
+      "contract-conformance",
+      "failure-path-tests"
+    ],
+    "no_inferred_commands": true
+  }
+}
