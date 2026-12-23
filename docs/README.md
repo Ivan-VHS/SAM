@@ -12,6 +12,7 @@
 - [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
 - [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
 - [Experience 2027 Adoption Map](EXPERIENCE_2027_ADOPTION_MAP.md) — product ownership, 90 capability acceptance criteria, current delivery PRs and release gates.
+- [GitHub Workbench — Reaper v1](GITHUB_WORKBENCH_REAPER_V1.md) — deterministic 62,208-idea matrix, resumable exports and safe Git worktree planning boundary.
 
 ## Canonical policy
 - [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.

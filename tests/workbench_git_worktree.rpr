@@ -1,0 +1,65 @@
+import "../workbench/git_worktree.rpr" as workbench
+
+make request := [
+    "sam.github-workbench.request.v1",
+    "job-20261223-01",
+    "/workspace/SAM",
+    "/tmp/sam-worktrees",
+    "HEAD",
+    ["pytest", "-q"],
+    300
+]
+
+assert(workbench["wb_request_valid"](request), "complete bounded worktree request is valid")
+make prepared := workbench["wb_plan"](request)
+assert(prepared[0], "valid worktree request produces a plan")
+make plan := prepared[1]
+
+assert(plan["schema"] == "sam.github-workbench.worktree-plan.v1", "worktree plan schema is stable")
+assert(plan["plan_only"] == true and plan["execution_authorized"] == false, "planner never executes commands")
+assert(plan["shell"] == false and plan["network"] == false, "commands do not use a shell or network")
+assert(plan["mode"] == "detached-isolated-worktree", "worktree is detached")
+assert(plan["steps"][0]["id"] == "verify-ref", "ref is verified before worktree creation")
+assert(plan["steps"][2]["argv"][4] == "add", "worktree is created with Git worktree add")
+assert(plan["steps"][2]["argv"][5] == "--detach", "worktree creation cannot move a branch")
+assert(plan["steps"][5]["argv"] == ["pytest", "-q"], "check command remains an argument vector")
+assert(plan["steps"][7]["argv"][4] == "remove", "cleanup uses git worktree remove")
+assert(plan["steps"][8]["run_only_when"] == "cleanup-owned-worktree-succeeded", "prune follows successful removal")
+assert(plan["cleanup_policy"] == "remove-only-current-job-owned-worktree; no-recursive-delete; preserve-path-on-cleanup-failure", "cleanup preserves unowned data")
+
+make grants := ["process.control", "process.inspect", "fs.read", "fs.write"]
+assert(workbench["wb_execution_admission"](request, grants, true, true) == "allow-host-executor", "host execution requires all grants and confirmation")
+assert(workbench["wb_execution_admission"](request, grants, false, true) == "deny-confirmation", "missing user confirmation blocks execution")
+assert(workbench["wb_execution_admission"](request, ["process.control", "fs.read"], true, true) == "deny-capability", "missing host capability blocks execution")
+assert(workbench["wb_execution_admission"](request, grants, true, false) == "deny-check-command-approval", "custom check requires separate approval")
+
+make default_request := [
+    "sam.github-workbench.request.v1",
+    "job-default-01",
+    ".",
+    "/tmp/sam-worktrees",
+    "HEAD",
+    [],
+    60
+]
+make default_plan := workbench["wb_plan"](default_request)
+assert(default_plan[0], "empty command selects the read-only default")
+assert(default_plan[1]["steps"][5]["argv"] == ["git", "rev-parse", "--short", "HEAD"], "default check inspects HEAD only")
+assert(workbench["wb_execution_admission"](default_request, grants, true, false) == "allow-host-executor", "default inspection does not need custom-command approval")
+
+assert(not workbench["wb_command_valid"](["bash", "-lc", "rm -rf /"]), "shell interpreters are rejected")
+assert(not workbench["wb_command_valid"](["python", "-c", "print(1)\n"]), "newline injection is rejected")
+assert(not workbench["wb_ref_valid"]("--upload-pack=evil"), "option-like Git ref is rejected")
+assert(not workbench["wb_ref_valid"]("feature..unsafe"), "invalid dotted ref is rejected")
+assert(not workbench["wb_path_valid"]("/tmp/../outside"), "path traversal is rejected")
+assert(not workbench["wb_request_valid"]([
+    "sam.github-workbench.request.v1", "job-bad-timeout", ".", "/tmp/wt",
+    "HEAD", [], 301
+]), "command timeout is bounded")
+
+make expected_path := workbench["wb_expected_worktree_path"]("/tmp/sam-worktrees", "job-20261223-01")
+assert(workbench["wb_cleanup_path_is_owned"](expected_path, "/tmp/sam-worktrees", "job-20261223-01", true), "current job may clean its exact generated path")
+assert(not workbench["wb_cleanup_path_is_owned"](expected_path, "/tmp/sam-worktrees", "job-20261223-01", false), "unowned path cannot be cleaned")
+assert(not workbench["wb_cleanup_path_is_owned"]("/tmp/sam-worktrees/someone-elses-tree", "/tmp/sam-worktrees", "job-20261223-01", true), "cleanup rejects paths not generated for this job")
+
+emit "SAM_REAPER_GIT_WORKTREE_PLAN:PASS"

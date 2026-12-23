@@ -1,0 +1,302 @@
+# SAM GitHub Workbench — deterministic idea matrix v1.
+# Pure Reaper module: it never writes files or launches external processes.
+
+export make WM_VERSION := "1.0.0"
+export make WM_IDEA_SCHEMA := "sam.github-workbench.idea.v1"
+export make WM_PAGE_SCHEMA := "sam.github-workbench.idea-page.v1"
+export make WM_MAX_PAGE_SIZE := 256
+export make WM_MAX_SCAN_BUDGET := 2048
+
+export make WM_TRIGGERS := [
+    "push", "pull_request", "issue", "issue_comment",
+    "schedule", "release", "workflow_run", "security_alert",
+    "discussion", "tag_create", "check_suite", "deployment_status"
+]
+
+export make WM_ACTIONS := [
+    "triage", "diff-summary", "risk-score", "autofix",
+    "lint-audit", "benchmark", "bisect", "backport",
+    "sbom-check", "schema-drift", "deadcode-scan", "doc-verify",
+    "migration-dry-run", "flaky-rerun", "secret-guard", "license-check",
+    "changelog-draft", "test-synth", "replay-trace", "release-gate",
+    "dependency-map", "test-impact", "api-compat", "artifact-attest"
+]
+
+export make WM_DOMAINS := [
+    "auth", "sql-migrations", "api-contracts", "ci-runners",
+    "containers", "k8s-manifests", "i18n", "a11y",
+    "ml-pipelines", "wasm", "mobile-sdk", "observability",
+    "billing", "queues", "caching", "crypto",
+    "monorepo", "docs", "perf-hotspots", "supply-chain",
+    "database", "release-engineering", "developer-experience", "repository-governance"
+]
+
+export make WM_SURFACES := [
+    "pr-comment", "check-run-sarif", "tui-kanban",
+    "patch-artifact", "issue-draft", "slack-alert",
+    "sqlite-ledger", "job-summary", "evidence-bundle"
+]
+
+export craft wm_integer_valid(value, minimum, maximum) {
+    yield kind(value) == "number" and value % 1 == 0 and
+        value >= minimum and value <= maximum
+}
+
+export craft wm_text_valid(value, maximum) {
+    yield kind(value) == "text" and size(value) > 0 and size(value) <= maximum
+}
+
+export craft wm_axis_valid(values, expected_count) {
+    when kind(values) != "list" or size(values) != expected_count {
+        yield false
+    }
+    vary seen := []
+    each value in values {
+        when not wm_text_valid(value, 64) or contains(seen, value) {
+            yield false
+        }
+        change seen := push(seen, value)
+    }
+    yield true
+}
+
+export craft wm_catalog_valid() {
+    yield wm_axis_valid(WM_TRIGGERS, 12) and
+        wm_axis_valid(WM_ACTIONS, 24) and
+        wm_axis_valid(WM_DOMAINS, 24) and
+        wm_axis_valid(WM_SURFACES, 9)
+}
+
+export craft wm_total_ideas() {
+    yield size(WM_TRIGGERS) * size(WM_ACTIONS) *
+        size(WM_DOMAINS) * size(WM_SURFACES)
+}
+
+# Euclid's algorithm supports an affine permutation with no repeated tuple.
+export craft wm_gcd(left, right) {
+    when not wm_integer_valid(left, 0, 1000000000) or
+         not wm_integer_valid(right, 0, 1000000000) {
+        yield 0
+    }
+    vary a := left
+    vary b := right
+    vary remainder := 0
+    while b != 0 {
+        change remainder := a % b
+        change a := b
+        change b := remainder
+    }
+    yield a
+}
+
+export craft wm_seed_valid(seed) {
+    yield wm_integer_valid(seed, 0, 2147483647)
+}
+
+export craft wm_permutation_start(seed) {
+    when not wm_seed_valid(seed) { yield nothing }
+    yield (seed * 131 + 17) % wm_total_ideas()
+}
+
+export craft wm_permutation_stride(seed) {
+    when not wm_seed_valid(seed) { yield nothing }
+    make total := wm_total_ideas()
+    vary stride := (seed * 17 + 1) % total
+    when stride == 0 { change stride := 1 }
+    vary attempts := 0
+    while wm_gcd(stride, total) != 1 and attempts < total {
+        change stride := (stride + 1) % total
+        when stride == 0 { change stride := 1 }
+        change attempts := attempts + 1
+    }
+    when wm_gcd(stride, total) != 1 { yield nothing }
+    yield stride
+}
+
+export craft wm_pad6(value) {
+    make raw := text(value)
+    when size(raw) >= 6 { yield raw }
+    when size(raw) == 5 { yield "0" ++ raw }
+    when size(raw) == 4 { yield "00" ++ raw }
+    when size(raw) == 3 { yield "000" ++ raw }
+    when size(raw) == 2 { yield "0000" ++ raw }
+    yield "00000" ++ raw
+}
+
+# Canonical Cartesian index: surface changes fastest, trigger slowest.
+export craft wm_idea_at(index) {
+    make total := wm_total_ideas()
+    when not wm_integer_valid(index, 0, total - 1) { yield nothing }
+    make surface_count := size(WM_SURFACES)
+    make domain_count := size(WM_DOMAINS)
+    make action_count := size(WM_ACTIONS)
+    make surface_index := index % surface_count
+    make domain_index := (index // surface_count) % domain_count
+    make action_index := (index // (surface_count * domain_count)) % action_count
+    make trigger_index := index // (surface_count * domain_count * action_count)
+    make ordinal := index + 1
+    make action := WM_ACTIONS[action_index]
+    make domain := WM_DOMAINS[domain_index]
+    make trigger := WM_TRIGGERS[trigger_index]
+    make surface := WM_SURFACES[surface_index]
+    yield {
+        "schema": WM_IDEA_SCHEMA,
+        "id": "SAM-WB-" ++ wm_pad6(ordinal),
+        "ordinal": ordinal,
+        "trigger": trigger,
+        "action": action,
+        "domain": domain,
+        "surface": surface,
+        "title": action ++ " for " ++ domain ++ " on " ++ trigger ++ " -> " ++ surface
+    }
+}
+
+export craft wm_filter_valid(filters) {
+    when kind(filters) != "list" or size(filters) != 4 { yield false }
+    when kind(filters[0]) != "text" or
+         kind(filters[1]) != "text" or
+         kind(filters[2]) != "text" or
+         kind(filters[3]) != "text" {
+        yield false
+    }
+    when filters[0] != "" and not contains(WM_TRIGGERS, filters[0]) { yield false }
+    when filters[1] != "" and not contains(WM_ACTIONS, filters[1]) { yield false }
+    when filters[2] != "" and not contains(WM_DOMAINS, filters[2]) { yield false }
+    when filters[3] != "" and not contains(WM_SURFACES, filters[3]) { yield false }
+    yield true
+}
+
+export craft wm_idea_matches(idea, filters) {
+    when kind(idea) != "map" or not wm_filter_valid(filters) { yield false }
+    yield (filters[0] == "" or idea["trigger"] == filters[0]) and
+        (filters[1] == "" or idea["action"] == filters[1]) and
+        (filters[2] == "" or idea["domain"] == filters[2]) and
+        (filters[3] == "" or idea["surface"] == filters[3])
+}
+
+# Cursor counts examined permutation positions, not returned rows.
+export craft wm_filtered_page(cursor_start, page_size, seed, filters, scan_budget) {
+    make total := wm_total_ideas()
+    when not wm_integer_valid(cursor_start, 0, total) {
+        yield [false, "WM-E-CURSOR", cursor_start, cursor_start, true, [], 0]
+    }
+    when not wm_integer_valid(page_size, 1, WM_MAX_PAGE_SIZE) {
+        yield [false, "WM-E-PAGE-SIZE", cursor_start, cursor_start, true, [], 0]
+    }
+    when not wm_seed_valid(seed) {
+        yield [false, "WM-E-SEED", cursor_start, cursor_start, true, [], 0]
+    }
+    when not wm_filter_valid(filters) {
+        yield [false, "WM-E-FILTER", cursor_start, cursor_start, true, [], 0]
+    }
+    when not wm_integer_valid(scan_budget, 1, WM_MAX_SCAN_BUDGET) {
+        yield [false, "WM-E-SCAN-BUDGET", cursor_start, cursor_start, true, [], 0]
+    }
+
+    make start := wm_permutation_start(seed)
+    make stride := wm_permutation_stride(seed)
+    vary cursor := cursor_start
+    vary scanned := 0
+    vary rows := []
+    vary canonical_index := 0
+    vary idea := nothing
+
+    while cursor < total and size(rows) < page_size and scanned < scan_budget {
+        change canonical_index := (start + cursor * stride) % total
+        change idea := wm_idea_at(canonical_index)
+        when wm_idea_matches(idea, filters) {
+            change rows := push(rows, idea)
+        }
+        change cursor := cursor + 1
+        change scanned := scanned + 1
+    }
+
+    yield [true, WM_PAGE_SCHEMA, cursor_start, cursor, cursor >= total, rows, scanned]
+}
+
+export craft wm_page(cursor_start, page_size, seed) {
+    yield wm_filtered_page(cursor_start, page_size, seed, ["", "", "", ""], page_size)
+}
+
+export craft wm_json_quote(value) {
+    when kind(value) != "text" { yield "\"\"" }
+    make escaped := replace(value, "\\", "\\\\")
+    change escaped := replace(escaped, "\"", "\\\"")
+    change escaped := replace(escaped, "\n", "\\n")
+    change escaped := replace(escaped, "\r", "\\r")
+    change escaped := replace(escaped, "\t", "\\t")
+    yield "\"" ++ escaped ++ "\""
+}
+
+export craft wm_jsonl_line(idea) {
+    yield "{\"schema\":" ++ wm_json_quote(idea["schema"]) ++
+        ",\"id\":" ++ wm_json_quote(idea["id"]) ++
+        ",\"ordinal\":" ++ text(idea["ordinal"]) ++
+        ",\"trigger\":" ++ wm_json_quote(idea["trigger"]) ++
+        ",\"action\":" ++ wm_json_quote(idea["action"]) ++
+        ",\"domain\":" ++ wm_json_quote(idea["domain"]) ++
+        ",\"surface\":" ++ wm_json_quote(idea["surface"]) ++
+        ",\"title\":" ++ wm_json_quote(idea["title"]) ++ "}"
+}
+
+export craft wm_csv_field(value) {
+    make escaped := replace(text(value), "\"", "\"\"")
+    yield "\"" ++ escaped ++ "\""
+}
+
+export craft wm_csv_line(idea) {
+    yield wm_csv_field(idea["schema"]) ++ "," ++
+        wm_csv_field(idea["id"]) ++ "," ++
+        text(idea["ordinal"]) ++ "," ++
+        wm_csv_field(idea["trigger"]) ++ "," ++
+        wm_csv_field(idea["action"]) ++ "," ++
+        wm_csv_field(idea["domain"]) ++ "," ++
+        wm_csv_field(idea["surface"]) ++ "," ++
+        wm_csv_field(idea["title"])
+}
+
+# Returns [true, text] or [false, stable_error].
+export craft wm_export_page(page, format, include_header) {
+    when kind(page) != "list" or size(page) != 7 or page[0] != true {
+        yield [false, "WM-E-PAGE-RESULT"]
+    }
+    when kind(page[5]) != "list" or kind(format) != "text" or
+         kind(include_header) != "boolean" {
+        yield [false, "WM-E-EXPORT-INPUT"]
+    }
+    when format != "jsonl" and format != "csv" {
+        yield [false, "WM-E-EXPORT-FORMAT"]
+    }
+
+    vary output := ""
+    when format == "csv" and include_header {
+        change output := "schema,id,ordinal,trigger,action,domain,surface,title\n"
+    }
+    each idea in page[5] {
+        when format == "jsonl" {
+            change output := output ++ wm_jsonl_line(idea) ++ "\n"
+        } otherwise {
+            change output := output ++ wm_csv_line(idea) ++ "\n"
+        }
+    }
+    yield [true, output]
+}
+
+export craft wm_manifest() {
+    yield {
+        "schema": WM_IDEA_SCHEMA,
+        "version": WM_VERSION,
+        "axes": {
+            "triggers": size(WM_TRIGGERS),
+            "actions": size(WM_ACTIONS),
+            "domains": size(WM_DOMAINS),
+            "surfaces": size(WM_SURFACES)
+        },
+        "unique_combinations": wm_total_ideas(),
+        "permutation": "seeded-affine-coprime-stride",
+        "page_size_max": WM_MAX_PAGE_SIZE,
+        "scan_budget_max": WM_MAX_SCAN_BUDGET,
+        "formats": ["jsonl", "csv"],
+        "side_effects": "none"
+    }
+}
