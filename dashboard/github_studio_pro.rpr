@@ -192,7 +192,7 @@ export craft action_decision(action_id, scope, granted_capability, confirmed) {
     make action := action_lookup(action_id)
     when size(action) != 7 { yield "deny-unknown-action" }
     when action[4] == "blocked" { yield "deny-blocked-by-sam-boundary" }
-    when action[4] == "unsupported" { yield "deny-local-git-host-unavailable" }
+    when action[4] == "unsupported" { yield "deny-unsupported-host-operation" }
     when granted_capability != action[3] { yield "deny-capability" }
     when action[5] != true { yield "deny-action-disabled" }
     when action[4] == "read" { yield "dispatch-read-only-query" }
