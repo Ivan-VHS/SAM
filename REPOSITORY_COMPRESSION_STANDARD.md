@@ -1,6 +1,6 @@
 # Repository Compression and Integrity Standard
 
-**Status:** Proposed baseline — pending review  
+**Status:** Active rollout proposal — pending PR merge  
 **Adoption date:** 2026-12-13  
 **Applies to:** Tracked source, contracts, documentation, tests, build assets and release records in this repository.
 
@@ -84,3 +84,35 @@ Do not add a decorative workflow, placeholder validator, false-positive linter o
 7. Record the decision and update the inventory.
 
 **Completion criterion:** fewer competing definitions, stronger traceability, preserved behavior and reproducible verification—not a smaller file count by itself.
+
+## 9. Modular-monolith target and acceptance gates
+
+The target is **one cohesive product core per repository, composed from explicit domain modules**. This is a modular-monolith architecture at the product boundary—not one source file, not one giant namespace, not a forced single process or binary, and not a merger of separate repositories.
+
+### Target topology
+
+1. **One authoritative core graph.** This repository's `ARCHITECTURE.md` is the canonical map of the product core, its domain modules and its execution/data flow. Keep one owner for each public concept, policy, schema and state transition.
+2. **Modules own behavior; surfaces adapt.** CLI, desktop, mobile, web, control-center, automation and packaging surfaces call the owning core module through an explicit local API or versioned contract. They must not grow separate implementations of core rules.
+3. **One composition path per deliverable.** Each supported delivery target has one authoritative build and test path. The root build orchestrates the modules; target-specific toolchains and platform variants remain explicit rather than being hidden behind a fake universal build.
+4. **Ports and adapters stay at the edges.** OS, hardware, filesystem, network, database, UI and third-party integrations are isolated behind narrow interfaces. Keep privilege, security, plugin, device, kernel/user-space and failure-isolation boundaries wherever the product requires them.
+5. **Cross-repository capabilities have one owner.** Consume the owning repository's versioned contract or supported integration. Do not copy another repository's engine, policy or source-of-truth implementation into this repository.
+6. **Generated surfaces are projections.** Documentation indexes, catalogs, UI metadata, language bindings and release artifacts must point back to their canonical source and have a reproducible generator before they are described as generated.
+
+### Safe consolidation sequence
+
+1. Inventory candidate duplicate modules and record their owners, callers, contracts, tests and provenance.
+2. Compare semantics before choosing the canonical implementation; similar filenames or code shape are not proof of equivalence.
+3. Move or consolidate behavior behind the canonical module API while preserving public identifiers, ABI, schemas, serialized data and observable behavior.
+4. Convert secondary implementations into thin adapters or compatibility facades; add conformance tests against the canonical behavior.
+5. Deprecate old paths with a migration note. Remove code only after references are proven absent and focused plus integration checks pass.
+
+### Completion gates
+
+- Every core module has one named responsibility and one canonical owner.
+- Every public contract has one authoritative definition; other copies are generated projections, adapters or explicitly versioned compatibility surfaces.
+- Product surfaces share core behavior instead of maintaining parallel business rules.
+- Each delivery target has a reproducible build/test route, and CI exercises the relevant module and integration boundaries.
+- Platform, security and process boundaries are preserved intentionally and documented.
+- The change includes an ownership map, compatibility note, exact validation results and rollback/deprecation path.
+
+**Monolithization is complete only when competing implementations and sources of truth have been removed or explicitly bounded—not when folders have merely been moved or renamed.**
