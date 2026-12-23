@@ -1,0 +1,28 @@
+name: Modular Monolith Contract
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "integration/**"
+      - "architecture/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monolith-contract:
+    name: Validate portfolio architecture binding
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate modular-monolith binding
+        uses: Ivan-VHS/DAK/.github/actions/validate-monolith-binding@04bb6e7434ae438cb6f458d88a931c0ceb35b334
