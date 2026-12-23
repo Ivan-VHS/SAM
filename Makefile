@@ -94,5 +94,8 @@ test-reaper:
 	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
 	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
+	python -m reaper --check reaper_ecosystem/github_studio_pro_v1.rpr
+	python -m reaper --check tests/github_studio_pro_smoke_v1.rpr
+	python -m reaper tests/github_studio_pro_smoke_v1.rpr
 
 test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
