@@ -1,0 +1,324 @@
+# SAM GitHub Studio Pro — Reaper domain module v1.
+# Port of the uploaded GitHub Studio Pro workbench into executable Reaper contracts.
+# This module plans and validates operations. It does not call GitHub or mutate Git state.
+# A trusted SAM host adapter must perform all network and filesystem operations.
+
+export make SAM_GITHUB_STUDIO_SCHEMA := "sam.github-studio-pro.v1"
+export make SAM_GITHUB_STUDIO_SCOPE := "sam_github_studio_pro"
+export make SAM_GITHUB_STUDIO_MAX_IDEAS := 24
+export make SAM_GITHUB_STUDIO_MIN_APPROVALS := 1
+export make SAM_GITHUB_STUDIO_FRICTION_MEDIUM := 0.35
+export make SAM_GITHUB_STUDIO_FRICTION_HIGH := 0.65
+
+# Navigation and capability contract.
+
+export craft page_valid(page) {
+    yield contains(["overview", "prs", "worktrees", "matrix", "invariants", "activity", "settings"], page)
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) { yield "" }
+    when page == "overview" or page == "activity" { yield "sam.github.read" }
+    when page == "prs" { yield "sam.pull_request.read" }
+    when page == "worktrees" { yield "sam.worktree.plan" }
+    when page == "matrix" { yield "sam.matrix.generate" }
+    when page == "invariants" { yield "sam.audit.read" }
+    yield "sam.preferences.write"
+}
+
+export craft component_valid(component) {
+    yield contains([
+        "repository-switcher",
+        "kpi-strip",
+        "activity-feed",
+        "pull-request-table",
+        "chrono-diff",
+        "review-ledger",
+        "worktree-grid",
+        "sandbox-plan-panel",
+        "idea-matrix",
+        "idea-preview",
+        "invariant-list",
+        "audit-evidence-panel",
+        "command-palette",
+        "cli-log"
+    ], component)
+}
+
+export craft forbidden_action(action) {
+    when kind(action) != "text" { yield true }
+    yield contains([
+        "merge-now",
+        "force-push",
+        "bypass-checks",
+        "bypass-review",
+        "delete-branch",
+        "delete-remote-branch",
+        "rewrite-history",
+        "disable-branch-protection"
+    ], action)
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" { yield false }
+    when forbidden_action(action) { yield false }
+    when page == "overview" { yield contains(["inspect-fleet", "refresh-view"], action) }
+    when page == "prs" { yield contains(["list-prs", "inspect-pr", "propose-review", "request-auto-merge"], action) }
+    when page == "worktrees" { yield contains(["list-worktrees", "plan-create-worktree", "plan-check-worktree", "plan-remove-worktree"], action) }
+    when page == "matrix" { yield contains(["inspect-matrix", "preview-matrix", "generate-ideas", "export-json", "export-csv"], action) }
+    when page == "invariants" { yield contains(["inspect-invariants", "request-audit", "toggle-invariant"], action) }
+    when page == "activity" { yield action == "browse-activity" }
+    yield contains(["inspect", "save-preferences"], action)
+}
+
+# Dispatch is an authorization decision only. The host remains responsible for
+# rechecking permissions, repository allow-lists and current GitHub state.
+
+export craft dispatch_decision(page, action, scope, capability_granted, repository_allowed, confirmed, human_approved) {
+    when not page_valid(page) { yield "DENY:unknown-page" }
+    when not action_valid(page, action) { yield "DENY:unknown-or-forbidden-action" }
+    when kind(scope) != "text" or kind(capability_granted) != "boolean" or kind(repository_allowed) != "boolean" or kind(confirmed) != "boolean" or kind(human_approved) != "boolean" { yield "DENY:invalid-authority" }
+    when scope != SAM_GITHUB_STUDIO_SCOPE { yield "DENY:scope" }
+    when capability_granted != true { yield "DENY:capability" }
+    when (action == "plan-create-worktree" or action == "plan-check-worktree" or action == "plan-remove-worktree" or action == "request-auto-merge" or action == "propose-review" or action == "request-audit") and repository_allowed != true { yield "DENY:repository-not-allowlisted" }
+    when (action == "plan-create-worktree" or action == "plan-remove-worktree" or action == "request-auto-merge" or action == "propose-review" or action == "request-audit") and confirmed != true { yield "DENY:confirmation-required" }
+    when action == "request-auto-merge" and human_approved != true { yield "DENY:human-approval-required" }
+    when action == "request-auto-merge" { yield "EVALUATE:automerge-gates" }
+    when action == "propose-review" { yield "PLAN:review-submission" }
+    when action == "request-audit" { yield "PLAN:host-audit-required" }
+    when action == "plan-create-worktree" { yield "PLAN:host-worktree-create-required" }
+    when action == "plan-check-worktree" { yield "PLAN:host-worktree-check-required" }
+    when action == "plan-remove-worktree" { yield "PLAN:host-worktree-remove-required" }
+    yield "ALLOW:read-or-local-preview"
+}
+
+# Pull request record:
+# [number, title, state, risk_band, friction, additions, deletions, draft,
+#  checks_state, approvals, unresolved_threads, blocking_labels,
+#  auto_merge_intent, head_sha, base_sha]
+
+export craft revision_valid(revision) {
+    when kind(revision) != "text" or (size(revision) != 40 and size(revision) != 64) { yield false }
+    each character in lower(revision) {
+        when not contains("0123456789abcdef", character) { yield false }
+    }
+    yield true
+}
+
+export craft pull_request_valid(pr) {
+    when kind(pr) != "list" or size(pr) != 15 { yield false }
+    when kind(pr[0]) != "number" or pr[0] % 1 != 0 or pr[0] <= 0 { yield false }
+    when kind(pr[1]) != "text" or size(pr[1]) == 0 { yield false }
+    when not contains(["open", "closed", "merged"], pr[2]) { yield false }
+    when not contains(["low", "medium", "high"], pr[3]) { yield false }
+    when kind(pr[4]) != "number" or pr[4] < 0 or pr[4] > 1 { yield false }
+    when kind(pr[5]) != "number" or pr[5] % 1 != 0 or pr[5] < 0 { yield false }
+    when kind(pr[6]) != "number" or pr[6] % 1 != 0 or pr[6] < 0 { yield false }
+    when kind(pr[7]) != "boolean" { yield false }
+    when not contains(["success", "failure", "pending", "unknown"], pr[8]) { yield false }
+    when kind(pr[9]) != "number" or pr[9] % 1 != 0 or pr[9] < 0 { yield false }
+    when kind(pr[10]) != "number" or pr[10] % 1 != 0 or pr[10] < 0 { yield false }
+    when kind(pr[11]) != "list" or kind(pr[12]) != "boolean" { yield false }
+    when not revision_valid(pr[13]) or not revision_valid(pr[14]) { yield false }
+    yield true
+}
+
+export craft automerge_decision(pr) {
+    when not pull_request_valid(pr) { yield "DENY:invalid-pull-request-record" }
+    when pr[2] != "open" { yield "DENY:pull-request-not-open" }
+    when pr[7] == true { yield "DENY:draft-pull-request" }
+    when pr[8] != "success" { yield "DENY:checks-not-green" }
+    when pr[9] < SAM_GITHUB_STUDIO_MIN_APPROVALS { yield "DENY:human-approval-required" }
+    when pr[10] != 0 { yield "DENY:review-threads-unresolved" }
+    when size(pr[11]) != 0 { yield "DENY:blocking-label-present" }
+    when pr[12] != true { yield "DENY:auto-merge-intent-required" }
+    yield "ACCEPT:request-github-auto-merge"
+}
+
+export craft review_proposal_valid(proposal) {
+    when kind(proposal) != "list" or size(proposal) != 4 { yield false }
+    when kind(proposal[0]) != "number" or proposal[0] % 1 != 0 or proposal[0] <= 0 { yield false }
+    when not contains(["approve", "request-changes", "comment", "quarantine"], proposal[1]) { yield false }
+    when kind(proposal[2]) != "text" or size(proposal[2]) == 0 { yield false }
+    when kind(proposal[3]) != "boolean" { yield false }
+    yield true
+}
+
+export craft review_submission_decision(proposal, confirmed, human_approved) {
+    when not review_proposal_valid(proposal) { yield "DENY:invalid-review-proposal" }
+    when kind(confirmed) != "boolean" or kind(human_approved) != "boolean" { yield "DENY:invalid-authority" }
+    when confirmed != true { yield "DENY:confirmation-required" }
+    when human_approved != true { yield "DENY:human-reviewer-required" }
+    yield "PLAN:submit-review-through-host"
+}
+
+# Chrono-Diff risk model. The four numeric inputs are normalized to [0, 1].
+# This is a transparent heuristic, not a claim about model certainty.
+
+export craft normalized_value_valid(value) {
+    when kind(value) != "number" { yield false }
+    yield value >= 0 and value <= 1
+}
+
+export craft friction_score(certainty, reversibility, blast_radius_norm, entropy_penalty) {
+    when not normalized_value_valid(certainty) or not normalized_value_valid(reversibility) or not normalized_value_valid(blast_radius_norm) or not normalized_value_valid(entropy_penalty) { yield -1 }
+    yield (1 - certainty) * 0.35 + (1 - reversibility) * 0.30 + blast_radius_norm * 0.20 + entropy_penalty * 0.15
+}
+
+export craft friction_band(score) {
+    when kind(score) != "number" or score < 0 or score > 1 { yield "unknown" }
+    when score < SAM_GITHUB_STUDIO_FRICTION_MEDIUM { yield "low" }
+    when score < SAM_GITHUB_STUDIO_FRICTION_HIGH { yield "medium" }
+    yield "high"
+}
+
+# Git worktree plans never execute git. A local host adapter creates/checks/removes
+# the worktree after re-validating the repository and exact ref.
+
+export craft worktree_valid(worktree) {
+    when kind(worktree) != "list" or size(worktree) != 6 { yield false }
+    when kind(worktree[0]) != "text" or size(worktree[0]) == 0 { yield false }
+    when kind(worktree[1]) != "text" or size(worktree[1]) == 0 { yield false }
+    when not contains(["PR Triage & Fuzz", "Benchmark Delta", "Migration Dry-Run", "Counterfactual Patch"], worktree[2]) { yield false }
+    when not contains(["active", "quarantine", "idle"], worktree[3]) { yield false }
+    when kind(worktree[4]) != "text" or size(worktree[4]) == 0 { yield false }
+    when kind(worktree[5]) != "text" { yield false }
+    yield true
+}
+
+export craft worktree_create_plan(repository_allowed, confirmed, ref, purpose) {
+    when kind(repository_allowed) != "boolean" or kind(confirmed) != "boolean" { yield ["DENY", "invalid-authority"] }
+    when repository_allowed != true { yield ["DENY", "repository-not-allowlisted"] }
+    when confirmed != true { yield ["DENY", "confirmation-required"] }
+    when kind(ref) != "text" or size(ref) == 0 { yield ["DENY", "missing-ref"] }
+    when not contains(["PR Triage & Fuzz", "Benchmark Delta", "Migration Dry-Run", "Counterfactual Patch"], purpose) { yield ["DENY", "unknown-purpose"] }
+    yield ["HOST-PLAN", "git worktree add", ref, purpose]
+}
+
+export craft worktree_check_plan(worktree) {
+    when not worktree_valid(worktree) { yield ["DENY", "invalid-worktree"] }
+    yield ["HOST-CHECK-REQUIRED", worktree[0], worktree[1]]
+}
+
+export craft worktree_remove_plan(worktree, confirmed) {
+    when not worktree_valid(worktree) { yield ["DENY", "invalid-worktree"] }
+    when kind(confirmed) != "boolean" or confirmed != true { yield ["DENY", "confirmation-required"] }
+    when worktree[3] == "quarantine" { yield ["DENY", "quarantine-requires-manual-review"] }
+    yield ["HOST-REMOVE-REQUIRED", worktree[0], "local-worktree-only"]
+}
+
+# Idea matrix: trigger x action x domain x output surface.
+# Defaults mirror the uploaded Studio's initial selection. Enumeration and export
+# are bounded by the caller; the source UI's 28K label is not treated as evidence.
+
+export craft matrix_options() {
+    yield {
+        "triggers": ["push", "pull_request", "issue", "schedule", "release", "security_alert"],
+        "actions": ["triage", "autofix", "benchmark", "schema-drift", "secret-guard", "diff-summary", "flaky-rerun"],
+        "domains": ["auth", "sql-migrations", "api-contracts", "k8s-manifests", "ml-pipelines", "wasm", "monorepo"],
+        "surfaces": ["pr-comment", "sarif", "tui-kanban", "patch-artifact", "slack-alert"]
+    }
+}
+
+export craft matrix_default_selection() {
+    yield {
+        "triggers": ["pull_request", "push"],
+        "actions": ["triage", "autofix", "schema-drift", "secret-guard"],
+        "domains": ["auth", "sql-migrations", "api-contracts"],
+        "surfaces": ["pr-comment", "sarif"]
+    }
+}
+
+export craft matrix_selection_valid(selection) {
+    when kind(selection) != "object" { yield false }
+    when kind(selection["triggers"]) != "list" or size(selection["triggers"]) == 0 { yield false }
+    when kind(selection["actions"]) != "list" or size(selection["actions"]) == 0 { yield false }
+    when kind(selection["domains"]) != "list" or size(selection["domains"]) == 0 { yield false }
+    when kind(selection["surfaces"]) != "list" or size(selection["surfaces"]) == 0 { yield false }
+    make options := matrix_options()
+    each item in selection["triggers"] { when not contains(options["triggers"], item) { yield false } }
+    each item in selection["actions"] { when not contains(options["actions"], item) { yield false } }
+    each item in selection["domains"] { when not contains(options["domains"], item) { yield false } }
+    each item in selection["surfaces"] { when not contains(options["surfaces"], item) { yield false } }
+    yield true
+}
+
+export craft matrix_combination_count(selection) {
+    when not matrix_selection_valid(selection) { yield 0 }
+    yield size(selection["triggers"]) * size(selection["actions"]) * size(selection["domains"]) * size(selection["surfaces"])
+}
+
+export craft matrix_output_limit(requested) {
+    when kind(requested) != "number" or requested < 0 { yield 0 }
+    when requested > SAM_GITHUB_STUDIO_MAX_IDEAS { yield SAM_GITHUB_STUDIO_MAX_IDEAS }
+    yield requested
+}
+
+export craft idea_valid(idea) {
+    when kind(idea) != "list" or size(idea) != 6 { yield false }
+    when kind(idea[0]) != "text" or size(idea[0]) == 0 { yield false }
+    when kind(idea[5]) != "text" or size(idea[5]) == 0 { yield false }
+    make options := matrix_options()
+    when not contains(options["triggers"], idea[1]) { yield false }
+    when not contains(options["actions"], idea[2]) { yield false }
+    when not contains(options["domains"], idea[3]) { yield false }
+    when not contains(options["surfaces"], idea[4]) { yield false }
+    yield true
+}
+
+# CI invariants need evidence from the real host. Missing evidence is UNVERIFIED,
+# never PASS. Evidence record: [invariant_id, result, duration_ms, evidence_ref].
+
+export craft invariant_valid(invariant) {
+    when kind(invariant) != "list" or size(invariant) != 6 { yield false }
+    when kind(invariant[0]) != "text" or size(invariant[0]) == 0 { yield false }
+    when kind(invariant[1]) != "text" or size(invariant[1]) == 0 { yield false }
+    when kind(invariant[2]) != "text" { yield false }
+    when kind(invariant[3]) != "boolean" { yield false }
+    when not contains(["pass", "fail", "skip", "unverified"], invariant[4]) { yield false }
+    when kind(invariant[5]) != "number" or invariant[5] < 0 { yield false }
+    yield true
+}
+
+export craft audit_evidence_valid(evidence) {
+    when kind(evidence) != "list" or size(evidence) != 4 { yield false }
+    when kind(evidence[0]) != "text" or size(evidence[0]) == 0 { yield false }
+    when not contains(["pass", "fail", "skip"], evidence[1]) { yield false }
+    when kind(evidence[2]) != "number" or evidence[2] < 0 { yield false }
+    when kind(evidence[3]) != "text" or size(evidence[3]) == 0 { yield false }
+    yield true
+}
+
+export craft audit_result(evidence) {
+    when not audit_evidence_valid(evidence) { yield ["unverified", "missing-or-invalid-host-evidence"] }
+    yield [evidence[1], evidence[3]]
+}
+
+export craft invariant_toggle_decision(invariant, enabled, confirmed) {
+    when not invariant_valid(invariant) { yield "DENY:invalid-invariant" }
+    when kind(enabled) != "boolean" or kind(confirmed) != "boolean" { yield "DENY:invalid-authority" }
+    when confirmed != true { yield "DENY:confirmation-required" }
+    yield "PLAN:toggle-invariant-in-local-policy"
+}
+
+export craft activity_event_valid(event) {
+    when kind(event) != "list" or size(event) != 4 { yield false }
+    when not contains(["pr", "warn", "ok", "merge", "worktree", "audit"], event[0]) { yield false }
+    when kind(event[1]) != "text" or size(event[1]) == 0 { yield false }
+    when kind(event[2]) != "text" or size(event[2]) == 0 { yield false }
+    when kind(event[3]) != "text" or size(event[3]) == 0 { yield false }
+    yield true
+}
+
+export craft shell_manifest() {
+    yield {
+        "schema": SAM_GITHUB_STUDIO_SCHEMA,
+        "product": "SAM GitHub Studio Pro",
+        "layout": "repository-workbench",
+        "navigation": ["overview", "prs", "worktrees", "matrix", "invariants", "activity", "settings"],
+        "core_surfaces": ["repository-switcher", "kpi-strip", "pull-request-table", "chrono-diff", "review-ledger", "worktree-grid", "idea-matrix", "invariant-list", "audit-evidence-panel", "command-palette", "cli-log"],
+        "interaction": {"default_mode": "read-only", "host_execution": "explicit-adapter-only", "automerge": "request-only-after-gates", "matrix_output_limit": SAM_GITHUB_STUDIO_MAX_IDEAS},
+        "risk_model": {"medium_threshold": SAM_GITHUB_STUDIO_FRICTION_MEDIUM, "high_threshold": SAM_GITHUB_STUDIO_FRICTION_HIGH},
+        "forbidden_actions": ["merge-now", "force-push", "bypass-checks", "bypass-review", "delete-branch", "rewrite-history", "disable-branch-protection"]
+    }
+}
