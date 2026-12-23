@@ -2,7 +2,7 @@ name: Reaper adoption contract
 
 on:
   push:
-    branches: [main, "feat/**", "integration/**"]
+    branches: [main, "feat/**", "integration/**", "codex-sam-*"]
     paths:
       - "federation/reaper-adoption.v1.rpr"
       - "neuro/reaper/stdlib/analysis_framework.rpr"
