@@ -150,6 +150,20 @@ export craft wb_plan(request) {
         "check_timeout_seconds": request[6],
         "capture_limit_bytes_per_stream": WB_MAX_OUTPUT_BYTES,
         "report_tail_lines": 20,
+        "report_fields": [
+            "check_exit_code", "stdout_tail", "stderr_tail",
+            "status_before", "status_after",
+            "diff_stat_before", "diff_stat_after",
+            "cleanup_succeeded", "cleanup_error"
+        ],
+        "host_environment": [
+            "canonicalize-all-paths",
+            "reject-symlink-escapes",
+            "isolated-user-and-git-config",
+            "disable-credential-helpers",
+            "enforce-network-deny",
+            "approve-git-filter-policy"
+        ],
         "steps": [
             {
                 "id": "verify-ref",
@@ -190,6 +204,12 @@ export craft wb_plan(request) {
             {
                 "id": "status-after",
                 "argv": ["git", "-C", worktree_path, "status", "--short", "--untracked-files=all"],
+                "cwd": worktree_path,
+                "timeout_seconds": 30
+            },
+            {
+                "id": "diff-stat-after",
+                "argv": ["git", "-C", worktree_path, "diff", "--stat", "HEAD", "--"],
                 "cwd": worktree_path,
                 "timeout_seconds": 30
             },

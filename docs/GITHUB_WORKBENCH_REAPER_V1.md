@@ -41,7 +41,7 @@ The worktree module validates a request and produces a structured execution plan
 3. Create a detached worktree with git worktree add --detach.
 4. Capture the initial status and diff statistics.
 5. Run the approved check command as an argument vector with a bounded timeout.
-6. Capture status after the check.
+6. Capture status and diff statistics again after the check.
 7. Remove only the exact worktree path owned by the current job.
 8. Prune worktree metadata only after successful removal.
 
@@ -49,7 +49,7 @@ Commands are arrays, never shell command strings. The request validates job IDs,
 
 The cleanup policy deliberately improves on an unrestricted recursive-delete fallback. There is no recursive-delete fallback. A host must canonicalize the repository, base directory and worktree path; reject symlink escapes; verify that the current job created the exact generated path; and preserve the path with a cleanup error if Git removal fails. Force removal is only permitted for that verified, current-job-owned worktree.
 
-The allow-list of executable names is an initial routing guard, not a proof that a command is harmless. The trusted host must separately approve the complete executable-and-arguments vector. In particular, interpreters and shell launchers are rejected by the source contract.
+The executable-name allow-list is an initial routing guard, not proof that a command is harmless. The trusted host must separately approve the complete executable-and-arguments vector. The host must also use an isolated user/Git configuration, disable credential helpers, enforce the network-deny policy, and admit only approved Git filter behavior before checking out a repository. In particular, interpreters and shell launchers are rejected by the source contract.
 
 ## Execution boundary
 
