@@ -9,6 +9,13 @@
 
 **Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
 
+## GitHub Studio — Command Deck
+
+Новая операторская панель: [SAM GitHub Studio](github-studio/) объединяет live-подключение к GitHub, список репозиториев, просмотр дерева файлов, пакетную загрузку файлов, draft Release assets, обзор pull requests и workflow runs. В каталоге описано **500 возможностей в 20 модулях**; для каждой указано, доступна ли она в этой версии или находится в roadmap. Это не заявление о том, что все 500 функций уже реализованы.
+
+Быстрый старт, настройка fine-grained token и ограничения загрузки: [GitHub Studio README](github-studio/README.md). Токен остаётся в памяти вкладки. Для крупных бинарных файлов предусмотрена загрузка в черновые GitHub Releases; обычная запись в Git ограничена консервативным лимитом 25 MiB на файл.
+
+
 
 ![SAM — Gatehouse Queue](docs/uiux/hero.svg)
 
