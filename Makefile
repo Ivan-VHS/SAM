@@ -5,6 +5,13 @@ SHELL := /usr/bin/env bash
 samctl:
 	python tools/samctl.py --help
 
+sam-workbench:
+	python tools/sam-workbench.py --help
+
+test-workbench:
+	python -m py_compile tools/sam_workbench/*.py tools/sam-workbench.py
+	python -m unittest discover -s tests -p 'test_sam_workbench.py' -v
+
 sam-verify:
 	python tools/samctl.py verify --repo .
 
