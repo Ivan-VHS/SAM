@@ -1,0 +1,123 @@
+/*
+ * Ivan-VHS Concept Polish 2027
+ * Shared geometry and interaction quality; each product retains its own accent palette.
+ * No external fonts, runtime dependencies, network assets, or script execution.
+ */
+:root {
+  --mc-bg: var(--bg, #08090b);
+  --mc-surface: var(--surface, var(--panel, #111318));
+  --mc-raised: var(--surface-2, var(--raised, #191c22));
+  --mc-ink: var(--ink, var(--text, #f6f6f2));
+  --mc-muted: var(--muted, #a4a8b0);
+  --mc-line: var(--line, rgba(255,255,255,.12));
+  --mc-accent: var(--accent, var(--yellow, #f3dc42));
+  --mc-radius: 20px;
+  --mc-radius-small: 12px;
+  --mc-ease: cubic-bezier(.2,.72,.2,1);
+  --mc-shadow: 0 22px 64px rgba(0,0,0,.22);
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  color: var(--mc-ink);
+  background-color: var(--mc-bg);
+}
+::selection { color: var(--mc-bg); background: var(--mc-accent); }
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--mc-accent);
+  outline-offset: 4px;
+}
+:where(.site-header, .bar, .topbar) {
+  backdrop-filter: blur(20px) saturate(1.12);
+  -webkit-backdrop-filter: blur(20px) saturate(1.12);
+}
+:where(.site-header, .bar) {
+  border-bottom-color: color-mix(in srgb, var(--mc-accent) 24%, var(--mc-line));
+  background: color-mix(in srgb, var(--mc-bg) 82%, transparent);
+}
+:where(.nav-links a, .links a, .bar nav a) {
+  transition: color .18s var(--mc-ease), background .18s var(--mc-ease), border-color .18s var(--mc-ease);
+}
+:where(.nav-links a:hover, .links a:hover, .bar nav a:hover) {
+  color: var(--mc-ink);
+}
+:where(.hero, .heroGrid) {
+  position: relative;
+  isolation: isolate;
+}
+:where(.hero, .heroGrid)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 0 44%, rgba(255,255,255,.026) 51%, transparent 58%),
+    radial-gradient(ellipse at 80% 12%, color-mix(in srgb, var(--mc-accent) 9%, transparent), transparent 48%);
+}
+:where(h1, .hero h1) {
+  text-wrap: balance;
+  letter-spacing: -.065em;
+  line-height: .99;
+}
+:where(.eyebrow, .section-kicker, .kicker) {
+  letter-spacing: .16em;
+}
+:where(.hero-copy, .desc, .lead, .section-heading p) {
+  text-wrap: pretty;
+  line-height: 1.72;
+}
+:where(.console, .arch-panel, .panel, .start-box, .clone-panel, .note-panel,
+       .embedded-app-surface, .quick, .stat, .feature, .step, .card) {
+  border-color: var(--mc-line);
+  box-shadow: inset 0 1px rgba(255,255,255,.065), 0 16px 42px rgba(0,0,0,.13);
+}
+:where(.console, .arch-panel, .panel, .start-box, .clone-panel, .embedded-app-surface, .quick) {
+  border-radius: var(--mc-radius);
+}
+:where(.card, .feature, .step, .stat) {
+  border-radius: var(--mc-radius-small);
+  transition: transform .2s var(--mc-ease), border-color .2s var(--mc-ease), box-shadow .2s var(--mc-ease);
+}
+:where(.card, .feature, .step, .stat):hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--mc-accent) 42%, var(--mc-line));
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 22px 48px rgba(0,0,0,.19);
+}
+:where(.button, .btn, .nav-cta, .buttons a, .primary, .secondary, .copy, .filter) {
+  border-radius: 11px;
+  transition: transform .18s var(--mc-ease), box-shadow .18s var(--mc-ease), border-color .18s var(--mc-ease), background .18s var(--mc-ease);
+}
+:where(.button:hover, .btn:hover, .nav-cta:hover, .buttons a:hover, .copy:hover, .filter:hover) {
+  transform: translateY(-2px);
+}
+:where(.primary, .nav-cta) {
+  box-shadow: inset 0 1px rgba(255,255,255,.42), 0 9px 25px color-mix(in srgb, var(--mc-accent) 16%, transparent);
+}
+:where(.signal span, .mini-bars span) { border-radius: 999px; }
+:where(.search, .clone-line, input, select, textarea) {
+  border-radius: 11px;
+}
+:where(.site-footer, footer) {
+  border-color: var(--mc-line);
+}
+@media (max-width: 760px) {
+  :where(.hero, .section) { scroll-margin-top: 76px; }
+  :where(.hero) { padding-top: clamp(44px, 8vw, 68px); }
+  :where(.console, .arch-panel, .panel, .start-box, .clone-panel, .embedded-app-surface) {
+    border-radius: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
