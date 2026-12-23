@@ -3,6 +3,7 @@ package mergeflow
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
@@ -67,7 +68,7 @@ func TestQueueEnqueueIsIdempotentAndBounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first != second {
+	if !reflect.DeepEqual(first, second) {
 		t.Fatalf("idempotent retry changed the queue record: %+v != %+v", first, second)
 	}
 
