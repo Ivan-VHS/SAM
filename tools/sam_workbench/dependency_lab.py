@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from .common import WorkbenchError, repo_root, tracked_paths, should_skip_path
+from .common import WorkbenchError, repo_root, tracked_paths, should_skip_path, resolve_repo_file
 
 REQ_RE = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*(.*)$")
 GO_REQUIRE_RE = re.compile(r"^\s*([^\s]+)\s+(v[^\s]+)")
@@ -129,8 +129,8 @@ def analyze_dependencies(repo: str | Path) -> dict[str, Any]:
     records: list[dict[str, Any]] = []
     warnings: list[dict[str, str]] = []
     for relative in manifests:
-        path = root / relative
         try:
+            path = resolve_repo_file(root, relative)
             ecosystem, dependencies = _parse_manifest(path)
         except (OSError, ValueError, KeyError, TypeError, ET.ParseError) as exc:
             warnings.append({"path": relative, "code": "manifest-parse-error", "detail": str(exc)})
