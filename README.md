@@ -86,6 +86,10 @@ Force-push is a repository permission, not a merge strategy. It replaces branch 
 | Malbolge | Sentinel source artifact | Static encoding check; never executed by CI |
 | Reaper | Canonical policy contract | Reaper reference CLI `--check` |
 
+## Console presentation
+
+SAM's terminal status output follows the [Console Visual Contract 2027](docs/uiux/SAM_CONSOLE_VISUAL_CONTRACT_2027.md): interactive-only color, explicit status labels, and plain output under `NO_COLOR`, CI capture or redirection.
+
 ## Quick start
 
 Run the toolchains available on the current machine:
