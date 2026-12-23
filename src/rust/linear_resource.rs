@@ -153,8 +153,7 @@ impl<T> Owner<T> {
         if self.slot.active_borrows.load(Ordering::Acquire) != 0 {
             return Err(SafetyError::BorrowConflict);
         }
-        let owner_id = NEXT_OWNER.fetch_add(1, Ordering::Relaxed);
-        if owner_id == u64::MAX { return Err(SafetyError::StaleOwner); }
+        let owner_id = next_monotonic_id(&NEXT_OWNER)?;
         self.slot.owner_id.store(owner_id, Ordering::Release);
         Ok(Self { slot: self.slot, generation: self.generation, owner_id, kind: self.kind, rights: self.rights })
     }
