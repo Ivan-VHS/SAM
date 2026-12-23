@@ -47,6 +47,9 @@ assert(studio["worktree_check_plan"](worktree)[0] == "HOST-CHECK-REQUIRED", "wor
 assert(studio["worktree_remove_plan"](worktree, false)[0] == "DENY", "worktree removal requires confirmation")
 
 assert(studio["matrix_selection_valid"](default_matrix), "default idea matrix must validate")
+make duplicate_matrix := {"triggers": ["push", "push"], "actions": ["triage"], "domains": ["auth"], "surfaces": ["pr-comment"]}
+assert(not studio["matrix_selection_valid"](duplicate_matrix), "duplicate matrix choices must be rejected")
+assert(studio["matrix_output_limit"](1.5) == 0, "fractional idea limits must be rejected")
 assert(studio["matrix_combination_count"](default_matrix) == 48, "default matrix must contain 48 combinations")
 assert(studio["matrix_output_limit"](100) == 24, "idea output must be capped at 24")
 make ideas := studio["matrix_generate"](default_matrix, 3)
