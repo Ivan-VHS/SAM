@@ -5,6 +5,7 @@
 - [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — canonical merge-policy convergence and fail-closed adapter governance.
 
 ## Start here
+- [GitHub Workbench](GITHUB_WORKBENCH.md) — six executable read-only modules for PRs, dependencies, repository archaeology, security, release planning and GitHub files.
 
 - [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
 - [Unified Documentation and Semantics Standard](UNIFIED_DOCUMENTATION_STANDARD.md) — shared vocabulary and lossless consolidation policy.
