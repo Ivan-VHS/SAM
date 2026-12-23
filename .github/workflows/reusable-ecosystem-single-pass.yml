@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           actual_sha="$(git rev-parse HEAD)"
           if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller head %s, checked out %s\\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
             exit 1
           fi
 
@@ -139,7 +139,7 @@ jobs:
           set -euo pipefail
           actual_sha="$(git rev-parse HEAD)"
           if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller head %s, checked out %s\\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
             exit 1
           fi
 
