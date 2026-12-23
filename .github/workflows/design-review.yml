@@ -22,6 +22,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Validate IVHS palette and contrast contract
+        run: python3 design-system/validate_palette.py
+
       - name: Self-test review-gate logic
         run: python3 .github/scripts/design_review_gate.py --self-test
 
