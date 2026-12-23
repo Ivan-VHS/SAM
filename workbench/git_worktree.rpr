@@ -150,6 +150,7 @@ export craft wb_plan(request) {
         "check_timeout_seconds": request[6],
         "capture_limit_bytes_per_stream": WB_MAX_OUTPUT_BYTES,
         "report_tail_lines": 20,
+        "error_policy": "stop-forward-steps; always-run-owned-worktree-cleanup; preserve-on-cleanup-failure",
         "report_fields": [
             "check_exit_code", "stdout_tail", "stderr_tail",
             "status_before", "status_after",
@@ -226,6 +227,8 @@ export craft wb_plan(request) {
                 "argv": ["git", "-C", repo_root, "worktree", "remove", "--force", worktree_path],
                 "cwd": repo_root,
                 "timeout_seconds": 60,
+                "run_only_when": "create-detached-worktree-succeeded",
+                "always_run_after_creation": true,
                 "ownership_check": "wb_cleanup_path_is_owned"
             },
             {

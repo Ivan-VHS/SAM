@@ -27,8 +27,11 @@ assert(plan["steps"][3]["argv"][5] == "--detach", "worktree creation cannot move
 assert(plan["steps"][6]["argv"] == ["pytest", "-q"], "check command remains an argument vector")
 assert(plan["steps"][8]["id"] == "diff-stat-after", "post-check diff statistics are captured")
 assert(plan["steps"][9]["argv"][4] == "remove", "cleanup uses git worktree remove")
+assert(plan["steps"][9]["always_run_after_creation"] == true, "cleanup runs even when checks fail")
+assert(plan["steps"][9]["run_only_when"] == "create-detached-worktree-succeeded", "cleanup only touches a successfully created worktree")
 assert(plan["steps"][10]["run_only_when"] == "cleanup-owned-worktree-succeeded", "prune follows successful removal")
 assert(plan["report_fields"][5] == "diff_stat_after", "report includes post-check diff evidence")
+assert(plan["error_policy"] == "stop-forward-steps; always-run-owned-worktree-cleanup; preserve-on-cleanup-failure", "failed checks still reach safe cleanup")
 assert(plan["cleanup_policy"] == "remove-only-current-job-owned-worktree; no-recursive-delete; preserve-path-on-cleanup-failure", "cleanup preserves unowned data")
 
 make grants := ["process.control", "process.inspect", "fs.read", "fs.write"]
