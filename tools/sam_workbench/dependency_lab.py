@@ -132,7 +132,7 @@ def analyze_dependencies(repo: str | Path) -> dict[str, Any]:
         try:
             path = resolve_repo_file(root, relative)
             ecosystem, dependencies = _parse_manifest(path)
-        except (OSError, ValueError, KeyError, TypeError, ET.ParseError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, ET.ParseError, WorkbenchError) as exc:
             warnings.append({"path": relative, "code": "manifest-parse-error", "detail": str(exc)})
             continue
         candidates = _lock_candidates(path)
