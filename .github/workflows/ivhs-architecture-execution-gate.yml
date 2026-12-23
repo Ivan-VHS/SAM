@@ -1,0 +1,42 @@
+name: IVHS Architecture Execution Gate
+
+on:
+  push:
+    branches: [main, "feat/**", "integration/**", "architecture/**"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 05 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-execution-\${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  architecture-execution:
+    name: Validate modular-monolith execution
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test architecture gate
+        run: python -m unittest discover -s tests -p "test_ivhs_architecture_execution_gate.py" -v
+      - name: Validate repository architecture
+        run: python scripts/ivhs_architecture_execution_gate.py --check
+      - name: Emit machine-readable architecture receipt
+        run: python scripts/ivhs_architecture_execution_gate.py --json > architecture-execution-report.json
+      - name: Upload architecture receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: architecture-execution-report
+          path: architecture-execution-report.json
+          if-no-files-found: error
+          retention-days: 30
