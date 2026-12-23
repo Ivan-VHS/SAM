@@ -319,6 +319,23 @@ jobs:
           python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
+      - name: Check GitHub Workbench Reaper contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            workbench/idea_matrix.rpr \
+            workbench/git_worktree.rpr \
+            tests/workbench_idea_matrix.rpr \
+            tests/workbench_git_worktree.rpr; do
+            python -m reaper --check "$file"
+          done
+      - name: Execute GitHub Workbench conformance fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper tests/workbench_idea_matrix.rpr | grep -qx "SAM_REAPER_IDEA_MATRIX:PASS"
+          python -m reaper tests/workbench_git_worktree.rpr | grep -qx "SAM_REAPER_GIT_WORKTREE_PLAN:PASS"
 
   ecosystem-audit:
     name: Read-only fleet hygiene audit tests

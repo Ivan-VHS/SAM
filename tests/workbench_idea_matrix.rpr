@@ -1,0 +1,51 @@
+import "../workbench/idea_matrix.rpr" as matrix
+
+make manifest := matrix["wm_manifest"]()
+assert(manifest["schema"] == "sam.github-workbench.idea.v1", "idea schema is stable")
+assert(matrix["wm_catalog_valid"](), "all matrix axes are valid and unique")
+assert(matrix["wm_total_ideas"]() == 62208, "expanded matrix contains 62,208 unique combinations")
+assert(matrix["wm_total_ideas"]() > 56464, "matrix exceeds the original requested scale")
+assert(manifest["permutation"] == "seeded-affine-coprime-stride", "sampling algorithm is reproducible")
+
+assert(matrix["wm_idea_at"](0)["id"] == "SAM-WB-000001", "canonical ids are stable")
+assert(matrix["wm_idea_at"](62208) == nothing, "out-of-range canonical index is rejected")
+
+make first := matrix["wm_page"](0, 8, 42)
+assert(first[0] == true, "first deterministic page is valid")
+assert(size(first[5]) == 8, "first page contains eight ideas")
+assert(first[3] == 8 and first[4] == false, "cursor advances by inspected positions")
+
+make repeated := matrix["wm_page"](0, 8, 42)
+assert(first[5] == repeated[5], "same seed and cursor reproduce identical ideas")
+
+make second := matrix["wm_page"](first[3], 8, 42)
+assert(second[0] == true and size(second[5]) == 8, "second page is valid")
+assert(first[5][0]["id"] != second[5][0]["id"], "adjacent pages do not repeat the first id")
+
+make first_ids := []
+each idea in first[5] {
+    assert(not contains(first_ids, idea["id"]), "ids in a page are unique")
+    change first_ids := push(first_ids, idea["id"])
+}
+
+assert(not matrix["wm_page"](0, 257, 42)[0], "page size is bounded")
+assert(not matrix["wm_page"](0, 8, -1)[0], "negative seed is rejected")
+
+make filters := ["", "", "database", ""]
+assert(matrix["wm_filter_valid"](filters), "known exact filter is accepted")
+make filtered := matrix["wm_filtered_page"](0, 3, 42, filters, 2048)
+assert(filtered[0] and size(filtered[5]) == 3, "filtered paging returns matching rows")
+assert(filtered[5][0]["domain"] == "database", "filter applies to returned rows")
+assert(not matrix["wm_filter_valid"](["", "", "unknown-domain", ""]), "unknown filter values are rejected")
+
+make jsonl := matrix["wm_export_page"](first, "jsonl", false)
+assert(jsonl[0], "JSONL page serialization succeeds")
+assert(starts_with(jsonl[1], "{\"schema\":\"sam.github-workbench.idea.v1\""), "JSONL rows carry the stable schema")
+assert(contains(jsonl[1], "\n"), "JSONL serializes one record per line")
+
+make csv := matrix["wm_export_page"](first, "csv", true)
+assert(csv[0], "CSV page serialization succeeds")
+assert(starts_with(csv[1], "schema,id,ordinal,trigger,action,domain,surface,title\n"), "CSV contains a stable header")
+assert(not matrix["wm_export_page"](first, "yaml", false)[0], "unsupported export formats are rejected")
+
+emit "SAM_REAPER_IDEA_MATRIX:PASS"
