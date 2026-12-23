@@ -230,7 +230,7 @@ export craft matrix_default_selection() {
 }
 
 export craft matrix_selection_valid(selection) {
-    when kind(selection) != "object" { yield false }
+    when kind(selection) != "map" { yield false }
     when kind(selection["triggers"]) != "list" or size(selection["triggers"]) == 0 { yield false }
     when kind(selection["actions"]) != "list" or size(selection["actions"]) == 0 { yield false }
     when kind(selection["domains"]) != "list" or size(selection["domains"]) == 0 { yield false }
@@ -252,6 +252,30 @@ export craft matrix_output_limit(requested) {
     when kind(requested) != "number" or requested < 0 { yield 0 }
     when requested > SAM_GITHUB_STUDIO_MAX_IDEAS { yield SAM_GITHUB_STUDIO_MAX_IDEAS }
     yield requested
+}
+
+# Deterministic, bounded cross-product preview. push() keeps the result immutable
+# from the caller's perspective; only the local accumulator is changed here.
+export craft matrix_generate(selection, requested) {
+    when not matrix_selection_valid(selection) { yield [] }
+    make limit := matrix_output_limit(requested)
+    vary ideas := []
+    vary serial := 1
+    each trigger in selection["triggers"] {
+        each action in selection["actions"] {
+            each domain in selection["domains"] {
+                each surface in selection["surfaces"] {
+                    when size(ideas) < limit {
+                        make identifier := "WB-" ++ text(serial)
+                        make title := action ++ " for " ++ domain ++ " on " ++ trigger ++ " -> " ++ surface
+                        change ideas := push(ideas, [identifier, trigger, action, domain, surface, title])
+                        change serial := serial + 1
+                    }
+                }
+            }
+        }
+    }
+    yield ideas
 }
 
 export craft idea_valid(idea) {
