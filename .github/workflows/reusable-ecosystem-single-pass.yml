@@ -24,6 +24,7 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
@@ -133,6 +134,7 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
