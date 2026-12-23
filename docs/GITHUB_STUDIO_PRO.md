@@ -6,7 +6,7 @@
 
 ## What is included
 
-The source's seven categories and all 34 action slots are represented in the Reaper catalog:
+The source's seven categories and all 34 action slots are represented in their original category order. Destructive and local-worktree actions are classified as blocked or unsupported; write actions outside SAM's single actuator are represented as proposals rather than executed.
 
 | Category | Actions |
 |---|---:|
@@ -25,11 +25,11 @@ Each catalog entry declares an action ID, category, capability name, effect clas
 
 - **read** — a host adapter may issue a read-only GitHub query after checking the exact named capability.
 - **plan** — produces a local/advisory plan; it does not mutate GitHub.
-- **request** — only `pr.request_automerge` is available. It must pass the existing `dashboard/experience_shell.rpr` confirmation flow and `policy/reaper_merge_application.rpr` canonical eligibility gate.
+- **request** — only the original Squash & Merge slot, now identified as `pr.squash_merge`, is adapted to a gated auto-merge request. It must pass the existing `dashboard/experience_shell.rpr` confirmation flow and `policy/reaper_merge_application.rpr` canonical eligibility gate.
 - **blocked** — forbidden by SAM's product boundary, including repository deletion and secret inspection.
 - **unsupported** — requires a local Git working-tree adapter that this SAM control plane does not own (local commit rewrite, pull, push and stash).
 
-The original browser stand simulated several commands by editing an in-memory example state. Those simulations are not treated as successful repository operations in SAM.
+The original browser stand simulated several commands by editing an in-memory example state. Those simulations are not treated as successful repository operations in SAM. The source's Squash & Merge control is deliberately reinterpreted as a GitHub auto-merge request, never an immediate merge.
 
 ## Auto-merge boundary
 
