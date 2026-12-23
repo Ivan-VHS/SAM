@@ -95,7 +95,7 @@ function addFiles(list){
   paintQueue();
 }
 function scanTextForSecrets(text){
-  return [/github_pat_[A-Za-z0-9_]{20,}/,/\bgh[pousr]_[A-Za-z0-9]{20,}\b/,/-----BEGIN [A-Z ]*PRIVATE KEY-----/,\bAKIA[0-9A-Z]{16}\b/].some(pattern=>pattern.test(text));
+  return [/github_pat_[A-Za-z0-9_]{20,}/,/\bgh[pousr]_[A-Za-z0-9]{20,}\b/,/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bAKIA[0-9A-Z]{16}\b/].some(pattern=>pattern.test(text));
 }
 async function inspectFile(file,path){
   if(isSensitiveFilePath(path))throw new Error("Заблокировано имя файла, похожее на секрет: "+path);
