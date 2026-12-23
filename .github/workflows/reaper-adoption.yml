@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - "federation/reaper-adoption.v1.rpr"
+      - "neuro/reaper/stdlib/analysis_framework.rpr"
+      - "neuro/reaper/tests/analysis_framework.rpr"
       - ".github/workflows/reaper-adoption.yml"
   workflow_dispatch:
 
