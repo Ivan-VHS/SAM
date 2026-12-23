@@ -35,56 +35,55 @@ export craft category_catalog() {
 
 export craft action_catalog() {
     yield [
-        # 1. Repository and branches (7)
-        ["repo.list", "repo", "List configured repositories", "sam.repository.read", "read", true, "Read only; configured allow-list is authoritative"],
-        ["repo.inspect", "repo", "Inspect repository metadata", "sam.repository.read", "read", true, "Read-only repository metadata"],
-        ["repo.branches", "repo", "List branch references", "sam.repository.read", "read", true, "Read-only branch inventory"],
-        ["repo.compare_refs", "repo", "Compare branch or tag references", "sam.repository.read", "read", true, "Comparison only; no ref update"],
-        ["repo.rulesets", "repo", "Inspect branch rules and rulesets", "sam.policy.read", "read", true, "Inspection only; never weaken protections"],
-        ["repo.allowlist.proposal", "repo", "Prepare an allow-list change proposal", "sam.settings.write", "plan", true, "Produces a proposal; host configuration is not changed"],
-        ["repo.delete", "repo", "Delete repository", "sam.repository.write", "blocked", false, "Repository deletion is outside SAM Studio"],
-        
-        # 2. Commits and history (6)
-        ["commit.list", "commits", "List repository commits", "sam.commit.read", "read", true, "Read-only commit history"],
-        ["commit.inspect", "commits", "Inspect a commit", "sam.commit.read", "read", true, "Read-only commit metadata"],
-        ["commit.compare", "commits", "Compare commits", "sam.commit.read", "read", true, "Read-only comparison"],
-        ["commit.patch", "commits", "Inspect commit patch", "sam.commit.read", "read", true, "Patch inspection only"],
-        ["commit.graph", "commits", "Build a commit graph view", "sam.commit.read", "plan", true, "Derived view; does not rewrite history"],
-        ["commit.rewrite", "commits", "Create or rewrite commits", "sam.local_git.write", "unsupported", false, "Requires a local Git workspace not owned by SAM"],
-        
-        # 3. Remote repository (4)
-        ["remote.inspect", "remote", "Inspect remote metadata", "sam.repository.read", "read", true, "Read-only remote metadata"],
-        ["remote.fetch_metadata", "remote", "Refresh remote metadata snapshot", "sam.repository.read", "read", true, "Refreshes host evidence only; not git fetch"],
-        ["remote.pull", "remote", "Pull into a local workspace", "sam.local_git.write", "unsupported", false, "No local working-tree adapter in this SAM module"],
-        ["remote.push", "remote", "Push local commits", "sam.local_git.write", "unsupported", false, "No local Git push adapter in this SAM module"],
-        
-        # 4. Stash and diff (4)
-        ["diff.changed_paths", "stash", "Inspect changed paths from a PR", "sam.pull_request.read", "read", true, "Uses host-reported PR file evidence"],
-        ["diff.pull_request", "stash", "Inspect pull request diff", "sam.pull_request.read", "read", true, "Read-only PR diff"],
-        ["diff.summary", "stash", "Prepare a diff summary", "sam.pull_request.read", "plan", true, "Derived summary; no patch is applied"],
-        ["stash.apply", "stash", "Create, apply or restore Git stash", "sam.local_git.write", "unsupported", false, "Requires a local Git working tree"],
-        
-        # 5. Pull requests and code review (5)
-        ["pr.list", "pr", "List pull requests", "sam.pull_request.read", "read", true, "Read-only PR inventory"],
-        ["pr.inspect", "pr", "Inspect pull request details", "sam.pull_request.read", "read", true, "Read-only PR details"],
-        ["pr.review_evidence", "pr", "Inspect approvals and review threads", "sam.reviews.read", "read", true, "Missing or stale evidence fails closed"],
-        ["pr.evaluate_gate", "pr", "Evaluate canonical merge eligibility", "sam.queue.read", "plan", true, "Uses the existing Reaper merge gate"],
-        ["pr.request_automerge", "pr", "Request GitHub auto-merge after gate approval", "sam.automerge.request", "request", true, "Request only; GitHub performs the eventual merge"],
-        
-        # 6. CI/CD, Actions and Issues (5)
-        ["ci.workflow_list", "ci", "List GitHub Actions workflows", "sam.checks.read", "read", true, "Read-only workflow inventory"],
-        ["ci.check_suite", "ci", "Inspect commit and PR check suites", "sam.checks.read", "read", true, "Unknown, missing or pending checks are not green"],
-        ["ci.failure_diagnostics", "ci", "Inspect failed workflow diagnostics", "sam.checks.read", "read", true, "Read-only diagnostics; no rerun or deployment"],
-        ["issue.list", "ci", "List repository issues", "sam.issue.read", "read", true, "Read-only issue inventory"],
-        ["release.readiness", "ci", "Prepare release-readiness report", "sam.release.read", "plan", true, "Advisory only; does not publish tags or releases"],
-        
-        # 7. Settings and utilities (3)
-        ["policy.inspect", "settings", "Inspect SAM policy and merge settings", "sam.policy.read", "read", true, "Read-only policy inspection"],
-        ["secrets.inspect_metadata", "settings", "Inspect secret names and metadata", "sam.secrets.metadata.read", "blocked", false, "Secret APIs are excluded; values and metadata are not exposed"],
-        ["audit.export", "settings", "Prepare an audit and session export", "sam.audit.export", "plan", true, "Local export proposal; credentials and secret values excluded"]
+        # 1. Repository and branches (7) — source action slots 1-7
+        ["repo.create", "repo", "Create repository (proposal only)", "sam.repository.provision.plan", "plan", true, "Prepares a repository request; SAM does not provision repositories"],
+        ["repo.clone", "repo", "Clone repository by URL", "sam.local_git.workspace", "unsupported", false, "Requires a local Git workspace"],
+        ["branch.switch", "repo", "Switch branch", "sam.local_git.workspace", "unsupported", false, "Requires a local working tree"],
+        ["branch.create", "repo", "Create branch", "sam.local_git.branch.write", "unsupported", false, "Branch mutation is outside SAM's single auto-merge actuator"],
+        ["branch.delete", "repo", "Delete branch", "sam.repository.branch.delete", "blocked", false, "Branch deletion is blocked by SAM policy"],
+        ["branch.merge", "repo", "Merge branch", "sam.local_git.merge", "blocked", false, "Immediate branch merge is outside SAM's auto-merge request path"],
+        ["branch.rebase", "repo", "Rebase onto main", "sam.local_git.history.write", "unsupported", false, "Requires a local Git history/worktree adapter"],
+
+        # 2. Commits and history (6) — source action slots 8-13
+        ["commit.stage_create", "commits", "Stage and create commit", "sam.local_git.commit", "unsupported", false, "Requires a local index and working tree"],
+        ["commit.amend", "commits", "Amend latest commit", "sam.local_git.history.write", "unsupported", false, "History rewrite is not performed by SAM"],
+        ["commit.cherry_pick", "commits", "Cherry-pick commit", "sam.local_git.commit", "unsupported", false, "Requires a local Git worktree"],
+        ["commit.revert", "commits", "Revert commit", "sam.local_git.commit", "plan", true, "Prepare a revert proposal; does not create a commit"],
+        ["commit.reset", "commits", "Git reset (soft/hard)", "sam.local_git.history.write", "unsupported", false, "Local history/worktree mutation is unavailable"],
+        ["commit.graph_blame", "commits", "Inspect Git graph and blame", "sam.commit.read", "read", true, "Read-only history view; no graph rewrite"],
+
+        # 3. Remote repository (4) — source action slots 14-17
+        ["remote.fetch", "remote", "Fetch remote metadata", "sam.repository.read", "read", true, "Refreshes read-only remote evidence; does not run local git fetch"],
+        ["remote.pull", "remote", "Pull remote changes", "sam.local_git.workspace", "unsupported", false, "Requires a local Git worktree"],
+        ["remote.push", "remote", "Push commits", "sam.local_git.push", "unsupported", false, "SAM does not push arbitrary local commits"],
+        ["remote.force_push", "remote", "Force push with lease", "sam.repository.force_push", "blocked", false, "Force push is forbidden by SAM's control-plane boundary"],
+
+        # 4. Stash and diff (4) — source action slots 18-21
+        ["stash.save", "stash", "Save changes to stash", "sam.local_git.stash", "unsupported", false, "Requires a local Git index and working tree"],
+        ["stash.restore", "stash", "Restore stash", "sam.local_git.stash", "unsupported", false, "Requires a local Git index and working tree"],
+        ["diff.show", "stash", "Inspect file diff", "sam.pull_request.read", "read", true, "Read-only pull-request diff; no local patch application"],
+        ["conflict.resolve", "stash", "Resolve merge conflicts", "sam.local_git.conflict.write", "unsupported", false, "Conflict resolution requires a local worktree and human review"],
+
+        # 5. Pull requests and code review (5) — source action slots 22-26
+        ["pr.create", "pr", "Create pull request (proposal only)", "sam.pull_request.create.plan", "plan", true, "Prepares PR metadata; does not open a pull request"],
+        ["pr.approve", "pr", "Approve pull request", "sam.reviews.submit", "blocked", false, "Approvals are human review evidence and cannot be synthesized by SAM"],
+        ["pr.request_changes", "pr", "Request changes", "sam.reviews.submit", "blocked", false, "Review decisions belong to a human reviewer"],
+        ["pr.squash_merge", "pr", "Squash & Merge — request auto-merge only", "sam.automerge.request", "request", true, "Safe replacement: submit only a gated GitHub auto-merge request; never merge immediately"],
+        ["pr.labels", "pr", "Manage pull-request labels (proposal only)", "sam.labels.write.plan", "plan", true, "Label changes are proposals; SAM never removes blocking labels"],
+
+        # 6. CI/CD, Actions and Issues (5) — source action slots 27-31
+        ["ci.workflow_run", "ci", "Run GitHub Actions workflow", "sam.workflow.dispatch", "unsupported", false, "Workflow dispatch is outside the SAM auto-merge actuator"],
+        ["ci.rerun_failed_job", "ci", "Rerun failed job", "sam.workflow.rerun", "unsupported", false, "Job reruns are not part of SAM's production mutation path"],
+        ["issue.create", "ci", "Create issue (proposal only)", "sam.issue.create.plan", "plan", true, "Prepares issue content; does not create an issue"],
+        ["issue.close", "ci", "Close issue", "sam.issue.close", "blocked", false, "Issue lifecycle changes are outside SAM's authority"],
+        ["release.create", "ci", "Create release or tag", "sam.release.publish", "blocked", false, "Release and tag publication are outside SAM's authority"],
+
+        # 7. Settings and utilities (3) — source action slots 32-34
+        ["secrets.manage", "settings", "Manage Secrets and environment", "sam.secrets.write", "blocked", false, "Secret APIs and values are excluded from this control plane"],
+        ["gitignore.generate", "settings", "Generate .gitignore (proposal only)", "sam.repository.file.plan", "plan", true, "Generates suggested content; does not write to a repository"],
+        ["session.export", "settings", "Export audit/session report", "sam.audit.export", "plan", true, "Prepares a local report; secret values and credentials are excluded"]
     ]
 }
-
 export craft category_count(category_id) {
     vary count := 0
     each action in action_catalog() {
@@ -196,9 +195,6 @@ export craft action_decision(action_id, scope, granted_capability, confirmed) {
     when action[4] == "unsupported" { yield "deny-local-git-host-unavailable" }
     when granted_capability != action[3] { yield "deny-capability" }
     when action[5] != true { yield "deny-action-disabled" }
-    when action[5] == true and action[4] == "plan" and action[6] == "confirmation-required" and confirmed != true {
-        yield "deny-confirmation"
-    }
     when action[4] == "read" { yield "dispatch-read-only-query" }
     when action[4] == "plan" { yield "prepare-read-only-plan" }
 
@@ -222,7 +218,7 @@ export craft action_decision(action_id, scope, granted_capability, confirmed) {
 # auto-merge actuator. It does not call GitHub or merge a pull request.
 export craft automerge_request_decision(scope, granted_capability, confirmed, repository_allowed, idempotency_key, pr_record, minimum_approvals) {
     make dispatch := action_decision(
-        "pr.request_automerge",
+        "pr.squash_merge",
         scope,
         granted_capability,
         confirmed
