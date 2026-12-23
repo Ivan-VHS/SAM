@@ -513,10 +513,10 @@ body {
   color: var(--app-muted);
   background: #101010;
 }
-:where(::-webkit-scrollbar) { width: 10px; height: 10px; }
-:where(::-webkit-scrollbar-track) { background: #080808; }
-:where(::-webkit-scrollbar-thumb) { border: 2px solid #080808; border-radius: 99px; background: #424242; }
-:where(::-webkit-scrollbar-thumb:hover) { background: var(--app-accent); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #080808; }
+::-webkit-scrollbar-thumb { border: 2px solid #080808; border-radius: 99px; background: #424242; }
+::-webkit-scrollbar-thumb:hover { background: var(--app-accent); }
 @media (max-width: 760px) {
   :where(.settings-row,.setting-row,.preference-row) { grid-template-columns: minmax(0,1fr); }
   :where(.app-window,.desktop-window,.window-surface,.panel-window) { border-radius: 12px; }
