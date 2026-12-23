@@ -22,3 +22,38 @@ body{background:radial-gradient(ellipse at 75% -18%,rgba(255,230,0,.1),transpare
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffe600;outline-offset:3px}
 @media(max-width:760px){.sidebar{backdrop-filter:none}.topbar{backdrop-filter:blur(12px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+
+
+/* IVHS concept finish — Merge Control Room */
+:root {
+  --canvas: #08090a;
+  --surface: #121416;
+  --raised: #1b1e22;
+  --glass: rgba(12,14,15,.94);
+  --line: rgba(245,246,243,.13);
+  --text: #f5f6f3;
+  --secondary: #d9dce0;
+  --muted: #a8acb2;
+  --accent: #ffd600;
+  --accent-hover: #fff0a6;
+  --good: #98c7a2;
+  --bad: #e58b81;
+  --info: #b9bec5;
+}
+body { background: radial-gradient(ellipse at 72% -18%, rgba(255,214,0,.075), transparent 42%), #08090a; }
+.sidebar { background: rgba(12,14,15,.96); border-right-color: var(--line); }
+.topbar { background: rgba(8,9,10,.88); border-bottom-color: var(--line); }
+.brand-mark { color: #101010; background: linear-gradient(145deg,#fff3a8,#ffd600); border: 1px solid rgba(255,214,0,.5); }
+.nav.active,.nav:hover { color: #fff; background: rgba(255,214,0,.09); border-color: rgba(255,214,0,.24); }
+.nav.active { box-shadow: inset 3px 0 #ffd600; }
+:where(.card,.queue-card,.gate-card,.audit-card) {
+  background: linear-gradient(150deg,rgba(255,255,255,.065),rgba(255,255,255,.018)), #121416;
+  border-color: rgba(245,246,243,.13);
+}
+:where(.card,.queue-card,.gate-card,.audit-card):hover { border-color: rgba(255,214,0,.42); }
+.profile { color: #101010; background: #ffd600; }
+.safety-note { border-color: rgba(229,139,129,.22); }
+:where(button,a,input,select,textarea):focus-visible { outline-color: #ffd600; }
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition-duration:.01ms!important; animation-duration:.01ms!important; }
+}
