@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema": "ivhs.sam.unified-mesh.v1",
+  "version": "1.0.0",
+  "system": "Ivan-VHS Product Mesh",
+  "repository": "Ivan-VHS/SAM",
+  "pillars": [
+    {
+      "id": "sam",
+      "role": "control-plane",
+      "source": ".",
+      "authority": [
+        "repository observation",
+        "policy evaluation",
+        "queue planning",
+        "auto-merge request"
+      ],
+      "not_authorized": [
+        "policy bypass",
+        "force push",
+        "immediate merge",
+        "implicit external execution"
+      ]
+    },
+    {
+      "id": "ynifed",
+      "role": "decision-evidence",
+      "source": "integrations/upstream/Ynifed",
+      "authority": [
+        "decision archive",
+        "alternatives and provenance",
+        "read-only graph relationships",
+        "local proof validation"
+      ],
+      "not_authorized": [
+        "GitHub mutation",
+        "merge approval",
+        "policy override"
+      ]
+    },
+    {
+      "id": "memento",
+      "role": "local-context-memory",
+      "source": "integrations/upstream/MEMENTO",
+      "authority": [
+        "local event history",
+        "bounded snapshots",
+        "query and restore preview",
+        "deterministic notification projection"
+      ],
+      "not_authorized": [
+        "remote telemetry by default",
+        "implicit restore",
+        "GitHub mutation",
+        "policy override"
+      ]
+    }
+  ],
+  "flow": [
+    "observe_repository",
+    "capture_decision_evidence",
+    "append_local_context_event",
+    "evaluate_gatehouse_policy",
+    "request_github_auto_merge",
+    "reconcile_host_result"
+  ],
+  "envelope": {
+    "required": [
+      "schema",
+      "event_id",
+      "source_pillar",
+      "event_type",
+      "occurred_at",
+      "source_digest",
+      "payload_ref",
+      "trust_scope"
+    ],
+    "trust_scopes": [
+      "local-untrusted",
+      "local-validated",
+      "repository-observed",
+      "human-reviewed",
+      "github-confirmed"
+    ],
+    "payload_policy": "SAM stores references and digests only; payload bytes remain in their owning local workspace unless an explicit adapter contract says otherwise."
+  },
+  "adapters": {
+    "ynifed": {
+      "mode": "read-only",
+      "operations": [
+        "decision.get",
+        "decision.list",
+        "decision.proof.validate",
+        "decision.graph.export"
+      ],
+      "outputs": [
+        "decision_ref",
+        "source_digest",
+        "proof_status",
+        "provenance_refs"
+      ]
+    },
+    "memento": {
+      "mode": "local-first",
+      "operations": [
+        "event.append",
+        "history.query",
+        "snapshot.create",
+        "restore.preview"
+      ],
+      "outputs": [
+        "event_ref",
+        "revision",
+        "snapshot_digest",
+        "restore_plan_ref"
+      ]
+    },
+    "sam": {
+      "mode": "policy-authoritative",
+      "operations": [
+        "repository.inspect",
+        "pull_request.inspect",
+        "gate.evaluate",
+        "queue.plan",
+        "auto_merge.request",
+        "host_result.reconcile"
+      ],
+      "outputs": [
+        "gate_decision",
+        "queue_plan_ref",
+        "auto_merge_request_ref",
+        "host_merge_state"
+      ]
+    }
+  },
+  "invariants": [
+    "Only SAM evaluates the merge gate and requests GitHub auto-merge.",
+    "GitHub remains the authority for the final merge outcome.",
+    "Decision evidence and MEMENTO history never satisfy human approval or required CI checks by themselves.",
+    "MEMENTO defaults to local-only data handling; no background upload or remote fallback is implied.",
+    "Ynifed repository relationships are read-only and do not grant mutation rights.",
+    "All cross-pillar references carry source digests and explicit trust scope.",
+    "Missing, stale, contradictory or unverified evidence fails closed.",
+    "Restore is previewed and explicitly confirmed by the owning MEMENTO surface; SAM cannot silently rewrite memory."
+  ]
+}

@@ -1,0 +1,23 @@
+name: Unified Product Mesh
+on:
+  push:
+    paths:
+      - 'integrations/mesh/**'
+      - 'integrations/upstream/**'
+      - 'control-center/integrations/**'
+      - '.github/workflows/unified-product-mesh.yml'
+  pull_request:
+    paths:
+      - 'integrations/mesh/**'
+      - 'integrations/upstream/**'
+      - 'control-center/integrations/**'
+jobs:
+  mesh-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate unified product mesh
+        run: python integrations/mesh/meshctl.py validate --root .
