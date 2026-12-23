@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909">
+<meta name="description" content="SAM GitHub Studio — repository operations, file uploads, pull requests and CI.">
+<title>SAM · GitHub Studio</title><link rel="stylesheet" href="./styles.css"><script type="module" src="./app.js"></script>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+<a class="brand" href="#home"><span class="brand-mark">S</span><span><b>SAM</b><small>GITHUB STUDIO</small></span></a>
+<div class="nav-label">WORKSPACE</div>
+<a class="nav-link active" href="#home">◈ <span>Overview</span></a>
+<a class="nav-link" href="#repositories">▦ <span>Repositories</span></a>
+<a class="nav-link" href="#files">↥ <span>File Studio</span></a>
+<a class="nav-link" href="#pulse">⌁ <span>PR & Actions</span></a>
+<a class="nav-link" href="#capabilities">✳ <span>500 capabilities</span><i>500</i></a>
+<div class="sidebar-bottom"><div class="session-note"><i></i><span><b>SESSION AUTH</b><small>Token stays in memory</small></span></div><a href="https://github.com/Ivan-VHS/SAM" target="_blank" rel="noopener noreferrer">SAM repository ↗</a></div>
+</aside>
+<main class="main">
+<header class="topbar"><div><small>SAM / GITHUB STUDIO / COMMAND DECK</small><h1>GitHub Command Deck</h1></div><div class="top-right"><span id="connectionBadge" class="connection">● NOT CONNECTED</span><button id="disconnectButton" class="button small ghost" hidden>Disconnect</button></div></header>
+<div class="page" id="home">
+<section class="hero"><div><span class="eyebrow">ONE CONTROL SURFACE · YOUR REPOSITORIES</span><h2>Весь GitHub.<br><em>На одной панели.</em></h2><p>Репозитории, файлы, релизы, pull requests, CI и инженерная аналитика — в едином рабочем пространстве.</p></div><div class="hero-orbit"><b>G</b><i></i><i></i><i></i></div></section>
+<section id="connectCard" class="connect-card">
+<div><span class="section-label">01 / CONNECTION</span><h3>Подключи GitHub</h3><p>Fine-grained personal access token с доступом только к нужным репозиториям. Токен остаётся в памяти этой вкладки: без localStorage, cookies и записи в файлы.</p></div>
+<form id="connectForm"><label for="tokenInput">GITHUB TOKEN</label><div class="token-row"><input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_…" required><button class="button yellow" type="submit">Подключить ↗</button></div><small>Права: Metadata read, Contents read/write, Pull requests read, Actions read. Для редактирования workflow файлов потребуется Workflows write.</small><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Создать fine-grained token ↗</a></form>
+</section>
+<section id="connectedStrip" class="connected-strip" hidden><div class="user-chip"><b id="userAvatar">GH</b><span><strong id="userName">GitHub</strong><small id="userLogin">@login</small></span></div><div><label for="repoSelect">ACTIVE REPOSITORY</label><select id="repoSelect" disabled><option>Not connected</option></select></div><div class="budget"><small>API BUDGET</small><b id="rateBudget">—</b></div></section>
+<section class="stats-grid">
+<article class="stat"><small>ДОСТУПНЫЕ РЕПОЗИТОРИИ</small><b id="repoCount">—</b><span>Live GitHub inventory</span></article>
+<article class="stat"><small>ФАЙЛЫ В ОЧЕРЕДИ</small><b id="fileCount">00</b><span>Локально подготовлены</span></article>
+<article class="stat"><small>КАТАЛОГ ВОЗМОЖНОСТЕЙ</small><b>500</b><span>20 модулей · 25 функций</span></article>
+<article class="stat"><small>MERGE CONTROL</small><b class="safe">SAFE</b><span>Без merge и обхода protections</span></article>
+</section>
+<div class="section-heading" id="repositories"><div><span class="section-label">02 / REPOSITORY EXPLORER</span><h3>Репозитории и дерево файлов</h3></div><button id="refreshTree" class="button ghost small" disabled>Обновить ↻</button></div>
+<section class="panel">
+<div class="browser-toolbar"><div id="breadcrumbs" class="breadcrumbs">Выбери репозиторий</div><div class="branch"><label for="branchInput">BRANCH</label><input id="branchInput" value="main" disabled></div></div>
+<div id="fileList" class="file-list"><div class="empty"><b>Нет активного репозитория</b><small>Подключись к GitHub, чтобы открыть дерево.</small></div></div><div id="browserMessage" class="footnote">Ожидаю подключение.</div>
+</section>
+<div class="section-heading" id="files"><div><span class="section-label">03 / FILE STUDIO</span><h3>Upload workspace</h3></div><span class="micro">MULTI-FILE · FOLDER-AWARE · AUDITABLE</span></div>
+<section class="upload-grid">
+<div class="panel"><div class="panel-title"><div><h4>Добавить файлы</h4><p>Выбери файлы, перетащи или загрузи всю папку.</p></div><b class="panel-icon">↥</b></div>
+<div id="dropzone" class="dropzone" tabindex="0" role="button"><b class="drop-arrow">↑</b><strong>Перетащи файлы сюда</strong><small>или выбери файлы / папку</small><div class="pickers"><label class="button ghost small" for="fileInput">Файлы</label><label class="button ghost small" for="folderInput">Папка</label></div><input id="fileInput" type="file" multiple hidden><input id="folderInput" type="file" webkitdirectory directory multiple hidden></div>
+<div class="queue-head"><span>UPLOAD QUEUE</span><button id="clearQueue" class="text-button" type="button">Очистить</button></div><div id="uploadQueue" class="upload-queue"><p class="empty-small">Очередь пока пуста.</p></div></div>
+<div class="panel upload-settings"><div class="panel-title"><div><h4>Параметры доставки</h4><p>Git contents commit или draft Release assets.</p></div><b class="panel-icon">⌘</b></div>
+<label for="uploadMode">UPLOAD TARGET</label><select id="uploadMode" class="field"><option value="repo">Файлы в репозиторий (commit)</option><option value="release">Бинарные файлы в draft Release</option></select>
+<div id="repoUploadFields"><label for="targetDirectory">TARGET DIRECTORY</label><input id="targetDirectory" class="field" placeholder="assets / build / docs"><label for="commitMessage">COMMIT MESSAGE</label><input id="commitMessage" class="field" value="chore: upload repository assets"><label class="check"><input id="overwriteExisting" type="checkbox"><span>Разрешить замену существующих файлов (fresh SHA)</span></label><p class="hint">Обычный commit ограничен 25 MiB на файл. Для бинарных релизных пакетов используй draft Release. Для крупных файлов, которые постоянно изменяются в Git, настрой Git LFS.</p></div>
+<div id="releaseUploadFields" hidden><label for="releaseTag">RELEASE TAG</label><input id="releaseTag" class="field" placeholder="v1.0.0-assets"><label for="releaseTitle">RELEASE TITLE</label><input id="releaseTitle" class="field" placeholder="SAM asset bundle"><label for="releaseNotes">RELEASE NOTES</label><textarea id="releaseNotes" class="field" rows="3"></textarea><p class="hint">Черновой релиз будет создан автоматически. Публикация остаётся отдельным ручным действием.</p></div>
+<button id="uploadButton" class="button yellow upload-button" type="button" disabled>Загрузить пакет ↗</button><div id="uploadStatus" class="upload-status" role="status" aria-live="polite">Сначала подключи GitHub.</div></div>
+</section>
+<div class="section-heading" id="pulse"><div><span class="section-label">04 / DELIVERY PULSE</span><h3>Pull requests и Actions</h3></div><button id="refreshPulse" class="button ghost small" disabled>Обновить ↻</button></div>
+<section class="panel pulse-panel"><div class="tabs"><button class="tab active" data-pulse="pulls" type="button">Pull requests</button><button class="tab" data-pulse="actions" type="button">Workflow runs</button></div><div id="pulseContent" class="pulse-content"><div class="empty">Подключи GitHub и выбери репозиторий.</div></div></section>
+<div class="section-heading" id="capabilities"><div><span class="section-label">05 / EXPANSION MAP</span><h3>Каталог из 500 возможностей</h3></div><span class="count">500 FUNCTIONS</span></div>
+<section class="panel catalog"><div class="catalog-tools"><input id="capabilitySearch" class="field" placeholder="Найти функцию: security, releases, branches…"><select id="moduleFilter" class="field"><option value="all">Все 20 модулей</option></select></div><div class="catalog-meta"><span id="catalogSummary">500 возможностей · статус указан отдельно</span><span>● Available &nbsp; ● Roadmap</span></div><div id="capabilityGrid" class="capability-grid">Загрузка каталога…</div><div class="catalog-more"><button id="showMoreCapabilities" class="button ghost" type="button" hidden>Показать ещё</button></div></section>
+<footer class="footer"><span>SAM · GITHUB STUDIO</span><span>SAFE BY DEFAULT · HUMAN-CONTROLLED WRITES</span><a href="https://docs.github.com/en/rest" target="_blank" rel="noopener noreferrer">GitHub REST API docs ↗</a></footer>
+</div></main></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
