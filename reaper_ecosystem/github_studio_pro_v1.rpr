@@ -229,12 +229,25 @@ export craft matrix_default_selection() {
     }
 }
 
+export craft list_has_duplicates(values) {
+    when kind(values) != "list" { yield true }
+    vary index := 0
+    each item in values {
+        each other_index in range(index + 1, size(values)) {
+            when values[index] == values[other_index] { yield true }
+        }
+        change index := index + 1
+    }
+    yield false
+}
+
 export craft matrix_selection_valid(selection) {
     when kind(selection) != "map" { yield false }
     when kind(selection["triggers"]) != "list" or size(selection["triggers"]) == 0 { yield false }
     when kind(selection["actions"]) != "list" or size(selection["actions"]) == 0 { yield false }
     when kind(selection["domains"]) != "list" or size(selection["domains"]) == 0 { yield false }
     when kind(selection["surfaces"]) != "list" or size(selection["surfaces"]) == 0 { yield false }
+    when list_has_duplicates(selection["triggers"]) or list_has_duplicates(selection["actions"]) or list_has_duplicates(selection["domains"]) or list_has_duplicates(selection["surfaces"]) { yield false }
     make options := matrix_options()
     each item in selection["triggers"] { when not contains(options["triggers"], item) { yield false } }
     each item in selection["actions"] { when not contains(options["actions"], item) { yield false } }
@@ -249,7 +262,7 @@ export craft matrix_combination_count(selection) {
 }
 
 export craft matrix_output_limit(requested) {
-    when kind(requested) != "number" or requested < 0 { yield 0 }
+    when kind(requested) != "number" or requested % 1 != 0 or requested < 0 { yield 0 }
     when requested > SAM_GITHUB_STUDIO_MAX_IDEAS { yield SAM_GITHUB_STUDIO_MAX_IDEAS }
     yield requested
 }
