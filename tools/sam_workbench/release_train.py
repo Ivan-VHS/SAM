@@ -74,7 +74,7 @@ def build_release_plan(manifest: str | Path, workspace: str | Path = ".") -> dic
             raise WorkbenchError(f"duplicate release repository name: {name}")
         if not isinstance(relative, str) or not relative:
             raise WorkbenchError(f"release repository '{name}' needs a relative path")
-        relative_path = Path(relative.replace("\\\\", "/"))
+        relative_path = Path(relative.replace("\\", "/"))
         if relative_path.is_absolute() or ".." in relative_path.parts:
             raise WorkbenchError(f"release repository '{name}' path must stay inside the workspace")
         if not isinstance(dependencies, list) or not all(isinstance(dep, str) for dep in dependencies):
