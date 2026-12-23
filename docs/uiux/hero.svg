@@ -1,22 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
-<title id="t">SAM — GATEHOUSE DELIVERY CONTROL</title><desc id="d">An evidence-first delivery control plane with pull request lanes, eligibility gates, dependency checks and audited merge requests.</desc>
-<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#050505"/><stop offset=".6" stop-color="#111315"/><stop offset="1" stop-color="#1F1F1F"/></linearGradient><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#FFFFFF" stroke-opacity=".05"/></pattern></defs>
-<rect width="1200" height="320" fill="url(#bg)"/><rect width="1200" height="320" fill="url(#grid)"/><path d="M0 0H1200V6H0Z" fill="#FFE600"/>
-<text x="56" y="58" fill="#FFE600" font-family="IBM Plex Mono,monospace" font-size="13" letter-spacing="3">GATEHOUSE / DELIVERY CONTROL PLANE</text>
-<text x="52" y="145" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="88" font-weight="900" letter-spacing="-5">SAM</text>
-<text x="58" y="187" fill="#FFE600" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="700">SAFE AUTO-MERGE · EVIDENCE FIRST</text>
-<text x="58" y="226" fill="#D4D4D4" font-family="Inter,Arial,sans-serif" font-size="15">Queue the change. Verify every gate. Record the decision.</text>
-<path d="M58 251H690" stroke="#4A4A4A" stroke-width="2"/><path d="M58 251H350" stroke="#FFE600" stroke-width="3"/>
-<text x="58" y="280" fill="#737373" font-family="IBM Plex Mono,monospace" font-size="10" letter-spacing="2">REQUESTED ≠ ELIGIBLE ≠ MERGED</text>
-<g transform="translate(750 28)">
-<rect width="406" height="264" fill="#050505" stroke="#4A4A4A" stroke-width="2"/>
-<text x="18" y="24" fill="#D4D4D4" font-family="IBM Plex Mono,monospace" font-size="9">PULL REQUEST QUEUE / EVIDENCE GATES</text>
-<g><rect x="18" y="42" width="112" height="48" fill="#1F1F1F" stroke="#737373"/><rect x="146" y="42" width="112" height="48" fill="#1F1F1F" stroke="#FFE600"/><rect x="274" y="42" width="112" height="48" fill="#1F1F1F" stroke="#737373"/></g>
-<g fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8" text-anchor="middle"><text x="74" y="61">REQUEST</text><text x="74" y="76" fill="#D4D4D4">OPEN</text><text x="202" y="61">CHECKS</text><text x="202" y="76" fill="#FFE600">RUNNING</text><text x="330" y="61">ELIGIBLE</text><text x="330" y="76" fill="#D4D4D4">PENDING</text></g>
-<path d="M130 66H146M258 66H274" stroke="#FFE600" stroke-width="2"/><path d="M138 60L146 66L138 72M266 60L274 66L266 72" fill="none" stroke="#FFE600" stroke-width="2"/>
-<path d="M74 98V132H330V98" fill="none" stroke="#737373" stroke-width="2" stroke-dasharray="4 4"/>
-<rect x="96" y="145" width="214" height="58" fill="#1F1F1F" stroke="#FFE600" stroke-width="2"/>
-<text x="203" y="168" text-anchor="middle" fill="#FFE600" font-family="IBM Plex Mono,monospace" font-size="10">MERGE REQUEST</text><text x="203" y="186" text-anchor="middle" fill="#D4D4D4" font-family="IBM Plex Mono,monospace" font-size="8">AUDITED DECISION RECEIPT</text>
-<path d="M203 203V223" stroke="#FFE600" stroke-width="2"/><rect x="142" y="224" width="122" height="24" fill="#2E2E2E" stroke="#737373"/><text x="203" y="240" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8">MERGED ONLY AFTER GATES</text>
-</g>
-</svg>
+<title id="t">SAM — Gatehouse Delivery Control</title><desc id="d">An architectural merge-control gate with repository flow, validation gates and an audited release path.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#050607"/><stop offset=".6" stop-color="#111516"/><stop offset="1" stop-color="#292C2B"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#FFF3A3"/><stop offset=".45" stop-color="#FFE600"/><stop offset="1" stop-color="#A88F00"/></linearGradient>
+ <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#303638"/><stop offset="1" stop-color="#0D1112"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9"/></filter>
+ <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#FFFFFF" stroke-opacity=".05"/></pattern>
+</defs>
+<rect width="1200" height="320" fill="url(#bg)"/><rect width="1200" height="320" fill="url(#grid)"/><path d="M0 0H1200V5H0Z" fill="#FFE600"/>
+<text x="56" y="55" fill="#FFE600" font-family="monospace" font-size="12" letter-spacing="3">GATEHOUSE / DELIVERY CONTROL PLANE</text>
+<text x="52" y="145" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="88" font-weight="900" letter-spacing="-5">SAM</text>
+<text x="58" y="187" fill="#FFE600" font-family="monospace" font-size="15" letter-spacing="1">SAFE AUTO-MERGE · EVIDENCE FIRST</text>
+<text x="58" y="226" fill="#D4D4D4" font-family="Arial,sans-serif" font-size="15">Queue the change. Verify every gate. Record the decision.</text>
+<path d="M58 253H685" stroke="#4A4A4A" stroke-width="2"/><path d="M58 253H355" stroke="#FFE600" stroke-width="4"/>
+<g transform="translate(738 16)">
+ <ellipse cx="222" cy="267" rx="214" ry="22" fill="#FFE600" opacity=".2" filter="url(#glow)"/>
+ <path d="M15 94L218 16L434 95L224 172Z" fill="#30393A" stroke="#71797A" stroke-width="2"/>
+ <path d="M15 94L224 172V286L15 207Z" fill="#0F1516" stroke="#666F70" stroke-width="2"/>
+ <path d="M224 172L434 95V210L224 286Z" fill="#171D1E" stroke="#666F70" stroke-width="2"/>
+ <g transform="translate(42 72)">
+  <path d="M0 33L42 17L84 33V114L42 130L0 114Z" fill="url(#panel)" stroke="#7B8483" stroke-width="2"/>
+  <path d="M106 15L148 0L190 15V96L148 112L106 96Z" fill="url(#panel)" stroke="#FFE600" stroke-width="2"/>
+  <path d="M212 -2L254 -18L296 -2V79L254 95L212 79Z" fill="url(#panel)" stroke="#7B8483" stroke-width="2"/>
+  <g fill="#FFE600"><circle cx="42" cy="73" r="7"/><circle cx="148" cy="56" r="7"/><circle cx="254" cy="39" r="7"/></g>
+  <g stroke="#D6D9D4" stroke-width="3"><path d="M20 54H64M20 68H64M126 38H170M126 52H170M232 21H276M232 35H276"/></g>
+  <path d="M85 73L106 61M191 55L212 43" stroke="#FFE600" stroke-width="4"/>
+  <path d="M42 130V151L148 133V112M148 112V133L254 116V95" fill="none" stroke="#FFE600" stroke-width="3"/>
+ </g>
+ <path d="M85 244L224 221L358 245" fill="none" stroke="#FFE600" stroke-width="3" stroke-dasharray="7 7"/>
+ <rect x="150" y="232" width="148" height="34" rx="4" fill="#0D1112" stroke="#FFE600" stroke-width="2"/>
+ <path d="M169 249l10 10 18-21" fill="none" stroke="#FFE600" stroke-width="3"/>
+ <text x="242" y="253" text-anchor="middle" fill="#E6E7E2" font-family="monospace" font-size="9">AUDIT RECEIPT</text>
+ <text x="20" y="303" fill="#AEB4B0" font-family="monospace" font-size="9" letter-spacing="2">REQUESTED ≠ ELIGIBLE ≠ MERGED</text>
+</g></svg>
