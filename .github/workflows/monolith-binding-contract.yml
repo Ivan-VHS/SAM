@@ -1,0 +1,142 @@
+name: Portfolio Monolith Contract
+
+on:
+  push:
+    branches: [main, "feat/**", "integration/**", "chore/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monolith-binding-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  binding-contract:
+    name: Validate modular-monolith binding
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate architecture ownership and migration gates
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          path = Path(".architecture/monolith-binding.v1.json")
+          errors = []
+
+          if not path.is_file():
+              print(f"::error::Missing required architecture binding: {path}")
+              sys.exit(1)
+
+          try:
+              binding = json.loads(path.read_text(encoding="utf-8"))
+          except (OSError, json.JSONDecodeError) as exc:
+              print(f"::error::Cannot parse {path}: {exc}")
+              sys.exit(1)
+
+          expected_repository = os.environ["EXPECTED_REPOSITORY"]
+
+          def require(condition, message):
+              if not condition:
+                  errors.append(message)
+
+          def nonempty_string(value):
+              return isinstance(value, str) and bool(value.strip())
+
+          require(binding.get("schema") == "ivhs.monolith-binding.v1",
+                  "schema must be ivhs.monolith-binding.v1")
+          require(nonempty_string(binding.get("version")),
+                  "version must be a non-empty string")
+          require(binding.get("repository") == expected_repository,
+                  f"repository must equal {expected_repository}")
+          require(binding.get("architecture_style") == "modular-monolith",
+                  "architecture_style must be modular-monolith")
+          require(nonempty_string(binding.get("portfolio_role")),
+                  "portfolio_role must describe the repository's unique domain")
+
+          standard = binding.get("standard", {})
+          require(standard.get("repository") == "Ivan-VHS/DAK",
+                  "the canonical portfolio standard must remain owned by Ivan-VHS/DAK")
+          require(standard.get("path") == "docs/IVHS_MONOLITHIC_PLATFORM_STANDARD_V1.md",
+                  "standard.path must point to the canonical monolithic platform standard")
+          require(nonempty_string(standard.get("version")),
+                  "standard.version must be set")
+
+          canonical = binding.get("canonical_capabilities")
+          forbidden = binding.get("forbidden_duplicate_capabilities")
+          require(isinstance(canonical, list) and bool(canonical)
+                  and all(nonempty_string(item) for item in canonical),
+                  "canonical_capabilities must be a non-empty list of strings")
+          require(isinstance(canonical, list) and len(canonical) == len(set(canonical)),
+                  "canonical_capabilities must not contain duplicates")
+          require(isinstance(forbidden, list)
+                  and all(nonempty_string(item) for item in forbidden),
+                  "forbidden_duplicate_capabilities must be a list of strings")
+
+          model = binding.get("module_model", {})
+          require(nonempty_string(model.get("composition_root")),
+                  "module_model.composition_root must be explicit")
+          layers = model.get("layers")
+          require(isinstance(layers, list) and bool(layers)
+                  and all(nonempty_string(item) for item in layers),
+                  "module_model.layers must be a non-empty list of strings")
+          dependency_rule = model.get("dependency_rule", "")
+          require(nonempty_string(dependency_rule)
+                  and "acyclic" in dependency_rule.lower()
+                  and "inward" in dependency_rule.lower(),
+                  "dependency_rule must declare an acyclic inward dependency direction")
+
+          boundaries = binding.get("runtime_boundaries")
+          require(isinstance(boundaries, list) and bool(boundaries)
+                  and all(nonempty_string(item) for item in boundaries),
+                  "runtime_boundaries must be explicit")
+
+          contracts = binding.get("integration_contracts")
+          require(isinstance(contracts, list)
+                  and all(isinstance(item, dict)
+                          and nonempty_string(item.get("peer"))
+                          and nonempty_string(item.get("purpose"))
+                          and nonempty_string(item.get("boundary"))
+                          for item in contracts),
+                  "integration_contracts must contain peer, purpose and boundary")
+          if isinstance(contracts, list):
+              peers = [item.get("peer") for item in contracts if isinstance(item, dict)]
+              require(len(peers) == len(set(peers)),
+                      "integration_contracts must not list a peer more than once")
+
+          required_gates = {
+              "inventory-files-targets-modules-and-consumers",
+              "assign-one-canonical-owner-per-capability",
+              "publish-versioned-contracts-for-cross-repository-exchange",
+              "validate-acyclic-module-dependency-graph",
+              "run-focused-tests-and-old-new-parity-checks",
+              "verify-clean-build-and-runtime-security-boundaries",
+              "retire-duplicates-only-after-consumer-migration-evidence",
+          }
+          gates = binding.get("migration_gates")
+          require(isinstance(gates, list) and required_gates.issubset(set(gates)),
+                  "migration_gates must include all seven portfolio migration gates")
+
+          status = binding.get("status", "")
+          require(nonempty_string(status)
+                  and "implementation-inventory-required" in status,
+                  "status must not claim physical consolidation before implementation inventory")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print(f"Validated {expected_repository}: modular-monolith ownership, boundaries, "
+                "integration contracts and migration gates are present.")
+          PY
