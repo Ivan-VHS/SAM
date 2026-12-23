@@ -1,0 +1,70 @@
+/* IVHS Concept Surface v2 — shared visual language, product-owned palettes. */
+:root {
+  --ivhs-ui-accent: var(--ivhs-accent, var(--accent, var(--yellow, var(--mora-action, var(--kungen-prism-lilac, #FFD700)))));
+  --ivhs-ui-border: var(--ivhs-border, var(--line, var(--mora-border, rgba(160,170,180,.22))));
+  --ivhs-ui-radius-control: 11px;
+  --ivhs-ui-radius-card: 18px;
+  --ivhs-ui-radius-panel: 22px;
+  --ivhs-ui-ease: cubic-bezier(.2,.72,.2,1);
+  --ivhs-ui-shadow: 0 16px 40px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.045);
+  --ivhs-ui-shadow-hover: 0 22px 52px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.07);
+}
+html { scroll-behavior: smooth; scroll-padding-top: 88px; text-size-adjust: 100%; }
+body {
+  font-kerning: normal;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--ivhs-ui-accent); color: #111; }
+:focus-visible { outline: 2px solid var(--ivhs-ui-accent); outline-offset: 3px; }
+body :is(h1,h2,h3) { text-wrap: balance; letter-spacing: -.035em; }
+body :is(.bar,.topbar,.site-header,.mora-titlebar) {
+  border-bottom-color: var(--ivhs-ui-border);
+  backdrop-filter: blur(14px) saturate(1.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+}
+body :is(.sidebar,.mora-sidebar,.mora-rail) { border-color: var(--ivhs-ui-border); }
+body :is(.card,.metric,.metric-card,.stat,.panel,.console,.queue-card,.gate-card,.audit-card,.embedded-app-surface,.note-card,.focus-banner,.sidebar-tip,.mora-window,.mora-panel) {
+  border-color: var(--ivhs-ui-border);
+  border-radius: var(--ivhs-ui-radius-card);
+  box-shadow: var(--ivhs-ui-shadow);
+  transition: transform 220ms var(--ivhs-ui-ease), border-color 220ms var(--ivhs-ui-ease), box-shadow 220ms var(--ivhs-ui-ease), background-color 220ms var(--ivhs-ui-ease);
+}
+body :is(.card,.metric,.metric-card,.stat,.panel,.console,.queue-card,.gate-card,.audit-card,.embedded-app-surface,.note-card,.focus-banner,.sidebar-tip,.mora-window,.mora-panel) :is(h2,h3) { text-wrap: balance; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  body :is(.card,.metric-card,.stat,.panel,.console,.queue-card,.gate-card,.audit-card,.note-card,.mora-window):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--ivhs-ui-accent) 42%, var(--ivhs-ui-border));
+    box-shadow: var(--ivhs-ui-shadow-hover);
+  }
+}
+body :is(button,.button,.primary-button,.secondary-button,.nav-cta,.primary,.secondary,.filter,.icon-button,.icon-btn,.view-toggle,.sort-button) {
+  border-radius: var(--ivhs-ui-radius-control);
+  transition: color 160ms var(--ivhs-ui-ease), background-color 160ms var(--ivhs-ui-ease), border-color 160ms var(--ivhs-ui-ease), box-shadow 160ms var(--ivhs-ui-ease), transform 160ms var(--ivhs-ui-ease);
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  body :is(button,.button,.primary-button,.secondary-button,.nav-cta,.primary,.secondary):hover { transform: translateY(-1px); }
+}
+body :is(input,select,textarea,.search,.search-box) { border-radius: var(--ivhs-ui-radius-control); }
+body :is(.nav-item,.nav a,.nav-links a,.desktop-nav a,.primary-nav a) {
+  transition: color 160ms var(--ivhs-ui-ease), background-color 160ms var(--ivhs-ui-ease), border-color 160ms var(--ivhs-ui-ease);
+}
+body :is(.cards,.metrics,.metric-row,.feature-grid) { gap: clamp(10px,1.15vw,16px); }
+body .cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+body :is(table,.table-wrap) { border-color: var(--ivhs-ui-border); }
+body table { border-collapse: separate; border-spacing: 0; }
+body :is(th,td) { border-color: var(--ivhs-ui-border); }
+body :is(pre,code,kbd) { font-variant-numeric: tabular-nums; }
+body :is(img,video,iframe) { max-width: 100%; }
+@media (max-width:760px) {
+  body :is(.heroGrid,.hero-grid) { grid-template-columns: minmax(0,1fr); }
+  body :is(.cards,.metrics,.metric-row,.feature-grid) { grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior: auto; }
+  body *, body *::before, body *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important; transition-duration: .01ms !important;
+  }
+}
