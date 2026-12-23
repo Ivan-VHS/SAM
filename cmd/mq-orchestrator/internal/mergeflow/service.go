@@ -13,10 +13,15 @@ import (
 )
 
 type Phase string
+type MergeMethod string
 
 const (
 	PhaseQueued    Phase = "queued"
 	PhaseRequested Phase = "auto_merge_requested"
+
+	MergeMethodMerge  MergeMethod = "MERGE"
+	MergeMethodSquash MergeMethod = "SQUASH"
+	MergeMethodRebase MergeMethod = "REBASE"
 )
 
 var (
@@ -37,6 +42,7 @@ type Candidate struct {
 	PullRequestNumber int
 	NodeID            string
 	HeadSHA           string
+	MergeMethod       MergeMethod
 }
 
 // QueueRecord is a local request state. PhaseRequested means GitHub accepted
@@ -84,6 +90,11 @@ func validateCandidate(candidate Candidate) (Candidate, error) {
 	sha := strings.ToLower(strings.TrimSpace(candidate.HeadSHA))
 	if !headSHA.MatchString(sha) {
 		return Candidate{}, fmt.Errorf("%w: head SHA must contain 40..64 hexadecimal characters", ErrInvalidCandidate)
+	}
+	switch candidate.MergeMethod {
+	case MergeMethodMerge, MergeMethodSquash, MergeMethodRebase:
+	default:
+		return Candidate{}, fmt.Errorf("%w: unsupported GitHub merge method", ErrInvalidCandidate)
 	}
 	candidate.Repository = repository
 	candidate.NodeID = nodeID
@@ -174,9 +185,16 @@ func (queue *Queue) MarkAutoMergeRequested(key string) (QueueRecord, error) {
 }
 
 // AutoMergeActuator is the sole external side-effect boundary. Implementations
-// may request GitHub Auto-Merge, but must not perform an immediate merge.
+// may request GitHub Auto-Merge, but must not perform an immediate merge. The
+// idempotency key lets the authenticated adapter reconcile ambiguous retries.
 type AutoMergeActuator interface {
-	RequestAutoMerge(ctx context.Context, nodeID string, expectedHeadSHA string) error
+	RequestAutoMerge(
+		ctx context.Context,
+		idempotencyKey string,
+		nodeID string,
+		method MergeMethod,
+		expectedHeadSHA string,
+	) error
 }
 
 type Service struct {
@@ -217,7 +235,9 @@ func (service *Service) DispatchNext(ctx context.Context) (QueueRecord, bool, er
 	}
 	if err := service.Actuator.RequestAutoMerge(
 		ctx,
+		record.IdempotencyKey,
 		record.Candidate.NodeID,
+		record.Candidate.MergeMethod,
 		record.Candidate.HeadSHA,
 	); err != nil {
 		return record, false, err
