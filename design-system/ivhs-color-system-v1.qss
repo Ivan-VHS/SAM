@@ -197,5 +197,5 @@ QToolTip {
     color: #F7F7F3;
     background-color: #1B1B1B;
 }
-QWidget:focus { outline: none; }
-QWidget:focus-visible { border-color: #FFF26B; }
+QPushButton:focus, QToolButton:focus, QCheckBox:focus, QRadioButton:focus,
+QTabBar::tab:focus { border: 2px solid #FFF26B; }
