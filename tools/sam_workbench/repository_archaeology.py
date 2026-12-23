@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .common import WorkbenchError, git, repo_root, tracked_paths, should_skip_path
+from .common import WorkbenchError, git, repo_root, tracked_paths, should_skip_path, resolve_repo_file
 
 LANGUAGES = {
     ".py": "Python", ".pyi": "Python", ".ts": "TypeScript", ".tsx": "TypeScript",
@@ -39,9 +39,9 @@ def _python_edges(repo: Path, paths: list[str]) -> tuple[dict[str, list[str]], l
     parse_errors: list[dict[str, str]] = []
     for module, relative in modules.items():
         try:
-            source = (repo / relative).read_text(encoding="utf-8")
+            source = resolve_repo_file(repo, relative).read_text(encoding="utf-8")
             tree = ast.parse(source, filename=relative)
-        except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+        except (OSError, UnicodeDecodeError, SyntaxError, WorkbenchError) as exc:
             parse_errors.append({"path": relative, "detail": str(exc)})
             continue
         found: set[str] = set()
@@ -102,11 +102,11 @@ def analyze_repository(repo: str | Path) -> dict[str, Any]:
         item = Path(relative)
         language_counts[LANGUAGES.get(item.suffix.lower(), "Other")] += 1
         top_level[item.parts[0] if len(item.parts) > 1 else "<root>"] += 1
-        absolute = root / relative
         try:
+            absolute = resolve_repo_file(root, relative)
             size = absolute.stat().st_size
-        except OSError:
-            size = 0
+        except (OSError, WorkbenchError):
+            continue
         if size:
             biggest.append({"path": relative, "bytes": size})
     biggest.sort(key=lambda item: (-item["bytes"], item["path"]))
