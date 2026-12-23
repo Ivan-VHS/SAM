@@ -6,6 +6,8 @@
   "require_explicit_opt_in": true,
   "require_human_approval": true,
   "require_copilot_approval": false,
+  "require_branch_protection": true,
+  "allow_branch_protection_bypass": false,
   "require_current_head_approval": true,
   "require_resolved_review_threads": true,
   "require_all_checks_successful": true,
