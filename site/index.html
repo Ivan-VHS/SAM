@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#11110d">
+<meta name="theme-color" content="#050505">
 <meta name="description" content="A policy-driven merge queue control plane. SAM evaluates eligibility, plans queue operations and requests auto-merge only when explicit conditions pass.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ivan-VHS">
@@ -91,7 +91,37 @@ h1 em{font-style:normal;color:var(--accent-2)}
 @media(max-width:920px){.hero-grid{grid-template-columns:1fr;gap:30px}.console{max-width:620px}.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.container{width:min(calc(100% - 30px),var(--width))}.nav{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 0}.nav-links{order:3;width:100%;justify-content:space-between;gap:10px;padding:4px 0 8px;font-size:12px}.nav-cta{min-height:40px;padding:0 13px}.hero{padding:58px 0 38px}.hero-copy{font-size:16px}.console{padding:20px}.feature-grid,.architecture,.start{grid-template-columns:1fr}.feature{min-height:190px}.note-panel{grid-template-columns:1fr}.note-tag{white-space:normal}.section{padding:48px 0}.footer-inner{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* IVHS Concept Polish 2027 — product landing surfaces. */
+:root{--ivhs-polish-ease:cubic-bezier(.2,.72,.2,1);--ivhs-polish-edge:color-mix(in srgb,var(--line,#555) 78%,transparent)}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{color:#080808;background:var(--accent,var(--yellow,#ffe600))}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent,var(--yellow,#ffe600));outline-offset:3px}
+.site-header,header{position:sticky;top:0;z-index:40;border-color:var(--ivhs-polish-edge);background:color-mix(in srgb,var(--bg,#080808) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(145%);backdrop-filter:blur(20px) saturate(145%)}
+.container{width:min(100% - 40px,1220px);margin-inline:auto}
+.brand-mark,.mark{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,var(--yellow,#ffe600)) 38%,transparent),0 8px 24px color-mix(in srgb,var(--accent,var(--yellow,#ffe600)) 15%,transparent)}
+.nav-links a,.links a,.nav-cta,.nav-btn{transition:color 150ms var(--ivhs-polish-ease),transform 150ms var(--ivhs-polish-ease),filter 150ms var(--ivhs-polish-ease)}
+.hero{position:relative;isolation:isolate}
+.hero-grid{grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);gap:clamp(28px,5vw,76px);align-items:center}
+.hero h1,.hero-copy h1{max-width:13ch;font-size:clamp(3.3rem,8vw,7.4rem);line-height:.94;letter-spacing:-.07em;text-wrap:balance}
+.console,.arch-panel,.start-box,.note-panel{border:1px solid var(--ivhs-polish-edge);border-radius:22px;box-shadow:0 24px 64px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045);-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
+.console-head,.panel-top,.panel-foot,.panel-row{border-color:var(--ivhs-polish-edge)}
+.feature-grid,.grid{gap:clamp(12px,1.5vw,22px)}
+.feature,.card,.tile{position:relative;overflow:hidden;border:1px solid var(--ivhs-polish-edge);border-radius:20px;box-shadow:0 14px 36px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035);transition:transform 180ms var(--ivhs-polish-ease),border-color 180ms var(--ivhs-polish-ease),box-shadow 180ms var(--ivhs-polish-ease)}
+.feature:hover,.card:hover,.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent,var(--yellow,#ffe600)) 42%,var(--ivhs-polish-edge));box-shadow:0 22px 44px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06)}
+.button,.btn,.primary,.secondary,.nav-cta,.nav-btn,.copy{min-height:44px;border-radius:12px;transition:transform 150ms var(--ivhs-polish-ease),filter 150ms var(--ivhs-polish-ease),box-shadow 150ms var(--ivhs-polish-ease)}
+.button:hover,.btn:hover,.primary:hover,.secondary:hover,.nav-cta:hover,.nav-btn:hover,.copy:hover{transform:translateY(-1px);filter:brightness(1.06)}
+input,select,textarea{border-radius:12px;border-color:var(--ivhs-polish-edge)}
+.section{padding-block:clamp(64px,8vw,112px)}
+.section-heading h2,.heading h2{letter-spacing:-.045em;text-wrap:balance}
+.site-footer,footer{border-color:var(--ivhs-polish-edge)}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}.hero h1,.hero-copy h1{max-width:15ch;font-size:clamp(3rem,11vw,5.5rem)}}
+@media(max-width:620px){.container{width:min(100% - 28px,1220px)}.nav-links{gap:12px}.hero{padding-top:clamp(48px,12vw,78px)}.feature-grid,.grid{grid-template-columns:1fr}.console,.arch-panel,.start-box,.note-panel{border-radius:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
 </style>
+<link rel="stylesheet" href="../design-system/ivhs-concept-2027.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
