@@ -24,8 +24,23 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           submodules: recursive
           persist-credentials: false
+
+      - name: Verify the triggering pull request revision
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            printf 'Expected caller head %s, checked out %s\\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            exit 1
+          fi
 
       - name: Check out the pinned SAM control plane
         uses: actions/checkout@v7
@@ -110,8 +125,23 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           submodules: recursive
           persist-credentials: false
+
+      - name: Verify the triggering pull request revision
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            printf 'Expected caller head %s, checked out %s\\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            exit 1
+          fi
 
       - name: Check out the pinned SAM control plane
         uses: actions/checkout@v7
