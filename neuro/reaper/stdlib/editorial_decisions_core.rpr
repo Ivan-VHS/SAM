@@ -1,0 +1,50 @@
+# SAM Kontexa editorial decisions — pure normalization core.
+# Ported algorithmic validation/deduplication only; provider/network APIs remain out of scope.
+
+export craft sam_editorial_decisions_normalize(rows) {
+    when kind(rows) != "list" or size(rows) > 256 {
+        yield ["ERR", "editorial decisions must be a list of at most 256 rows"]
+    }
+    vary normalized := []
+    each row in rows {
+        when kind(row) != "list" or size(row) != 5 {
+            yield ["ERR", "each editorial decision must contain five fields"]
+        }
+        when kind(row[0]) != "text" or kind(row[1]) != "text" or
+             kind(row[2]) != "text" or kind(row[3]) != "text" or
+             kind(row[4]) != "boolean" {
+            yield ["ERR", "editorial decision fields have invalid types"]
+        }
+        when size(trim(row[0])) == 0 or size(trim(row[1])) == 0 or
+             size(trim(row[2])) == 0 or size(trim(row[3])) == 0 {
+            yield ["ERR", "scope, anchors and rule must be non-empty"]
+        }
+        when size(row[0]) > 40 or size(row[1]) > 240 or
+             size(row[2]) > 240 or size(row[3]) > 1200 {
+            yield ["ERR", "editorial decision field exceeds its length limit"]
+        }
+        when row[4] != true {
+            yield ["ERR", "only explicitly approved editorial decisions may be retained"]
+        }
+        make candidate := [
+            trim(row[0]), trim(row[1]), trim(row[2]), trim(row[3]), true
+        ]
+        when not contains(normalized, candidate) {
+            change normalized := push(normalized, candidate)
+        }
+    }
+    yield ["sam.editorial-decisions.v1", normalized]
+}
+
+make duplicate_rows := [
+    ["motif", "cold water", "холодная вода", "Preserve the recurring image.", true],
+    ["motif", "cold water", "холодная вода", "Preserve the recurring image.", true]
+]
+make normalized := sam_editorial_decisions_normalize(duplicate_rows)
+assert(normalized[0] == "sam.editorial-decisions.v1" and size(normalized[1]) == 1,
+    "identical approved decisions must be deduplicated")
+assert(sam_editorial_decisions_normalize([
+    ["motif", "cold water", "холодная вода", "rule", false]
+])[0] == "ERR", "unapproved editorial decisions must be rejected")
+
+emit "SAM_EDITORIAL_DECISIONS_CORE:PASS"
