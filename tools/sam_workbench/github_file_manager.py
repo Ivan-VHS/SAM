@@ -38,11 +38,11 @@ def list_files(
         sensitive = is_sensitive_path(relative)
         if sensitive and not include_sensitive:
             continue
-        path = root / relative
         try:
-            size = path.stat().st_size
-        except OSError:
-            size = 0
+            safe_path = resolve_repo_file(root, relative)
+            size = safe_path.stat().st_size
+        except (OSError, WorkbenchError):
+            continue
         rows.append({"path": relative, "bytes": size, "sensitive": sensitive})
         if len(rows) >= limit:
             break
@@ -79,7 +79,8 @@ def search_files(
         if sensitive and not include_sensitive:
             continue
         try:
-            text = read_text(root / relative, max_bytes=512 * 1024)
+            safe_path = resolve_repo_file(root, relative)
+            text = read_text(safe_path, max_bytes=512 * 1024)
         except WorkbenchError:
             continue
         for line_number, line in enumerate(text.splitlines(), start=1):
