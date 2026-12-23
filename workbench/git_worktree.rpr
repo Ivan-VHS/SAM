@@ -172,6 +172,14 @@ export craft wb_plan(request) {
                 "timeout_seconds": 60
             },
             {
+                "id": "ensure-base-directory",
+                "operation": "filesystem.ensure_directory",
+                "path": base_dir,
+                "create_parents": true,
+                "reject_symlink_components": true,
+                "timeout_seconds": 10
+            },
+            {
                 "id": "verify-worktree-path-absent",
                 "path": worktree_path,
                 "required_state": "must-not-exist",

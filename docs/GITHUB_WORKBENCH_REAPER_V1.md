@@ -37,13 +37,14 @@ JSONL and CSV functions return text only. They do not open files or write to the
 The worktree module validates a request and produces a structured execution plan. Its intended sequence is:
 
 1. Verify that the requested ref resolves to a commit.
-2. Confirm that the generated worktree path does not already exist.
-3. Create a detached worktree with git worktree add --detach.
-4. Capture the initial status and diff statistics.
-5. Run the approved check command as an argument vector with a bounded timeout.
-6. Capture status and diff statistics again after the check.
-7. Remove only the exact worktree path owned by the current job.
-8. Prune worktree metadata only after successful removal.
+2. Ensure that the caller-selected worktree base directory exists, creating it only through the trusted filesystem adapter.
+3. Confirm that the generated worktree path does not already exist.
+4. Create a detached worktree with git worktree add --detach.
+5. Capture the initial status and diff statistics.
+6. Run the approved check command as an argument vector with a bounded timeout.
+7. Capture status and diff statistics again after the check.
+8. Remove only the exact worktree path owned by the current job.
+9. Prune worktree metadata only after successful removal.
 
 Commands are arrays, never shell command strings. The request validates job IDs, refs, paths, argument sizes and timeouts. The command vector is bounded to 64 arguments; each argument is bounded to 4,096 characters. Check timeouts are limited to 300 seconds and expected output capture is bounded to 1 MiB per stream.
 
