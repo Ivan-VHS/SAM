@@ -25,6 +25,8 @@ assert(studio["action_decision"]("repo.create", "sam_queue_dashboard", "sam.repo
 assert(studio["action_decision"]("commit.revert", "sam_queue_dashboard", "sam.local_git.commit", false) == "prepare-read-only-plan", "revert is represented as a proposal only")
 assert(studio["action_decision"]("branch.delete", "sam_queue_dashboard", "sam.repository.branch.delete", true) == "deny-blocked-by-sam-boundary", "branch deletion is blocked")
 assert(studio["action_decision"]("branch.merge", "sam_queue_dashboard", "sam.local_git.merge", true) == "deny-blocked-by-sam-boundary", "immediate branch merge is blocked")
+assert(studio["action_decision"]("remote.force_push", "sam_queue_dashboard", "sam.repository.force_push", true) == "deny-blocked-by-sam-boundary", "force push with lease remains blocked")
+assert(studio["action_decision"]("branch.rebase", "sam_queue_dashboard", "sam.local_git.history.write", true) == "deny-local-git-host-unavailable", "local rebase is unsupported")
 assert(studio["action_decision"]("remote.push", "sam_queue_dashboard", "sam.local_git.push", true) == "deny-local-git-host-unavailable", "local push has no SAM host adapter")
 assert(studio["action_decision"]("stash.restore", "sam_queue_dashboard", "sam.local_git.stash", true) == "deny-local-git-host-unavailable", "local stash has no SAM host adapter")
 assert(studio["action_decision"]("conflict.resolve", "sam_queue_dashboard", "sam.local_git.conflict.write", true) == "deny-local-git-host-unavailable", "local conflict resolution has no SAM host adapter")
@@ -37,6 +39,9 @@ assert(studio["action_decision"]("merge-now", "sam_queue_dashboard", "sam.autome
 assert(studio["action_decision"]("force-push", "sam_queue_dashboard", "sam.local_git.push", true) == "deny-forbidden-action", "force push is always forbidden")
 assert(studio["action_decision"]("pr.squash_merge", "sam_queue_dashboard", "sam.automerge.request", false) == "deny-confirmation", "auto-merge request requires explicit confirmation")
 assert(studio["action_decision"]("pr.squash_merge", "sam_queue_dashboard", "sam.automerge.request", true) == "evaluate-canonical-merge-gate", "squash/merge source action is adapted to the existing SAM auto-merge gate")
+assert(studio["action_decision"]("pr.labels", "sam_queue_dashboard", "sam.labels.write.plan", false) == "prepare-read-only-plan", "label changes are proposals only")
+assert(studio["action_decision"]("ci.workflow_run", "sam_queue_dashboard", "sam.workflow.dispatch", true) == "deny-local-git-host-unavailable", "workflow dispatch is not performed by SAM Studio")
+assert(studio["action_decision"]("gitignore.generate", "sam_queue_dashboard", "sam.repository.file.plan", false) == "prepare-read-only-plan", "gitignore generation does not write to GitHub")
 
 make eligible_pr := ["pr-204", true, false, true, 1, true, true, false]
 make failed_ci_pr := ["pr-205", true, false, false, 2, true, true, false]
