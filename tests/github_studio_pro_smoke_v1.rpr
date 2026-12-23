@@ -1,0 +1,64 @@
+# Executable smoke tests for SAM GitHub Studio Pro Reaper contracts.
+import "../reaper_ecosystem/github_studio_pro_v1.rpr" as studio
+
+make green_pr := [418, "feat(core): dependency friction", "open", "medium", 0.42, 148, 23, false, "success", 1, 0, [], true, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+make unreviewed_pr := [419, "fix: needs approval", "open", "low", 0.12, 12, 2, false, "success", 0, 0, [], true, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+make pending_pr := [420, "feat: pending checks", "open", "medium", 0.50, 55, 7, false, "pending", 1, 0, [], true, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+make default_matrix := studio["matrix_default_selection"]()
+make worktree := ["wt-a1b2c3", "feat/epistemic-vector", "PR Triage & Fuzz", "active", "/tmp/sam/wt-a1b2c3", "unverified"]
+make invariant := ["no-secret-leak", "No Secret Leak", "Scan staged diff for credentials.", true, "unverified", 0]
+make manifest := studio["shell_manifest"]()
+
+assert(studio["page_valid"]("overview"), "overview page must be available")
+assert(studio["page_valid"]("prs"), "pull request page must be available")
+assert(studio["page_valid"]("worktrees"), "worktree page must be available")
+assert(not studio["page_valid"]("force_push"), "unsafe page must not exist")
+assert(studio["component_valid"]("chrono-diff"), "Chrono-Diff component must be registered")
+assert(not studio["component_valid"]("force-push-button"), "unsafe control must not be registered")
+assert(studio["forbidden_action"]("force-push"), "force push must remain forbidden")
+assert(studio["forbidden_action"]("merge-now"), "immediate merge must remain forbidden")
+assert(studio["action_valid"]("prs", "request-auto-merge"), "auto-merge request is an explicit PR action")
+assert(not studio["action_valid"]("prs", "merge-now"), "immediate merge must not be a PR action")
+
+assert(studio["dispatch_decision"]("prs", "request-auto-merge", "sam_github_studio_pro", true, true, false, true) == "DENY:confirmation-required", "auto-merge request requires explicit confirmation")
+assert(studio["dispatch_decision"]("prs", "request-auto-merge", "sam_github_studio_pro", true, true, true, false) == "DENY:human-approval-required", "auto-merge request requires human approval")
+assert(studio["dispatch_decision"]("prs", "request-auto-merge", "wrong-scope", true, true, true, true) == "DENY:scope", "dispatch must be scope-bound")
+assert(studio["dispatch_decision"]("worktrees", "plan-create-worktree", "sam_github_studio_pro", true, false, true, true) == "DENY:repository-not-allowlisted", "worktree plan requires an allow-listed repository")
+assert(studio["dispatch_decision"]("overview", "inspect-fleet", "sam_github_studio_pro", true, false, false, false) == "ALLOW:read-or-local-preview", "read-only inspection does not require mutation authority")
+
+assert(studio["revision_valid"]("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "40-character revision must be valid")
+assert(not studio["revision_valid"]("not-a-sha"), "malformed revision must be rejected")
+assert(studio["pull_request_valid"](green_pr), "well-formed PR must validate")
+assert(studio["automerge_decision"](green_pr) == "ACCEPT:request-github-auto-merge", "fully eligible PR may request GitHub auto-merge")
+assert(studio["automerge_decision"](unreviewed_pr) == "DENY:human-approval-required", "unreviewed PR must be denied")
+assert(studio["automerge_decision"](pending_pr) == "DENY:checks-not-green", "pending checks must block auto-merge")
+
+make score := studio["friction_score"](0.5, 0.5, 0.5, 0.5)
+assert(score == 0.5, "friction formula must be deterministic")
+assert(studio["friction_band"](0.2) == "low", "low friction band")
+assert(studio["friction_band"](0.5) == "medium", "medium friction band")
+assert(studio["friction_band"](0.8) == "high", "high friction band")
+assert(studio["friction_score"](1.5, 0.5, 0.5, 0.5) == -1, "out-of-range friction input must be rejected")
+
+assert(studio["worktree_valid"](worktree), "worktree record must validate")
+assert(studio["worktree_create_plan"](true, true, "main", "Benchmark Delta")[0] == "HOST-PLAN", "worktree creation must produce a host plan")
+assert(studio["worktree_create_plan"](false, true, "main", "Benchmark Delta")[0] == "DENY", "worktree creation must respect repository allow-list")
+assert(studio["worktree_check_plan"](worktree)[0] == "HOST-CHECK-REQUIRED", "worktree check must delegate to host")
+assert(studio["worktree_remove_plan"](worktree, false)[0] == "DENY", "worktree removal requires confirmation")
+
+assert(studio["matrix_selection_valid"](default_matrix), "default idea matrix must validate")
+assert(studio["matrix_combination_count"](default_matrix) == 48, "default matrix must contain 48 combinations")
+assert(studio["matrix_output_limit"](100) == 24, "idea output must be capped at 24")
+assert(studio["idea_valid"](["WB-0001", "pull_request", "triage", "auth", "pr-comment", "triage auth pull request"]), "idea record must validate")
+
+assert(studio["invariant_valid"](invariant), "invariant definition must validate")
+assert(studio["audit_result"]([])[0] == "unverified", "missing audit evidence must never become PASS")
+assert(studio["audit_result"](["no-secret-leak", "pass", 140, "run:123/job:4"])[0] == "pass", "host evidence must be preserved")
+assert(studio["invariant_toggle_decision"](invariant, false, false) == "DENY:confirmation-required", "invariant changes require confirmation")
+
+assert(manifest["schema"] == "sam.github-studio-pro.v1", "manifest schema must be stable")
+assert(manifest["interaction"]["default_mode"] == "read-only", "dashboard must start read-only")
+assert(manifest["interaction"]["automerge"] == "request-only-after-gates", "auto-merge remains gated")
+assert(size(manifest["navigation"]) == 7, "navigation must expose all seven workbench pages")
+
+emit "SAM_GITHUB_STUDIO_PRO_V1:PASS"
