@@ -7,7 +7,7 @@ The goal is one coherent product family: recognizable structure and quality acro
 
 ## Shared visual language
 
-- **Portfolio frame:** Noir / Chalk / Signal Yellow — black and graphite structure, clean white/ivory surfaces, and restrained signal-yellow emphasis.
+- **Portfolio reference:** IVHS Triad 22 (Noir / Chalk / Signal Yellow) defines the shared palette vocabulary. Duck / Mora uses the strict black, white and yellow treatment. Other products keep their explicitly registered product themes; common components map semantic roles through local adapters instead of forcing a global recolor.
 - **Material language:** Future Luminous Functionalism — calm chassis, raised work surfaces, tactile controls, recessed data wells and useful information layers.
 - **Typography:** use the shared UTS-30 catalogue and semantic font roles. Prefer Inter for interface text and JetBrains Mono / IBM Plex Mono for code, identifiers and measurements. Display and script faces are accents, never substitutes for dense UI text.
 - **Geometry:** consume the local layout and native token adapters where available. Reuse spacing, radii, elevation and focus tokens instead of inventing per-screen values.
@@ -17,7 +17,7 @@ The goal is one coherent product family: recognizable structure and quality acro
 
 1. Limit a viewport to **three visible elevation levels**: foundation, work surface and overlay/control layer.
 2. Keep one clear primary action per work area; group secondary actions by context.
-3. Use yellow sparingly for primary action, selected state and key emphasis. Never use it as long-form body text on white.
+3. Use the product's registered accent sparingly. For products on the IVHS Triad, reserve Solar Punch for primary actions, selected states and key emphasis; never use yellow as long-form body text on white.
 4. Build depth from restrained borders, contact shadows and subtle achromatic highlights. Avoid heavy blur, neon glow, decorative screws and fake hardware.
 5. Use grids and spacing from the local layout tokens. At 16:9 / 4K and narrow window sizes, reflow content rather than clip actions or shrink text.
 6. Give every interactive control clear default, hover, pressed, selected, disabled and keyboard-focus states.
@@ -63,7 +63,7 @@ The shared system supplies the frame and interaction grammar. Each application k
 
 ## Authority and implementation order
 
-1. **Color:** local IVHS triad and product palette definitions; semantic token files are the implementation source, not copied hex values.
+1. **Color:** the product's registered palette is authoritative; IVHS Triad 22 provides shared role names and reference colors where adopted. Use semantic token files, not copied hex values.
 2. **Material / composition:** `FUTURE_LUMINOUS_FUNCTIONALISM_V1.md`.
 3. **Typography:** `TYPOGRAPHY_SYSTEM_V1.md` and its JSON/CSS/QSS/native adapters where present. The shared source of truth is [UTS-30 in Reaper](https://github.com/Ivan-VHS/Reaper/blob/main/design-system/TYPOGRAPHY_SYSTEM_V1.md).
 4. **Layout / native surfaces:** the local `ui-resolution-layout-v2` and `native-application-2026.tokens.json` adapters where present.
@@ -73,7 +73,7 @@ If an adapter is missing, reference the shared contract and add a local adapter 
 
 ## Adoption checklist
 
-- [ ] Reuse semantic tokens; no new hard-coded palette values in shared chrome.
+- [ ] Reuse semantic tokens from the active product palette; no new hard-coded palette values in shared chrome.
 - [ ] Align typography roles and remove one-off font choices.
 - [ ] Apply shared shell, workspace, inspector and status patterns.
 - [ ] Preserve each product's registered identity and domain-data colors.
