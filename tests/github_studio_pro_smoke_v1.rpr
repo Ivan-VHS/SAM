@@ -49,6 +49,9 @@ assert(studio["worktree_remove_plan"](worktree, false)[0] == "DENY", "worktree r
 assert(studio["matrix_selection_valid"](default_matrix), "default idea matrix must validate")
 assert(studio["matrix_combination_count"](default_matrix) == 48, "default matrix must contain 48 combinations")
 assert(studio["matrix_output_limit"](100) == 24, "idea output must be capped at 24")
+make ideas := studio["matrix_generate"](default_matrix, 3)
+assert(size(ideas) == 3, "matrix generator must honor its requested output size")
+assert(studio["idea_valid"](ideas[0]), "generated matrix idea must validate")
 assert(studio["idea_valid"](["WB-0001", "pull_request", "triage", "auth", "pr-comment", "triage auth pull request"]), "idea record must validate")
 
 assert(studio["invariant_valid"](invariant), "invariant definition must validate")
