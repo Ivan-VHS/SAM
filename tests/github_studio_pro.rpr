@@ -1,0 +1,91 @@
+# Contract tests for SAM GitHub Studio Pro Reaper policy.
+import "../dashboard/github_studio_pro.rpr" as studio
+
+assert(studio["action_catalog_valid"](), "34-action catalog is valid")
+assert(size(studio["action_catalog"]()) == 34, "catalog contains all source actions")
+assert(size(studio["category_catalog"]()) == 7, "seven source categories are preserved")
+assert(studio["category_count"]("repo") == 7, "repository category parity")
+assert(studio["category_count"]("commits") == 6, "commit category parity")
+assert(studio["category_count"]("remote") == 4, "remote category parity")
+assert(studio["category_count"]("stash") == 4, "stash category parity")
+assert(studio["category_count"]("pr") == 5, "PR category parity")
+assert(studio["category_count"]("ci") == 5, "CI category parity")
+assert(studio["category_count"]("settings") == 3, "settings category parity")
+
+make repo_list := studio["action_lookup"]("repo.list")
+assert(size(repo_list) == 7, "repository list action exists")
+assert(repo_list[4] == "read" and repo_list[5] == true, "repository list is read-only")
+
+assert(studio["action_decision"]("repo.list", "sam_queue_dashboard", "sam.repository.read", false) == "dispatch-read-only-query", "read-only capability dispatch")
+assert(studio["action_decision"]("repo.list", "sam_queue_dashboard", "sam.policy.read", false) == "deny-capability", "capability names are exact")
+assert(studio["action_decision"]("repo.list", "global", "sam.repository.read", false) == "deny-scope", "global scope is rejected")
+assert(studio["action_decision"]("unknown.action", "sam_queue_dashboard", "sam.repository.read", false) == "deny-unknown-action", "unknown action is rejected")
+
+assert(studio["action_decision"]("repo.allowlist.proposal", "sam_queue_dashboard", "sam.settings.write", false) == "prepare-read-only-plan", "allow-list changes are proposals only")
+assert(studio["action_decision"]("repo.delete", "sam_queue_dashboard", "sam.repository.write", true) == "deny-blocked-by-sam-boundary", "repository deletion is blocked")
+assert(studio["action_decision"]("remote.push", "sam_queue_dashboard", "sam.local_git.write", true) == "deny-local-git-host-unavailable", "local push has no SAM host adapter")
+assert(studio["action_decision"]("stash.apply", "sam_queue_dashboard", "sam.local_git.write", true) == "deny-local-git-host-unavailable", "local stash has no SAM host adapter")
+assert(studio["action_decision"]("secrets.inspect_metadata", "sam_queue_dashboard", "sam.secrets.metadata.read", false) == "deny-blocked-by-sam-boundary", "secret inspection remains blocked")
+assert(studio["action_decision"]("merge-now", "sam_queue_dashboard", "sam.automerge.request", true) == "deny-forbidden-action", "immediate merge is always forbidden")
+assert(studio["action_decision"]("force-push", "sam_queue_dashboard", "sam.local_git.write", true) == "deny-forbidden-action", "force push is always forbidden")
+assert(studio["action_decision"]("pr.request_automerge", "sam_queue_dashboard", "sam.automerge.request", false) == "deny-confirmation", "auto-merge request requires explicit confirmation")
+assert(studio["action_decision"]("pr.request_automerge", "sam_queue_dashboard", "sam.automerge.request", true) == "evaluate-canonical-merge-gate", "request passes through existing shell gate")
+
+make eligible_pr := ["pr-204", true, false, true, 1, true, true, false]
+make failed_ci_pr := ["pr-205", true, false, false, 2, true, true, false]
+make pending_review_pr := ["pr-206", true, false, true, 0, true, true, false]
+make unresolved_pr := ["pr-207", true, false, true, 2, false, true, false]
+make no_intent_pr := ["pr-208", true, false, true, 2, true, false, false]
+make blocked_pr := ["pr-209", true, false, true, 2, true, true, true]
+make request_key := "studio-request-204-01"
+
+assert(studio["idempotency_key_valid"](request_key), "idempotency key accepted")
+assert(not studio["idempotency_key_valid"]("short"), "short idempotency key rejected")
+assert(not studio["idempotency_key_valid"](" leading-space-key"), "whitespace-padded key rejected")
+
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, request_key, eligible_pr, 1)
+    == "eligible-to-request-github-automerge",
+    "eligible PR can proceed to the existing GitHub request adapter"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, false, request_key, eligible_pr, 1)
+    == "deny-repository-not-allowlisted",
+    "repository must be allow-listed"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, "short", eligible_pr, 1)
+    == "deny-invalid-idempotency-key",
+    "remote request requires a valid idempotency key"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, request_key, failed_ci_pr, 1)
+    == "DENY_CI_NOT_GREEN",
+    "non-green checks fail closed"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, request_key, pending_review_pr, 1)
+    == "DENY_INSUFFICIENT_HUMAN_APPROVAL",
+    "missing approval fails closed"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, request_key, unresolved_pr, 1)
+    == "DENY_UNRESOLVED_REVIEW_THREADS",
+    "unresolved threads fail closed"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, request_key, no_intent_pr, 1)
+    == "DENY_MISSING_AUTOMERGE_INTENT",
+    "explicit PR auto-merge intent is required"
+)
+assert(
+    studio["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, request_key, blocked_pr, 1)
+    == "DENY_BLOCKING_LABEL",
+    "blocking label prevents the request"
+)
+
+make manifest := studio["github_studio_manifest"]()
+assert(manifest["schema"] == "sam.github-studio-pro.rpr.v1", "manifest schema")
+assert(manifest["default_mode"] == "read-only", "Studio is read-only by default")
+assert(manifest["actuator_mode"] == "request-only-after-canonical-gate", "only the existing auto-merge request adapter may mutate host state")
+emit "SAM_GITHUB_STUDIO_PRO_RPR_V1:PASS"
