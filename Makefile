@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-github-studio
 
 samctl:
 	python tools/samctl.py --help
@@ -96,3 +96,7 @@ test-reaper:
 	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
 
 test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+
+test-github-studio:
+	node --test github-studio/core.test.mjs
+	node github-studio/validate-capabilities.mjs
