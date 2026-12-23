@@ -1,0 +1,31 @@
+{
+  "schema": "ivhs.portfolio-spine.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "sources": {
+    "domain_catalog": ".architecture/repository-systems.v1.json",
+    "ownership": ".architecture/monolith-binding.v1.json",
+    "native_application": ".architecture/native-application-2026.v1.json"
+  },
+  "api_registry": ".architecture/api-registry.v1.json",
+  "error_contract_reference": {
+    "repository": "Ivan-VHS/DAK",
+    "path": ".architecture/error-envelope.v1.schema.json",
+    "ref": "a3ce929afd1af43da2cfb7f55b40ec8ee8ce8647"
+  },
+  "build_test_registry": ".architecture/build-test.v1.json",
+  "consolidation": {
+    "canonical_domain_catalog": "sources.domain_catalog",
+    "canonical_ownership": "sources.ownership",
+    "dependency_direction": "inner-core-first; adapters depend inward",
+    "duplicate_source_audit": "exact-content-and-module-ownership",
+    "automatic_deletion": false,
+    "adapter_retirement_gate": [
+      "consumer-inventory",
+      "replacement-contract",
+      "old-new-parity-tests",
+      "no-live-imports",
+      "release-and-rollback-evidence"
+    ]
+  }
+}
