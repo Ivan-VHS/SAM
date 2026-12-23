@@ -1,0 +1,3148 @@
+{
+  "schema": "sam.github-studio.capabilities.v1",
+  "product": "SAM GitHub Studio",
+  "total": 500,
+  "note": "Каталог включает реализованные сценарии и проектные возможности. available означает доступно в текущем Studio; proposed означает roadmap, а не реализованную функцию.",
+  "modules": [
+    {
+      "id": "repositories",
+      "title": "Repository Operations",
+      "summary": "Управление репозиториями, настройками, структурой и состоянием проекта.",
+      "capabilities": [
+        {
+          "id": "repositories-001",
+          "title": "Load authenticated repository inventory",
+          "description": "Load authenticated repository inventory. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "available"
+        },
+        {
+          "id": "repositories-002",
+          "title": "Select repository and default branch",
+          "description": "Select repository and default branch. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "available"
+        },
+        {
+          "id": "repositories-003",
+          "title": "Inspect repository profile",
+          "description": "Inspect repository profile. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-004",
+          "title": "Compare repository settings",
+          "description": "Compare repository settings. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-005",
+          "title": "Create a working branch",
+          "description": "Create a working branch. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-006",
+          "title": "Rename a branch safely",
+          "description": "Rename a branch safely. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-007",
+          "title": "Create from repository template",
+          "description": "Create from repository template. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-008",
+          "title": "Fork a repository",
+          "description": "Fork a repository. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-009",
+          "title": "Archive a repository with review",
+          "description": "Archive a repository with review. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-010",
+          "title": "Restore an archived repository",
+          "description": "Restore an archived repository. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-011",
+          "title": "Transfer repository ownership",
+          "description": "Transfer repository ownership. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-012",
+          "title": "Edit repository description",
+          "description": "Edit repository description. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-013",
+          "title": "Manage repository topics",
+          "description": "Manage repository topics. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-014",
+          "title": "Review repository visibility",
+          "description": "Review repository visibility. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-015",
+          "title": "Inspect collaborators",
+          "description": "Inspect collaborators. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-016",
+          "title": "Audit collaborator permissions",
+          "description": "Audit collaborator permissions. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-017",
+          "title": "Review repository activity",
+          "description": "Review repository activity. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-018",
+          "title": "Compare commit ranges",
+          "description": "Compare commit ranges. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-019",
+          "title": "Snapshot repository metadata",
+          "description": "Snapshot repository metadata. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-020",
+          "title": "Detect stale branches",
+          "description": "Detect stale branches. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-021",
+          "title": "Find inactive repositories",
+          "description": "Find inactive repositories. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-022",
+          "title": "Map repository ownership",
+          "description": "Map repository ownership. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-023",
+          "title": "Check repository completeness",
+          "description": "Check repository completeness. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-024",
+          "title": "Validate repository layout",
+          "description": "Validate repository layout. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        },
+        {
+          "id": "repositories-025",
+          "title": "Estimate repository health",
+          "description": "Estimate repository health. Управление репозиториями, настройками, структурой и состоянием проекта.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "title": "File & Asset Studio",
+      "summary": "Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+      "capabilities": [
+        {
+          "id": "files-001",
+          "title": "Browse repository tree",
+          "description": "Browse repository tree. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "available"
+        },
+        {
+          "id": "files-002",
+          "title": "Upload multiple files to repository",
+          "description": "Upload multiple files to repository. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "available"
+        },
+        {
+          "id": "files-003",
+          "title": "Overwrite files with fresh blob SHA",
+          "description": "Overwrite files with fresh blob SHA. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "available"
+        },
+        {
+          "id": "files-004",
+          "title": "Upload binary assets to a draft release",
+          "description": "Upload binary assets to a draft release. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "available"
+        },
+        {
+          "id": "files-005",
+          "title": "Drag-and-drop file batches",
+          "description": "Drag-and-drop file batches. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-006",
+          "title": "Upload complete folder trees",
+          "description": "Upload complete folder trees. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-007",
+          "title": "Preserve relative folder paths",
+          "description": "Preserve relative folder paths. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-008",
+          "title": "Preview text files before commit",
+          "description": "Preview text files before commit. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-009",
+          "title": "Detect duplicate upload names",
+          "description": "Detect duplicate upload names. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-010",
+          "title": "Calculate SHA-256 before upload",
+          "description": "Calculate SHA-256 before upload. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-011",
+          "title": "Verify uploaded asset digest",
+          "description": "Verify uploaded asset digest. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-012",
+          "title": "Scan text files for exposed secrets",
+          "description": "Scan text files for exposed secrets. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-013",
+          "title": "Block credential-like filenames",
+          "description": "Block credential-like filenames. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-014",
+          "title": "Validate repository-relative paths",
+          "description": "Validate repository-relative paths. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-015",
+          "title": "Generate commit messages from file batches",
+          "description": "Generate commit messages from file batches. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-016",
+          "title": "Upload files to a selected branch",
+          "description": "Upload files to a selected branch. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-017",
+          "title": "Create nested directories on upload",
+          "description": "Create nested directories on upload. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-018",
+          "title": "Compare local files with remote blobs",
+          "description": "Compare local files with remote blobs. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-019",
+          "title": "Skip unchanged files by digest",
+          "description": "Skip unchanged files by digest. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-020",
+          "title": "Retry failed uploads safely",
+          "description": "Retry failed uploads safely. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-021",
+          "title": "Export an upload manifest",
+          "description": "Export an upload manifest. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-022",
+          "title": "Download repository files in batches",
+          "description": "Download repository files in batches. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-023",
+          "title": "Create release asset manifests",
+          "description": "Create release asset manifests. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-024",
+          "title": "Track upload outcomes per file",
+          "description": "Track upload outcomes per file. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        },
+        {
+          "id": "files-025",
+          "title": "Estimate repository growth impact",
+          "description": "Estimate repository growth impact. Загрузка, организация, проверка целостности и доставка файлов в GitHub.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "pull-requests",
+      "title": "Pull Request Operations",
+      "summary": "Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+      "capabilities": [
+        {
+          "id": "pull-requests-001",
+          "title": "List open pull requests",
+          "description": "List open pull requests. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "available"
+        },
+        {
+          "id": "pull-requests-002",
+          "title": "Inspect pull request details",
+          "description": "Inspect pull request details. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-003",
+          "title": "Compare PR head and base",
+          "description": "Compare PR head and base. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-004",
+          "title": "Summarize changed files",
+          "description": "Summarize changed files. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-005",
+          "title": "Group PRs by repository",
+          "description": "Group PRs by repository. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-006",
+          "title": "Detect draft pull requests",
+          "description": "Detect draft pull requests. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-007",
+          "title": "Find stale pull requests",
+          "description": "Find stale pull requests. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-008",
+          "title": "Identify blocked pull requests",
+          "description": "Identify blocked pull requests. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-009",
+          "title": "Map PR dependencies",
+          "description": "Map PR dependencies. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-010",
+          "title": "Detect stacked pull requests",
+          "description": "Detect stacked pull requests. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-011",
+          "title": "Build merge-readiness summaries",
+          "description": "Build merge-readiness summaries. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-012",
+          "title": "Generate PR handoff notes",
+          "description": "Generate PR handoff notes. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-013",
+          "title": "Prepare review checklists",
+          "description": "Prepare review checklists. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-014",
+          "title": "Compare PR branches",
+          "description": "Compare PR branches. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-015",
+          "title": "Detect conflicting file paths",
+          "description": "Detect conflicting file paths. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-016",
+          "title": "Flag oversized PRs",
+          "description": "Flag oversized PRs. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-017",
+          "title": "Estimate review complexity",
+          "description": "Estimate review complexity. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-018",
+          "title": "Track requested reviewers",
+          "description": "Track requested reviewers. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-019",
+          "title": "Summarize review activity",
+          "description": "Summarize review activity. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-020",
+          "title": "Create PR from a prepared branch",
+          "description": "Create PR from a prepared branch. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-021",
+          "title": "Convert PR to draft",
+          "description": "Convert PR to draft. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-022",
+          "title": "Mark PR ready for review",
+          "description": "Mark PR ready for review. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-023",
+          "title": "Update PR title and body",
+          "description": "Update PR title and body. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-024",
+          "title": "Generate release-linked PR notes",
+          "description": "Generate release-linked PR notes. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        },
+        {
+          "id": "pull-requests-025",
+          "title": "Export PR inventory",
+          "description": "Export PR inventory. Полный обзор жизненного цикла PR, зависимостей, изменений и безопасных merge-процессов.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "issues",
+      "title": "Issues & Projects",
+      "summary": "Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+      "capabilities": [
+        {
+          "id": "issues-001",
+          "title": "List open issues",
+          "description": "List open issues. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-002",
+          "title": "Search issues by state",
+          "description": "Search issues by state. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-003",
+          "title": "Filter issues by label",
+          "description": "Filter issues by label. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-004",
+          "title": "Group issues by milestone",
+          "description": "Group issues by milestone. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-005",
+          "title": "Create structured issue drafts",
+          "description": "Create structured issue drafts. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-006",
+          "title": "Update issue descriptions",
+          "description": "Update issue descriptions. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-007",
+          "title": "Assign issue owners",
+          "description": "Assign issue owners. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-008",
+          "title": "Manage issue labels",
+          "description": "Manage issue labels. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-009",
+          "title": "Track issue dependencies",
+          "description": "Track issue dependencies. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-010",
+          "title": "Detect duplicate issue reports",
+          "description": "Detect duplicate issue reports. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-011",
+          "title": "Find unanswered issues",
+          "description": "Find unanswered issues. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-012",
+          "title": "Identify stale issues",
+          "description": "Identify stale issues. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-013",
+          "title": "Build triage inboxes",
+          "description": "Build triage inboxes. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-014",
+          "title": "Generate bug reproduction checklists",
+          "description": "Generate bug reproduction checklists. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-015",
+          "title": "Convert issue discussions into tasks",
+          "description": "Convert issue discussions into tasks. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-016",
+          "title": "Link issues to pull requests",
+          "description": "Link issues to pull requests. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-017",
+          "title": "Review milestone progress",
+          "description": "Review milestone progress. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-018",
+          "title": "Create milestone summaries",
+          "description": "Create milestone summaries. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-019",
+          "title": "Audit project item fields",
+          "description": "Audit project item fields. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-020",
+          "title": "Synchronize issue priorities",
+          "description": "Synchronize issue priorities. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-021",
+          "title": "Export issue backlogs",
+          "description": "Export issue backlogs. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-022",
+          "title": "Generate roadmap snapshots",
+          "description": "Generate roadmap snapshots. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-023",
+          "title": "Detect orphaned project items",
+          "description": "Detect orphaned project items. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-024",
+          "title": "Prepare release issue lists",
+          "description": "Prepare release issue lists. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        },
+        {
+          "id": "issues-025",
+          "title": "Create issue response templates",
+          "description": "Create issue response templates. Работа с задачами, labels, milestones, Projects и связями между работой и кодом.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "actions",
+      "title": "Actions & CI",
+      "summary": "Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+      "capabilities": [
+        {
+          "id": "actions-001",
+          "title": "Inspect recent workflow runs",
+          "description": "Inspect recent workflow runs. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "available"
+        },
+        {
+          "id": "actions-002",
+          "title": "List repository workflows",
+          "description": "List repository workflows. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-003",
+          "title": "Inspect workflow job matrices",
+          "description": "Inspect workflow job matrices. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-004",
+          "title": "Review failed workflow steps",
+          "description": "Review failed workflow steps. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-005",
+          "title": "Open workflow logs",
+          "description": "Open workflow logs. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-006",
+          "title": "Download workflow artifacts",
+          "description": "Download workflow artifacts. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-007",
+          "title": "Track artifact expiration",
+          "description": "Track artifact expiration. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-008",
+          "title": "Compare workflow durations",
+          "description": "Compare workflow durations. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-009",
+          "title": "Find flaky job patterns",
+          "description": "Find flaky job patterns. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-010",
+          "title": "Detect missing CI workflows",
+          "description": "Detect missing CI workflows. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-011",
+          "title": "Check workflow permissions",
+          "description": "Check workflow permissions. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-012",
+          "title": "Audit action version pins",
+          "description": "Audit action version pins. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-013",
+          "title": "Find unbounded workflow jobs",
+          "description": "Find unbounded workflow jobs. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-014",
+          "title": "Detect missing timeouts",
+          "description": "Detect missing timeouts. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-015",
+          "title": "Review concurrency groups",
+          "description": "Review concurrency groups. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-016",
+          "title": "Inspect scheduled workflows",
+          "description": "Inspect scheduled workflows. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-017",
+          "title": "Track manual dispatch runs",
+          "description": "Track manual dispatch runs. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-018",
+          "title": "Rerun failed jobs",
+          "description": "Rerun failed jobs. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-019",
+          "title": "Rerun failed workflow runs",
+          "description": "Rerun failed workflow runs. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-020",
+          "title": "Summarize CI health by branch",
+          "description": "Summarize CI health by branch. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-021",
+          "title": "Map checks to pull requests",
+          "description": "Map checks to pull requests. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-022",
+          "title": "Detect slow test suites",
+          "description": "Detect slow test suites. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-023",
+          "title": "Estimate CI queue pressure",
+          "description": "Estimate CI queue pressure. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-024",
+          "title": "Export workflow health reports",
+          "description": "Export workflow health reports. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "actions-025",
+          "title": "Generate CI maintenance tasks",
+          "description": "Generate CI maintenance tasks. Наблюдение за workflow, jobs, artifacts, качеством CI и временем обратной связи.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "branches",
+      "title": "Branches & Policy",
+      "summary": "Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+      "capabilities": [
+        {
+          "id": "branches-001",
+          "title": "List repository branches",
+          "description": "List repository branches. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-002",
+          "title": "Inspect branch protection",
+          "description": "Inspect branch protection. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-003",
+          "title": "Read repository rulesets",
+          "description": "Read repository rulesets. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-004",
+          "title": "Compare branch protection policies",
+          "description": "Compare branch protection policies. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-005",
+          "title": "Detect unprotected default branches",
+          "description": "Detect unprotected default branches. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-006",
+          "title": "Find branches missing required checks",
+          "description": "Find branches missing required checks. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-007",
+          "title": "Audit required review counts",
+          "description": "Audit required review counts. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-008",
+          "title": "Check force-push policy",
+          "description": "Check force-push policy. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-009",
+          "title": "Detect deletion protection gaps",
+          "description": "Detect deletion protection gaps. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-010",
+          "title": "Review signed-commit policy",
+          "description": "Review signed-commit policy. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-011",
+          "title": "Inspect merge strategies",
+          "description": "Inspect merge strategies. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-012",
+          "title": "Audit auto-merge availability",
+          "description": "Audit auto-merge availability. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-013",
+          "title": "Validate default branch naming",
+          "description": "Validate default branch naming. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-014",
+          "title": "Detect stale release branches",
+          "description": "Detect stale release branches. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-015",
+          "title": "Plan branch cleanup candidates",
+          "description": "Plan branch cleanup candidates. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-016",
+          "title": "Check CODEOWNERS coverage",
+          "description": "Check CODEOWNERS coverage. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-017",
+          "title": "Validate required status contexts",
+          "description": "Validate required status contexts. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-018",
+          "title": "Review bypass actor lists",
+          "description": "Review bypass actor lists. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-019",
+          "title": "Detect policy drift across repos",
+          "description": "Detect policy drift across repos. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-020",
+          "title": "Generate branch policy reports",
+          "description": "Generate branch policy reports. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-021",
+          "title": "Simulate merge gate decisions",
+          "description": "Simulate merge gate decisions. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-022",
+          "title": "Explain blocked merge reasons",
+          "description": "Explain blocked merge reasons. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-023",
+          "title": "Track auto-merge request states",
+          "description": "Track auto-merge request states. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-024",
+          "title": "Reconcile host merge outcomes",
+          "description": "Reconcile host merge outcomes. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        },
+        {
+          "id": "branches-025",
+          "title": "Export policy decision receipts",
+          "description": "Export policy decision receipts. Контроль веток, rulesets, protection, review gates и безопасных изменений политики.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Security & Trust",
+      "summary": "Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+      "capabilities": [
+        {
+          "id": "security-001",
+          "title": "Review repository security features",
+          "description": "Review repository security features. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-002",
+          "title": "Inspect Dependabot alerts",
+          "description": "Inspect Dependabot alerts. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-003",
+          "title": "Inspect code scanning alerts",
+          "description": "Inspect code scanning alerts. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-004",
+          "title": "Inspect secret scanning alerts",
+          "description": "Inspect secret scanning alerts. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-005",
+          "title": "Audit token permission scopes",
+          "description": "Audit token permission scopes. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-006",
+          "title": "Review collaborator access drift",
+          "description": "Review collaborator access drift. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-007",
+          "title": "Detect public secret-like files",
+          "description": "Detect public secret-like files. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-008",
+          "title": "Scan commit messages for credentials",
+          "description": "Scan commit messages for credentials. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-009",
+          "title": "Inspect security policy presence",
+          "description": "Inspect security policy presence. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-010",
+          "title": "Check private vulnerability reporting",
+          "description": "Check private vulnerability reporting. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-011",
+          "title": "Review dependency review results",
+          "description": "Review dependency review results. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-012",
+          "title": "Map exposed workflow permissions",
+          "description": "Map exposed workflow permissions. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-013",
+          "title": "Detect untrusted workflow inputs",
+          "description": "Detect untrusted workflow inputs. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-014",
+          "title": "Audit third-party actions",
+          "description": "Audit third-party actions. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-015",
+          "title": "Check artifact provenance metadata",
+          "description": "Check artifact provenance metadata. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-016",
+          "title": "Review signed release metadata",
+          "description": "Review signed release metadata. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-017",
+          "title": "Compare security settings across repos",
+          "description": "Compare security settings across repos. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-018",
+          "title": "Generate security triage queues",
+          "description": "Generate security triage queues. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-019",
+          "title": "Track vulnerability remediation age",
+          "description": "Track vulnerability remediation age. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-020",
+          "title": "Flag risky dependency upgrades",
+          "description": "Flag risky dependency upgrades. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-021",
+          "title": "Detect suspicious release assets",
+          "description": "Detect suspicious release assets. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-022",
+          "title": "Check branch rules for security gates",
+          "description": "Check branch rules for security gates. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-023",
+          "title": "Export security evidence snapshots",
+          "description": "Export security evidence snapshots. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-024",
+          "title": "Prepare coordinated disclosure notes",
+          "description": "Prepare coordinated disclosure notes. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        },
+        {
+          "id": "security-025",
+          "title": "Generate repository trust scorecards",
+          "description": "Generate repository trust scorecards. Проверки уязвимостей, секретов, прав доступа, provenance и цепочки поставки.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "code-intelligence",
+      "title": "Code Intelligence",
+      "summary": "Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+      "capabilities": [
+        {
+          "id": "code-intelligence-001",
+          "title": "Search symbols across repositories",
+          "description": "Search symbols across repositories. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-002",
+          "title": "Map source ownership",
+          "description": "Map source ownership. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-003",
+          "title": "Build dependency maps",
+          "description": "Build dependency maps. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-004",
+          "title": "Trace imported modules",
+          "description": "Trace imported modules. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-005",
+          "title": "Find duplicate source files",
+          "description": "Find duplicate source files. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-006",
+          "title": "Detect oversized source files",
+          "description": "Detect oversized source files. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-007",
+          "title": "Locate TODO and FIXME clusters",
+          "description": "Locate TODO and FIXME clusters. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-008",
+          "title": "Find dead configuration entries",
+          "description": "Find dead configuration entries. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-009",
+          "title": "Identify orphaned modules",
+          "description": "Identify orphaned modules. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-010",
+          "title": "Map test coverage ownership",
+          "description": "Map test coverage ownership. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-011",
+          "title": "Connect tests to source files",
+          "description": "Connect tests to source files. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-012",
+          "title": "Estimate change blast radius",
+          "description": "Estimate change blast radius. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-013",
+          "title": "Compare public API surfaces",
+          "description": "Compare public API surfaces. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-014",
+          "title": "Detect breaking API changes",
+          "description": "Detect breaking API changes. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-015",
+          "title": "Review language distribution",
+          "description": "Review language distribution. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-016",
+          "title": "Map build-system dependencies",
+          "description": "Map build-system dependencies. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-017",
+          "title": "Find untested critical paths",
+          "description": "Find untested critical paths. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-018",
+          "title": "Detect generated code boundaries",
+          "description": "Detect generated code boundaries. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-019",
+          "title": "Summarize repository architecture",
+          "description": "Summarize repository architecture. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-020",
+          "title": "Generate component inventories",
+          "description": "Generate component inventories. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-021",
+          "title": "Trace configuration references",
+          "description": "Trace configuration references. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-022",
+          "title": "Find circular dependency candidates",
+          "description": "Find circular dependency candidates. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-023",
+          "title": "Identify copy-pasted logic",
+          "description": "Identify copy-pasted logic. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-024",
+          "title": "Build source-to-workflow maps",
+          "description": "Build source-to-workflow maps. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        },
+        {
+          "id": "code-intelligence-025",
+          "title": "Export code intelligence snapshots",
+          "description": "Export code intelligence snapshots. Навигация по коду, архитектурные графы, поиск повторов и impact analysis.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "title": "Search & Navigation",
+      "summary": "Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+      "capabilities": [
+        {
+          "id": "search-001",
+          "title": "Search repositories by name",
+          "description": "Search repositories by name. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-002",
+          "title": "Search repositories by description",
+          "description": "Search repositories by description. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-003",
+          "title": "Search code by exact phrase",
+          "description": "Search code by exact phrase. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-004",
+          "title": "Search commits by author",
+          "description": "Search commits by author. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-005",
+          "title": "Search pull requests by title",
+          "description": "Search pull requests by title. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-006",
+          "title": "Search issues by label",
+          "description": "Search issues by label. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-007",
+          "title": "Search branches by name",
+          "description": "Search branches by name. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-008",
+          "title": "Search release tags",
+          "description": "Search release tags. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-009",
+          "title": "Search workflow runs",
+          "description": "Search workflow runs. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-010",
+          "title": "Search file extensions",
+          "description": "Search file extensions. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-011",
+          "title": "Search large files",
+          "description": "Search large files. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-012",
+          "title": "Search recently changed files",
+          "description": "Search recently changed files. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-013",
+          "title": "Search files by ownership",
+          "description": "Search files by ownership. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-014",
+          "title": "Search configuration keys",
+          "description": "Search configuration keys. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-015",
+          "title": "Search workflow references",
+          "description": "Search workflow references. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-016",
+          "title": "Search unresolved review threads",
+          "description": "Search unresolved review threads. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-017",
+          "title": "Search stale discussions",
+          "description": "Search stale discussions. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-018",
+          "title": "Search security-related paths",
+          "description": "Search security-related paths. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-019",
+          "title": "Save reusable search queries",
+          "description": "Save reusable search queries. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-020",
+          "title": "Pin frequent repository views",
+          "description": "Pin frequent repository views. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-021",
+          "title": "Build cross-repository search presets",
+          "description": "Build cross-repository search presets. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-022",
+          "title": "Filter search by language",
+          "description": "Filter search by language. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-023",
+          "title": "Filter search by update date",
+          "description": "Filter search by update date. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-024",
+          "title": "Export search result sets",
+          "description": "Export search result sets. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        },
+        {
+          "id": "search-025",
+          "title": "Open search results in context",
+          "description": "Open search results in context. Единая поисковая навигация по репозиториям, файлам, PR, issues и историям.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "releases",
+      "title": "Releases & Packages",
+      "summary": "Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+      "capabilities": [
+        {
+          "id": "releases-001",
+          "title": "List repository releases",
+          "description": "List repository releases. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-002",
+          "title": "Create draft releases",
+          "description": "Create draft releases. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-003",
+          "title": "Upload assets to existing releases",
+          "description": "Upload assets to existing releases. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-004",
+          "title": "Publish a prepared release",
+          "description": "Publish a prepared release. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-005",
+          "title": "Edit release notes",
+          "description": "Edit release notes. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-006",
+          "title": "Generate release notes from merged PRs",
+          "description": "Generate release notes from merged PRs. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-007",
+          "title": "Compare consecutive release tags",
+          "description": "Compare consecutive release tags. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-008",
+          "title": "Inspect release asset metadata",
+          "description": "Inspect release asset metadata. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-009",
+          "title": "Verify release asset digests",
+          "description": "Verify release asset digests. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-010",
+          "title": "Detect duplicate release assets",
+          "description": "Detect duplicate release assets. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-011",
+          "title": "Find missing platform builds",
+          "description": "Find missing platform builds. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-012",
+          "title": "Audit prerelease labeling",
+          "description": "Audit prerelease labeling. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-013",
+          "title": "Track release download counts",
+          "description": "Track release download counts. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-014",
+          "title": "Build release manifests",
+          "description": "Build release manifests. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-015",
+          "title": "Prepare checksums for release assets",
+          "description": "Prepare checksums for release assets. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-016",
+          "title": "Validate semantic version tags",
+          "description": "Validate semantic version tags. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-017",
+          "title": "Find tags without releases",
+          "description": "Find tags without releases. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-018",
+          "title": "Inspect package versions",
+          "description": "Inspect package versions. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-019",
+          "title": "Compare package metadata",
+          "description": "Compare package metadata. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-020",
+          "title": "Track package deprecation",
+          "description": "Track package deprecation. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-021",
+          "title": "Generate release readiness reports",
+          "description": "Generate release readiness reports. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-022",
+          "title": "Create platform artifact matrices",
+          "description": "Create platform artifact matrices. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-023",
+          "title": "Export release inventory",
+          "description": "Export release inventory. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-024",
+          "title": "Prepare rollback release notes",
+          "description": "Prepare rollback release notes. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        },
+        {
+          "id": "releases-025",
+          "title": "Link releases to milestones",
+          "description": "Link releases to milestones. Управление релизами, draft assets, тегами, пакетами и доставкой сборок.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "collaboration",
+      "title": "Collaboration & Ownership",
+      "summary": "Командная координация, ownership, обзоры активности и совместная работа.",
+      "capabilities": [
+        {
+          "id": "collaboration-001",
+          "title": "Inspect team ownership",
+          "description": "Inspect team ownership. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-002",
+          "title": "Review repository collaborators",
+          "description": "Review repository collaborators. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-003",
+          "title": "Map teams to code paths",
+          "description": "Map teams to code paths. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-004",
+          "title": "Find unassigned pull requests",
+          "description": "Find unassigned pull requests. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-005",
+          "title": "Find unassigned issues",
+          "description": "Find unassigned issues. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-006",
+          "title": "Balance review assignments",
+          "description": "Balance review assignments. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-007",
+          "title": "Prepare reviewer rotation queues",
+          "description": "Prepare reviewer rotation queues. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-008",
+          "title": "Summarize contributor activity",
+          "description": "Summarize contributor activity. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-009",
+          "title": "Generate weekly repository digests",
+          "description": "Generate weekly repository digests. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-010",
+          "title": "Track first-time contributors",
+          "description": "Track first-time contributors. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-011",
+          "title": "Prepare contributor onboarding",
+          "description": "Prepare contributor onboarding. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-012",
+          "title": "Review discussion participation",
+          "description": "Review discussion participation. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-013",
+          "title": "Build ownership handoff reports",
+          "description": "Build ownership handoff reports. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-014",
+          "title": "Detect abandoned ownership areas",
+          "description": "Detect abandoned ownership areas. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-015",
+          "title": "Map maintainers to workflows",
+          "description": "Map maintainers to workflows. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-016",
+          "title": "Generate team workload snapshots",
+          "description": "Generate team workload snapshots. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-017",
+          "title": "Identify review bottlenecks",
+          "description": "Identify review bottlenecks. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-018",
+          "title": "Track response-time trends",
+          "description": "Track response-time trends. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-019",
+          "title": "Prepare cross-repository handoffs",
+          "description": "Prepare cross-repository handoffs. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-020",
+          "title": "Create contributor recognition summaries",
+          "description": "Create contributor recognition summaries. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-021",
+          "title": "Find missing CODEOWNERS entries",
+          "description": "Find missing CODEOWNERS entries. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-022",
+          "title": "Audit team permission levels",
+          "description": "Audit team permission levels. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-023",
+          "title": "Summarize repository announcements",
+          "description": "Summarize repository announcements. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-024",
+          "title": "Export collaboration activity",
+          "description": "Export collaboration activity. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        },
+        {
+          "id": "collaboration-025",
+          "title": "Prepare maintainer checklists",
+          "description": "Prepare maintainer checklists. Командная координация, ownership, обзоры активности и совместная работа.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "reviews",
+      "title": "Review Quality",
+      "summary": "Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+      "capabilities": [
+        {
+          "id": "reviews-001",
+          "title": "Summarize review conversations",
+          "description": "Summarize review conversations. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-002",
+          "title": "List unresolved review threads",
+          "description": "List unresolved review threads. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-003",
+          "title": "Group review comments by file",
+          "description": "Group review comments by file. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-004",
+          "title": "Detect repeated review findings",
+          "description": "Detect repeated review findings. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-005",
+          "title": "Prepare review context briefs",
+          "description": "Prepare review context briefs. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-006",
+          "title": "Highlight risky changed files",
+          "description": "Highlight risky changed files. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-007",
+          "title": "Generate reviewer focus lists",
+          "description": "Generate reviewer focus lists. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-008",
+          "title": "Compare review turnaround times",
+          "description": "Compare review turnaround times. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-009",
+          "title": "Find PRs without human review",
+          "description": "Find PRs without human review. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-010",
+          "title": "Flag low-context PR descriptions",
+          "description": "Flag low-context PR descriptions. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-011",
+          "title": "Check test evidence in PR bodies",
+          "description": "Check test evidence in PR bodies. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-012",
+          "title": "Detect generated-only PRs",
+          "description": "Detect generated-only PRs. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-013",
+          "title": "Summarize requested changes",
+          "description": "Summarize requested changes. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-014",
+          "title": "Track review resolution progress",
+          "description": "Track review resolution progress. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-015",
+          "title": "Prepare author response drafts",
+          "description": "Prepare author response drafts. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-016",
+          "title": "Check linked issue completeness",
+          "description": "Check linked issue completeness. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-017",
+          "title": "Spot missing migration notes",
+          "description": "Spot missing migration notes. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-018",
+          "title": "Spot missing rollback notes",
+          "description": "Spot missing rollback notes. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-019",
+          "title": "Review changelog coverage",
+          "description": "Review changelog coverage. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-020",
+          "title": "Generate API compatibility checklists",
+          "description": "Generate API compatibility checklists. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-021",
+          "title": "Compare review outcomes by component",
+          "description": "Compare review outcomes by component. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-022",
+          "title": "Detect review ping-pong",
+          "description": "Detect review ping-pong. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-023",
+          "title": "Export review quality reports",
+          "description": "Export review quality reports. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-024",
+          "title": "Prepare final review summaries",
+          "description": "Prepare final review summaries. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        },
+        {
+          "id": "reviews-025",
+          "title": "Create post-merge review follow-ups",
+          "description": "Create post-merge review follow-ups. Улучшение качества review, обсуждений, замечаний и инженерной обратной связи.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "automation",
+      "title": "Automation & Webhooks",
+      "summary": "Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+      "capabilities": [
+        {
+          "id": "automation-001",
+          "title": "Design repository automation rules",
+          "description": "Design repository automation rules. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-002",
+          "title": "Validate webhook payload contracts",
+          "description": "Validate webhook payload contracts. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-003",
+          "title": "Map webhook events to actions",
+          "description": "Map webhook events to actions. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-004",
+          "title": "Detect duplicate webhook deliveries",
+          "description": "Detect duplicate webhook deliveries. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-005",
+          "title": "Track webhook delivery failures",
+          "description": "Track webhook delivery failures. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-006",
+          "title": "Create scheduled repository audits",
+          "description": "Create scheduled repository audits. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-007",
+          "title": "Prepare issue triage automations",
+          "description": "Prepare issue triage automations. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-008",
+          "title": "Draft stale-branch workflows",
+          "description": "Draft stale-branch workflows. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-009",
+          "title": "Generate release reminder rules",
+          "description": "Generate release reminder rules. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-010",
+          "title": "Build dependency update policies",
+          "description": "Build dependency update policies. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-011",
+          "title": "Route security events to owners",
+          "description": "Route security events to owners. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-012",
+          "title": "Create idempotency keys for actions",
+          "description": "Create idempotency keys for actions. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-013",
+          "title": "Review automation permissions",
+          "description": "Review automation permissions. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-014",
+          "title": "Simulate automation outcomes",
+          "description": "Simulate automation outcomes. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-015",
+          "title": "Export automation audit receipts",
+          "description": "Export automation audit receipts. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-016",
+          "title": "Detect conflicting automation rules",
+          "description": "Detect conflicting automation rules. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-017",
+          "title": "Schedule documentation checks",
+          "description": "Schedule documentation checks. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-018",
+          "title": "Trigger manual workflow dispatches",
+          "description": "Trigger manual workflow dispatches. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-019",
+          "title": "Build repository health alerts",
+          "description": "Build repository health alerts. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-020",
+          "title": "Create PR labeling proposals",
+          "description": "Create PR labeling proposals. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-021",
+          "title": "Prepare maintenance task batches",
+          "description": "Prepare maintenance task batches. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-022",
+          "title": "Review automation execution history",
+          "description": "Review automation execution history. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-023",
+          "title": "Design event deduplication windows",
+          "description": "Design event deduplication windows. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-024",
+          "title": "Validate webhook signatures",
+          "description": "Validate webhook signatures. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        },
+        {
+          "id": "automation-025",
+          "title": "Create automation runbooks",
+          "description": "Create automation runbooks. Повторяемые GitHub-процессы, webhook contracts, событийная маршрутизация и безопасные действия.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics & Insights",
+      "summary": "Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+      "capabilities": [
+        {
+          "id": "analytics-001",
+          "title": "Summarize repository activity",
+          "description": "Summarize repository activity. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-002",
+          "title": "Measure pull request throughput",
+          "description": "Measure pull request throughput. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-003",
+          "title": "Measure issue resolution time",
+          "description": "Measure issue resolution time. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-004",
+          "title": "Track merge lead time",
+          "description": "Track merge lead time. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-005",
+          "title": "Compare CI success rates",
+          "description": "Compare CI success rates. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-006",
+          "title": "Track workflow duration trends",
+          "description": "Track workflow duration trends. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-007",
+          "title": "Measure review latency",
+          "description": "Measure review latency. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-008",
+          "title": "Estimate stale work inventory",
+          "description": "Estimate stale work inventory. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-009",
+          "title": "Compare repository growth",
+          "description": "Compare repository growth. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-010",
+          "title": "Track release cadence",
+          "description": "Track release cadence. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-011",
+          "title": "Review contributor activity trends",
+          "description": "Review contributor activity trends. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-012",
+          "title": "Measure dependency update volume",
+          "description": "Measure dependency update volume. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-013",
+          "title": "Summarize API rate-limit budget",
+          "description": "Summarize API rate-limit budget. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-014",
+          "title": "Track artifact storage growth",
+          "description": "Track artifact storage growth. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-015",
+          "title": "Compare branch churn",
+          "description": "Compare branch churn. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-016",
+          "title": "Build repository health scorecards",
+          "description": "Build repository health scorecards. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-017",
+          "title": "Generate delivery trend reports",
+          "description": "Generate delivery trend reports. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-018",
+          "title": "Measure PR size distribution",
+          "description": "Measure PR size distribution. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-019",
+          "title": "Track blocker label frequency",
+          "description": "Track blocker label frequency. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-020",
+          "title": "Detect maintenance backlog growth",
+          "description": "Detect maintenance backlog growth. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-021",
+          "title": "Compare project activity windows",
+          "description": "Compare project activity windows. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-022",
+          "title": "Export engineering KPI snapshots",
+          "description": "Export engineering KPI snapshots. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-023",
+          "title": "Build fleet activity heatmaps",
+          "description": "Build fleet activity heatmaps. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-024",
+          "title": "Create weekly GitHub operations reports",
+          "description": "Create weekly GitHub operations reports. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        },
+        {
+          "id": "analytics-025",
+          "title": "Estimate operational risk trends",
+          "description": "Estimate operational risk trends. Метрики репозиториев, PR, CI, поставки, активности и API budgets.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "title": "Docs & Knowledge",
+      "summary": "Документация, README, changelog, архитектурные карты и поиск расхождений.",
+      "capabilities": [
+        {
+          "id": "docs-001",
+          "title": "Inspect README completeness",
+          "description": "Inspect README completeness. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-002",
+          "title": "Find repositories missing README files",
+          "description": "Find repositories missing README files. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-003",
+          "title": "Generate documentation inventories",
+          "description": "Generate documentation inventories. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-004",
+          "title": "Check documentation link health",
+          "description": "Check documentation link health. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-005",
+          "title": "Detect stale documentation dates",
+          "description": "Detect stale documentation dates. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-006",
+          "title": "Map docs to source modules",
+          "description": "Map docs to source modules. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-007",
+          "title": "Build architecture index pages",
+          "description": "Build architecture index pages. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-008",
+          "title": "Prepare changelog entries",
+          "description": "Prepare changelog entries. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-009",
+          "title": "Compare README and package metadata",
+          "description": "Compare README and package metadata. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-010",
+          "title": "Find undocumented public APIs",
+          "description": "Find undocumented public APIs. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-011",
+          "title": "Detect missing setup instructions",
+          "description": "Detect missing setup instructions. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-012",
+          "title": "Audit contribution guides",
+          "description": "Audit contribution guides. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-013",
+          "title": "Review issue templates",
+          "description": "Review issue templates. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-014",
+          "title": "Review pull request templates",
+          "description": "Review pull request templates. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-015",
+          "title": "Generate onboarding guides",
+          "description": "Generate onboarding guides. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-016",
+          "title": "Build repository FAQ drafts",
+          "description": "Build repository FAQ drafts. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-017",
+          "title": "Track documentation ownership",
+          "description": "Track documentation ownership. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-018",
+          "title": "Detect duplicate documentation pages",
+          "description": "Detect duplicate documentation pages. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-019",
+          "title": "Generate API reference checklists",
+          "description": "Generate API reference checklists. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-020",
+          "title": "Validate docs navigation trees",
+          "description": "Validate docs navigation trees. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-021",
+          "title": "Summarize ADR decisions",
+          "description": "Summarize ADR decisions. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-022",
+          "title": "Export documentation coverage reports",
+          "description": "Export documentation coverage reports. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-023",
+          "title": "Find broken internal paths",
+          "description": "Find broken internal paths. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-024",
+          "title": "Prepare migration guides",
+          "description": "Prepare migration guides. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        },
+        {
+          "id": "docs-025",
+          "title": "Create release documentation bundles",
+          "description": "Create release documentation bundles. Документация, README, changelog, архитектурные карты и поиск расхождений.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "developer",
+      "title": "Developer Experience",
+      "summary": "CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+      "capabilities": [
+        {
+          "id": "developer-001",
+          "title": "Inspect local GitHub CLI readiness",
+          "description": "Inspect local GitHub CLI readiness. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-002",
+          "title": "Generate repository setup checklists",
+          "description": "Generate repository setup checklists. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-003",
+          "title": "Validate development container config",
+          "description": "Validate development container config. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-004",
+          "title": "Review devcontainer features",
+          "description": "Review devcontainer features. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-005",
+          "title": "Inspect editor configuration",
+          "description": "Inspect editor configuration. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-006",
+          "title": "Audit pre-commit hooks",
+          "description": "Audit pre-commit hooks. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-007",
+          "title": "Generate task runner summaries",
+          "description": "Generate task runner summaries. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-008",
+          "title": "Check local toolchain versions",
+          "description": "Check local toolchain versions. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-009",
+          "title": "Prepare reproducible bug bundles",
+          "description": "Prepare reproducible bug bundles. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-010",
+          "title": "Create environment diagnostics reports",
+          "description": "Create environment diagnostics reports. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-011",
+          "title": "Review build scripts",
+          "description": "Review build scripts. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-012",
+          "title": "Find missing test commands",
+          "description": "Find missing test commands. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-013",
+          "title": "Map Make targets to CI jobs",
+          "description": "Map Make targets to CI jobs. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-014",
+          "title": "Generate command palette entries",
+          "description": "Generate command palette entries. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-015",
+          "title": "Prepare terminal workflow shortcuts",
+          "description": "Prepare terminal workflow shortcuts. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-016",
+          "title": "Check repository bootstrap scripts",
+          "description": "Check repository bootstrap scripts. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-017",
+          "title": "Inspect package manager scripts",
+          "description": "Inspect package manager scripts. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-018",
+          "title": "Audit code formatting config",
+          "description": "Audit code formatting config. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-019",
+          "title": "Generate release branch checklists",
+          "description": "Generate release branch checklists. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-020",
+          "title": "Review local secrets handling",
+          "description": "Review local secrets handling. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-021",
+          "title": "Detect machine-specific paths",
+          "description": "Detect machine-specific paths. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-022",
+          "title": "Prepare offline developer workflows",
+          "description": "Prepare offline developer workflows. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-023",
+          "title": "Build project health diagnostics",
+          "description": "Build project health diagnostics. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-024",
+          "title": "Export developer environment snapshots",
+          "description": "Export developer environment snapshots. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        },
+        {
+          "id": "developer-025",
+          "title": "Generate contributor quick starts",
+          "description": "Generate contributor quick starts. CLI, local setup, editor integration, repeatable diagnostics и developer workflows.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "dependencies",
+      "title": "Dependencies & Supply Chain",
+      "summary": "Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+      "capabilities": [
+        {
+          "id": "dependencies-001",
+          "title": "List repository dependencies",
+          "description": "List repository dependencies. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-002",
+          "title": "Compare dependency manifests",
+          "description": "Compare dependency manifests. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-003",
+          "title": "Detect dependency version drift",
+          "description": "Detect dependency version drift. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-004",
+          "title": "Find outdated dependencies",
+          "description": "Find outdated dependencies. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-005",
+          "title": "Inspect Dependabot configuration",
+          "description": "Inspect Dependabot configuration. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-006",
+          "title": "Review dependency update pull requests",
+          "description": "Review dependency update pull requests. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-007",
+          "title": "Check lockfile presence",
+          "description": "Check lockfile presence. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-008",
+          "title": "Detect mismatched lockfiles",
+          "description": "Detect mismatched lockfiles. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-009",
+          "title": "Audit direct dependency licenses",
+          "description": "Audit direct dependency licenses. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-010",
+          "title": "Find unpinned dependencies",
+          "description": "Find unpinned dependencies. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-011",
+          "title": "Inspect transitive dependency risk",
+          "description": "Inspect transitive dependency risk. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-012",
+          "title": "Compare package manager policies",
+          "description": "Compare package manager policies. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-013",
+          "title": "Detect duplicate dependencies",
+          "description": "Detect duplicate dependencies. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-014",
+          "title": "Find abandoned package references",
+          "description": "Find abandoned package references. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-015",
+          "title": "Track vulnerable package versions",
+          "description": "Track vulnerable package versions. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-016",
+          "title": "Generate dependency upgrade plans",
+          "description": "Generate dependency upgrade plans. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-017",
+          "title": "Review SBOM artifacts",
+          "description": "Review SBOM artifacts. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-018",
+          "title": "Compare SBOM snapshots",
+          "description": "Compare SBOM snapshots. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-019",
+          "title": "Audit package provenance",
+          "description": "Audit package provenance. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-020",
+          "title": "Find oversized vendored dependencies",
+          "description": "Find oversized vendored dependencies. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-021",
+          "title": "Detect dependency cycles",
+          "description": "Detect dependency cycles. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-022",
+          "title": "Review release signature metadata",
+          "description": "Review release signature metadata. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-023",
+          "title": "Export dependency inventories",
+          "description": "Export dependency inventories. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-024",
+          "title": "Prepare dependency maintenance issues",
+          "description": "Prepare dependency maintenance issues. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        },
+        {
+          "id": "dependencies-025",
+          "title": "Generate supply-chain risk summaries",
+          "description": "Generate supply-chain risk summaries. Зависимости, обновления, лицензии, manifests, lockfiles и supply-chain risk.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "git-history",
+      "title": "Git Data & History",
+      "summary": "Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+      "capabilities": [
+        {
+          "id": "git-history-001",
+          "title": "Browse commit history",
+          "description": "Browse commit history. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-002",
+          "title": "Compare commit ancestry",
+          "description": "Compare commit ancestry. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-003",
+          "title": "Inspect individual commits",
+          "description": "Inspect individual commits. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-004",
+          "title": "Review commit file statistics",
+          "description": "Review commit file statistics. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-005",
+          "title": "Search commit messages",
+          "description": "Search commit messages. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-006",
+          "title": "Inspect annotated tags",
+          "description": "Inspect annotated tags. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-007",
+          "title": "Compare tag targets",
+          "description": "Compare tag targets. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-008",
+          "title": "Map branch divergence",
+          "description": "Map branch divergence. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-009",
+          "title": "Detect unusually large commits",
+          "description": "Detect unusually large commits. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-010",
+          "title": "Find binary blobs in history",
+          "description": "Find binary blobs in history. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-011",
+          "title": "Inspect file rename history",
+          "description": "Inspect file rename history. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-012",
+          "title": "Trace deleted file origins",
+          "description": "Trace deleted file origins. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-013",
+          "title": "Review commit signature metadata",
+          "description": "Review commit signature metadata. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-014",
+          "title": "Generate contributor history summaries",
+          "description": "Generate contributor history summaries. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-015",
+          "title": "Find commits without issue references",
+          "description": "Find commits without issue references. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-016",
+          "title": "Detect noisy commit patterns",
+          "description": "Detect noisy commit patterns. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-017",
+          "title": "Build release change timelines",
+          "description": "Build release change timelines. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-018",
+          "title": "Compare file histories",
+          "description": "Compare file histories. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-019",
+          "title": "Inspect Git tree structure",
+          "description": "Inspect Git tree structure. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-020",
+          "title": "Generate repository history reports",
+          "description": "Generate repository history reports. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-021",
+          "title": "Identify long-lived branches",
+          "description": "Identify long-lived branches. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-022",
+          "title": "Review merge commit patterns",
+          "description": "Review merge commit patterns. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-023",
+          "title": "Check accidental artifact commits",
+          "description": "Check accidental artifact commits. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-024",
+          "title": "Prepare history cleanup plans",
+          "description": "Prepare history cleanup plans. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        },
+        {
+          "id": "git-history-025",
+          "title": "Export commit provenance snapshots",
+          "description": "Export commit provenance snapshots. Коммиты, теги, деревья, сравнения, blame context и целостность истории.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "integrations",
+      "title": "Integrations & API",
+      "summary": "GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+      "capabilities": [
+        {
+          "id": "integrations-001",
+          "title": "Inspect authenticated GitHub identity",
+          "description": "Inspect authenticated GitHub identity. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "available"
+        },
+        {
+          "id": "integrations-002",
+          "title": "Check GitHub API rate limits",
+          "description": "Check GitHub API rate limits. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-003",
+          "title": "Validate fine-grained token permissions",
+          "description": "Validate fine-grained token permissions. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-004",
+          "title": "Review GitHub App installation access",
+          "description": "Review GitHub App installation access. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-005",
+          "title": "Map repository integration permissions",
+          "description": "Map repository integration permissions. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-006",
+          "title": "Inspect REST API response headers",
+          "description": "Inspect REST API response headers. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-007",
+          "title": "Prepare GraphQL query plans",
+          "description": "Prepare GraphQL query plans. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-008",
+          "title": "Validate API payload schemas",
+          "description": "Validate API payload schemas. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-009",
+          "title": "Track API error classes",
+          "description": "Track API error classes. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-010",
+          "title": "Detect API retry storms",
+          "description": "Detect API retry storms. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-011",
+          "title": "Apply bounded exponential backoff",
+          "description": "Apply bounded exponential backoff. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-012",
+          "title": "Cache repository metadata safely",
+          "description": "Cache repository metadata safely. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-013",
+          "title": "Review webhook integration contracts",
+          "description": "Review webhook integration contracts. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-014",
+          "title": "Inspect external status providers",
+          "description": "Inspect external status providers. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-015",
+          "title": "Map GitHub Actions integrations",
+          "description": "Map GitHub Actions integrations. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-016",
+          "title": "Generate integration inventories",
+          "description": "Generate integration inventories. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-017",
+          "title": "Audit callback URL allow-lists",
+          "description": "Audit callback URL allow-lists. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-018",
+          "title": "Review OAuth scope requests",
+          "description": "Review OAuth scope requests. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-019",
+          "title": "Prepare integration test fixtures",
+          "description": "Prepare integration test fixtures. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-020",
+          "title": "Export API diagnostics",
+          "description": "Export API diagnostics. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-021",
+          "title": "Compare provider capabilities",
+          "description": "Compare provider capabilities. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-022",
+          "title": "Detect incompatible API versions",
+          "description": "Detect incompatible API versions. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-023",
+          "title": "Generate integration migration notes",
+          "description": "Generate integration migration notes. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-024",
+          "title": "Prepare service ownership maps",
+          "description": "Prepare service ownership maps. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        },
+        {
+          "id": "integrations-025",
+          "title": "Review external integration failure modes",
+          "description": "Review external integration failure modes. GitHub API clients, integrations, permissions, schemas, rate limits и внешние инструменты.",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "fleet",
+      "title": "Fleet Operations",
+      "summary": "Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+      "capabilities": [
+        {
+          "id": "fleet-001",
+          "title": "Load configured repository fleet",
+          "description": "Load configured repository fleet. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-002",
+          "title": "Audit repository fleet completeness",
+          "description": "Audit repository fleet completeness. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-003",
+          "title": "Compare fleet settings",
+          "description": "Compare fleet settings. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-004",
+          "title": "Find missing fleet workflows",
+          "description": "Find missing fleet workflows. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-005",
+          "title": "Detect inconsistent default branches",
+          "description": "Detect inconsistent default branches. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-006",
+          "title": "Map repositories to owners",
+          "description": "Map repositories to owners. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-007",
+          "title": "Review fleet access boundaries",
+          "description": "Review fleet access boundaries. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-008",
+          "title": "Build fleet status overview",
+          "description": "Build fleet status overview. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-009",
+          "title": "Generate repository maintenance batches",
+          "description": "Generate repository maintenance batches. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-010",
+          "title": "Plan safe branch cleanup",
+          "description": "Plan safe branch cleanup. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-011",
+          "title": "Identify inactive fleet repositories",
+          "description": "Identify inactive fleet repositories. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-012",
+          "title": "Compare CI contracts across repos",
+          "description": "Compare CI contracts across repos. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-013",
+          "title": "Detect divergent workflow versions",
+          "description": "Detect divergent workflow versions. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-014",
+          "title": "Track fleet release readiness",
+          "description": "Track fleet release readiness. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-015",
+          "title": "Export fleet audit receipts",
+          "description": "Export fleet audit receipts. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-016",
+          "title": "Prepare repository migration batches",
+          "description": "Prepare repository migration batches. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-017",
+          "title": "Review fleet policy drift",
+          "description": "Review fleet policy drift. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-018",
+          "title": "Generate fleet documentation map",
+          "description": "Generate fleet documentation map. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-019",
+          "title": "Estimate fleet API request budgets",
+          "description": "Estimate fleet API request budgets. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-020",
+          "title": "Prepare fleet security reviews",
+          "description": "Prepare fleet security reviews. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-021",
+          "title": "Find repositories missing CODEOWNERS",
+          "description": "Find repositories missing CODEOWNERS. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-022",
+          "title": "Check fleet license metadata",
+          "description": "Check fleet license metadata. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-023",
+          "title": "Build cross-repository dependency maps",
+          "description": "Build cross-repository dependency maps. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-024",
+          "title": "Create fleet health snapshots",
+          "description": "Create fleet health snapshots. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        },
+        {
+          "id": "fleet-025",
+          "title": "Generate maintainer action queues",
+          "description": "Generate maintainer action queues. Массовая работа по allow-listed репозиториям, fleet drift, отчётам и планированию обслуживания.",
+          "status": "proposed"
+        }
+      ]
+    }
+  ]
+}
