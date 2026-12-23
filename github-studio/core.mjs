@@ -5,7 +5,7 @@ export function validateRepoPath(value) {
   if (!path) return "";
   if (path.includes("\\") || path.includes("\0")) throw new Error("Path contains a forbidden character.");
   for (const segment of path.split("/")) {
-    if (!segment || segment==="." || segment==="..") throw new Error("Path contains an unsafe segment.");
+    if (!segment || segment==="." || segment===".." || segment.includes(":")) throw new Error("Path contains an unsafe segment.");
     let decoded=segment;
     try { decoded=decodeURIComponent(segment); } catch { throw new Error("Path contains invalid URL encoding."); }
     if (decoded==="." || decoded===".." || decoded.includes("/") || decoded.includes("\\")) throw new Error("Path contains encoded traversal.");
