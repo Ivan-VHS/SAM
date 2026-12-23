@@ -36,6 +36,18 @@ block_pr() {
   fi
 }
 
+check_branch_protection() {
+  local phase="$1" protected
+  protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    echo "::notice::$phase branch protection state could not be read; refusing auto-merge"
+    return 1
+  }
+  if [[ "$protected" != "true" ]]; then
+    echo "::notice::$phase branch protection is not active; refusing auto-merge"
+    return 1
+  fi
+}
+
 review_state() {
   local reviews_json="$1" author="$2" expected_sha="$3"
   jq -r --arg author "$author" --arg sha "$expected_sha" '
@@ -126,6 +138,14 @@ while IFS= read -r encoded_pr; do
   fi
   if [[ "$mergeable" != "true" || "$mergeable_state" == "dirty" || "$mergeable_state" == "behind" || "$mergeable_state" == "unknown" || "$mergeable_state" == "blocked" ]]; then
     block_pr "GitHub has not confirmed a clean conflict-free merge state (mergeable=$mergeable, state=$mergeable_state)"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
+
+  if ! check_branch_protection "current"; then
+    block_pr "base branch protection is unavailable or disabled"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
@@ -240,6 +260,14 @@ while IFS= read -r encoded_pr; do
     echo "::endgroup::"
     continue
   fi
+
+  if ! check_branch_protection "final"; then
+    block_pr "base branch protection did not remain active at the final gate"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
   final_reviews="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" --jq '.[]' | jq -s '.')"
   final_review_state="$(review_state "$final_reviews" "$PR_AUTHOR" "$HEAD_SHA")"
   if [[ "$final_review_state" != "approved" ]]; then
