@@ -263,3 +263,65 @@ aside, .card, .stat, .quick, .embedded-app-surface {
     transform: none !important;
   }
 }
+
+/* Platform contrast support. Preserve the host palette in normal mode; when a
+   user requests stronger contrast, let system colors replace decorative material. */
+@media (prefers-contrast: more) {
+  .bar,
+  .hero,
+  .card,
+  aside,
+  .stat,
+  .quick,
+  .embedded-app-surface {
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar,
+  .hero,
+  .card,
+  aside,
+  .stat,
+  .quick,
+  .embedded-app-surface,
+  .embedded-app-frame {
+    forced-color-adjust: auto;
+    border: 1px solid CanvasText;
+    box-shadow: none !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  a,
+  .buttons a,
+  #quickLinks a {
+    color: LinkText;
+    border-color: LinkText;
+  }
+
+  button,
+  [role="button"],
+  .filter {
+    color: ButtonText;
+    background: ButtonFace;
+    border: 1px solid ButtonText;
+  }
+
+  input,
+  textarea,
+  select {
+    color: FieldText;
+    background: Field;
+    border: 1px solid FieldText;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 4px;
+  }
+}
