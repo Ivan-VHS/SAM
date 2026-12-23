@@ -5,8 +5,35 @@ CONFIG_FILE="${1:-.github/federation-repos.json}"
 POLICY_FILE="${SAM_POLICY_FILE:-.github/auto-merge-omega-policy.v1.json}"
 DRY_RUN="${DRY_RUN:-1}"
 
+# Color is presentation-only: it is enabled for an interactive terminal and
+# automatically disabled for pipes, CI capture, TERM=dumb and the NO_COLOR standard.
+COLOR_OUTPUT=0
+if [[ -t 1 && -t 2 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
+  COLOR_OUTPUT=1
+fi
+
+emit() {
+  local level="$1"
+  shift
+  local label color
+  case "$level" in
+    section) label="[FLEET-AUTOMERGE]"; color="1;33" ;;
+    action)  label="[ELIGIBLE]"; color="1;33" ;;
+    skip)    label="[SKIP]"; color="0;37" ;;
+    success) label="[REQUESTED]"; color="1;37" ;;
+    error)   label="[ERROR]"; color="1;31" ;;
+    *)       label="[INFO]"; color="0;37" ;;
+  esac
+
+  if [[ "$COLOR_OUTPUT" == "1" ]]; then
+    printf '\033[%sm%s\033[0m %s\n' "$color" "$label" "$*"
+  else
+    printf '%s %s\n' "$label" "$*"
+  fi
+}
+
 fail() {
-  printf '[ERROR] %s\n' "$*" >&2
+  emit error "$*" >&2
   exit 1
 }
 
@@ -51,13 +78,13 @@ ALLOW_FORKS="$(jq -r '.allow_fork_prs // false' "$POLICY_FILE")"
 REPOS="$(jq -r '.repositories[] | select(.enabled == true) | .repo' "$CONFIG_FILE")"
 
 [[ -n "$REPOS" ]] || {
-  echo "[FLEET-AUTOMERGE] No enabled repositories configured."
+  emit info "No enabled repositories configured."
   exit 0
 }
 
 while IFS= read -r repo; do
   [[ -n "$repo" ]] || continue
-  echo "[FLEET-AUTOMERGE] Scanning $repo"
+  emit section "Scanning $repo"
 
   allowed_bases="$(jq -c --arg repo "$repo" '.repositories[] | select(.repo == $repo) | (.base_branches // ["main"])' "$CONFIG_FILE")"
   prs_json="$(gh pr list -R "$repo" --state open --limit 100 --json number,title,isDraft,reviewDecision,labels,baseRefName,headRefOid)"
@@ -71,29 +98,29 @@ while IFS= read -r repo; do
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
 
     if [[ "$draft" == "true" ]]; then
-      echo "  -> #$number is a draft; skipped."
+      emit skip "PR #$number is a draft; skipped."
       continue
     fi
 
     if ! jq -e --arg base "$base" 'index($base) != null' <<<"$allowed_bases" >/dev/null; then
-      echo "  -> #$number targets unconfigured base '$base'; skipped."
+      emit skip "PR #$number targets unconfigured base '$base'; skipped."
       continue
     fi
 
     if [[ "$review" != "APPROVED" ]]; then
-      echo "  -> #$number has no approved human review; skipped."
+      emit skip "PR #$number has no approved human review; skipped."
       continue
     fi
 
     if [[ -z "$expected_head_sha" ]]; then
-      echo "  -> #$number has no current head SHA; skipped."
+      emit skip "PR #$number has no current head SHA; skipped."
       continue
     fi
 
     if ! jq -e --arg label "$AUTOMERGE_LABEL" '
       any(.labels[]?; ((.name // "") | ascii_downcase) == ($label | ascii_downcase))
     ' <<<"$pr" >/dev/null; then
-      echo "  -> #$number lacks explicit '$AUTOMERGE_LABEL' opt-in label; skipped."
+      emit skip "PR #$number lacks explicit '$AUTOMERGE_LABEL' opt-in label; skipped."
       continue
     fi
 
@@ -101,13 +128,13 @@ while IFS= read -r repo; do
       any(.labels[]?; ((.name // "") | ascii_downcase) as $name
         | any($blocked[]; ascii_downcase == $name))
     ' <<<"$pr" >/dev/null; then
-      echo "  -> #$number has a blocking label; skipped."
+      emit skip "PR #$number has a blocking label; skipped."
       continue
     fi
 
     conventional_title_re='^(feat|fix|chore|perf|refactor|test|docs|ci|revert)(\([^)]*\))?!?:[[:space:]].+'
     if [[ ! "$title" =~ $conventional_title_re ]]; then
-      echo "  -> #$number title is not Conventional Commits; skipped."
+      emit skip "PR #$number title is not Conventional Commits; skipped."
       continue
     fi
 
@@ -115,12 +142,12 @@ while IFS= read -r repo; do
     if ! pr_gate_json="$(gh api graphql \
       -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { headRefOid headRepository { nameWithOwner } latestReviews(first:100) { nodes { state commit { oid } author { __typename login } } pageInfo { hasNextPage } } reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
-      echo "  -> #$number approval or review-thread evidence is unavailable; skipped."
+      emit skip "PR #$number approval or review-thread evidence is unavailable; skipped."
       continue
     fi
 
     if [[ "$ALLOW_FORKS" != "true" ]] && [[ "$(jq -r '.data.repository.pullRequest.headRepository.nameWithOwner // ""' <<<"$pr_gate_json")" != "$repo" ]]; then
-      echo "  -> #$number is from a fork; skipped."
+      emit skip "PR #$number is from a fork; skipped."
       continue
     fi
 
@@ -140,17 +167,17 @@ while IFS= read -r repo; do
         and ($pr.reviewThreads.pageInfo.hasNextPage == false)
         and all($pr.reviewThreads.nodes[]; .isResolved == true)
     ' <<<"$pr_gate_json" >/dev/null; then
-      echo "  -> #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
+      emit skip "PR #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
       continue
     fi
 
     if ! checks_json="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)"; then
-      echo "  -> #$number checks are failed, pending, or unavailable; skipped."
+      emit skip "PR #$number checks are failed, pending, or unavailable; skipped."
       continue
     fi
 
     if ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" >/dev/null; then
-      echo "  -> #$number has no complete all-green check set; skipped."
+      emit skip "PR #$number has no complete all-green check set; skipped."
       continue
     fi
 
@@ -167,13 +194,13 @@ while IFS= read -r repo; do
     done <<<"$REQUIRED_CHECKS"
 
     if [[ -n "$missing_check" ]]; then
-      echo "  -> #$number is missing successful required check '$missing_check'; skipped."
+      emit skip "PR #$number is missing successful required check '$missing_check'; skipped."
       continue
     fi
 
     # Re-read the PR after review/check evaluation. Refuse a stale or changed snapshot.
     if ! final_pr="$(gh api "repos/$repo/pulls/$number" 2>/dev/null)"; then
-      echo "  -> #$number final PR snapshot is unavailable; skipped."
+      emit skip "PR #$number final PR snapshot is unavailable; skipped."
       continue
     fi
 
@@ -190,14 +217,14 @@ while IFS= read -r repo; do
           "$final_draft" != "false" || "$final_mergeable" != "true" ||
           "$final_mergeable_state" == "dirty" || "$final_mergeable_state" == "behind" ||
           "$final_mergeable_state" == "blocked" || "$final_mergeable_state" == "unknown" ]]; then
-      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped (state=$final_state head=$final_head expected=$expected_head_sha base=$final_base expected_base=$base repo=$final_repo expected_repo=$repo draft=$final_draft mergeable=$final_mergeable mergeable_state=$final_mergeable_state)."
+      emit skip "PR #$number identity/head/mergeability changed during evaluation; skipped (state=$final_state head=$final_head expected=$expected_head_sha base=$final_base expected_base=$base repo=$final_repo expected_repo=$repo draft=$final_draft mergeable=$final_mergeable mergeable_state=$final_mergeable_state)."
       continue
     fi
 
     # Recheck the full green status set after re-reading the exact PR head.
     if ! final_checks="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)" ||
        ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$final_checks" >/dev/null; then
-      echo "  -> #$number final check snapshot is not completely green; skipped."
+      emit skip "PR #$number final check snapshot is not completely green; skipped."
       continue
     fi
 
@@ -214,16 +241,16 @@ while IFS= read -r repo; do
     done <<<"$REQUIRED_CHECKS"
 
     if [[ -n "$missing_check" ]]; then
-      echo "  -> #$number final check snapshot lacks '$missing_check'; skipped."
+      emit skip "PR #$number final check snapshot lacks '$missing_check'; skipped."
       continue
     fi
 
     # Queue auto-merge only. GitHub re-evaluates all repository rules before merging.
     if [[ "$DRY_RUN" == "1" ]]; then
-      echo "  -> [DRY_RUN] eligible: gh pr merge $number -R $repo --auto --$METHOD"
+      emit action "[DRY_RUN] eligible: gh pr merge $number -R $repo --auto --$METHOD"
     else
       gh pr merge "$number" -R "$repo" --auto "--$METHOD"
-      echo "  -> #$number auto-merge requested; GitHub retains final policy enforcement."
+      emit success "PR #$number auto-merge requested; GitHub retains final policy enforcement."
     fi
   done < <(jq -c '.[]' <<<"$prs_json")
 done <<<"$REPOS"
