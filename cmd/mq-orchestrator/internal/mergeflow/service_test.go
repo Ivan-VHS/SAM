@@ -14,11 +14,21 @@ type actuatorStub struct {
 	err   error
 	node  string
 	sha   string
+	key   string
+	method MergeMethod
 }
 
-func (stub *actuatorStub) RequestAutoMerge(_ context.Context, nodeID string, expectedHeadSHA string) error {
+func (stub *actuatorStub) RequestAutoMerge(
+	_ context.Context,
+	idempotencyKey string,
+	nodeID string,
+	method MergeMethod,
+	expectedHeadSHA string,
+) error {
 	stub.calls++
+	stub.key = idempotencyKey
 	stub.node = nodeID
+	stub.method = method
 	stub.sha = expectedHeadSHA
 	return stub.err
 }
@@ -35,6 +45,7 @@ func eligibleCandidate() Candidate {
 		PullRequestNumber: 42,
 		NodeID: "PR_node_id",
 		HeadSHA: "0123456789abcdef0123456789abcdef01234567",
+		MergeMethod: MergeMethodSquash,
 	}
 }
 
@@ -96,7 +107,8 @@ func TestDispatchRequestsAutoMergeWithoutClaimingMergeCompletion(t *testing.T) {
 	if err != nil || !dispatched {
 		t.Fatalf("expected one Auto-Merge request: %+v %v", record, err)
 	}
-	if actuator.calls != 1 || actuator.node != candidate.NodeID || actuator.sha != candidate.HeadSHA {
+	if actuator.calls != 1 || actuator.key != "key-1" || actuator.node != candidate.NodeID ||
+		actuator.method != MergeMethodSquash || actuator.sha != candidate.HeadSHA {
 		t.Fatalf("unexpected actuator call: %+v", actuator)
 	}
 	if record.Phase != PhaseRequested {
