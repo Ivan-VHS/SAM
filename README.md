@@ -2,6 +2,8 @@
 
 > Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
 
+> **Design convergence:** [IVHS Visual Convergence 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PORTFOLIO_DESIGN_CONVERGENCE_2027.md) · [Product naming](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
+
 > **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
 > **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
 
@@ -145,7 +147,7 @@ SAM does not accept repository names, merge methods or branch targets from untru
 
 ## Neuro control plane (RVoid and portfolio integration)
 
-SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kaskad, VentuSample, OPlague and the MEMENTO local-first design constraints. The complete adoption map is in [neuro/docs/NEURO_INTEGRATION_MAP.md](neuro/docs/NEURO_INTEGRATION_MAP.md); copied-source provenance and license boundaries are in [neuro/UPSTREAM_COMPONENTS.md](neuro/UPSTREAM_COMPONENTS.md), with exact source blob pins in [neuro/UPSTREAM_MANIFEST.json](neuro/UPSTREAM_MANIFEST.json).
+SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, Duck, Kaskad, VentuSample, OPlague and the MEMENTO local-first design constraints. The complete adoption map is in [neuro/docs/NEURO_INTEGRATION_MAP.md](neuro/docs/NEURO_INTEGRATION_MAP.md); copied-source provenance and license boundaries are in [neuro/UPSTREAM_COMPONENTS.md](neuro/UPSTREAM_COMPONENTS.md), with exact source blob pins in [neuro/UPSTREAM_MANIFEST.json](neuro/UPSTREAM_MANIFEST.json).
 
 ### Implemented surfaces
 
@@ -154,7 +156,7 @@ SAM now integrates first-party neural work from RVoid/Reaper, Pytyliki, DAK, Kas
 - **Transformer descriptor:** the RVoid decoder-only Transformer v1 contract (RMSNorm, RoPE, GQA, SwiGLU) and parameter estimator are included. They validate architecture and artifact metadata; they do not load weights or execute Transformer inference.
 - **Cognitive/evidence operations:** Rust implements bounded numeric feature extraction, typed composition, evidence-backed inference, model prediction as a hypothesis, and counterexample-driven append-only revision. Reaper's Kontexa module adds a Structural Shield, semantic document chunking, context graph, glossary/numeric QA, deterministic motif timelines and heuristic rhythm/prosody signals. Its optional provider adapter is not invoked automatically and requires a separate admitted host route. Kaskad AXIOM and Vyunenko references remain explicit research specifications. K3-ETM-25 and K3-ETM-114 are retained as research registries and lifecycle plans only; the 2,850-stage snapshot records zero proven, implemented or independently reviewed models. Reaper's NeuroC profile is imported as a read-only neurodata contract: inspect/plan/simulate only, no execute mode, host dispatch or neural write/stimulation.
 - **Memory ledger:** Go and PostgreSQL keep only opaque local payload references, hashes, source provenance, purpose and expiry. A trusted local `MemoryConsentVerifier` must validate the explicit consent receipt before storage. Revocation/expiry produces a tombstone plus a payload-deletion request; physical deletion is not claimed until a trusted local storage adapter confirms it.
-- **Domain policies:** Reaper fixtures cover DAK user-mode neural admission, Pytyliki read-only neural-capacity recommendations, VentuSample offline worker-only audio processing, OPlague local device/driver evidence with approved host lifecycle operations delegated to its managed transaction executor, and Banka NeuroC metadata-only admission (inspect/plan/simulate, no execute, no neural writes, no host dispatch).
+- **Domain policies:** Reaper fixtures cover Duck user-mode neural admission, Pytyliki read-only neural-capacity recommendations, VentuSample offline worker-only audio processing, OPlague local device/driver evidence with approved host lifecycle operations delegated to its managed transaction executor, and Banka NeuroC metadata-only admission (inspect/plan/simulate, no execute, no neural writes, no host dispatch).
 
 ### Run the native neuro tests
 
