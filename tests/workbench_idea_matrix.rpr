@@ -31,11 +31,11 @@ each idea in first[5] {
 assert(not matrix["wm_page"](0, 257, 42)[0], "page size is bounded")
 assert(not matrix["wm_page"](0, 8, -1)[0], "negative seed is rejected")
 
-make filters := ["", "", "security", ""]
+make filters := ["", "", "database", ""]
 assert(matrix["wm_filter_valid"](filters), "known exact filter is accepted")
 make filtered := matrix["wm_filtered_page"](0, 3, 42, filters, 2048)
 assert(filtered[0] and size(filtered[5]) == 3, "filtered paging returns matching rows")
-assert(filtered[5][0]["domain"] == "security", "filter applies to returned rows")
+assert(filtered[5][0]["domain"] == "database", "filter applies to returned rows")
 assert(not matrix["wm_filter_valid"](["", "", "unknown-domain", ""]), "unknown filter values are rejected")
 
 make jsonl := matrix["wm_export_page"](first, "jsonl", false)
