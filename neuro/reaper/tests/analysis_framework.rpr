@@ -1,0 +1,59 @@
+import "../stdlib/analysis_framework.rpr" as analysis
+
+make source := analysis["analysis_stage"](
+    "source", "structural", [], ["document.source"], ["document.sections"], []
+)
+make semantic := analysis["analysis_stage"](
+    "semantic", "semantic", ["source"], ["document.sections"], ["analysis.signals"], []
+)
+make editorial := analysis["analysis_stage"](
+    "editorial", "editorial", ["semantic"], ["analysis.signals"], ["editorial.review"], []
+)
+make stages := [editorial, source, semantic]
+make planned := analysis["plan_analysis"](stages, ["editorial"], ["document.source"])
+
+assert(planned[0], "selected analysis plan should be valid")
+assert(planned[1] == "RPR-AFP-OK", "planner must return its stable success code")
+assert(planned[3]["ordered_stages"] == ["source", "semantic", "editorial"], "dependencies must be topologically ordered")
+assert(contains(planned[3]["available_outputs"], "editorial.review"), "final output must be available")
+assert(planned[3]["review_required"], "editorial approval must remain explicit")
+assert(not planned[3]["source_mutation"], "planning must not mutate the source document")
+assert(not planned[3]["publication"], "planning must not publish")
+
+make missing := analysis["plan_analysis"](
+    [analysis["analysis_stage"]("orphan", "structural", [], ["absent.input"], [], [])],
+    ["orphan"],
+    ["document.source"]
+)
+assert(not missing[0] and missing[1] == "RPR-AFP-0010", "missing stage inputs must fail closed")
+
+make forbidden := analysis["plan_analysis"](
+    [analysis["analysis_stage"]("unsafe", "editorial", [], [], [], ["publish"])],
+    ["unsafe"],
+    []
+)
+assert(not forbidden[0] and forbidden[1] == "RPR-AFP-0005", "publication effects must be rejected")
+
+make unknown := analysis["plan_analysis"](stages, ["not-a-stage"], ["document.source"])
+assert(not unknown[0] and unknown[1] == "RPR-AFP-0008", "unknown selected stages must fail closed")
+
+make duplicate := analysis["plan_analysis"]([source, source], ["source"], ["document.source"])
+assert(not duplicate[0] and duplicate[1] == "RPR-AFP-0003", "duplicate stage ids must be rejected")
+
+make cycle_a := analysis["analysis_stage"]("cycle-a", "structural", ["cycle-b"], [], [], [])
+make cycle_b := analysis["analysis_stage"]("cycle-b", "semantic", ["cycle-a"], [], [], [])
+make cycle := analysis["plan_analysis"]([cycle_a, cycle_b], ["cycle-a"], [])
+assert(not cycle[0] and cycle[1] == "RPR-AFP-0009", "dependency cycles must be rejected")
+
+make evidence0 := analysis["evidence_empty"]()
+make evidence1 := analysis["evidence_record"](evidence0, "structure", true, "")
+assert(evidence1[0], "valid evidence should be recorded")
+assert(analysis["evidence_ready"](evidence1[3]), "all-passing evidence should be ready for review")
+make evidence2 := analysis["evidence_record"](evidence1[3], "semantic", false, "missing semantic signal")
+assert(evidence2[0], "failed evidence should still be recorded")
+assert(not analysis["evidence_ready"](evidence2[3]), "failed evidence must block editorial readiness")
+assert(evidence2[3]["stages_run"] == 2, "stage count must be exact")
+assert(evidence2[3]["stages_failed"] == 1, "failed stage count must be exact")
+assert(size(evidence2[3]["diagnostics"]) == 1, "diagnostics must preserve failed stage context")
+
+emit "SAM_ANALYSIS_FRAMEWORK_RPR_V1:PASS"
