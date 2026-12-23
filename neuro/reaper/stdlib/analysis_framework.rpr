@@ -2,7 +2,7 @@
 # Pure planning only: no document writes, publication, network or host I/O.
 # Ported from neuro/kontexa/frameworks.py; Python remains a parity oracle.
 
-make AFP_MAX_STAGES := 256
+make AFP_MAX_STAGES := 128
 make AFP_LAYERS := ["structural", "semantic", "editorial", "evidence"]
 make AFP_FORBIDDEN := ["document.write", "publish", "send", "identity.infer", "consent.override"]
 
@@ -133,7 +133,7 @@ craft _visit_stage(stages, target, active, done, ordered) {
 
 export craft plan_analysis(stages, selected, initial_outputs) {
     when kind(stages) != "list" or size(stages) > AFP_MAX_STAGES {
-        yield _failure("RPR-AFP-0001", "stages must be a list of at most 256 entries")
+        yield _failure("RPR-AFP-0001", "stages must be a list of at most 128 entries")
     }
     when not _valid_text_list(selected) or not _valid_text_list(initial_outputs) {
         yield _failure("RPR-AFP-0001", "selected and initial_outputs must be bounded text lists")
