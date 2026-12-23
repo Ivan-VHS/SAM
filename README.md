@@ -1,6 +1,7 @@
 # SAM — Safe Auto-Merge
 
 > Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+> **Portfolio design:** [IVHS Modern 2027 — shared visual and interaction standard](https://github.com/Ivan-VHS/Reaper/blob/0c7c6a599862b29cdb51e11000d745babe6e38b3/docs/IVHS_PORTFOLIO_DESIGN_SYSTEM_2027.md). Product-specific identity and domain semantics remain authoritative.
 
 > **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
 > **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
