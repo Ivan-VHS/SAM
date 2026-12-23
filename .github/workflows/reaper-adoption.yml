@@ -5,6 +5,8 @@ on:
     branches: [main, "feat/**", "integration/**"]
     paths:
       - "federation/reaper-adoption.v1.rpr"
+      - "neuro/reaper/stdlib/analysis_framework.rpr"
+      - "neuro/reaper/tests/analysis_framework.rpr"
       - ".github/workflows/reaper-adoption.yml"
   pull_request:
     paths:
@@ -47,3 +49,9 @@ jobs:
         run: |
           python -m reaper .reaper-toolchain/federation/reaper-nine-repository-adoption.v1.rpr | tee reaper-matrix.out
           grep -qx "REAPER_NINE_REPOSITORY_ADOPTION_V1:PASS" reaper-matrix.out
+      - name: Parse and type-check the Kontexa Reaper framework
+        run: python -m reaper --check neuro/reaper/tests/analysis_framework.rpr
+      - name: Execute the Kontexa Reaper framework tests
+        run: |
+          python -m reaper neuro/reaper/tests/analysis_framework.rpr | tee analysis-framework.out
+          grep -qx "SAM_ANALYSIS_FRAMEWORK_RPR_V1:PASS" analysis-framework.out
