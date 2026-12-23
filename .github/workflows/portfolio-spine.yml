@@ -1,0 +1,28 @@
+name: Portfolio architecture spine
+
+on:
+  push:
+    branches: [main, "feat/**", "architecture/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-spine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  architecture:
+    name: Domain and monolith conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Run shared portfolio spine action
+        uses: Ivan-VHS/DAK/.github/actions/portfolio-spine@a3ce929afd1af43da2cfb7f55b40ec8ee8ce8647
+        with:
+          manifest: .architecture/portfolio-spine.v1.json
