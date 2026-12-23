@@ -1,0 +1,252 @@
+{
+  "schema": "ivhs.sam.integrations.frontend.v1",
+  "repository": "Ivan-VHS/SAM",
+  "projects": [
+    {
+      "id": "sam",
+      "name": "SAM",
+      "eyebrow": "GATEHOUSE / POLICY / GITHUB ORCHESTRATION",
+      "summary": "Единое управляющее ядро: нормализация доказательств, merge policy, queue planning, аудит репозиториев и запросы GitHub auto-merge.",
+      "accent": "blue",
+      "license": "Project-owned",
+      "root": "",
+      "entry": "cmd/mq-orchestrator/main.go",
+      "run": "python tools/samctl.py verify --repo . && python tools/samctl.py fleet dry-run",
+      "docs": "README.md",
+      "status": "Primary control plane",
+      "features": [
+        {
+          "name": "Gatehouse Merge Policy",
+          "detail": "Оценивает eligibility PR, required checks, approvals, resolved threads, labels и repository policy. GitHub остаётся authority окончательного merge.",
+          "path": "policy/merge_queue_policy.rpr",
+          "group": "policy"
+        },
+        {
+          "name": "Queue Orchestrator",
+          "detail": "Планирование и reconciliation очереди; доменные модули передают только типизированные ссылки на evidence.",
+          "path": "cmd/mq-orchestrator/main.go",
+          "group": "orchestration"
+        },
+        {
+          "name": "SAM Control CLI",
+          "detail": "Проверка репозитория, workflow contracts, audit и безопасный dry-run fleet операций.",
+          "path": "tools/samctl.py",
+          "group": "apps"
+        },
+        {
+          "name": "Merge Gate Contract",
+          "detail": "Нормативный cross-language контракт для одного решения о допуске PR.",
+          "path": "contracts/merge_gate.v1.json",
+          "group": "policy"
+        },
+        {
+          "name": "Polyglot Contract Suite",
+          "detail": "Общие fixtures и conformance tests для языковых адаптеров.",
+          "path": ".github/workflows/polyglot-contracts.yml",
+          "group": "native"
+        },
+        {
+          "name": "Control Center",
+          "detail": "Интерфейс SAM и единая точка входа в Ynifed и MEMENTO.",
+          "path": "control-center/index.html",
+          "group": "apps"
+        }
+      ],
+      "commands": [
+        "python tools/samctl.py verify --repo .",
+        "python tools/samctl.py audit --repo . --format json",
+        "python tools/samctl.py fleet dry-run",
+        "python tools/samctl.py fleet request --confirm"
+      ],
+      "external": true
+    },
+    {
+      "id": "ynifed",
+      "name": "Ynifed",
+      "eyebrow": "DECISION ARCHIVE / YNI / PROOF",
+      "summary": "Engineering decision archive, bounded YNI federation language, database-only Ynifed Data Language, Reaper-owned Nexus and alpha contract-proof compiler.",
+      "accent": "raspberry",
+      "license": "MIT",
+      "root": "integrations/upstream/Ynifed",
+      "entry": "desktop/ynifed_desktop.py",
+      "run": "python integrations/upstream/Ynifed/desktop/ynifed_desktop.py",
+      "docs": "docs/README.md",
+      "status": "Source snapshot supplied in integration bundle",
+      "features": [
+        {
+          "name": "Decision Archive",
+          "detail": "SQLite-backed decisions, alternatives, context, lifecycle, revisions, JSON/GraphML export and SHA-256 audit chain.",
+          "path": "src/ynifed/__main__.py",
+          "group": "archive"
+        },
+        {
+          "name": "Decision Graph",
+          "detail": "Typed decision and repository relationships with provenance and bounded traversal.",
+          "path": "src/core/graph.rpr",
+          "group": "archive"
+        },
+        {
+          "name": "YNI federation language",
+          "detail": "C11 lexer/parser/validator for repository identities and typed read-only links.",
+          "path": "native/src/ynifed.c",
+          "group": "native"
+        },
+        {
+          "name": "Ynifed Data Language",
+          "detail": "Database-only .ynq v0.1 and VAULT v0.2 contracts with bounded in-memory evaluation.",
+          "path": "native/ynifed_db/src/ynifed_db_v2.c",
+          "group": "native"
+        },
+        {
+          "name": "Ynifed-Core proof prototype",
+          "detail": "Constrained .ynf frontend and contract proof engine; Z3 is optional.",
+          "path": "src/ynifed_core/__main__.py",
+          "group": "compiler"
+        },
+        {
+          "name": "Ynifed Nexus",
+          "detail": "Reaper-owned catalog, provider/consumer contracts and NQL application/query plans.",
+          "path": "apps/nexus/ynifed_nexus.rpr",
+          "group": "reaper"
+        },
+        {
+          "name": "Workbench desktop",
+          "detail": "Local desktop decision workspace with timeline and revision editing.",
+          "path": "desktop/ynifed_desktop.py",
+          "group": "apps"
+        },
+        {
+          "name": "Mini-app workspace",
+          "detail": "Product mini-app container from the original project.",
+          "path": "mini-apps/index.html",
+          "group": "apps"
+        }
+      ],
+      "commands": [
+        "python -m pip install -e integrations/upstream/Ynifed",
+        "python -m pip install -e \"integrations/upstream/Ynifed[proof]\"",
+        "make -C integrations/upstream/Ynifed/native test"
+      ]
+    },
+    {
+      "id": "memento",
+      "name": "MEMENTO",
+      "eyebrow": "RIFT / CAPSULE / LOCAL CONTEXT",
+      "summary": "Local-first task and context engine: typed task/memo/alert records, deterministic queries and notifications, bounded history, Capsule persistence and recovery.",
+      "accent": "yellow",
+      "license": "Apache-2.0",
+      "root": "integrations/upstream/MEMENTO",
+      "entry": "apps/desktop/src/main.cpp",
+      "run": "cmake -S integrations/upstream/MEMENTO/native/rift -B build/memento-rift -DBUILD_TESTING=ON && cmake --build build/memento-rift --parallel && ctest --test-dir build/memento-rift --output-on-failure",
+      "docs": "docs/README.md",
+      "status": "Source snapshot supplied in integration bundle",
+      "features": [
+        {
+          "name": "RIFT domain contracts",
+          "detail": "Typed task, memo and alert stickers with bounded fields, validation and monotonic revisions.",
+          "path": "rift/domain.rpr",
+          "group": "domain"
+        },
+        {
+          "name": "Lifecycle and history",
+          "detail": "Explicit active/archive/crystallize transitions with bounded before/after event history.",
+          "path": "rift/interaction.rpr",
+          "group": "domain"
+        },
+        {
+          "name": "Capsule persistence",
+          "detail": "Atomic local snapshots, revisions, integrity checks, recovery and stale-safe undo.",
+          "path": "rift/persistence.rpr",
+          "group": "storage"
+        },
+        {
+          "name": "Deterministic notification projection",
+          "detail": "Pure time-injected notification decisions; no hidden polling or push delivery.",
+          "path": "rift/notifications.rpr",
+          "group": "domain"
+        },
+        {
+          "name": "RIFT query and view models",
+          "detail": "Type, status, priority, tag and text filtering over validated records.",
+          "path": "rift/query.rpr",
+          "group": "domain"
+        },
+        {
+          "name": "Native C11 RIFT library",
+          "detail": "Native record/lifecycle and Capsule/WAL implementation with CTest coverage.",
+          "path": "native/rift/src/rift.c",
+          "group": "native"
+        },
+        {
+          "name": "Desktop Workbench",
+          "detail": "Native Qt/C++ desktop surface over the RIFT workspace model.",
+          "path": "apps/desktop/src/main.cpp",
+          "group": "apps"
+        },
+        {
+          "name": "MORA integration profile",
+          "detail": "Explicit layout and presentation contract for a future host surface.",
+          "path": "integrations/mora/rift_ui_profile.rpr",
+          "group": "reaper"
+        }
+      ],
+      "commands": [
+        "cmake -S integrations/upstream/MEMENTO/native/rift -B build/memento-rift -DBUILD_TESTING=ON",
+        "cmake --build build/memento-rift --parallel",
+        "ctest --test-dir build/memento-rift --output-on-failure",
+        "python -m reaper --check integrations/upstream/MEMENTO/rift/main.rpr"
+      ]
+    }
+  ],
+  "integrationMesh": {
+    "title": "Unified workflow mesh",
+    "subtitle": "Evidence → local context → policy gate → GitHub auto-merge",
+    "contract": "integrations/mesh/mesh.v1.json",
+    "flows": [
+      {
+        "id": "decision-to-delivery",
+        "name": "Decision → delivery",
+        "steps": [
+          {
+            "owner": "Ynifed",
+            "action": "Capture decision, alternatives and source digests"
+          },
+          {
+            "owner": "MEMENTO",
+            "action": "Append lifecycle event and preserve local recovery point"
+          },
+          {
+            "owner": "SAM",
+            "action": "Evaluate PR evidence against Gatehouse policy"
+          },
+          {
+            "owner": "GitHub",
+            "action": "Complete merge only when host rules and checks pass"
+          }
+        ]
+      },
+      {
+        "id": "review-recovery",
+        "name": "Review → recovery",
+        "steps": [
+          {
+            "owner": "SAM",
+            "action": "Observe repository and PR state"
+          },
+          {
+            "owner": "Ynifed",
+            "action": "Resolve the decision and provenance references"
+          },
+          {
+            "owner": "MEMENTO",
+            "action": "Inspect history and prepare a restore preview"
+          },
+          {
+            "owner": "SAM",
+            "action": "Re-evaluate current head; never restore or merge implicitly"
+          }
+        ]
+      }
+    ]
+  }
+}

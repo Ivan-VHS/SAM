@@ -5,8 +5,8 @@ on:
     types: [submitted, edited, dismissed]
   workflow_run:
     workflows:
+      - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
-      - "Orchestration Contract"
     types: [completed]
   push:
     branches: [main]
@@ -74,6 +74,7 @@ jobs:
             .merge_method == "squash" and
             (.require_human_approval == true or .require_copilot_approval == true) and
             .require_current_head_approval == true and
+            .require_branch_protection == true and
             .require_resolved_review_threads == true and
             (.required_workflows | type == "array" and length > 0)
           ' .github/auto-merge-omega-policy.v1.json >/dev/null
