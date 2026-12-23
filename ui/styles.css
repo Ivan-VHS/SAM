@@ -84,3 +84,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
   *,*::before,*::after { transition-duration:.01ms!important; animation-duration:.01ms!important; }
 }
 
+/* UTKA Noir / Signal Yellow — SAM control-room default skin. */
+:root{
+  color-scheme:dark;
+  --canvas:#08090B;
+  --surface:#111318;
+  --raised:#191D24;
+  --glass:rgba(17,19,24,.9);
+  --line:rgba(244,244,240,.12);
+  --text:#F4F4F0;
+  --secondary:#CFD2D7;
+  --muted:#9298A2;
+  --accent:#FFD600;
+  --accent-hover:#FFF1A3;
+  --good:#91C49E;
+  --bad:#DF8880;
+  --info:#A6BEDB;
+}
+body{
+  color:var(--text);
+  background:
+    radial-gradient(ellipse at 74% -28%,rgba(255,214,0,.075),transparent 42rem),
+    linear-gradient(145deg,#08090B,#0D0F13 65%,#08090B);
+}
+.sidebar{background:rgba(12,14,18,.88)}
+.topbar{background:rgba(8,9,11,.84)}
+.brand-mark{color:#08090B;background:var(--accent);box-shadow:0 8px 24px rgba(255,214,0,.12)}
+.nav.active{background:rgba(255,214,0,.08);color:var(--accent);box-shadow:inset 2px 0 var(--accent)}
+.button.primary{color:#08090B;background:var(--accent);border-color:var(--accent)}
+.button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.metric,.card{background:linear-gradient(145deg,rgba(25,29,36,.94),rgba(15,18,23,.98));border-color:rgba(255,255,255,.1)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
