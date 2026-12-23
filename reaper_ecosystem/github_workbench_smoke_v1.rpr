@@ -1,0 +1,37 @@
+# SAM GitHub Workbench Reaper conformance smoke — v1.
+# Run in the Reaper ecosystem conformance environment from this directory.
+
+import "github_workbench_catalog_v1.rpr" as catalog
+import "github_workbench_generator_v1.rpr" as ideas
+import "github_workbench_pipeline_v1.rpr" as pipeline
+import "github_workbench_security_v1.rpr" as security
+import "domain_contract_v1.rpr" as sam
+
+make core := catalog["core_component_catalog"]()
+make capabilities := catalog["capability_catalog"]()
+make seed_ideas := ideas["idea_catalog"]()
+make stages := pipeline["pipeline_stage_catalog"]()
+
+assert(catalog["validate_core_catalog"](core), "five core workbench components must validate")
+assert(size(core) == 5, "workbench core catalog must contain five components")
+assert(catalog["validate_capability_catalog"](capabilities), "twelve GitHub workbench directions must validate")
+assert(size(capabilities) == 12, "capability catalog must contain twelve directions")
+assert(ideas["seed_idea_count"]() == 1512, "seed matrix count must be 6 x 7 x 9 x 4")
+assert(ideas["validate_idea_matrix"](seed_ideas, ideas["workbench_triggers"](), ideas["workbench_actions"](), ideas["workbench_domains"](), ideas["workbench_surfaces"]()), "generated idea matrix must validate")
+assert(size(seed_ideas) == 1512, "seed idea generator must produce every bounded combination")
+assert(pipeline["validate_pipeline_stages"](stages), "pipeline stages must validate")
+assert(pipeline["workbench_transition_valid"]("declared", "normalized"), "normalization must follow declaration")
+assert(not pipeline["workbench_transition_valid"]("declared", "requested"), "host requests cannot skip verification and review")
+assert(not pipeline["workbench_direct_merge_allowed"](), "workbench must not merge directly")
+assert(not pipeline["workbench_force_push_allowed"](), "workbench must not force-push")
+assert(not pipeline["workbench_branch_protection_bypass_allowed"](), "branch protection must not be bypassed")
+assert(security["effect_permitted"]("github.auto_merge.request", "sam-github-actuator"), "auto-merge request belongs to the SAM actuator")
+assert(not security["effect_permitted"]("github.auto_merge.request", "sam-workbench-host-adapter"), "workbench adapter cannot become a competing merge actuator")
+assert(not security["effect_permitted"]("github.merge.immediate", "sam-github-actuator"), "immediate merge is not an allowed effect")
+assert(not security["effect_permitted"]("git.force_push", "sam-workbench-host-adapter"), "force-push is not an allowed effect")
+assert(not security["workbench_secret_logging_allowed"](), "secret values must never be logged")
+assert(not security["workbench_ambient_network_allowed"](), "network access must remain explicit")
+assert(not security["workbench_arbitrary_shell_allowed"](), "plans cannot inject arbitrary shell commands")
+assert(not sam["controller_force_push_allowed"](), "existing SAM policy must continue to deny force-push")
+
+emit "SAM_GITHUB_WORKBENCH_RPR_V1:PASS"

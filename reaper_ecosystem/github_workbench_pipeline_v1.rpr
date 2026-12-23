@@ -1,0 +1,121 @@
+# SAM GitHub Workbench planning pipeline — Reaper v1.
+# This is a proposal/evidence state machine, not a production GitHub controller.
+# The existing SAM Gatehouse and GitHub Actuator remain authoritative.
+
+export make GITHUB_WORKBENCH_PIPELINE_SCHEMA := "sam.github-workbench.pipeline.v1"
+
+# Stage row: [stage_id, purpose, owning_boundary].
+export craft pipeline_stage_catalog() {
+    yield [
+        ["observe", "Capture event, repository identity and source revision.", "approved SAM intake adapter"],
+        ["normalize", "Normalize refs, diff metadata, checks, reviews and policy evidence.", "SAM intake and evidence adapters"],
+        ["snapshot", "Pin base/head identities and bounded context inputs.", "read-only repository adapter"],
+        ["plan", "Create a typed plan with dependencies, budgets and expected artifacts.", "Reaper planner contract"],
+        ["sandbox", "Run approved tests, linters and benchmarks in an ephemeral worktree.", "isolated runner"],
+        ["verify", "Validate exit codes, patch identity, test evidence and resource limits.", "conformance checks"],
+        ["present", "Show diff, risk, provenance and requested permissions to a human.", "CLI, TUI, PR or dashboard surface"],
+        ["request", "Submit an approved, idempotent effect request to the owning SAM adapter.", "single approved host adapter"],
+        ["reconcile", "Record accepted, queued, completed, failed or unknown host outcome.", "SAM receipt and reconciliation layer"]
+    ]
+}
+
+export craft valid_pipeline_stage(row) {
+    when kind(row) != "list" or size(row) != 3 { yield false }
+    each value in row {
+        when kind(value) != "text" or size(value) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft validate_pipeline_stages(rows) {
+    when kind(rows) != "list" or size(rows) != 9 { yield false }
+    each row in rows {
+        when not valid_pipeline_stage(row) { yield false }
+    }
+    yield true
+}
+
+# Transitions are linear by default. Failure, cancellation and unknown host
+# results are handled as explicit terminal/reconciliation states, never success.
+export craft workbench_transition_valid(current_state, next_state) {
+    when current_state == "declared" and next_state == "normalized" { yield true }
+    when current_state == "normalized" and next_state == "snapshotted" { yield true }
+    when current_state == "snapshotted" and next_state == "planned" { yield true }
+    when current_state == "planned" and next_state == "sandboxed" { yield true }
+    when current_state == "sandboxed" and next_state == "verified" { yield true }
+    when current_state == "verified" and next_state == "presented" { yield true }
+    when current_state == "presented" and next_state == "approved" { yield true }
+    when current_state == "approved" and next_state == "requested" { yield true }
+    when current_state == "requested" and next_state == "reconciled" { yield true }
+    when current_state == "declared" and next_state == "blocked" { yield true }
+    when current_state == "normalized" and next_state == "blocked" { yield true }
+    when current_state == "snapshotted" and next_state == "blocked" { yield true }
+    when current_state == "planned" and next_state == "blocked" { yield true }
+    when current_state == "sandboxed" and next_state == "failed" { yield true }
+    when current_state == "sandboxed" and next_state == "cancelled" { yield true }
+    when current_state == "verified" and next_state == "blocked" { yield true }
+    when current_state == "presented" and next_state == "rejected" { yield true }
+    when current_state == "requested" and next_state == "unknown" { yield true }
+    when current_state == "requested" and next_state == "failed" { yield true }
+    yield false
+}
+
+export craft valid_host_outcome(outcome) {
+    when outcome == "accepted" or outcome == "queued" or outcome == "completed" or
+         outcome == "cancelled" or outcome == "failed" or outcome == "unknown" {
+        yield true
+    }
+    yield false
+}
+
+export craft revision_digest_valid(value) {
+    when kind(value) != "text" { yield false }
+    when size(value) != 40 and size(value) != 64 { yield false }
+    each character in lower(value) {
+        when not contains("0123456789abcdef", character) { yield false }
+    }
+    yield true
+}
+
+export craft sha256_valid(value) {
+    when kind(value) != "text" or size(value) != 64 { yield false }
+    each character in lower(value) {
+        when not contains("0123456789abcdef", character) { yield false }
+    }
+    yield true
+}
+
+# Patch snapshot:
+# [base_revision, head_revision, patch_sha256, test_state, review_state, human_approved].
+export craft valid_patch_snapshot(snapshot) {
+    when kind(snapshot) != "list" or size(snapshot) != 6 { yield false }
+    when not revision_digest_valid(snapshot[0]) or not revision_digest_valid(snapshot[1]) { yield false }
+    when not sha256_valid(snapshot[2]) { yield false }
+    when kind(snapshot[3]) != "text" or kind(snapshot[4]) != "text" { yield false }
+    when kind(snapshot[5]) != "boolean" { yield false }
+    yield true
+}
+
+export craft patch_admission_decision(snapshot) {
+    when not valid_patch_snapshot(snapshot) { yield ["DENY", "invalid-patch-evidence"] }
+    when snapshot[3] != "success" { yield ["DENY", "verification-not-green"] }
+    when snapshot[4] != "approved" { yield ["DENY", "human-review-required"] }
+    when snapshot[5] != true { yield ["DENY", "explicit-approval-required"] }
+    yield ["ACCEPT-REVIEWED-ARTIFACT", "ready-for-approved-host-adapter"]
+}
+
+export craft workbench_direct_merge_allowed() {
+    yield false
+}
+
+export craft workbench_force_push_allowed() {
+    yield false
+}
+
+export craft workbench_branch_protection_bypass_allowed() {
+    yield false
+}
+
+export craft workbench_auto_merge_actuator_owner() {
+    yield "SAM-GitHub-Actuator"
+}
