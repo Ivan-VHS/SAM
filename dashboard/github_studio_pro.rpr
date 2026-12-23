@@ -1,0 +1,263 @@
+# GitHub Studio Pro for SAM — Reaper action catalog v1.
+# Ported from the 34-action GitHub Studio Pro source.
+#
+# This is a deterministic policy/catalog module. It performs no network,
+# filesystem, Git, GitHub or credential operations.
+# Read and plan actions are host-adapter requests. The only permitted
+# mutation path is the existing SAM GitHub auto-merge request adapter.
+# GitHub remains responsible for the actual merge after its own rules pass.
+
+import "../policy/reaper_merge_application.rpr" as merge
+import "experience_shell.rpr" as shell
+
+export make GITHUB_STUDIO_SCHEMA := "sam.github-studio-pro.rpr.v1"
+export make GITHUB_STUDIO_SCOPE := "sam_queue_dashboard"
+export make GITHUB_STUDIO_ACTION_COUNT := 34
+export make GITHUB_STUDIO_CATEGORY_COUNT := 7
+
+export craft category_catalog() {
+    yield [
+        ["repo", "Repository and branches", 7],
+        ["commits", "Commits and history", 6],
+        ["remote", "Remote repository", 4],
+        ["stash", "Stash and diff", 4],
+        ["pr", "Pull requests and code review", 5],
+        ["ci", "CI/CD, Actions and Issues", 5],
+        ["settings", "Settings and utilities", 3]
+    ]
+}
+
+# Action record:
+# [id, category, title, capability, mode, enabled, boundary]
+# mode is one of read, plan, request, blocked, unsupported.
+# "enabled" means that this action may be prepared by a host adapter;
+# it never means that this pure Reaper module performs the operation.
+
+export craft action_catalog() {
+    yield [
+        # 1. Repository and branches (7)
+        ["repo.list", "repo", "List configured repositories", "sam.repository.read", "read", true, "Read only; configured allow-list is authoritative"],
+        ["repo.inspect", "repo", "Inspect repository metadata", "sam.repository.read", "read", true, "Read-only repository metadata"],
+        ["repo.branches", "repo", "List branch references", "sam.repository.read", "read", true, "Read-only branch inventory"],
+        ["repo.compare_refs", "repo", "Compare branch or tag references", "sam.repository.read", "read", true, "Comparison only; no ref update"],
+        ["repo.rulesets", "repo", "Inspect branch rules and rulesets", "sam.policy.read", "read", true, "Inspection only; never weaken protections"],
+        ["repo.allowlist.proposal", "repo", "Prepare an allow-list change proposal", "sam.settings.write", "plan", true, "Produces a proposal; host configuration is not changed"],
+        ["repo.delete", "repo", "Delete repository", "sam.repository.write", "blocked", false, "Repository deletion is outside SAM Studio"],
+        
+        # 2. Commits and history (6)
+        ["commit.list", "commits", "List repository commits", "sam.commit.read", "read", true, "Read-only commit history"],
+        ["commit.inspect", "commits", "Inspect a commit", "sam.commit.read", "read", true, "Read-only commit metadata"],
+        ["commit.compare", "commits", "Compare commits", "sam.commit.read", "read", true, "Read-only comparison"],
+        ["commit.patch", "commits", "Inspect commit patch", "sam.commit.read", "read", true, "Patch inspection only"],
+        ["commit.graph", "commits", "Build a commit graph view", "sam.commit.read", "plan", true, "Derived view; does not rewrite history"],
+        ["commit.rewrite", "commits", "Create or rewrite commits", "sam.local_git.write", "unsupported", false, "Requires a local Git workspace not owned by SAM"],
+        
+        # 3. Remote repository (4)
+        ["remote.inspect", "remote", "Inspect remote metadata", "sam.repository.read", "read", true, "Read-only remote metadata"],
+        ["remote.fetch_metadata", "remote", "Refresh remote metadata snapshot", "sam.repository.read", "read", true, "Refreshes host evidence only; not git fetch"],
+        ["remote.pull", "remote", "Pull into a local workspace", "sam.local_git.write", "unsupported", false, "No local working-tree adapter in this SAM module"],
+        ["remote.push", "remote", "Push local commits", "sam.local_git.write", "unsupported", false, "No local Git push adapter in this SAM module"],
+        
+        # 4. Stash and diff (4)
+        ["diff.changed_paths", "stash", "Inspect changed paths from a PR", "sam.pull_request.read", "read", true, "Uses host-reported PR file evidence"],
+        ["diff.pull_request", "stash", "Inspect pull request diff", "sam.pull_request.read", "read", true, "Read-only PR diff"],
+        ["diff.summary", "stash", "Prepare a diff summary", "sam.pull_request.read", "plan", true, "Derived summary; no patch is applied"],
+        ["stash.apply", "stash", "Create, apply or restore Git stash", "sam.local_git.write", "unsupported", false, "Requires a local Git working tree"],
+        
+        # 5. Pull requests and code review (5)
+        ["pr.list", "pr", "List pull requests", "sam.pull_request.read", "read", true, "Read-only PR inventory"],
+        ["pr.inspect", "pr", "Inspect pull request details", "sam.pull_request.read", "read", true, "Read-only PR details"],
+        ["pr.review_evidence", "pr", "Inspect approvals and review threads", "sam.reviews.read", "read", true, "Missing or stale evidence fails closed"],
+        ["pr.evaluate_gate", "pr", "Evaluate canonical merge eligibility", "sam.queue.read", "plan", true, "Uses the existing Reaper merge gate"],
+        ["pr.request_automerge", "pr", "Request GitHub auto-merge after gate approval", "sam.automerge.request", "request", true, "Request only; GitHub performs the eventual merge"],
+        
+        # 6. CI/CD, Actions and Issues (5)
+        ["ci.workflow_list", "ci", "List GitHub Actions workflows", "sam.checks.read", "read", true, "Read-only workflow inventory"],
+        ["ci.check_suite", "ci", "Inspect commit and PR check suites", "sam.checks.read", "read", true, "Unknown, missing or pending checks are not green"],
+        ["ci.failure_diagnostics", "ci", "Inspect failed workflow diagnostics", "sam.checks.read", "read", true, "Read-only diagnostics; no rerun or deployment"],
+        ["issue.list", "ci", "List repository issues", "sam.issue.read", "read", true, "Read-only issue inventory"],
+        ["release.readiness", "ci", "Prepare release-readiness report", "sam.release.read", "plan", true, "Advisory only; does not publish tags or releases"],
+        
+        # 7. Settings and utilities (3)
+        ["policy.inspect", "settings", "Inspect SAM policy and merge settings", "sam.policy.read", "read", true, "Read-only policy inspection"],
+        ["secrets.inspect_metadata", "settings", "Inspect secret names and metadata", "sam.secrets.metadata.read", "blocked", false, "Secret APIs are excluded; values and metadata are not exposed"],
+        ["audit.export", "settings", "Prepare an audit and session export", "sam.audit.export", "plan", true, "Local export proposal; credentials and secret values excluded"]
+    ]
+}
+
+export craft category_count(category_id) {
+    vary count := 0
+    each action in action_catalog() {
+        when action[1] == category_id {
+            change count := count + 1
+        }
+    }
+    yield count
+}
+
+export craft category_exists(category_id) {
+    each category in category_catalog() {
+        when category[0] == category_id { yield true }
+    }
+    yield false
+}
+
+export craft action_record_valid(action) {
+    when kind(action) != "list" or size(action) != 7 { yield false }
+    when kind(action[0]) != "text" or size(trim(action[0])) == 0 { yield false }
+    when kind(action[1]) != "text" or not category_exists(action[1]) { yield false }
+    when kind(action[2]) != "text" or size(trim(action[2])) == 0 { yield false }
+    when kind(action[3]) != "text" or size(trim(action[3])) == 0 { yield false }
+    when kind(action[4]) != "text" or not contains(["read", "plan", "request", "blocked", "unsupported"], action[4]) { yield false }
+    when kind(action[5]) != "boolean" or kind(action[6]) != "text" { yield false }
+    when (action[4] == "read" or action[4] == "plan" or action[4] == "request") and action[5] != true { yield false }
+    when (action[4] == "blocked" or action[4] == "unsupported") and action[5] != false { yield false }
+    yield true
+}
+
+export craft action_catalog_valid() {
+    make categories := category_catalog()
+    make actions := action_catalog()
+    when size(categories) != GITHUB_STUDIO_CATEGORY_COUNT { yield false }
+    when size(actions) != GITHUB_STUDIO_ACTION_COUNT { yield false }
+
+    vary category_ids := []
+    each category in categories {
+        when kind(category) != "list" or size(category) != 3 { yield false }
+        when kind(category[0]) != "text" or size(trim(category[0])) == 0 { yield false }
+        when kind(category[1]) != "text" or size(trim(category[1])) == 0 { yield false }
+        when kind(category[2]) != "number" or category[2] < 1 { yield false }
+        when contains(category_ids, category[0]) { yield false }
+        change category_ids := push(category_ids, category[0])
+        when category_count(category[0]) != category[2] { yield false }
+    }
+
+    vary action_ids := []
+    each action in actions {
+        when not action_record_valid(action) { yield false }
+        when contains(action_ids, action[0]) { yield false }
+        change action_ids := push(action_ids, action[0])
+    }
+
+    yield size(action_ids) == GITHUB_STUDIO_ACTION_COUNT
+}
+
+export craft action_lookup(action_id) {
+    each action in action_catalog() {
+        when action[0] == action_id { yield action }
+    }
+    yield []
+}
+
+export craft action_capability(action_id) {
+    make action := action_lookup(action_id)
+    when size(action) != 7 { yield "" }
+    yield action[3]
+}
+
+export craft forbidden_action(action_id) {
+    when kind(action_id) != "text" { yield true }
+    yield contains([
+        "merge",
+        "merge-now",
+        "pr.merge_now",
+        "force-push",
+        "remote.force_push",
+        "bypass-checks",
+        "bypass-review",
+        "delete-branch",
+        "branch.delete",
+        "secrets.read_value",
+        "secrets.write",
+        "repository.delete"
+    ], action_id)
+}
+
+export craft idempotency_key_valid(key) {
+    when kind(key) != "text" { yield false }
+    when size(key) < 16 or size(key) > 128 { yield false }
+    when trim(key) != key { yield false }
+    yield true
+}
+
+# This dispatcher only classifies a requested action. It has no host effects.
+# Exact capability-name matching is performed before a host adapter is called.
+export craft action_decision(action_id, scope, granted_capability, confirmed) {
+    when not action_catalog_valid() { yield "deny-invalid-action-catalog" }
+    when forbidden_action(action_id) { yield "deny-forbidden-action" }
+    when kind(scope) != "text" or kind(granted_capability) != "text" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when scope != GITHUB_STUDIO_SCOPE { yield "deny-scope" }
+
+    make action := action_lookup(action_id)
+    when size(action) != 7 { yield "deny-unknown-action" }
+    when action[4] == "blocked" { yield "deny-blocked-by-sam-boundary" }
+    when action[4] == "unsupported" { yield "deny-local-git-host-unavailable" }
+    when granted_capability != action[3] { yield "deny-capability" }
+    when action[5] != true { yield "deny-action-disabled" }
+    when action[5] == true and action[4] == "plan" and action[6] == "confirmation-required" and confirmed != true {
+        yield "deny-confirmation"
+    }
+    when action[4] == "read" { yield "dispatch-read-only-query" }
+    when action[4] == "plan" { yield "prepare-read-only-plan" }
+
+    when action[4] == "request" {
+        when confirmed != true { yield "deny-confirmation" }
+        make shell_decision := shell["dispatch_decision"](
+            "queue",
+            "request-auto-merge",
+            GITHUB_STUDIO_SCOPE,
+            true,
+            confirmed
+        )
+        when shell_decision != "evaluate-automerge-gates" { yield "deny-existing-shell-policy" }
+        yield "evaluate-canonical-merge-gate"
+    }
+
+    yield "deny-unsupported-action-mode"
+}
+
+# This function returns an eligibility result for the one existing SAM
+# auto-merge actuator. It does not call GitHub or merge a pull request.
+export craft automerge_request_decision(scope, granted_capability, confirmed, repository_allowed, idempotency_key, pr_record, minimum_approvals) {
+    make dispatch := action_decision(
+        "pr.request_automerge",
+        scope,
+        granted_capability,
+        confirmed
+    )
+    when dispatch != "evaluate-canonical-merge-gate" { yield dispatch }
+    when kind(repository_allowed) != "boolean" { yield "deny-unknown-repository-allowlist-state" }
+    when repository_allowed != true { yield "deny-repository-not-allowlisted" }
+    when not idempotency_key_valid(idempotency_key) { yield "deny-invalid-idempotency-key" }
+
+    make eligibility := merge["merge_eligibility"](pr_record, minimum_approvals)
+    when eligibility != "ELIGIBLE_FOR_GITHUB_AUTOMERGE_REQUEST" { yield eligibility }
+    yield "eligible-to-request-github-automerge"
+}
+
+export craft github_studio_manifest() {
+    yield {
+        "schema": GITHUB_STUDIO_SCHEMA,
+        "product": "SAM GitHub Studio Pro",
+        "action_count": GITHUB_STUDIO_ACTION_COUNT,
+        "category_count": GITHUB_STUDIO_CATEGORY_COUNT,
+        "default_mode": "read-only",
+        "policy_owner": "policy/reaper_merge_application.rpr",
+        "shell_owner": "dashboard/experience_shell.rpr",
+        "host_actuator": "SAM GitHub auto-merge adapter",
+        "actuator_mode": "request-only-after-canonical-gate",
+        "forbidden": ["merge-now", "force-push", "bypass-checks", "bypass-review", "delete-branch"],
+        "actions": action_catalog()
+    }
+}
+
+assert(action_catalog_valid(), "GitHub Studio action catalog must contain 34 unique, valid actions")
+assert(category_count("repo") == 7, "repository category count")
+assert(category_count("commits") == 6, "commit category count")
+assert(category_count("remote") == 4, "remote category count")
+assert(category_count("stash") == 4, "stash category count")
+assert(category_count("pr") == 5, "PR category count")
+assert(category_count("ci") == 5, "CI category count")
+assert(category_count("settings") == 3, "settings category count")
