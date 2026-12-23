@@ -1,0 +1,117 @@
+{
+  "schema": "ivhs.module-boundaries.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "status": "source-mapped; policy-and-adapter-consolidation-audit-required",
+  "architecture_style": "modular-monolith",
+  "composition_root": "Gatehouse / mq-orchestrator composes intake, pure merge decisions, graph planning and one allow-listed GitHub actuator.",
+  "modules": [
+    {
+      "id": "repository-intake",
+      "paths": [
+        "tools/samctl.py",
+        "src/ts/",
+        "contracts/merge_gate.v1.json"
+      ],
+      "role": "Capture and normalize versioned PR, branch, check, review and repository-rule snapshots tied to exact head SHAs.",
+      "depends_on": []
+    },
+    {
+      "id": "canonical-merge-gate",
+      "paths": [
+        "policy/merge_queue_policy.rpr",
+        "src/ts/merge-gate.ts",
+        "cmd/mq-orchestrator/internal/mergegate/"
+      ],
+      "role": "Pure fail-closed eligibility decisions with stable reason codes; language implementations remain adapters until parity proves one production authority.",
+      "depends_on": [
+        "repository-intake"
+      ]
+    },
+    {
+      "id": "change-impact-graph",
+      "paths": [
+        "src/rust/affected_graph.rs",
+        "src/rust/"
+      ],
+      "role": "Deterministic dependency and affected-component graph; read-only with respect to GitHub state.",
+      "depends_on": [
+        "repository-intake"
+      ]
+    },
+    {
+      "id": "queue-planner",
+      "paths": [
+        "src/ts/merge-scheduler.ts",
+        "src/ts/speculative-queue.ts",
+        "cmd/mq-orchestrator/"
+      ],
+      "role": "Side-effect-free ordering, dependency-aware progression, conflict prediction and bounded scheduling.",
+      "depends_on": [
+        "canonical-merge-gate",
+        "change-impact-graph"
+      ]
+    },
+    {
+      "id": "github-actuator",
+      "paths": [
+        "scripts/fleet_automerge.sh",
+        "scripts/fast_merge_queue.sh"
+      ],
+      "role": "Single allow-listed production boundary for auto-merge requests; never bypasses protections or performs an immediate merge.",
+      "depends_on": [
+        "canonical-merge-gate",
+        "queue-planner"
+      ]
+    },
+    {
+      "id": "decision-receipts-and-conformance",
+      "paths": [
+        "contracts/",
+        "sql/",
+        "tests/",
+        "cmd/mq-orchestrator/"
+      ],
+      "role": "Auditable decision receipts, idempotency/recovery evidence and shared cross-adapter conformance fixtures.",
+      "depends_on": [
+        "repository-intake",
+        "canonical-merge-gate",
+        "change-impact-graph",
+        "queue-planner",
+        "github-actuator"
+      ]
+    },
+    {
+      "id": "host-presentation-adapters",
+      "paths": [
+        "control-center/",
+        "dashboard/",
+        "site/",
+        "ui/",
+        "cmd/mq-orchestrator/console_shell.rpr"
+      ],
+      "role": "CLI, dashboard and control-center views over the same policy and receipt contracts.",
+      "depends_on": [
+        "repository-intake",
+        "canonical-merge-gate",
+        "change-impact-graph",
+        "queue-planner",
+        "decision-receipts-and-conformance"
+      ]
+    }
+  ],
+  "dependency_rules": [
+    "Intake snapshots are immutable inputs to pure policy evaluation.",
+    "Queue planning is side-effect-free; only the GitHub actuator may request auto-merge.",
+    "Missing, stale or ambiguous evidence fails closed.",
+    "Requests and completed merges are distinct states; the host remains the merge authority.",
+    "Language ports are adapters or conformance fixtures unless one is explicitly selected as the production implementation."
+  ],
+  "migration_gates": [
+    "map every executable and language implementation to canonical module ownership",
+    "prove parity before retiring any merge-gate adapter",
+    "validate acyclic dependencies and the single-actuator rule",
+    "run policy, queue, idempotency, recovery and stale-evidence tests",
+    "verify all receipts identify policy version, input snapshot and observed host result"
+  ]
+}
