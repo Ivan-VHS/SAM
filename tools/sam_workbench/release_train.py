@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .common import WorkbenchError, git, repo_root
+from .common import WorkbenchError, git
 
 
 def _topological_order(records: dict[str, dict[str, Any]]) -> list[str]:
@@ -39,7 +39,9 @@ def _topological_order(records: dict[str, dict[str, Any]]) -> list[str]:
 
 
 def build_release_plan(manifest: str | Path, workspace: str | Path = ".") -> dict[str, Any]:
-    workspace_root = repo_root(workspace)
+    workspace_root = Path(workspace).expanduser().resolve()
+    if not workspace_root.is_dir():
+        raise WorkbenchError(f"workspace directory does not exist: {workspace_root}")
     manifest_path = Path(manifest)
     if not manifest_path.is_absolute():
         manifest_path = (workspace_root / manifest_path).resolve()
@@ -72,11 +74,12 @@ def build_release_plan(manifest: str | Path, workspace: str | Path = ".") -> dic
             raise WorkbenchError(f"duplicate release repository name: {name}")
         if not isinstance(relative, str) or not relative:
             raise WorkbenchError(f"release repository '{name}' needs a relative path")
-        if Path(relative).is_absolute() or ".." in Path(relative).parts:
+        relative_path = Path(relative.replace("\\\\", "/"))
+        if relative_path.is_absolute() or ".." in relative_path.parts:
             raise WorkbenchError(f"release repository '{name}' path must stay inside the workspace")
         if not isinstance(dependencies, list) or not all(isinstance(dep, str) for dep in dependencies):
             raise WorkbenchError(f"release repository '{name}' depends_on must be a string array")
-        path = (workspace_root / relative).resolve()
+        path = (workspace_root / relative_path).resolve()
         if workspace_root != path and workspace_root not in path.parents:
             raise WorkbenchError(f"release repository '{name}' resolves outside the workspace")
         if not path.is_dir():
