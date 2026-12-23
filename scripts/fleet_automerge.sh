@@ -26,9 +26,9 @@ emit() {
   esac
 
   if [[ "$COLOR_OUTPUT" == "1" ]]; then
-    printf '\\033[%sm%s\\033[0m %s\\n' "$color" "$label" "$*"
+    printf '\033[%sm%s\033[0m %s\n' "$color" "$label" "$*"
   else
-    printf '%s %s\\n' "$label" "$*"
+    printf '%s %s\n' "$label" "$*"
   fi
 }
 
