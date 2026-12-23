@@ -1,4 +1,5 @@
 {
+  "schema": "ivhs.module-boundaries.v1",
   "$schema": "ivhs.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/SAM",
