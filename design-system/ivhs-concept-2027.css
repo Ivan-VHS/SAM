@@ -240,3 +240,72 @@ body {
 @media (forced-colors: active) {
   :where(.card,.panel,.surface,.primary,.secondary,.btn,.button) { forced-color-adjust: auto; }
 }
+
+/* Cross-application token bridge: legacy component names now resolve to the same identity. */
+:root, :root[data-theme], [data-theme] {
+  color-scheme: dark !important;
+  --canvas:#050505 !important;
+  --page:#050505 !important;
+  --page-raised:#0b0b0b !important;
+  --bg-deep:#050505 !important;
+  --surface:#111111 !important;
+  --surface-2:#191919 !important;
+  --surface2:#191919 !important;
+  --surface3:#222222 !important;
+  --surface-strong:#1c1c1c !important;
+  --surface-soft:#121212 !important;
+  --raised:#1c1c1c !important;
+  --glass:rgba(12,12,12,.92) !important;
+  --ink:#f7f7f3 !important;
+  --text:#f7f7f3 !important;
+  --secondary:#d0d0cb !important;
+  --muted:#a5a5a0 !important;
+  --muted-soft:#777772 !important;
+  --line:#303030 !important;
+  --line-strong:#4a4a45 !important;
+  --accent:#ffe600 !important;
+  --accent-hover:#fff27a !important;
+  --accent-deep:#ffe600 !important;
+  --accent-soft:rgba(255,230,0,.12) !important;
+  --accent-2:#fff8a6 !important;
+  --yellow:#ffe600 !important;
+  --yellow2:#fff8a6 !important;
+  --cyan:#ffe600 !important;
+  --blue:#bdbdb8 !important;
+  --violet:#303030 !important;
+  --green:#deded8 !important;
+  --amber:#ffe600 !important;
+  --mint:#222222 !important;
+  --mint-ink:#e8e8e2 !important;
+  --butter:#242424 !important;
+  --lilac:#242424 !important;
+  --peach:#242424 !important;
+  --sky:#242424 !important;
+  --good:#deded8 !important;
+  --bad:#bdbdb8 !important;
+  --info:#d0d0cb !important;
+  --success:#deded8 !important;
+  --warning:#ffe600 !important;
+  --danger:#bdbdb8 !important;
+  --focus:#fff26b !important;
+}
+:where(.create-button,.primary-button,.button.primary,button:not([class])) {
+  border:1px solid var(--yellow) !important;
+  border-radius:6px !important;
+  color:#050505 !important;
+  background:var(--yellow) !important;
+  box-shadow:0 8px 24px rgba(255,230,0,.13);
+  font-weight:800 !important;
+}
+:where(.create-button,.primary-button,.button.primary,button:not([class])):hover {
+  border-color:#fff27a !important;
+  color:#050505 !important;
+  background:#fff27a !important;
+  transform:translateY(-1px);
+}
+:where(.nav-item.is-active,.nav.active,.nav-item.active,.sidebar-link.active,.side-nav a[aria-current="page"]) {
+  border-color:rgba(255,230,0,.36) !important;
+  color:var(--yellow) !important;
+  background:rgba(255,230,0,.09) !important;
+  box-shadow:inset 3px 0 var(--yellow);
+}
