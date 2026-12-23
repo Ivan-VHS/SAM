@@ -22,3 +22,50 @@ body{background:radial-gradient(ellipse at 75% -18%,rgba(255,230,0,.1),transpare
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffe600;outline-offset:3px}
 @media(max-width:760px){.sidebar{backdrop-filter:none}.topbar{backdrop-filter:blur(12px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+
+
+/* SAM — polished control plane, with evidence state colors kept explicit. */
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background:
+    radial-gradient(ellipse at 72% -24%, rgba(255,230,0,.075), transparent 42rem),
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px),
+    var(--canvas, #0A0A0A);
+  background-size: auto, 64px 64px, 64px 64px, auto;
+}
+.brand-mark { border-radius: 9px; box-shadow: 0 7px 20px rgba(255,230,0,.16); }
+.nav { min-height: 42px; border-radius: 8px; }
+.nav.active {
+  background: rgba(255,230,0,.10);
+  color: var(--accent, #FFE600);
+  box-shadow: inset 3px 0 0 var(--accent, #FFE600), inset 0 1px rgba(255,255,255,.05);
+}
+.metric, .card {
+  border-radius: 13px;
+  box-shadow: 0 17px 38px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.045);
+}
+.metric { min-height: 108px; }
+.metric strong { letter-spacing: -.045em; }
+.button { min-height: 40px; border-radius: 9px; }
+.button.primary {
+  background: var(--accent, #FFE600);
+  color: #111111;
+  box-shadow: 0 8px 20px rgba(255,230,0,.13), inset 0 1px rgba(255,255,255,.45);
+}
+.filter { min-height: 32px; border-radius: 7px; }
+.gate { border-radius: 9px; }
+:where(button,a,input,label,[tabindex]):focus-visible {
+  outline: 2px solid var(--accent, #FFE600);
+  outline-offset: 3px;
+}
+@media(max-width:760px) {
+  .topbar { min-height: 58px; height: auto; gap: 10px; flex-wrap: wrap; padding-block: 10px; }
+  .metrics { gap: 8px; }
+  .metric { min-height: 96px; padding: 12px; }
+  .metric strong { font-size: 21px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .button, .nav, .filter { transition: none !important; }
+}
