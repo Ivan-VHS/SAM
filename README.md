@@ -88,7 +88,7 @@ python .ivhs-package-manager/installer.py verify --target ~/Applications/SAM
 
 The install root is `~/Applications/SAM`; selected entries are placed in their own subfolders. Use IDs shown by `list`. These are user-space source/tool packages, not a prebuilt desktop release; no SAM GitHub Release archive is currently published. See the [installer guide](.ivhs-package-manager/README.md) and [package catalogue](.ivhs-package-manager/catalog.json).
 
-## Developer Quick start
+## Developer quick start
 
 Run the toolchains available on the current machine:
 
