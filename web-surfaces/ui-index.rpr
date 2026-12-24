@@ -1,0 +1,48 @@
+import "../frameworks/native_ui_scene_v1.rpr" as ui
+
+export craft scene() {
+    yield [
+        "reaper.native-ui.scene.v1", "web.sam.ui-index", "SAM · Merge Control Room", "web", 360, 560, "imperial-noir", "document",
+        [
+            ["p.ui.index.root", "", "window", "root", "SAM · Merge Control Room", "", "visible", 0, "p.ui.index.session"],
+            ["p.ui.index.header", "p.ui.index.root", "header", "topbar", "SAM · Merge Control Room", "", "visible", 0, ""],
+            ["p.ui.index.main", "p.ui.index.root", "workspace_grid", "content", "Content area for SAM · Merge Control Room", "", "visible", 0, ""],
+            ["p.ui.index.heading.1", "p.ui.index.main", "article", "primary", "Merge control room", "", "visible", 0, ""],
+            ["p.ui.index.heading.2", "p.ui.index.main", "article", "secondary", "Pull request queue", "", "visible", 0, ""],
+            ["p.ui.index.heading.3", "p.ui.index.main", "article", "secondary", "Eligibility contract", "", "visible", 0, ""],
+            ["p.ui.index.heading.4", "p.ui.index.main", "article", "secondary", "Last evaluation", "", "visible", 0, ""],
+            ["p.ui.index.control.1", "p.ui.index.main", "link", "navigation", "◫ Queue overview 01", "p.ui.index.action.1", "visible", 1, ""],
+            ["p.ui.index.control.2", "p.ui.index.main", "link", "navigation", "◇ Eligibility gates", "p.ui.index.action.2", "visible", 2, ""],
+            ["p.ui.index.control.3", "p.ui.index.main", "link", "navigation", "▤ Audit history", "p.ui.index.action.3", "visible", 3, ""],
+            ["p.ui.index.control.4", "p.ui.index.main", "button", "toolbar", "⌕", "p.ui.index.action.4", "visible", 4, ""],
+            ["p.ui.index.control.5", "p.ui.index.main", "button", "toolbar", "IV", "p.ui.index.action.5", "visible", 5, ""],
+            ["p.ui.index.control.6", "p.ui.index.main", "text_input", "primary", "input", "p.ui.index.action.6", "visible", 6, ""],
+            ["p.ui.index.control.7", "p.ui.index.main", "button", "toolbar", "Export audit", "p.ui.index.action.7", "visible", 7, ""],
+            ["p.ui.index.control.8", "p.ui.index.main", "button", "toolbar", "Evaluate fixtures ↵", "p.ui.index.action.8", "visible", 8, ""],
+            ["p.ui.index.control.9", "p.ui.index.main", "button", "toolbar", "All", "p.ui.index.action.9", "visible", 9, ""],
+            ["p.ui.index.control.10", "p.ui.index.main", "button", "toolbar", "Eligible", "p.ui.index.action.10", "visible", 10, ""],
+            ["p.ui.index.control.11", "p.ui.index.main", "button", "toolbar", "Blocked", "p.ui.index.action.11", "visible", 11, ""]
+        ],
+        [
+            ["p.ui.index.action.1", "navigate", "ui.navigate", false, "", "p.ui.index.control.1"],
+            ["p.ui.index.action.2", "navigate", "ui.navigate", false, "", "p.ui.index.control.2"],
+            ["p.ui.index.action.3", "navigate", "ui.navigate", false, "", "p.ui.index.control.3"],
+            ["p.ui.index.action.4", "command", "ui.write", false, "", "p.ui.index.control.4"],
+            ["p.ui.index.action.5", "command", "ui.write", false, "", "p.ui.index.control.5"],
+            ["p.ui.index.action.6", "adjust", "ui.write", false, "", "p.ui.index.control.6"],
+            ["p.ui.index.action.7", "export", "filesystem.write", true, "", "p.ui.index.control.7"],
+            ["p.ui.index.action.8", "submit", "ui.write", false, "", "p.ui.index.control.8"],
+            ["p.ui.index.action.9", "command", "ui.write", false, "", "p.ui.index.control.9"],
+            ["p.ui.index.action.10", "command", "ui.write", false, "", "p.ui.index.control.10"],
+            ["p.ui.index.action.11", "command", "ui.write", false, "", "p.ui.index.control.11"]
+        ]
+    ]
+}
+
+export craft provenance() {
+    yield ["reaper.web-source.v1", "Ivan-VHS/SAM", "ui/index.html", "e1c619697be311efb367bdb2e4c4bf3ebc4ece403058d075ee262db1ac420a58", "SAM · Merge Control Room"]
+}
+
+export craft validate() { yield ui["ui_scene_valid"](scene()) }
+export craft component_count() { yield size(scene()[8]) }
+export craft action_count() { yield size(scene()[9]) }

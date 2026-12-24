@@ -1,0 +1,64 @@
+import "../frameworks/native_ui_scene_v1.rpr" as ui
+
+export craft scene() {
+    yield [
+        "reaper.native-ui.scene.v1", "web.sam.site-index", "SAM — SAFE AUTO-MERGE · POLICY · QUEUE CONTROL", "web", 360, 560, "imperial-noir", "sidebar",
+        [
+            ["p.site.index.root", "", "window", "root", "SAM — SAFE AUTO-MERGE · POLICY · QUEUE CONTROL", "", "visible", 0, "p.site.index.session"],
+            ["p.site.index.header", "p.site.index.root", "header", "topbar", "SAM — SAFE AUTO-MERGE · POLICY · QUEUE CONTROL", "", "visible", 0, ""],
+            ["p.site.index.main", "p.site.index.root", "workspace_grid", "content", "Content area for SAM — SAFE AUTO-MERGE · POLICY · QUEUE CONTROL", "", "visible", 0, ""],
+            ["p.site.index.heading.1", "p.site.index.main", "article", "primary", "Automate the queue. Never skip the gate .", "", "visible", 0, ""],
+            ["p.site.index.heading.2", "p.site.index.main", "article", "secondary", "Focused tools. Clear boundaries.", "", "visible", 0, ""],
+            ["p.site.index.heading.3", "p.site.index.main", "article", "secondary", "Canonical policy", "", "visible", 0, ""],
+            ["p.site.index.heading.4", "p.site.index.main", "article", "secondary", "Strict eligibility gate", "", "visible", 0, ""],
+            ["p.site.index.heading.5", "p.site.index.main", "article", "secondary", "Queue planning", "", "visible", 0, ""],
+            ["p.site.index.heading.6", "p.site.index.main", "article", "secondary", "Auditable adapters", "", "visible", 0, ""],
+            ["p.site.index.heading.7", "p.site.index.main", "article", "secondary", "A path you can follow.", "", "visible", 0, ""],
+            ["p.site.index.heading.8", "p.site.index.main", "article", "secondary", "Evaluate", "", "visible", 0, ""],
+            ["p.site.index.control.1", "p.site.index.main", "link", "navigation", "Skip to content", "p.site.index.action.1", "visible", 1, ""],
+            ["p.site.index.control.2", "p.site.index.main", "link", "navigation", "SAM SAM", "p.site.index.action.2", "visible", 2, ""],
+            ["p.site.index.control.3", "p.site.index.main", "link", "navigation", "Capabilities", "p.site.index.action.3", "visible", 3, ""],
+            ["p.site.index.control.4", "p.site.index.main", "link", "navigation", "Approach", "p.site.index.action.4", "visible", 4, ""],
+            ["p.site.index.control.5", "p.site.index.main", "link", "navigation", "Get started", "p.site.index.action.5", "visible", 5, ""],
+            ["p.site.index.control.6", "p.site.index.main", "link", "navigation", "View source ↗", "p.site.index.action.6", "visible", 6, ""],
+            ["p.site.index.control.7", "p.site.index.main", "link", "navigation", "Explore the project →", "p.site.index.action.7", "visible", 7, ""],
+            ["p.site.index.control.8", "p.site.index.main", "link", "navigation", "Browse documentation", "p.site.index.action.8", "visible", 8, ""],
+            ["p.site.index.control.9", "p.site.index.main", "link", "navigation", "Open SAM on GitHub ↗", "p.site.index.action.9", "visible", 9, ""],
+            ["p.site.index.control.10", "p.site.index.main", "button", "toolbar", "Copy", "p.site.index.action.10", "visible", 10, ""],
+            ["p.site.index.control.11", "p.site.index.main", "link", "navigation", "README", "p.site.index.action.11", "visible", 11, ""],
+            ["p.site.index.control.12", "p.site.index.main", "link", "navigation", "Documentation", "p.site.index.action.12", "visible", 12, ""],
+            ["p.site.index.control.13", "p.site.index.main", "link", "navigation", "Install guide", "p.site.index.action.13", "visible", 13, ""],
+            ["p.site.index.control.14", "p.site.index.main", "link", "navigation", "INSTALL GUIDE ↗", "p.site.index.action.14", "visible", 14, ""],
+            ["p.site.index.control.15", "p.site.index.main", "link", "navigation", "PACKAGE CATALOG ↗", "p.site.index.action.15", "visible", 15, ""],
+            ["p.site.index.control.16", "p.site.index.main", "link", "navigation", "RELEASES ↗", "p.site.index.action.16", "visible", 16, ""],
+            ["p.site.index.control.17", "p.site.index.main", "link", "navigation", "Repository ↗", "p.site.index.action.17", "visible", 17, ""]
+        ],
+        [
+            ["p.site.index.action.1", "navigate", "ui.navigate", false, "", "p.site.index.control.1"],
+            ["p.site.index.action.2", "navigate", "ui.navigate", false, "", "p.site.index.control.2"],
+            ["p.site.index.action.3", "navigate", "ui.navigate", false, "", "p.site.index.control.3"],
+            ["p.site.index.action.4", "navigate", "ui.navigate", false, "", "p.site.index.control.4"],
+            ["p.site.index.action.5", "navigate", "ui.navigate", false, "", "p.site.index.control.5"],
+            ["p.site.index.action.6", "navigate", "ui.navigate", false, "", "p.site.index.control.6"],
+            ["p.site.index.action.7", "navigate", "ui.navigate", false, "", "p.site.index.control.7"],
+            ["p.site.index.action.8", "navigate", "ui.navigate", false, "", "p.site.index.control.8"],
+            ["p.site.index.action.9", "navigate", "ui.navigate", false, "", "p.site.index.control.9"],
+            ["p.site.index.action.10", "copy", "clipboard.write", true, "", "p.site.index.control.10"],
+            ["p.site.index.action.11", "navigate", "ui.navigate", false, "", "p.site.index.control.11"],
+            ["p.site.index.action.12", "navigate", "ui.navigate", false, "", "p.site.index.control.12"],
+            ["p.site.index.action.13", "navigate", "ui.navigate", false, "", "p.site.index.control.13"],
+            ["p.site.index.action.14", "navigate", "ui.navigate", false, "", "p.site.index.control.14"],
+            ["p.site.index.action.15", "navigate", "ui.navigate", false, "", "p.site.index.control.15"],
+            ["p.site.index.action.16", "navigate", "ui.navigate", false, "", "p.site.index.control.16"],
+            ["p.site.index.action.17", "navigate", "ui.navigate", false, "", "p.site.index.control.17"]
+        ]
+    ]
+}
+
+export craft provenance() {
+    yield ["reaper.web-source.v1", "Ivan-VHS/SAM", "site/index.html", "25057409c8bb09ba7b28287d8786ca41c91c4dfd4593b2fbad52c8038b8423c7", "SAM — SAFE AUTO-MERGE · POLICY · QUEUE CONTROL"]
+}
+
+export craft validate() { yield ui["ui_scene_valid"](scene()) }
+export craft component_count() { yield size(scene()[8]) }
+export craft action_count() { yield size(scene()[9]) }

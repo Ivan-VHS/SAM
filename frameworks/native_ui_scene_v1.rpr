@@ -1,0 +1,301 @@
+# Reaper Native UI Scene Contract v1
+# Semantic scene model only. Pixels, window-system access and device capabilities
+# remain responsibilities of an explicitly selected native host.
+
+export make NATIVE_UI_SCENE_SCHEMA := "reaper.native-ui.scene.v1"
+export make NATIVE_UI_SCENE_VERSION := 1
+export make NATIVE_UI_NODE_VERSION := 1
+export make NATIVE_UI_ACTION_VERSION := 1
+
+export craft ui_node(id, parent_id, component, region, accessible_name,
+    action_id, initial_state, focus_order, data_binding) {
+    yield [id, parent_id, component, region, accessible_name,
+        action_id, initial_state, focus_order, data_binding]
+}
+
+export craft ui_action(id, kind, capability, requires_confirmation, shortcut, target) {
+    yield [id, kind, capability, requires_confirmation, shortcut, target]
+}
+
+export craft ui_component_supported(component) {
+    make supported := [
+        "window", "surface", "header", "brand", "navigation", "nav_item",
+        "command_palette", "command_entry", "button", "metric", "metric_grid",
+        "stat_card", "list", "list_item", "tile", "app_tile", "settings_panel",
+        "switch", "search", "text_input", "textarea", "slider",
+        "segmented_control", "tab_bar", "tab", "menu_item", "dialog",
+        "dialog_action", "table", "table_action", "chart", "timeline",
+        "inspector", "status_bar", "dock", "dock_item", "news_feed",
+        "article", "article_list", "file_browser", "file_row", "filter",
+        "filter_chip", "select", "checkbox", "link", "empty_state",
+        "translation_editor", "glossary_table", "document_map",
+        "quality_report", "history_list", "provider_settings",
+        "canvas", "hardware_panel", "evidence_badge", "progress",
+        "toast_region", "notification_panel", "window_layer", "workspace_grid",
+        "system_panel", "quick_settings", "budget_summary", "budget_category",
+        "budget_legend", "research_section", "proof_record", "source_list"
+    ]
+    yield contains(supported, component)
+}
+
+export craft ui_component_interactive(component) {
+    make interactive := [
+        "nav_item", "command_entry", "button", "tile", "app_tile", "switch",
+        "search", "text_input", "textarea", "slider", "segmented_control",
+        "tab", "menu_item", "dialog_action", "table_action", "dock_item",
+        "file_row", "filter", "filter_chip", "select", "checkbox", "link",
+        "provider_settings"
+    ]
+    yield contains(interactive, component)
+}
+
+export craft ui_region_supported(region) {
+    make regions := [
+        "root", "topbar", "navigation", "content", "toolbar", "primary",
+        "secondary", "inspector", "drawer", "status", "dock", "overlay",
+        "dialog", "sidebar", "canvas", "footer", "mobile_status",
+        "mobile_content", "mobile_navigation", "mobile_controls", "document"
+    ]
+    yield contains(regions, region)
+}
+
+export craft ui_action_kind_supported(kind_name) {
+    yield contains([
+        "navigate", "toggle", "command", "submit", "dismiss", "filter",
+        "adjust", "open", "export", "save", "refresh", "select", "launch",
+        "import", "analyze", "copy", "reset"
+    ], kind_name)
+}
+
+export craft ui_capability_supported(capability) {
+    yield contains([
+        "ui", "ui.navigate", "ui.read", "ui.write", "ui.launch",
+        "filesystem.read", "filesystem.write", "network.read", "network.write",
+        "device.read", "device.write", "system.settings", "process.launch",
+        "media.read", "media.capture", "ai.invoke", "clipboard.read",
+        "clipboard.write"
+    ], capability)
+}
+
+export craft ui_identifier_valid(value, max_length) {
+    when kind(value) != "text" or size(value) < 1 or size(value) > max_length {
+        yield false
+    }
+    make allowed := "abcdefghijklmnopqrstuvwxyz0123456789-._"
+    each character in split(value, "") {
+        when not contains(allowed, character) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft ui_node_valid(node) {
+    when kind(node) != "list" or size(node) != 9 { yield false }
+    when not ui_identifier_valid(node[0], 96) { yield false }
+    when node[1] != "" and not ui_identifier_valid(node[1], 96) { yield false }
+    when not ui_component_supported(node[2]) or not ui_region_supported(node[3]) {
+        yield false
+    }
+    when kind(node[4]) != "text" or size(node[4]) == 0 or size(node[4]) > 160 {
+        yield false
+    }
+    when node[5] != "" and not ui_identifier_valid(node[5], 96) { yield false }
+    when node[6] != "visible" and node[6] != "hidden" and node[6] != "disabled" and
+        node[6] != "collapsed" and node[6] != "expanded" and node[6] != "selected" and
+        node[6] != "read_only" and node[6] != "idle" {
+        yield false
+    }
+    when kind(node[7]) != "number" or node[7] < 0 or node[7] > 256 or node[7] % 1 != 0 {
+        yield false
+    }
+    when kind(node[8]) != "text" or size(node[8]) > 160 { yield false }
+    when ui_component_interactive(node[2]) {
+        when node[5] == "" or node[7] < 1 { yield false }
+    }
+    yield true
+}
+
+export craft ui_action_valid(action) {
+    when kind(action) != "list" or size(action) != 6 { yield false }
+    when not ui_identifier_valid(action[0], 96) { yield false }
+    when not ui_action_kind_supported(action[1]) { yield false }
+    when not ui_capability_supported(action[2]) { yield false }
+    when action[3] != true and action[3] != false { yield false }
+    when kind(action[4]) != "text" or size(action[4]) > 48 { yield false }
+    when kind(action[5]) != "text" or size(action[5]) > 160 { yield false }
+    when action[1] == "launch" and action[3] != true and action[2] != "ui.launch" {
+        yield false
+    }
+    when (action[2] == "filesystem.write" or action[2] == "network.write" or
+        action[2] == "device.write" or action[2] == "media.capture" or
+        action[2] == "clipboard.write") and action[3] != true {
+        yield false
+    }
+    yield true
+}
+
+export craft ui_scene_valid(scene) {
+    when kind(scene) != "list" or size(scene) != 10 { yield false }
+    when scene[0] != NATIVE_UI_SCENE_SCHEMA { yield false }
+    when not ui_identifier_valid(scene[1], 96) { yield false }
+    when kind(scene[2]) != "text" or size(scene[2]) == 0 or size(scene[2]) > 160 {
+        yield false
+    }
+    when scene[3] != "desktop" and scene[3] != "mobile" and scene[3] != "web" {
+        yield false
+    }
+    when kind(scene[4]) != "number" or scene[4] < 240 or scene[4] > 8192 {
+        yield false
+    }
+    when kind(scene[5]) != "number" or scene[5] < 240 or scene[5] > 8192 {
+        yield false
+    }
+    when scene[6] != "dak-noir-yellow" and scene[6] != "midnight-blue" and
+        scene[6] != "imperial-noir" and scene[6] != "paper-edition" and
+        scene[6] != "kaskad-jade" and scene[6] != "kontexa-charcoal" and
+        scene[6] != "budget-light" and scene[6] != "dak-blackline" {
+        yield false
+    }
+    when scene[7] != "sidebar" and scene[7] != "rail" and scene[7] != "tabs" and
+        scene[7] != "gesture" and scene[7] != "none" and scene[7] != "document" {
+        yield false
+    }
+    when kind(scene[8]) != "list" or size(scene[8]) < 1 or size(scene[8]) > 128 {
+        yield false
+    }
+    when kind(scene[9]) != "list" or size(scene[9]) < 1 or size(scene[9]) > 64 {
+        yield false
+    }
+
+    vary action_ids := []
+    each action in scene[9] {
+        when not ui_action_valid(action) or contains(action_ids, action[0]) {
+            yield false
+        }
+        change action_ids := push(action_ids, action[0])
+    }
+
+    vary node_ids := []
+    vary focus_orders := []
+    vary root_count := 0
+    each node in scene[8] {
+        when not ui_node_valid(node) or contains(node_ids, node[0]) {
+            yield false
+        }
+        when node[1] == "" {
+            change root_count := root_count + 1
+            when node[2] != "window" and node[2] != "surface" {
+                yield false
+            }
+        } otherwise {
+            when not contains(node_ids, node[1]) { yield false }
+        }
+        when node[5] != "" and not contains(action_ids, node[5]) {
+            yield false
+        }
+        when node[7] > 0 {
+            when contains(focus_orders, node[7]) { yield false }
+            change focus_orders := push(focus_orders, node[7])
+        }
+        change node_ids := push(node_ids, node[0])
+    }
+    when root_count != 1 { yield false }
+    yield true
+}
+
+export craft ui_scene_resolve_layout(scene, viewport_width, viewport_height,
+    scale_milli, reduce_motion) {
+    when not ui_scene_valid(scene) { yield ["ERR", "scene contract is invalid"] }
+    when kind(viewport_width) != "number" or viewport_width < 240 or viewport_width > 8192 or
+        kind(viewport_height) != "number" or viewport_height < 240 or viewport_height > 8192 {
+        yield ["ERR", "viewport is outside the supported range"]
+    }
+    when viewport_width < scene[4] or viewport_height < scene[5] {
+        yield ["ERR", "viewport is below the scene minimum"]
+    }
+    when scale_milli < 750 or scale_milli > 3000 {
+        yield ["ERR", "accessibility scale is outside the supported range"]
+    }
+    when reduce_motion != true and reduce_motion != false {
+        yield ["ERR", "reduced-motion flag must be boolean"]
+    }
+
+    vary breakpoint := "wide"
+    when viewport_width <= 820 { change breakpoint := "narrow" }
+    when viewport_width > 820 and viewport_width <= 1280 { change breakpoint := "medium" }
+
+    vary columns := 3
+    when breakpoint == "medium" { change columns := 2 }
+    when breakpoint == "narrow" { change columns := 1 }
+    when scene[3] == "mobile" {
+        change breakpoint := "narrow"
+        change columns := 1
+        when viewport_width >= 540 { change breakpoint := "medium"; change columns := 2 }
+    }
+
+    vary navigation := scene[7]
+    when scene[3] == "desktop" and breakpoint == "narrow" and
+        (navigation == "sidebar" or navigation == "rail") {
+        change navigation := "tabs"
+    }
+    when scene[3] == "mobile" and navigation != "gesture" {
+        change navigation := "tabs"
+    }
+
+    yield ["OK", [
+        "reaper.native-ui.layout.v1", scene[1], breakpoint, columns,
+        navigation, viewport_width, viewport_height, scale_milli,
+        reduce_motion, scene[6]
+    ]]
+}
+
+export craft ui_scene_action_authorized(scene, action_id, granted_capabilities,
+    user_confirmed) {
+    when not ui_scene_valid(scene) or kind(granted_capabilities) != "list" {
+        yield ["ERR", "scene or capability grant is invalid"]
+    }
+    when user_confirmed != true and user_confirmed != false {
+        yield ["ERR", "confirmation state must be boolean"]
+    }
+
+    vary found := nothing
+    each action in scene[9] {
+        when action[0] == action_id { change found := action }
+    }
+    when found == nothing { yield ["ERR", "action is not registered in this scene"] }
+    when not contains(granted_capabilities, found[2]) {
+        yield ["DENY", "native host did not grant the required capability", found[2]]
+    }
+    when found[3] == true and user_confirmed != true {
+        yield ["CONFIRM", "explicit user confirmation is required", found[0]]
+    }
+    yield ["ALLOW", found[0], found[2], found[5]]
+}
+
+export craft ui_scene_node_count(scene) {
+    when not ui_scene_valid(scene) { yield 0 }
+    yield size(scene[8])
+}
+
+export craft ui_scene_action_count(scene) {
+    when not ui_scene_valid(scene) { yield 0 }
+    yield size(scene[9])
+}
+
+export craft ui_scene_registry_report(scenes) {
+    when kind(scenes) != "list" { yield ["ERR", "scene registry must be a list"] }
+    when size(scenes) == 0 or size(scenes) > 64 { yield ["ERR", "scene registry size is invalid"] }
+    vary names := []
+    vary total_nodes := 0
+    vary total_actions := 0
+    each scene in scenes {
+        when not ui_scene_valid(scene) or contains(names, scene[1]) {
+            yield ["ERR", "registry contains an invalid or duplicate scene"]
+        }
+        change names := push(names, scene[1])
+        change total_nodes := total_nodes + size(scene[8])
+        change total_actions := total_actions + size(scene[9])
+    }
+    yield ["OK", [size(scenes), total_nodes, total_actions, names]]
+}
