@@ -291,5 +291,35 @@ class IssueAndPullRequestLifecycleTests(FleetAllowListTests):
         write.assert_not_called()
 
 
+
+
+class ReleaseLifecycleSafetyTests(FleetAllowListTests):
+    def test_tag_validation_rejects_traversal(self):
+        for tag in ("../release", "release/../v1", "v1..2", "/v1.0.0"):
+            with self.subTest(tag=tag):
+                with self.assertRaises(server.ApiError):
+                    server.safe_tag_name(tag)
+
+    def test_release_creation_rejects_invalid_tag_before_api_write(self):
+        with patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.create_draft_release("Ivan-VHS/SAM", "../tag", "", "", False)
+        self.assertEqual(context.exception.status, 400)
+        write.assert_not_called()
+
+    def test_only_draft_release_can_be_published(self):
+        with patch.object(server, "api", return_value={"draft": False}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.publish_release("Ivan-VHS/SAM", "42")
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+    def test_invalid_release_id_never_reaches_github(self):
+        with patch.object(server, "api") as fetch:
+            with self.assertRaises(server.ApiError):
+                server.publish_release("Ivan-VHS/SAM", "42/../../issues")
+        fetch.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
