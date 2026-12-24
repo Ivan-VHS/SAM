@@ -203,6 +203,60 @@
           "status": "tool"
         }
       ]
+    },
+    {
+      "id": "branch_review",
+      "title": "Ветки и ревью",
+      "items": [
+        {
+          "name": "Branch Operations",
+          "path": "control-center/server.py",
+          "detail": "Список, сравнение, создание и guarded deletion незащищённых веток.",
+          "status": "primary"
+        },
+        {
+          "name": "Review Desk",
+          "path": "control-center/live-app.js",
+          "detail": "Решения review, inline comments, reviewer requests и thread resolution.",
+          "status": "primary"
+        }
+      ]
+    },
+    {
+      "id": "access_workflows",
+      "title": "Доступы и workflow",
+      "items": [
+        {
+          "name": "Access Governance",
+          "path": "control-center/server.py",
+          "detail": "Collaborators, ограниченные роли и read-only branch protection/ruleset inspection.",
+          "status": "primary"
+        },
+        {
+          "name": "Workflow Manager",
+          "path": "control-center/server.py",
+          "detail": "Dispatch, enable/disable, cancellation и failed-job retry.",
+          "status": "primary"
+        }
+      ]
+    },
+    {
+      "id": "docs_audit",
+      "title": "Документация и учёт",
+      "items": [
+        {
+          "name": "Documentation Desk",
+          "path": "control-center/README.md",
+          "detail": "Markdown registry/editor; документные изменения создаются через PR.",
+          "status": "primary"
+        },
+        {
+          "name": "Local Audit Ledger",
+          "path": "control-center/test_server.py",
+          "detail": "Read-only fleet audit, локальные operation receipts и resource measurements.",
+          "status": "tool"
+        }
+      ]
     }
   ],
   "links": {
