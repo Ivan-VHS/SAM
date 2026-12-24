@@ -1,0 +1,79 @@
+{
+  "schema": "ivhs.source-inventory.v1",
+  "version": "1.0.0",
+  "captured_at": "2026-12-23",
+  "inventory_scope": "GitHub main-tree filename inventory; source/build/test file enumeration only.",
+  "limitations": [
+    "This inventory does not claim that every listed source file is active production code.",
+    "File-path enumeration does not establish call graphs, link graphs, runtime ownership or duplicate semantics.",
+    "No source files, build definitions, public APIs, ABI contracts or runtime behavior were changed by this inventory."
+  ],
+  "modular_monolith_target": {
+    "architecture_style": "modular-monolith",
+    "composition_rule": "one product composition root over one canonical domain core; distinct binaries are allowed only for explicit host, privilege or realtime boundaries",
+    "dependency_rule": "acyclic; dependencies point inward; adapters and hosts depend on domain contracts",
+    "cross_repository_rule": "versioned schemas, ABI/API contracts and artifacts only; no private source imports",
+    "migration_gate": "complete dependency and ownership audit before moving or deleting implementation files"
+  },
+  "repository": "Ivan-VHS/SAM",
+  "tree_ref": "main",
+  "counts": {
+    "tracked_files": 508,
+    "source_like_files": 190,
+    "test_or_fixture_paths": 18,
+    "source_files_by_extension": {
+      "py": 30,
+      "rpr": 108,
+      "h": 6,
+      "c": 7,
+      "go": 14,
+      "js": 2,
+      "cpp": 3,
+      "hpp": 2,
+      "kt": 5,
+      "rs": 3,
+      "swift": 2,
+      "ts": 6,
+      "zig": 2
+    }
+  },
+  "canonical_scope": "Canonical portfolio owner of repository intake, merge eligibility, dependency-aware queue planning, the single GitHub auto-merge actuator and decision receipts. Pure policy must stay separate from side effects.",
+  "principal_source_roots": [
+    "cmd/mq-orchestrator/",
+    "policy/",
+    "contracts/",
+    "src/",
+    "Ecosystem.Contracts/",
+    "neuro/",
+    "ui/",
+    "dashboard/",
+    "tests/"
+  ],
+  "build_entrypoints": [
+    "Makefile",
+    "cmd/mq-orchestrator/go.mod",
+    "neuro/CMakeLists.txt",
+    "src/cpp/CMakeLists.txt",
+    "src/rust/Cargo.toml",
+    "src/ts/package.json"
+  ],
+  "test_inventory_examples": [
+    "tests/test_ecosystem_audit.py",
+    "tests/test_ecosystem_rollout_contract.py",
+    "tests/reaper_merge_application.rpr",
+    "policy/tests/merge_experience_v1_tests.rpr",
+    "cmd/mq-orchestrator/main_test.go",
+    "cmd/mq-orchestrator/retry_policy_test.go"
+  ],
+  "verification_state": "tree-inventory-only; dependency-graph-and-build-target-audit-required",
+  "implementation_refactor_state": "not-performed-in-this-change",
+  "next_gates": [
+    "trace actual compile/link/runtime dependency edges for every listed source root",
+    "map each executable and library to one composition root and canonical domain owner",
+    "separate production implementation from examples, generated files, vendored sources and archival material",
+    "resolve duplicate implementations using versioned contracts and old/new parity tests",
+    "consolidate build targets without removing required host, privilege or realtime isolation",
+    "run repository CI, focused tests, ABI checks and clean release builds before declaring migration complete"
+  ],
+  "review_notes": []
+}
