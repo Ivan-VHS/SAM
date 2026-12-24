@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="sam-mini-suite-title sam-mini-suite-desc">
+<title id="sam-mini-suite-title">sam mini suite visual atmosphere</title>
+<desc id="sam-mini-suite-desc">Original layered vector atmosphere with gradients, fine technical geometry and controlled luminous accents.</desc>
+
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#090A0C"/><stop offset="1" stop-color="#171A1D"/></linearGradient><radialGradient id="pulse"><stop stop-color="#FFC714" stop-opacity=".30"/><stop offset="1" stop-color="#FFC714" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#bg)"/><ellipse cx="1210" cy="320" rx="500" ry="430" fill="url(#pulse)"/>
+<g fill="none" stroke="#E2E5DF" stroke-opacity=".16"><circle cx="1210" cy="340" r="320" stroke-width="2"/><circle cx="1210" cy="340" r="245" stroke-width="2"/><circle cx="1210" cy="340" r="165" stroke-width="2"/><path d="M890 340H1530M1210 20V660M985 115L1435 565M985 565L1435 115"/></g>
+<g fill="none" stroke="#FFC714" stroke-width="6" stroke-linecap="round"><path d="M850 620L970 500L1060 540L1210 340L1360 250L1510 320"/><path d="M1030 155L1080 205L1210 340L1335 520L1470 610"/></g>
+<g fill="#FFC714"><circle cx="970" cy="500" r="8"/><circle cx="1060" cy="540" r="8"/><circle cx="1360" cy="250" r="8"/><circle cx="1510" cy="320" r="8"/></g>
+<path d="M0 750H1600M0 785H1600" stroke="#F2F2E8" stroke-opacity=".10" stroke-width="2"/>
+</svg>

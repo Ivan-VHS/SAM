@@ -1,0 +1,43 @@
+import "../frameworks/native_ui_scene_v1.rpr" as ui
+
+export craft scene() {
+    yield [
+        "reaper.native-ui.scene.v1", "web.sam.control-center-index", "Ivan-VHS · System Control Center", "web", 360, 560, "imperial-noir", "sidebar",
+        [
+            ["p.control.center.index.root", "", "window", "root", "Ivan-VHS · System Control Center", "", "visible", 0, "p.control.center.index.session"],
+            ["p.control.center.index.header", "p.control.center.index.root", "header", "topbar", "Ivan-VHS · System Control Center", "", "visible", 0, ""],
+            ["p.control.center.index.main", "p.control.center.index.root", "workspace_grid", "content", "Content area for Ivan-VHS · System Control Center", "", "visible", 0, ""],
+            ["p.control.center.index.heading.1", "p.control.center.index.main", "article", "primary", "System Control Center", "", "visible", 0, ""],
+            ["p.control.center.index.heading.2", "p.control.center.index.main", "article", "secondary", "MEMENTO × Ynifed", "", "visible", 0, ""],
+            ["p.control.center.index.heading.3", "p.control.center.index.main", "article", "secondary", "Общий жизненный цикл", "", "visible", 0, ""],
+            ["p.control.center.index.heading.4", "p.control.center.index.main", "article", "secondary", "Слои и компоненты", "", "visible", 0, ""],
+            ["p.control.center.index.heading.5", "p.control.center.index.main", "article", "secondary", "Быстрые действия", "", "visible", 0, ""],
+            ["p.control.center.index.control.1", "p.control.center.index.main", "link", "navigation", "IVAN-VHS SYSTEM CONTROL / 2026", "p.control.center.index.action.1", "visible", 1, ""],
+            ["p.control.center.index.control.2", "p.control.center.index.main", "link", "navigation", "MEMENTO × YNIFED", "p.control.center.index.action.2", "visible", 2, ""],
+            ["p.control.center.index.control.3", "p.control.center.index.main", "link", "navigation", "REPOSITORY ↗", "p.control.center.index.action.3", "visible", 3, ""],
+            ["p.control.center.index.control.4", "p.control.center.index.main", "link", "navigation", "CI / ACTIONS ↗", "p.control.center.index.action.4", "visible", 4, ""],
+            ["p.control.center.index.control.5", "p.control.center.index.main", "link", "navigation", "RELEASES ↗", "p.control.center.index.action.5", "visible", 5, ""],
+            ["p.control.center.index.control.6", "p.control.center.index.main", "link", "navigation", "ОТКРЫТЬ ГЛАВНОЕ ПРИЛОЖЕНИЕ ↗", "p.control.center.index.action.6", "visible", 6, ""],
+            ["p.control.center.index.control.7", "p.control.center.index.main", "link", "navigation", "КАРТА СИСТЕМЫ ↗", "p.control.center.index.action.7", "visible", 7, ""],
+            ["p.control.center.index.control.8", "p.control.center.index.main", "text_input", "primary", "input", "p.control.center.index.action.8", "visible", 8, ""]
+        ],
+        [
+            ["p.control.center.index.action.1", "navigate", "ui.navigate", false, "", "p.control.center.index.control.1"],
+            ["p.control.center.index.action.2", "navigate", "ui.navigate", false, "", "p.control.center.index.control.2"],
+            ["p.control.center.index.action.3", "navigate", "ui.navigate", false, "", "p.control.center.index.control.3"],
+            ["p.control.center.index.action.4", "navigate", "ui.navigate", false, "", "p.control.center.index.control.4"],
+            ["p.control.center.index.action.5", "navigate", "ui.navigate", false, "", "p.control.center.index.control.5"],
+            ["p.control.center.index.action.6", "navigate", "ui.navigate", false, "", "p.control.center.index.control.6"],
+            ["p.control.center.index.action.7", "navigate", "ui.navigate", false, "", "p.control.center.index.control.7"],
+            ["p.control.center.index.action.8", "adjust", "ui.write", false, "", "p.control.center.index.control.8"]
+        ]
+    ]
+}
+
+export craft provenance() {
+    yield ["reaper.web-source.v1", "Ivan-VHS/SAM", "control-center/index.html", "a146bc6e5e183762b3d2db4c972bd43bda4bbdbdcf3882362ca25f7679777ae5", "Ivan-VHS · System Control Center"]
+}
+
+export craft validate() { yield ui["ui_scene_valid"](scene()) }
+export craft component_count() { yield size(scene()[8]) }
+export craft action_count() { yield size(scene()[9]) }

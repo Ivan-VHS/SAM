@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"strings"
 
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
 )
@@ -12,6 +15,95 @@ type PR struct {
 	Repo  string
 	ID    string
 	Title string
+}
+
+type evaluateRequest struct {
+	Repo              string   `json:"repo"`
+	ID                string   `json:"id"`
+	Title             string   `json:"title"`
+	Draft             bool     `json:"draft"`
+	Open              bool     `json:"open"`
+	CIGreen           bool     `json:"ci_green"`
+	ChecksPresent     bool     `json:"checks_present"`
+	Approvals         int      `json:"approvals"`
+	RequiredApprovals int      `json:"required_approvals"`
+	ThreadsResolved   bool     `json:"threads_resolved"`
+	AutoMergeIntent   bool     `json:"auto_merge_intent"`
+	Labels            []string `json:"labels"`
+}
+
+type commandResult struct {
+	Schema   string                `json:"schema"`
+	OK       bool                  `json:"ok"`
+	Decision *mergegate.GateDecision `json:"decision,omitempty"`
+	Error    *string               `json:"error,omitempty"`
+}
+
+// evaluateCommand validates one JSON snapshot and applies the canonical queue gate.
+// Invalid input and denied requests both return exit code 2; only an eligible request
+// returns zero. The JSON response distinguishes malformed input from a policy denial.
+func evaluateCommand(input io.Reader, output io.Writer) int {
+	decoder := json.NewDecoder(input)
+	decoder.DisallowUnknownFields()
+
+	var request evaluateRequest
+	if err := decoder.Decode(&request); err != nil {
+		return writeCommandError(output, fmt.Sprintf("invalid request: %v", err))
+	}
+
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return writeCommandError(output, "request must contain exactly one JSON object")
+		}
+		return writeCommandError(output, fmt.Sprintf("invalid trailing data: %v", err))
+	}
+
+	if strings.TrimSpace(request.Repo) == "" ||
+		strings.TrimSpace(request.ID) == "" ||
+		strings.TrimSpace(request.Title) == "" {
+		return writeCommandError(output, "repo, id and title are required")
+	}
+
+	decision := mergegate.EvaluateCanQueue(mergegate.PullRequest{
+		Repo:              request.Repo,
+		ID:                request.ID,
+		Title:             request.Title,
+		Draft:             request.Draft,
+		Open:              request.Open,
+		CIGreen:           request.CIGreen,
+		ChecksPresent:     request.ChecksPresent,
+		Approvals:         request.Approvals,
+		RequiredApprovals: request.RequiredApprovals,
+		ThreadsResolved:   request.ThreadsResolved,
+		AutoMergeIntent:   request.AutoMergeIntent,
+		Labels:            request.Labels,
+	})
+
+	result := commandResult{
+		Schema:   "sam.merge-decision.v1",
+		OK:       true,
+		Decision: &decision,
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 2
+	}
+	if !decision.Allowed {
+		return 2
+	}
+	return 0
+}
+
+func writeCommandError(output io.Writer, message string) int {
+	result := commandResult{
+		Schema: "sam.merge-decision.v1",
+		OK:     false,
+		Error:  &message,
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 2
+	}
+	return 2
 }
 
 // BisectBatch isolates one failing item when testFn is monotonic for queue prefixes.
@@ -44,6 +136,10 @@ func BisectBatch(prs []PR, testFn func(batch []PR) bool) (*PR, int, error) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "evaluate" {
+		os.Exit(evaluateCommand(os.Stdin, os.Stdout))
+	}
+
 	policy := mergegate.PullRequest{
 		Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
 		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,

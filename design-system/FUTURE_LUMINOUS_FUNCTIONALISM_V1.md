@@ -1,5 +1,7 @@
 # Future Luminous Functionalism UI — portfolio standard v1
 
+> **Current precedence:** [IVHS NEXTGEN 2027](IVHS_NEXTGEN_2027.md) governs portfolio brand palette, components and product chrome. Earlier product-local brand-palette exceptions in this v1 reference are retained only as migration history; new and refreshed chrome uses IVHS Triad 22. Semantic status colors and domain-data colors remain unchanged.
+
 **Status:** portfolio-wide visual reference adopted for application and workstation interfaces.  
 **Source:** user-provided ten-concept reference, “Future Luminous Functionalism UI”.
 

@@ -12,6 +12,7 @@
 - [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
 - [Polyglot Architecture](POLYGLOT_ARCHITECTURE.md) — authority, adapter roles and runtime boundaries.
 - [Experience 2027 Adoption Map](EXPERIENCE_2027_ADOPTION_MAP.md) — product ownership, 90 capability acceptance criteria, current delivery PRs and release gates.
+- [Repository Office & Financial Operations 2027](REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md) — records management, role separation, operational ledgers, resource control, audit evidence and automation roadmap.
 
 ## Canonical policy
 - [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.

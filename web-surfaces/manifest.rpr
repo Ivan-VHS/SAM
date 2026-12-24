@@ -1,0 +1,11 @@
+make SCHEMA := "reaper.web-surface-manifest.v1"
+make SOURCES := [
+    ["control-center/index.html", "web-surfaces/control-center-index.rpr", "web.sam.control-center-index", "a146bc6e5e183762b3d2db4c972bd43bda4bbdbdcf3882362ca25f7679777ae5", "Ivan-VHS · System Control Center"],
+    ["mini-apps/index.html", "web-surfaces/mini-apps-index.rpr", "web.sam.mini-apps-index", "217e55b5dc4dd5d1a0b8d53fd564257b51519870e53edca774af382fc4a85395", "SAM Queue Kit"],
+    ["site/index.html", "web-surfaces/site-index.rpr", "web.sam.site-index", "25057409c8bb09ba7b28287d8786ca41c91c4dfd4593b2fbad52c8038b8423c7", "SAM — SAFE AUTO-MERGE · POLICY · QUEUE CONTROL"],
+    ["ui/index.html", "web-surfaces/ui-index.rpr", "web.sam.ui-index", "e1c619697be311efb367bdb2e4c4bf3ebc4ece403058d075ee262db1ac420a58", "SAM · Merge Control Room"]
+]
+export craft source_count() { yield size(SOURCES) }
+export craft sources() { yield SOURCES }
+export craft find(path) { each row in SOURCES { when row[0] == path { yield row } } yield nothing }
+export craft validate() { vary seen := [] each row in SOURCES { when contains(seen, row[0]) { yield false } change seen := push(seen, row[0]) } yield size(seen) == size(SOURCES) }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="sam-control-room-title sam-control-room-desc">
+<title id="sam-control-room-title">sam control room visual atmosphere</title>
+<desc id="sam-control-room-desc">Original layered vector atmosphere with gradients, fine technical geometry and controlled luminous accents.</desc>
+
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#090A0C"/><stop offset="1" stop-color="#121619"/></linearGradient><radialGradient id="radar"><stop stop-color="#FFC714" stop-opacity=".18"/><stop offset="1" stop-color="#FFC714" stop-opacity="0"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="1600" height="900" fill="url(#bg)"/><circle cx="1190" cy="350" r="520" fill="url(#radar)"/>
+<g transform="translate(1190 350)" fill="none"><circle r="320" stroke="#D6DBD7" stroke-opacity=".12" stroke-width="2"/><circle r="250" stroke="#D6DBD7" stroke-opacity=".15" stroke-width="2"/><circle r="180" stroke="#FFC714" stroke-opacity=".28" stroke-width="2"/><circle r="110" stroke="#D6DBD7" stroke-opacity=".16" stroke-width="2"/><path d="M-360 0H360M0-360V360M-254-254L254 254M-254 254L254-254" stroke="#D6DBD7" stroke-opacity=".12"/><path d="M0 0L275-120A300 300 0 0 1 242 175Z" fill="#FFC714" fill-opacity=".10" stroke="#FFC714" stroke-opacity=".42" stroke-width="3"/><circle r="10" fill="#FFC714" filter="url(#glow)"/></g>
+<g fill="none" stroke="#FFC714" stroke-width="3" filter="url(#glow)"><path d="M720 570L875 470L1010 515L1190 350L1370 255L1510 310"/><path d="M945 165L1030 220L1190 350L1300 520L1470 590"/></g>
+<g fill="#F2F2E8"><circle cx="875" cy="470" r="5"/><circle cx="1010" cy="515" r="5"/><circle cx="1370" cy="255" r="5"/><circle cx="1510" cy="310" r="5"/><circle cx="945" cy="165" r="5"/><circle cx="1470" cy="590" r="5"/></g>
+<path d="M0 760H1600M0 790H1600" stroke="#D6DBD7" stroke-opacity=".10"/>
+</svg>
