@@ -185,7 +185,7 @@ Open http://127.0.0.1:4173. The Control Center unifies repository inventory, bra
 
 Operations that can mutate GitHub require explicit confirmation and run through the authenticated local GitHub CLI session. SAM never sends a credential to browser JavaScript. Repository access is constrained by the explicit fleet allow-list. Documentation writes are prepared in a separate branch and pull request; branch protection and rulesets are not weakened or silently rewritten.
 
-The application records local operation receipts, shows partial-permission errors, and distinguishes measured repository/workflow/artifact quantities from actual GitHub billing. See [Control Center operations and security guide](control-center/README.md).
+The application records local operation receipts, shows partial-permission errors, and distinguishes measured repository/workflow/artifact quantities from actual GitHub billing. See [Control Center operations and security guide](control-center/README.md). The [operations matrix](control-center/OPERATIONS_MATRIX.md) lists supported actions, permissions, sampling limits and administrative operations intentionally kept in GitHub.
 
 ~~~sh
 make test-control-center
