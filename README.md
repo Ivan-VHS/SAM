@@ -172,25 +172,24 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
 
-## Application consolidation
+## Unified GitHub Control Center
 
-SAM is the canonical control plane for the Ivan-VHS repository fleet. The same reusable GitHub Actions contract is called by each project, while each repository keeps its own native build and test workflows.
+SAM provides one local application for the Ivan-VHS GitHub fleet. Start it from the repository root:
 
-Install the small YAML parser once, then run the same CLI from the SAM checkout:
+~~~sh
+gh auth login
+make sam-app
+~~~
 
-```sh
-python -m pip install PyYAML==6.0.2
-python tools/samctl.py verify --repo ../Pytyliki
-python tools/samctl.py audit --repo ../Reaper --format json
-python tools/samctl.py fleet list
-python tools/samctl.py fleet dry-run
-```
+Open http://127.0.0.1:4173. The Control Center consolidates repository inventory, pull requests, GitHub Actions, issues, releases, policy-driven Auto-Merge requests and governance into one interface. The local API uses the authenticated GitHub CLI session; credentials never enter browser JavaScript.
 
-Use `make sam-verify`, `make sam-audit`, `make fleet-list`, or `make fleet-dry` from this repository. The live queue command is deliberately explicit: `python tools/samctl.py fleet request --confirm`.
+Run its API, frontend and security-boundary checks:
 
-The fleet adapter only requests GitHub auto-merge. It never performs an immediate merge, force-push, branch rewrite, or protection bypass. A PR must carry the configured `automerge` label, target an allow-listed base branch, use a Conventional Commit title, have a human approval on its exact current head SHA, have all review threads resolved, pass every reported check, and pass the named SAM workflow contract. Fork PRs and blocking labels are rejected by default. GitHub remains responsible for the final merge decision under repository rules.
+~~~sh
+make test-control-center
+~~~
 
-The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
+The UI does not create a second merge policy or actuator. samctl remains the CLI; the canonical Reaper and JSON contracts remain normative; the existing fleet adapter remains the only production path for requesting GitHub Auto-Merge. The UI keeps a human confirmation step for operational actions. Full setup and security boundaries: [Control Center guide](control-center/README.md).
 
 ## Commercial 66 visual system
 
