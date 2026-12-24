@@ -393,12 +393,15 @@ async function loadPage(name) {
     } else if (name === "audit") {
       await loadAuditPage();
     } else if (name === "pulls") {
+      populateRepoSelect("#pr-repo");
       await loadCollection("pulls");
       renderPulls();
     } else if (name === "runs") {
       await loadCollection("runs");
       renderRuns();
     } else if (name === "issues") {
+      populateRepoSelect("#issue-create-repo");
+      populateRepoSelect("#issue-edit-repo");
       await loadCollection("issues");
       renderIssues();
     } else if (name === "releases") {
@@ -1060,6 +1063,139 @@ async function runLocalAudit() {
   } finally { button.disabled = false; }
 }
 
+
+function csvValues(selector) {
+  return $(selector).value.split(",").map(item => item.trim()).filter(Boolean);
+}
+
+async function updatePullMetadataAction() {
+  const repo = selectedRepo("#pr-repo");
+  const number = Number($("#pr-number").value);
+  if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер PR.");
+  const title = $("#pr-title").value.trim();
+  const body = $("#pr-body").value;
+  const stateValue = $("#pr-state").value;
+  const base = $("#pr-base").value.trim();
+  const payload = {
+    repo, pr_number: number,
+    title: title || null, body: body.trim() ? body : null,
+    state: stateValue || null, base: base || null
+  };
+  if (!payload.title && payload.body === null && !payload.state && !payload.base) {
+    throw new Error("Нет изменений для сохранения.");
+  }
+  const changes = [
+    payload.title ? "заголовок" : null,
+    payload.body !== null ? "описание" : null,
+    payload.state ? "статус " + payload.state : null,
+    payload.base ? "base " + payload.base : null
+  ].filter(Boolean).join(", ");
+  const result = await confirmedPost(
+    "Изменить Pull Request?",
+    "GitHub обновит " + repo + " #" + number + ": " + changes + ". Слияние не выполняется.",
+    "Сохранить", "/api/pulls/update", payload, "Pull Request обновлён."
+  );
+  if (result) {
+    $("#pr-title").value = "";
+    $("#pr-body").value = "";
+    $("#pr-state").value = "";
+    $("#pr-base").value = "";
+    state.loaded.delete("pulls");
+    await loadPage("pulls");
+  }
+}
+
+async function changePullDraftAction(ready) {
+  const repo = selectedRepo("#pr-repo");
+  const number = Number($("#pr-number").value);
+  if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер PR.");
+  const result = await confirmedPost(
+    ready ? "Отметить PR как готовый?" : "Вернуть PR в Draft?",
+    ready ? "GitHub переведёт pull request из Draft в Ready for review." :
+      "GitHub переведёт pull request обратно в Draft. Это не закрывает PR.",
+    ready ? "Mark ready" : "Convert to draft",
+    "/api/pulls/draft", {repo, pr_number: number, ready},
+    ready ? "PR отмечен готовым." : "PR переведён в Draft."
+  );
+  if (result) {
+    state.loaded.delete("pulls");
+    await loadPage("pulls");
+  }
+}
+
+async function createIssueAction() {
+  const repo = selectedRepo("#issue-create-repo");
+  const title = $("#issue-create-title").value.trim();
+  const body = $("#issue-create-body").value;
+  const labels = csvValues("#issue-create-labels");
+  const assignees = csvValues("#issue-create-assignees");
+  if (!title) throw new Error("Введите заголовок задачи.");
+  const result = await confirmedPost(
+    "Создать Issue?",
+    "GitHub создаст новую задачу в " + repo + " с указанными описанием, метками и ответственными.",
+    "Создать Issue", "/api/issues/create",
+    {repo, title, body, labels, assignees}, "Issue создана."
+  );
+  if (result) {
+    $("#issue-create-title").value = "";
+    $("#issue-create-body").value = "";
+    $("#issue-create-labels").value = "";
+    $("#issue-create-assignees").value = "";
+    notify("Создана задача #" + result.number, "success");
+    state.loaded.delete("issues");
+    await loadPage("issues");
+  }
+}
+
+async function updateIssueAction() {
+  const repo = selectedRepo("#issue-edit-repo");
+  const number = Number($("#issue-edit-number").value);
+  if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер Issue.");
+  const title = $("#issue-edit-title").value.trim();
+  const body = $("#issue-edit-body").value;
+  const stateValue = $("#issue-edit-state").value;
+  const labelsText = $("#issue-edit-labels").value.trim();
+  const assigneesText = $("#issue-edit-assignees").value.trim();
+  const labels = labelsText ? labelsText.split(",").map(item => item.trim()).filter(Boolean) : null;
+  const assignees = assigneesText ? assigneesText.split(",").map(item => item.trim()).filter(Boolean) : null;
+  const payload = {
+    repo, issue_number: number,
+    title: title || null, body: body.trim() ? body : null,
+    state: stateValue || null, labels, assignees
+  };
+  if (!payload.title && payload.body === null && !payload.state && labels === null && assignees === null) {
+    throw new Error("Нет изменений для сохранения.");
+  }
+  const result = await confirmedPost(
+    "Обновить Issue?",
+    "GitHub обновит метаданные задачи #" + number + ". Полные списки меток и assignees заменяются только тогда, когда поля заполнены.",
+    "Обновить", "/api/issues/update", payload, "Issue обновлена."
+  );
+  if (result) {
+    $("#issue-edit-title").value = "";
+    $("#issue-edit-body").value = "";
+    $("#issue-edit-state").value = "";
+    $("#issue-edit-labels").value = "";
+    $("#issue-edit-assignees").value = "";
+    state.loaded.delete("issues");
+    await loadPage("issues");
+  }
+}
+
+async function commentIssueAction() {
+  const repo = selectedRepo("#issue-edit-repo");
+  const number = Number($("#issue-edit-number").value);
+  const body = $("#issue-comment-body").value;
+  if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер Issue или PR.");
+  const result = await confirmedPost(
+    "Добавить комментарий?",
+    "Комментарий будет опубликован в GitHub в открытой задаче или pull request #" + number + ".",
+    "Добавить комментарий", "/api/issues/comment",
+    {repo, issue_number: number, body}, "Комментарий добавлен."
+  );
+  if (result) $("#issue-comment-body").value = "";
+}
+
 function wire() {
   $$(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
   $$("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
@@ -1070,6 +1206,12 @@ function wire() {
   $("#repo-search").addEventListener("input", renderRepoGrid);
   $("#pull-search").addEventListener("input", renderPulls);
   $("#pull-filter").addEventListener("change", renderPulls);
+  $("#pr-update").addEventListener("click", () => updatePullMetadataAction().catch(error => notify(error.message, "error")));
+  $("#pr-ready").addEventListener("click", () => changePullDraftAction(true).catch(error => notify(error.message, "error")));
+  $("#pr-draft").addEventListener("click", () => changePullDraftAction(false).catch(error => notify(error.message, "error")));
+  $("#issue-create").addEventListener("click", () => createIssueAction().catch(error => notify(error.message, "error")));
+  $("#issue-update").addEventListener("click", () => updateIssueAction().catch(error => notify(error.message, "error")));
+  $("#issue-comment").addEventListener("click", () => commentIssueAction().catch(error => notify(error.message, "error")));
   $("#run-search").addEventListener("input", renderRuns);
   $("#run-filter").addEventListener("change", renderRuns);
   $("#issue-search").addEventListener("input", renderIssues);
