@@ -170,6 +170,19 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 
 
 
+
+## MEMENTO × Ynifed integration
+
+SAM exposes a unified context-and-decision bridge while preserving product ownership:
+
+- **MEMENTO** provides typed RIFT records, lifecycle, local snapshots, history and recovery.
+- **Ynifed** provides the decision archive, YNI repository graph, YNQ/NQL contracts, evidence provenance and proof outcomes.
+- **SAM** validates cross-links between context records, decisions and shared evidence; the Control Center shows capability maturity and source contracts.
+
+Open the [MEMENTO × Ynifed capability surface](control-center/index.html#integrations) or read the [integration architecture](docs/integrations/MEMENTO_YNIFED_BRIDGE.md). The bridge contract is [versioned JSON](contracts/memento_ynifed_bridge.v1.json), with Go conformance tests in `cmd/mq-orchestrator/internal/knowledgebridge`.
+
+The current Go bridge is a pure validator. It does not yet provide authenticated CRUD endpoints, remote peer transport, cloud sync, a Z3 solver, or persistence adapters for the complete MEMENTO and Ynifed applications. The existing SAM memory ledger remains a separate local-first metadata adapter; it does not store MEMENTO payload bytes.
+
 ## Documentation and governance
 
 - [Documentation index](docs/README.md) — canonical map of policy, contracts and verification.
