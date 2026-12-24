@@ -500,9 +500,9 @@ def dispatch_workflow(repo: str, workflow_id: str, branch: str, inputs: dict) ->
     except (ValueError, UnicodeDecodeError) as exc:
         raise ApiError("Cannot inspect workflow trigger definition.", 502) from exc
     dispatchable = (
-        re.search(r"(?m)^\\s{2}workflow_dispatch\\s*:", source) is not None
-        or re.search(r"(?m)^on:\\s*workflow_dispatch\\s*$", source) is not None
-        or re.search(r"(?m)^on:\\s*\\[.*\\bworkflow_dispatch\\b.*\\]", source) is not None
+        re.search(r"(?m)^\s{2}workflow_dispatch\s*:", source) is not None
+        or re.search(r"(?m)^on:\s*workflow_dispatch\s*$", source) is not None
+        or re.search(r"(?m)^on:\s*\[.*\bworkflow_dispatch\b.*\]", source) is not None
     )
     if not dispatchable:
         raise ApiError("This workflow does not declare workflow_dispatch.", 409)
@@ -726,7 +726,7 @@ def docs_index(repo: str) -> list[dict]:
     for row in rows:
         path = str(row.get("path") or "")
         is_doc = (path.startswith("docs/") and path.lower().endswith(".md")) or (
-            "/" not in path and re.fullmatch(r"README(?:\\.[A-Za-z0-9_-]+)?\\.md", path) is not None
+            "/" not in path and re.fullmatch(r"README(?:\.[A-Za-z0-9_-]+)?\.md", path) is not None
         )
         if row.get("type") == "blob" and is_doc:
             result.append({"path": path, "sha": row.get("sha"), "size": row.get("size"),
