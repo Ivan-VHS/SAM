@@ -1,0 +1,77 @@
+name: Reusable SAM Suite bundle
+on:
+  workflow_call:
+    inputs:
+      sam-ref:
+        required: false
+        type: string
+        default: main
+      reaper-ref:
+        required: false
+        type: string
+        default: 527bf98e49fa1814f334062729c68ebdeb45702
+      include-ynifed-source:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      ynifed-token:
+        required: false
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out SAM
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/SAM
+          ref: ${{ inputs.sam-ref }}
+          path: components/SAM
+      - name: Check out Reaper
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: ${{ inputs.reaper-ref }}
+          path: components/Reaper
+      - name: Check out independent Ynifed source when requested
+        if: ${{ inputs.include-ynifed-source }}
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Ynifed
+          ref: main
+          token: ${{ secrets.ynifed-token || github.token }}
+          path: components/Ynifed
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test MEMENTO browser policy
+        working-directory: components/Reaper
+        run: node --test applications/memento/tests/*.test.mjs
+      - name: Test MEMENTO Reaper policy
+        working-directory: components/Reaper
+        run: python -m unittest discover -s tests -p 'test_memento_policy.py' -v
+      - name: Validate Ynifed/Reaper contracts
+        working-directory: components/Reaper
+        run: |
+          python -m reaper --check ecosystem/ynifed.rpr
+          python -m reaper --check ecosystem/ynifed/repository.rpr
+      - name: Build ZIP bundle
+        shell: bash
+        run: |
+          args=(--sam-dir components/SAM --reaper-dir components/Reaper --output dist)
+          if [[ -d components/Ynifed ]]; then args+=(--ynifed-dir components/Ynifed); fi
+          python components/SAM/distribution/build_suite.py "${args[@]}"
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: sam-suite-bundle
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
