@@ -12,8 +12,19 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def is_full_commit_sha(value: str) -> bool:
+    """Return whether value is a complete SHA-1 or SHA-256 object id."""
+    return (
+        isinstance(value, str)
+        and len(value) in (40, 64)
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
 DEFAULT_CONFIG = ROOT / ".github" / "federation-repos.json"
 DEFAULT_POLICY = ROOT / ".github" / "auto-merge-omega-policy.v1.json"
 
@@ -124,8 +135,8 @@ def inspect_repository(repo: Path) -> dict[str, Any]:
                 workflow_warnings.append(f"uses reference has no version pin: {action_ref}")
                 continue
             revision = action_ref.rsplit("@", 1)[1]
-            if len(revision) != 40:
-                workflow_warnings.append(f"action/reusable workflow is tag-pinned, not SHA-pinned: {action_ref}")
+            if not is_full_commit_sha(revision):
+                workflow_warnings.append(f"action/reusable workflow is not pinned to a full SHA-1/SHA-256 commit: {action_ref}")
 
         trigger_text = json.dumps(document.get("on", {}), ensure_ascii=False)
         if "pull_request_target" in trigger_text:

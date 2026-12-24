@@ -157,3 +157,171 @@ aside,
               inset 0 1px 0 rgba(255, 255, 255, .22),
               inset 0 -2px 3px rgba(0, 0, 0, .18);
 }
+
+
+
+
+/* Future Luminous Functionalism v1.1 — premium surface pass.
+   Material, depth and hierarchy only. Product colors and data semantics stay owned
+   by the host stylesheet. Effects are lightweight and never intercept input. */
+:root {
+  --lf-edge-soft: rgba(255, 255, 255, .075);
+  --lf-edge-strong: rgba(255, 255, 255, .14);
+  --lf-shadow-float: 0 22px 54px rgba(0, 0, 0, .26);
+  --lf-shadow-contact: 0 8px 20px rgba(0, 0, 0, .17);
+  --lf-material-ease: cubic-bezier(.2, .72, .2, 1);
+}
+html { scroll-behavior: smooth; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; }
+.bar {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .19),
+              inset 0 1px 0 rgba(255, 255, 255, .055);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bar {
+    -webkit-backdrop-filter: blur(18px) saturate(118%);
+    backdrop-filter: blur(18px) saturate(118%);
+  }
+}
+.hero { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045); }
+.hero h1, .sectionHead h2, .quick h2 { text-wrap: balance; }
+.tag, .desc, .card p { text-wrap: pretty; }
+aside, .card, .stat, .quick, .embedded-app-surface {
+  position: relative;
+  isolation: isolate;
+  box-shadow: var(--lf-shadow-contact),
+              inset 0 1px 0 rgba(255, 255, 255, .075);
+  transition:
+    box-shadow var(--lf-motion-panel) var(--lf-material-ease),
+    transform var(--lf-motion-panel) var(--lf-material-ease);
+}
+.card { min-width: 0; border-radius: var(--lf-radius-panel); box-shadow: var(--lf-elevation-2); }
+.card h3 { text-wrap: balance; }
+.stat {
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-shadow-contact),
+              inset 0 1px 0 rgba(255, 255, 255, .065);
+  font-variant-numeric: tabular-nums;
+}
+.quick { border-radius: var(--lf-radius-panel); }
+.embedded-app-surface {
+  border-radius: var(--lf-radius-panel);
+  box-shadow: var(--lf-shadow-float),
+              inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.embedded-app-frame {
+  border-color: var(--lf-edge-strong);
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-recessed);
+}
+.search {
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-recessed);
+  transition: box-shadow var(--lf-motion-fast) var(--lf-material-ease);
+}
+.search:focus-within {
+  box-shadow: var(--lf-recessed), 0 0 0 3px rgba(255, 255, 255, .07);
+}
+.filter, .buttons a, #quickLinks a {
+  min-height: 38px;
+  transition:
+    transform var(--lf-motion-fast) var(--lf-material-ease),
+    box-shadow var(--lf-motion-fast) var(--lf-material-ease);
+}
+.buttons a { min-height: 46px; border-radius: var(--lf-radius-control); }
+.primary { box-shadow: var(--lf-elevation-1), inset 0 1px 0 rgba(255, 255, 255, .2); }
+.secondary { box-shadow: var(--lf-elevation-1), inset 0 1px 0 rgba(255, 255, 255, .055); }
+.filter.active { box-shadow: var(--lf-elevation-1), inset 0 1px 0 rgba(255, 255, 255, .07); }
+.filter:active, .buttons a:active, #quickLinks a:active { transform: translateY(1px); }
+:where(button, .buttons a, .filter, input, select, textarea, [role="button"]):focus-visible {
+  outline-width: 2px;
+  outline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover, aside:hover, .quick:hover, .embedded-app-surface:hover {
+    box-shadow: var(--lf-shadow-float),
+                inset 0 1px 0 rgba(255, 255, 255, .11);
+  }
+  .card:hover { transform: translateY(-3px); }
+  .stat:hover { transform: translateY(-2px); }
+  .filter:hover, .buttons a:hover, #quickLinks a:hover {
+    box-shadow: var(--lf-elevation-2);
+  }
+}
+@media (max-width: 760px) {
+  .embedded-app-surface { border-radius: var(--lf-radius-control); }
+  .embedded-app-frame { min-width: 0; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .card, aside, .stat, .quick, .embedded-app-surface, .search, .filter, .buttons a, #quickLinks a {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .card:hover, aside:hover, .quick:hover, .embedded-app-surface:hover, .stat:hover {
+    transform: none !important;
+  }
+}
+
+/* Platform contrast support. Preserve the host palette in normal mode; when a
+   user requests stronger contrast, let system colors replace decorative material. */
+@media (prefers-contrast: more) {
+  .bar,
+  .hero,
+  .card,
+  aside,
+  .stat,
+  .quick,
+  .embedded-app-surface {
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar,
+  .hero,
+  .card,
+  aside,
+  .stat,
+  .quick,
+  .embedded-app-surface,
+  .embedded-app-frame {
+    forced-color-adjust: auto;
+    border: 1px solid CanvasText;
+    box-shadow: none !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  a,
+  .buttons a,
+  #quickLinks a {
+    color: LinkText;
+    border-color: LinkText;
+  }
+
+  button,
+  [role="button"],
+  .filter {
+    color: ButtonText;
+    background: ButtonFace;
+    border: 1px solid ButtonText;
+  }
+
+  input,
+  textarea,
+  select {
+    color: FieldText;
+    background: Field;
+    border: 1px solid FieldText;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 4px;
+  }
+}

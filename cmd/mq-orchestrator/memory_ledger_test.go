@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -65,6 +66,32 @@ func TestMemoryLedgerRequiresTrustedConsentAndLocalOpaquePayload(t *testing.T) {
 	if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
 		t.Fatal("retention above one year must be rejected")
 	}
+}
+
+func TestMemoryLedgerRejectsAdmissionAfterCapacityIsReached(t *testing.T) {
+    ledger := NewMemoryLedger()
+    verifier := consentVerifierFunc(allowFixtureConsent)
+    base := validMemoryRecord()
+
+    for index := 0; index < maxMemoryRecords; index++ {
+        record := base
+        record.ID = "mem-" + strconv.Itoa(index)
+        record.PayloadRef = "local://memory/" + record.ID
+        if err := ledger.Store(record, verifier); err != nil {
+            t.Fatalf("store record %d: %v", index, err)
+        }
+    }
+
+    overflow := base
+    overflow.ID = "mem-over-capacity"
+    overflow.PayloadRef = "local://memory/" + overflow.ID
+    if err := ledger.Store(overflow, verifier); err == nil {
+        t.Fatal("ledger must reject records after reaching its fixed capacity")
+    }
+    if ledger.ActiveCount() != maxMemoryRecords {
+        t.Fatalf("capacity rejection changed active count: got %d, want %d",
+            ledger.ActiveCount(), maxMemoryRecords)
+    }
 }
 
 func TestMemoryLedgerExpiryAndRevocationAreTerminal(t *testing.T) {

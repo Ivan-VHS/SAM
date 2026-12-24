@@ -1,0 +1,306 @@
+# SAM Kontexa analysis framework — Reaper-native policy planner v1.
+# Pure planning only: no document writes, publication, network or host I/O.
+# Ported from neuro/kontexa/frameworks.py; Python remains a parity oracle.
+
+make AFP_MAX_STAGES := 128
+make AFP_LAYERS := ["structural", "semantic", "editorial", "evidence"]
+make AFP_FORBIDDEN := ["document.write", "publish", "send", "identity.infer", "consent.override"]
+
+export craft analysis_stage(stage_id, layer, dependencies, requires, provides, effects) {
+    yield {
+        "stage_id": stage_id,
+        "layer": layer,
+        "dependencies": dependencies,
+        "requires": requires,
+        "provides": provides,
+        "effects": effects
+    }
+}
+
+craft _failure(code, message) {
+    yield [false, code, message, nothing]
+}
+
+craft _valid_text(value, maximum) {
+    yield kind(value) == "text" and size(value) > 0 and size(value) <= maximum
+}
+
+craft _valid_text_list(values) {
+    when kind(values) != "list" or size(values) > AFP_MAX_STAGES {
+        yield false
+    }
+    each value in values {
+        when not _valid_text(value, 128) {
+            yield false
+        }
+    }
+    yield true
+}
+
+craft _has_duplicates(values) {
+    vary seen := []
+    each value in values {
+        when contains(seen, value) {
+            yield true
+        }
+        change seen := push(seen, value)
+    }
+    yield false
+}
+
+craft _find_stage(stages, target) {
+    each stage in stages {
+        when stage["stage_id"] == target {
+            yield [true, stage]
+        }
+    }
+    yield [false, nothing]
+}
+
+craft _unique_add(values, value) {
+    when contains(values, value) {
+        yield values
+    }
+    yield push(values, value)
+}
+
+craft _sort_texts(values) {
+    # Deterministic insertion sort; avoids host-dependent map iteration.
+    vary result := []
+    each value in values {
+        vary next := []
+        vary placed := false
+        each current in result {
+            when not placed and value < current {
+                change next := push(next, value)
+                change placed := true
+            }
+            change next := push(next, current)
+        }
+        when not placed {
+            change next := push(next, value)
+        }
+        change result := next
+    }
+    yield result
+}
+
+craft _include_stage(stages, target, closure) {
+    when contains(closure, target) {
+        yield [true, closure, ""]
+    }
+    make found := _find_stage(stages, target)
+    when not found[0] {
+        yield [false, closure, "unknown stage or dependency: " + target]
+    }
+    vary next_closure := push(closure, target)
+    each dependency in found[1]["dependencies"] {
+        make included := _include_stage(stages, dependency, next_closure)
+        when not included[0] {
+            yield included
+        }
+        change next_closure := included[1]
+    }
+    yield [true, next_closure, ""]
+}
+
+craft _visit_stage(stages, target, active, done, ordered) {
+    when contains(active, target) {
+        yield [false, done, ordered, "dependency cycle at " + target]
+    }
+    when contains(done, target) {
+        yield [true, done, ordered, ""]
+    }
+    make found := _find_stage(stages, target)
+    when not found[0] {
+        yield [false, done, ordered, "unknown dependency: " + target]
+    }
+    make next_active := push(active, target)
+    vary next_done := done
+    vary next_ordered := ordered
+    each dependency in found[1]["dependencies"] {
+        make visited := _visit_stage(stages, dependency, next_active, next_done, next_ordered)
+        when not visited[0] {
+            yield visited
+        }
+        change next_done := visited[1]
+        change next_ordered := visited[2]
+    }
+    change next_done := push(next_done, target)
+    change next_ordered := push(next_ordered, target)
+    yield [true, next_done, next_ordered, ""]
+}
+
+export craft plan_analysis(stages, selected, initial_outputs) {
+    when kind(stages) != "list" or size(stages) > AFP_MAX_STAGES {
+        yield _failure("RPR-AFP-0001", "stages must be a list of at most 128 entries")
+    }
+    when not _valid_text_list(selected) or not _valid_text_list(initial_outputs) {
+        yield _failure("RPR-AFP-0001", "selected and initial_outputs must be bounded text lists")
+    }
+
+    # Validate every declared stage, including stages outside the selected plan.
+    vary identifiers := []
+    each stage in stages {
+        when kind(stage) != "map" {
+            yield _failure("RPR-AFP-0002", "every analysis stage must be a map")
+        }
+        when not contains(stage, "stage_id") or not contains(stage, "layer") or
+             not contains(stage, "dependencies") or not contains(stage, "requires") or
+             not contains(stage, "provides") or not contains(stage, "effects") {
+            yield _failure("RPR-AFP-0002", "analysis stage is missing a required field")
+        }
+        when not _valid_text(stage["stage_id"], 128) {
+            yield _failure("RPR-AFP-0002", "stage_id must be non-empty text of at most 128 characters")
+        }
+        change identifiers := push(identifiers, stage["stage_id"])
+        when not contains(AFP_LAYERS, stage["layer"]) {
+            yield _failure("RPR-AFP-0004", "unknown analysis layer on " + stage["stage_id"])
+        }
+        when not _valid_text_list(stage["dependencies"]) or
+             not _valid_text_list(stage["requires"]) or
+             not _valid_text_list(stage["provides"]) or
+             not _valid_text_list(stage["effects"]) {
+            yield _failure("RPR-AFP-0006", "stage lists must contain bounded non-empty text values")
+        }
+        when _has_duplicates(stage["dependencies"]) {
+            yield _failure("RPR-AFP-0006", "duplicate dependency on " + stage["stage_id"])
+        }
+        each effect in stage["effects"] {
+            when contains(AFP_FORBIDDEN, effect) {
+                yield _failure("RPR-AFP-0005", "forbidden side effect declared by " + stage["stage_id"] + ": " + effect)
+            }
+        }
+    }
+
+    when _has_duplicates(identifiers) {
+        yield _failure("RPR-AFP-0003", "stage ids must be unique")
+    }
+
+    # Every dependency must resolve, including unused stages.
+    each stage in stages {
+        each dependency in stage["dependencies"] {
+            when not contains(identifiers, dependency) {
+                yield _failure("RPR-AFP-0007", "missing stage dependency: " + dependency)
+            }
+        }
+    }
+
+    # Build selected dependency closure, then preserve declaration order while
+    # producing the deterministic topological traversal.
+    vary closure := []
+    each selected_id in selected {
+        make included := _include_stage(stages, selected_id, closure)
+        when not included[0] {
+            yield _failure("RPR-AFP-0008", included[2])
+        }
+        change closure := included[1]
+    }
+
+    vary done := []
+    vary ordered := []
+    each stage in stages {
+        when contains(closure, stage["stage_id"]) {
+            make visited := _visit_stage(stages, stage["stage_id"], [], done, ordered)
+            when not visited[0] {
+                yield _failure("RPR-AFP-0009", visited[3])
+            }
+            change done := visited[1]
+            change ordered := visited[2]
+        }
+    }
+
+    # Outputs are set-like in the source contract; sort for stable serialization.
+    vary available := []
+    each output in initial_outputs {
+        change available := _unique_add(available, output)
+    }
+    each stage_id in ordered {
+        make found := _find_stage(stages, stage_id)
+        each requirement in found[1]["requires"] {
+            when not contains(available, requirement) {
+                yield _failure("RPR-AFP-0010", stage_id + ": missing input " + requirement)
+            }
+        }
+        each provided in found[1]["provides"] {
+            change available := _unique_add(available, provided)
+        }
+    }
+
+    yield [
+        true,
+        "RPR-AFP-OK",
+        "",
+        {
+            "ordered_stages": ordered,
+            "available_outputs": _sort_texts(available),
+            "review_required": true,
+            "source_mutation": false,
+            "publication": false
+        }
+    ]
+}
+
+export craft evidence_empty() {
+    yield {
+        "stages_run": 0,
+        "stages_passed": 0,
+        "stages_failed": 0,
+        "diagnostics": []
+    }
+}
+
+export craft evidence_record(evidence, stage_id, passed, diagnostic) {
+    when kind(evidence) != "map" or
+         not contains(evidence, "stages_run") or
+         not contains(evidence, "stages_passed") or
+         not contains(evidence, "stages_failed") or
+         not contains(evidence, "diagnostics") {
+        yield _failure("RPR-AFP-0011", "invalid evidence record")
+    }
+    when not _valid_text(stage_id, 128) or kind(passed) != "boolean" or kind(diagnostic) != "text" {
+        yield _failure("RPR-AFP-0011", "evidence update arguments are invalid")
+    }
+    when kind(evidence["diagnostics"]) != "list" or
+         kind(evidence["stages_run"]) != "number" or
+         kind(evidence["stages_passed"]) != "number" or
+         kind(evidence["stages_failed"]) != "number" {
+        yield _failure("RPR-AFP-0011", "evidence counters or diagnostics have invalid types")
+    }
+    when evidence["stages_run"] < 0 or evidence["stages_passed"] < 0 or evidence["stages_failed"] < 0 or
+         evidence["stages_run"] % 1 != 0 or evidence["stages_passed"] % 1 != 0 or evidence["stages_failed"] % 1 != 0 {
+        yield _failure("RPR-AFP-0011", "evidence counters must be non-negative integers")
+    }
+    vary diagnostics := evidence["diagnostics"]
+    when not passed and diagnostic != "" {
+        change diagnostics := push(diagnostics, stage_id + ": " + diagnostic)
+    }
+    vary passed_count := evidence["stages_passed"]
+    vary failed_count := evidence["stages_failed"]
+    when passed {
+        change passed_count := passed_count + 1
+    } otherwise {
+        change failed_count := failed_count + 1
+    }
+    yield [
+        true,
+        "RPR-AFP-OK",
+        "",
+        {
+            "stages_run": evidence["stages_run"] + 1,
+            "stages_passed": passed_count,
+            "stages_failed": failed_count,
+            "diagnostics": diagnostics
+        }
+    ]
+}
+
+export craft evidence_ready(evidence) {
+    when kind(evidence) != "map" or not contains(evidence, "stages_run") or
+         not contains(evidence, "stages_failed") {
+        yield false
+    }
+    yield kind(evidence["stages_run"]) == "number" and
+          kind(evidence["stages_failed"]) == "number" and
+          evidence["stages_run"] > 0 and evidence["stages_failed"] == 0
+}

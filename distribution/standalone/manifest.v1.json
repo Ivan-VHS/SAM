@@ -1,0 +1,67 @@
+{
+  "schema": "sam.standalone-app.v1",
+  "version": 1,
+  "application": {
+    "id": "sam-ecosystem-app",
+    "name": "SAM Ecosystem App",
+    "publisher": "Ivan-VHS",
+    "description": "Portable GitHub repository control plane with local-first MEMENTO and Ynifed integration surfaces.",
+    "entrypoints": [
+      "sam_app.py",
+      "tools/samctl.py",
+      "control-center/index.html",
+      "ui/index.html"
+    ]
+  },
+  "control_plane": {
+    "repository": "Ivan-VHS/SAM",
+    "immutable_ref": "66faea945911576ebde140f4c4c3c8cbf4e99d0d33f3fc7153a0d63290f313b8",
+    "reusable_workflow": ".github/workflows/reusable-ecosystem-contract.yml"
+  },
+  "modules": [
+    {
+      "id": "memento",
+      "name": "MEMENTO",
+      "source_repository": "Ivan-VHS/MEMENTO",
+      "role": "Local-first attention workspace: state persistence, undo and recovery.",
+      "sam_surfaces": [
+        "cmd/mq-orchestrator/memory_ledger.go",
+        "sql/neuro_memory_schema.sql",
+        "neuro/docs/MEMENTO_LOCAL_FIRST_ADOPTION_NOTES.md"
+      ],
+      "runtime_status": "partial-local-metadata-ledger",
+      "activation": "manual-host-adapter",
+      "safety": [
+        "Payload bytes remain in a trusted local store.",
+        "The ledger stores opaque local references, hashes, consent, purpose and expiry metadata only.",
+        "Revocation creates a deletion request; physical deletion requires local adapter confirmation.",
+        "The SAM integration is not a complete replacement for the upstream MEMENTO application."
+      ]
+    },
+    {
+      "id": "ynifed",
+      "name": "Ynifed",
+      "source_repository": "Ivan-VHS/Ynifed",
+      "role": "Normalized CLI task queue and atomic output contract.",
+      "sam_surfaces": [
+        "ecosystem-repository-matrix.v1.json",
+        "docs/ECOSYSTEM_COMPACTION.md"
+      ],
+      "runtime_status": "documented-integration-contract",
+      "activation": "manual-upstream-adapter",
+      "safety": [
+        "No task execution is enabled by repository installation.",
+        "The reusable workflow does not write task output files.",
+        "Inspect and contract-test the upstream runtime before enabling its adapter."
+      ]
+    }
+  ],
+  "distribution": {
+    "formats": [
+      "zip",
+      "tar.gz"
+    ],
+    "release_tag_pattern": "sam-v*",
+    "install_command": "python distribution/standalone/install.py --repo ../target-repository"
+  }
+}
