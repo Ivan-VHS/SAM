@@ -1,0 +1,62 @@
+/* SAM Control Room — Figma Reaper Studio visual alignment. */
+:root{
+  color-scheme:dark;--canvas:#090A0C;--surface:#131517;--raised:#1B1D1F;
+  --glass:#151719;--line:rgba(242,242,232,.13);--text:#F2F2E8;
+  --secondary:#D4D6D3;--muted:#969DA0;--accent:#FFC714;--accent-hover:#FFE27A;
+  --good:#8CC7A1;--bad:#E07A76;--info:#65B8D2;
+  font-family:"Inter","Segoe UI Variable","Segoe UI",sans-serif;
+}
+body{background-color:#090A0C;background-image:radial-gradient(ellipse at 75% -28%,#3A30151D,transparent 42%),url('sam-control-room-radar.svg');background-position:0 0,right -180px top 55px;background-repeat:no-repeat;background-size:auto,min(78vw,960px) auto;color:var(--text)}
+.sidebar{background:#121416;border-right:1px solid #34383B}
+.brand-mark{background:var(--accent);color:#111214;border-radius:9px;box-shadow:0 0 0 3px #FFC71416}
+.brand b{letter-spacing:.08em}
+.nav-caption{color:#8E969A;letter-spacing:.18em}
+.nav{min-height:44px;border-radius:8px;color:#D5D7D4}
+.nav:hover{background:#1C2023}
+.nav.active{background:#292D30;color:#FFF;box-shadow:inset 3px 0 var(--accent)}
+.nav.active>span{color:var(--accent)}
+.side-foot{border-color:#34383B}
+.topbar{height:64px;background:#101214;border-color:#34383B}
+.crumb{color:#AEB4B4;letter-spacing:.13em}
+.crumb span{color:var(--accent)}
+.mode{color:#F2D66F;border-color:#715D21;background:#2A2416;border-radius:5px}
+.icon-btn,.profile{border-radius:8px;background:#1D2023;border:1px solid #3D4347;color:#F2F2E8}
+.icon-btn:hover,.profile:hover{border-color:#787F84;background:#282C30}
+.page{max-width:1760px;padding:32px clamp(20px,3vw,44px) 40px}
+.hero{margin-bottom:26px}
+.eyebrow{color:var(--accent);font-size:10px;letter-spacing:.2em}
+h1{font-family:"Manrope","Segoe UI Variable",sans-serif;font-size:clamp(27px,2.4vw,36px);letter-spacing:-.045em}
+.hero p,.card-head p{color:#A6ADAE;font-size:12px}
+.button{height:42px;border-radius:8px;border-color:#454A4D;background:#1A1D20;color:#E1E3DE}
+.button:hover{border-color:#9F842D;background:#222629}
+.button.primary{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:800;box-shadow:0 5px 18px #FFC71420}
+.button.primary:hover{background:#FFE27A}
+.metrics{gap:14px;margin-bottom:16px}
+.metric,.card{
+  background:linear-gradient(145deg,#1B1E20,#131517);
+  border:1px solid #3B4043;border-radius:13px;
+  box-shadow:0 14px 32px #0005,inset 0 1px #FFFFFF09;backdrop-filter:none;
+}
+.metric{padding:17px 18px}
+.metric span{color:#A2AAAC;font-size:9px;letter-spacing:.16em}
+.metric strong{font:750 27px "Manrope","Segoe UI",sans-serif;letter-spacing:-.04em}
+.metric small{color:#8C9497;font-size:10px}
+.card{padding:18px 19px}
+.card-head h2{font:700 15px "Manrope","Segoe UI",sans-serif;letter-spacing:-.015em}
+.filters{gap:6px}
+.filter{border-radius:6px;color:#A6AEAE;padding:7px 10px}
+.filter.active{background:#FFC7141A;border-color:#FFC71450;color:#FFE27A}
+th{color:#A2AAAC;border-color:#404548;font-size:9px;letter-spacing:.14em}
+td{border-color:#FFFFFF0D;color:#D4D6D3;font-size:11px}
+td b{color:#F2F2E8;font-size:12px}
+.gate-list{gap:5px}
+.gate{border-bottom:1px solid #FFFFFF0D}
+.gate i{color:var(--accent);background:#FFC71415;border:1px solid #FFC71428;border-radius:6px}
+.fail-closed{border:1px solid #8D4D4B;background:#321A1A;color:#F3A29C;border-radius:5px}
+.safety-note{background:#242016;border:1px solid #75602A;color:#F0E2B3;border-radius:9px}
+.safety-note small{color:#C7B98F}
+.queue-foot{border-top:1px solid #FFFFFF10;color:#A8B0B1}
+.pill{border:1px solid #4D5153;background:#25292B;color:#D7DBD7;border-radius:5px}
+.audit-line{background:#191C1E;border:1px solid #343A3D;border-radius:8px}
+@media(max-width:900px){.shell{grid-template-columns:72px minmax(0,1fr)}.sidebar{padding-inline:9px}.brand{justify-content:center}.brand>span:not(.brand-mark),.nav-caption,.nav:not(.active)>span:not(:first-child),.nav kbd,.side-foot>div{display:none}.nav{justify-content:center;padding:0}.side-foot{justify-content:center}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
