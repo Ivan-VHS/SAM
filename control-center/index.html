@@ -201,6 +201,15 @@
           <div class="toolbar"><select class="filter-select repo-select" id="workflow-repo"></select><input class="search-input" id="workflow-search" type="search" placeholder="Поиск workflow…"><span class="toolbar-meta" id="workflow-total">—</span></div>
           <div id="workflow-list" class="workflow-grid"><div class="empty-state">Выберите репозиторий.</div></div>
           <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">MANUAL DISPATCH</p><h2>Запустить workflow</h2></div></div><p class="panel-copy">Запуск доступен только для активного workflow, в котором GitHub обнаруживает событие workflow_dispatch. Значения inputs передаются как строки.</p><div class="inline-form"><select class="filter-select" id="dispatch-workflow"></select><select class="filter-select" id="dispatch-branch"></select></div><textarea class="editor-textarea" id="dispatch-inputs" rows="4" placeholder='{"input_name":"value"}'></textarea><button class="button button-primary" id="workflow-dispatch">Запустить workflow</button></section>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">WORKFLOW SOURCE CONTROL</p><h2>Изменить YAML через Draft PR</h2></div></div>
+            <p class="panel-copy">SAM загружает исходный workflow и создаёт отдельную ветку с Draft Pull Request. Никакие изменения YAML не попадают прямо в default branch или не исполняются до стандартного GitHub review/merge process.</p>
+            <div class="inline-form"><input class="search-input" id="workflow-editor-path" placeholder=".github/workflows/ci.yml"><button class="button button-secondary" id="workflow-editor-load">Загрузить YAML</button></div>
+            <input class="search-input form-control" id="workflow-change-title" placeholder="Заголовок Draft PR">
+            <textarea class="editor-textarea" id="workflow-change-description" rows="2" placeholder="Описание изменения"></textarea>
+            <textarea class="editor-textarea code-editor" id="workflow-editor-content" rows="18" placeholder="Выберите workflow выше или укажите существующий путь..."></textarea>
+            <button class="button button-primary" id="workflow-change-pr">Создать Draft PR с изменением workflow</button>
+            <p class="hint">Разрешены только YAML-файлы внутри .github/workflows/. Перед merge проверяются стандартные CI, permissions, policy и branch protection.</p>
+          </section>
         </section>
 
         <section class="page" id="page-access">
