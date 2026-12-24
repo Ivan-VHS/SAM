@@ -519,6 +519,78 @@ def dispatch_workflow(repo: str, workflow_id: str, branch: str, inputs: dict) ->
     return {"success": True, "repository": repo, "workflow": workflow.get("name"), "branch": branch}
 
 
+def safe_workflow_path(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"\.github/workflows/[A-Za-z0-9._/-]+\.(?:yml|yaml)", value):
+        raise ApiError("Only existing or new YAML files under .github/workflows/ may be edited.", 400)
+    if "\\" in value or "\x00" in value or any(part in ("", ".", "..") for part in value.split("/")):
+        raise ApiError("Workflow path contains an unsafe segment.", 400)
+    return value
+
+
+def workflow_source(repo: str, path: str) -> dict:
+    repo = allowed_repo(repo)
+    path = safe_workflow_path(path)
+    meta = api(f"/repos/{repo}")
+    branch = str(meta.get("default_branch") or "main")
+    raw = api(f"/repos/{repo}/contents/{quote(path, safe='/')}?ref={quote(branch, safe='')}")
+    try:
+        content = base64.b64decode(raw.get("content", "")).decode("utf-8")
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ApiError("Workflow source is not valid UTF-8.", 502) from exc
+    if len(content.encode("utf-8")) > 200000:
+        raise ApiError("Workflow source exceeds the 200 KB editor limit.", 413)
+    return {"repository": repo, "path": path, "branch": branch, "sha": raw.get("sha"), "content": content}
+
+
+def change_workflow_file(repo: str, path: str, title: str, body: str, content: str) -> dict:
+    repo = allowed_repo(repo)
+    path = safe_workflow_path(path)
+    if not isinstance(title, str) or not 8 <= len(title.strip()) <= 120:
+        raise ApiError("Workflow PR title must be 8–120 characters.", 400)
+    if not isinstance(body, str) or len(body) > 10000:
+        raise ApiError("Workflow PR description is too long.", 400)
+    if not isinstance(content, str) or not content.strip() or len(content.encode("utf-8")) > 200000:
+        raise ApiError("Workflow YAML must be non-empty and at most 200 KB.", 413)
+    meta = api(f"/repos/{repo}")
+    if meta.get("archived"):
+        raise ApiError("Archived repositories are read-only.", 409)
+    base = str(meta.get("default_branch") or "main")
+    base_ref = api(f"/repos/{repo}/git/ref/heads/{quote(base, safe='')}")
+    base_sha = (base_ref.get("object") or {}).get("sha")
+    if not isinstance(base_sha, str):
+        raise ApiError("Default branch head is unavailable.", 502)
+    prior_sha = None
+    try:
+        previous = api(f"/repos/{repo}/contents/{quote(path, safe='/')}?ref={quote(base, safe='')}")
+        prior_sha = previous.get("sha")
+        old_content = base64.b64decode(previous.get("content", "")).decode("utf-8")
+        if old_content == content:
+            raise ApiError("Workflow content has not changed.", 409)
+    except ApiError as exc:
+        if "404" not in str(exc):
+            raise
+    branch = "sam/workflows/" + time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-" + str(time.time_ns())[-10:]
+    api_write("POST", f"/repos/{repo}/git/refs", {"ref": "refs/heads/" + branch, "sha": base_sha})
+    payload = {
+        "message": "ci: " + title.strip(),
+        "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+        "branch": branch,
+    }
+    if prior_sha:
+        payload["sha"] = prior_sha
+    api_write("PUT", f"/repos/{repo}/contents/{quote(path, safe='/')}", payload)
+    note = "Prepared by SAM Control Center as a Draft Pull Request. Workflow code is not enabled or merged by this operation."
+    pr = api_write("POST", f"/repos/{repo}/pulls", {
+        "title": title.strip(),
+        "body": (body.strip() + "\n\n" if body.strip() else "") + note,
+        "head": branch, "base": base, "draft": True, "maintainer_can_modify": True,
+    })
+    record_event(repo, "workflow.change_pr", path,
+                 {"branch": branch, "pull_request": pr.get("number"), "document_sha": prior_sha})
+    return {"success": True, "repository": repo, "path": path, "branch": branch,
+            "pull_request": pr.get("number"), "url": pr.get("html_url"), "draft": True}
+
+
 def toggle_workflow(repo: str, workflow_id: str, enabled: bool) -> dict:
     repo = allowed_repo(repo)
     if not re.fullmatch(r"[0-9]{1,20}", workflow_id):
@@ -1161,6 +1233,13 @@ class Handler(BaseHTTPRequestHandler):
                             items.append({"repository": target, "error": str(exc)})
                     self.send_json({"items": items})
                 return
+            if route == "/api/workflows/source":
+                repo = query.get("repo", [None])[0]
+                path = query.get("path", [None])[0]
+                if not repo or not path:
+                    raise ApiError("Repository and workflow path are required.", 400)
+                self.send_json(workflow_source(repo, path))
+                return
             if route == "/api/access":
                 repo = query.get("repo", [None])[0]
                 if not repo:
@@ -1237,7 +1316,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 raise ApiError("Invalid Content-Length header.", 400) from exc
             route_path = urlsplit(self.path).path
-            maximum_length = 200000 if route_path == "/api/docs/change" else 8192
+            maximum_length = 220000 if route_path in ("/api/docs/change", "/api/workflows/change") else 8192
             if length < 1 or length > maximum_length:
                 raise ApiError("Request body exceeds the endpoint size limit.", 413)
             try:
@@ -1277,6 +1356,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body.get("enabled"), bool):
                     raise ApiError("Workflow enabled must be true or false.", 400)
                 self.send_json(toggle_workflow(body.get("repo"), str(body.get("workflow_id", "")), body["enabled"]))
+                return
+            if route == "/api/workflows/change":
+                self.send_json(change_workflow_file(body.get("repo"), body.get("path"), body.get("title"),
+                                                    body.get("description", ""), body.get("content")))
                 return
             if route == "/api/reviews/submit":
                 self.send_json(submit_review(body.get("repo"), body.get("pr_number"),
