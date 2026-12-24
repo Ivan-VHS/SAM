@@ -185,25 +185,26 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
 
-## Application consolidation
+## Unified GitHub Control Center
 
-SAM is the canonical control plane for the Ivan-VHS repository fleet. The same reusable GitHub Actions contract is called by each project, while each repository keeps its own native build and test workflows.
+SAM provides one local application for the Ivan-VHS GitHub fleet. Start it from the repository root:
 
-Install the small YAML parser once, then run the same CLI from the SAM checkout:
+~~~sh
+gh auth login
+make sam-app
+~~~
 
-```sh
-python -m pip install PyYAML==6.0.2
-python tools/samctl.py verify --repo ../Pytyliki
-python tools/samctl.py audit --repo ../Reaper --format json
-python tools/samctl.py fleet list
-python tools/samctl.py fleet dry-run
-```
+Open http://127.0.0.1:4173. The Control Center unifies repository inventory, branches, pull requests and reviews, GitHub Actions workflows, issues, releases, access governance, Markdown documentation, local hygiene audits, resource accounting and policy-driven Auto-Merge in one interface. It also supports Issue creation/updates/comments, PR metadata and Draft/Ready transitions, and draft Release preparation with separate publication confirmation.
 
-Use `make sam-verify`, `make sam-audit`, `make fleet-list`, or `make fleet-dry` from this repository. The live queue command is deliberately explicit: `python tools/samctl.py fleet request --confirm`.
+Operations that can mutate GitHub require explicit confirmation and run through the authenticated local GitHub CLI session. SAM never sends a credential to browser JavaScript. Repository access is constrained by the explicit fleet allow-list. Documentation writes are prepared in a separate branch and pull request; branch protection and rulesets are not weakened or silently rewritten.
 
-The fleet adapter only requests GitHub auto-merge. It never performs an immediate merge, force-push, branch rewrite, or protection bypass. A PR must carry the configured `automerge` label, target an allow-listed base branch, use a Conventional Commit title, have a human approval on its exact current head SHA, have all review threads resolved, pass every reported check, and pass the named SAM workflow contract. Fork PRs and blocking labels are rejected by default. GitHub remains responsible for the final merge decision under repository rules.
+The application records local operation receipts, shows partial-permission errors, and distinguishes measured repository/workflow/artifact quantities from actual GitHub billing. See [Control Center operations and security guide](control-center/README.md). The [operations matrix](control-center/OPERATIONS_MATRIX.md) lists supported actions, permissions, sampling limits and administrative operations intentionally kept in GitHub.
 
-The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
+~~~sh
+make test-control-center
+~~~
+
+The UI does not create a second merge policy or actuator. samctl remains the CLI; Reaper and the JSON contracts remain normative; the existing fleet adapter remains the only production path for requesting GitHub Auto-Merge.
 
 ## Commercial 66 visual system
 

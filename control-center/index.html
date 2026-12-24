@@ -1,1 +1,248 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050505"><title>Ivan-VHS · System Control Center</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="../design-system/future-luminous-functionalism-v1.css"><link rel="stylesheet" href="../design-system/ivhs-concept-2027.css"></head><body><header class="bar"><a class="brand" href="#"><b>IVAN-VHS</b><small>SYSTEM CONTROL / 2026</small></a><nav><a id="repo" target="_blank">REPOSITORY ↗</a><a id="actions" target="_blank">CI / ACTIONS ↗</a><a id="releases" target="_blank">RELEASES ↗</a></nav></header><main><section class="hero"><p class="eyebrow">● PROJECT OPERATING SURFACE <span id="repoName"></span></p><div class="heroGrid"><div><p class="yellow" id="product"></p><h1 id="title">System Control Center</h1><p class="tag" id="tag"></p><p class="desc" id="desc"></p><div class="buttons"><a id="mainLink" class="primary" target="_blank">ОТКРЫТЬ ГЛАВНОЕ ПРИЛОЖЕНИЕ ↗</a><a id="mapLink" class="secondary" href="../CONTROL_CENTER.md" target="_blank">КАРТА СИСТЕМЫ ↗</a></div></div><aside><small>PRIMARY APPLICATION</small><h2 id="mainName"></h2><p id="mainRole"></p><label>ENTRY POINT</label><code id="mainPath"></code><p id="mainStatus" class="status"></p></aside></div><div id="stats" class="stats"></div></section><section class="catalogue"><div class="sectionHead"><div><p class="yellow">SYSTEM MAP / LIVE INDEX</p><h2>Слои и компоненты</h2></div><p class="desc note">Поиск по приложениям, системам, подсистемам, фреймворкам, графике и инженерным слоям. Наличие пути не означает production-readiness.</p></div><div class="controls"><label class="search">⌕ <input id="q" type="search" placeholder="Найти модуль, приложение или инструмент…"><kbd>CTRL K</kbd></label><div id="filters" class="filters"></div></div><p id="count" class="yellow"></p><div id="cards" class="cards"></div><p id="empty" hidden>Ничего не найдено.</p></section><section class="quick"><div><p class="yellow">ENGINEERING DESK</p><h2>Быстрые действия</h2><p>Документация, безопасность, исходный код и релизы.</p></div><div id="quickLinks"></div></section><footer><span>IVAN-VHS / ENGINEERED WITH INTENT</span><span id="footRepo"></span><span>CONTROL CENTER · CATALOG V1</span></footer></main><script type="module" src="./app.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="SAM — единый локальный центр управления репозиториями, PR, CI/CD, релизами и безопасной автоматизацией GitHub.">
+  <title>SAM · GitHub Control Center</title>
+  <link rel="stylesheet" href="/live.css">
+  <script src="/live-app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Главная навигация">
+      <a class="brand" href="/" aria-label="SAM Control Center">
+        <span class="brand-mark">S</span>
+        <span class="brand-copy"><strong>SAM</strong><small>GITHUB CONTROL</small></span>
+      </a>
+      <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="main-nav" id="main-nav">
+        <button class="nav-item active" data-page="overview"><span class="nav-glyph">◫</span><span>Обзор</span></button>
+        <button class="nav-item" data-page="repositories"><span class="nav-glyph">▤</span><span>Репозитории</span><span class="nav-count" id="nav-repo-count">—</span></button>
+        <button class="nav-item" data-page="branches"><span class="nav-glyph">⑂</span><span>Ветки</span></button>
+        <button class="nav-item" data-page="pulls"><span class="nav-glyph">⑂</span><span>Pull Requests</span><span class="nav-count" id="nav-pr-count">—</span></button>
+        <button class="nav-item" data-page="reviews"><span class="nav-glyph">✎</span><span>Ревью</span></button>
+        <button class="nav-item" data-page="runs"><span class="nav-glyph">◷</span><span>CI / Runs</span></button>
+        <button class="nav-item" data-page="workflows"><span class="nav-glyph">⌘</span><span>Workflows</span></button>
+        <button class="nav-item" data-page="issues"><span class="nav-glyph">▧</span><span>Issues</span></button>
+        <button class="nav-item" data-page="releases"><span class="nav-glyph">↗</span><span>Релизы</span></button>
+        <button class="nav-item" data-page="docs"><span class="nav-glyph">▧</span><span>Документация</span></button>
+      </nav>
+      <div class="nav-caption nav-caption-spaced">УПРАВЛЕНИЕ</div>
+      <nav class="main-nav">
+        <button class="nav-item" data-page="automation"><span class="nav-glyph">⌘</span><span>Автоматизация</span></button>
+        <button class="nav-item" data-page="governance"><span class="nav-glyph">◈</span><span>Правила и принципы</span></button>
+        <button class="nav-item" data-page="access"><span class="nav-glyph">♙</span><span>Доступы</span></button>
+        <button class="nav-item" data-page="audit"><span class="nav-glyph">▥</span><span>Аудит и ресурсы</span></button>
+        <button class="nav-item" data-page="system"><span class="nav-glyph">⚙</span><span>Система</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection-card">
+          <span class="connection-dot" id="connection-dot"></span>
+          <div><strong id="connection-title">Проверка GitHub</strong><small id="connection-detail">Локальное подключение</small></div>
+        </div>
+        <div class="sidebar-foot"><span>SAM CONTROL PLANE</span><span>V1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>IVAN-VHS</span><i>/</i><strong id="page-breadcrumb">Обзор</strong></div>
+        <div class="top-actions">
+          <span class="last-updated" id="last-updated">Данные ещё не загружены</span>
+          <button class="icon-button" id="refresh-button" aria-label="Обновить данные" title="Обновить данные">↻</button>
+          <a class="github-link" href="https://github.com/Ivan-VHS/SAM" target="_blank" rel="noopener noreferrer">SAM ↗</a>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page active" id="page-overview">
+          <div class="page-heading">
+            <div><p class="eyebrow">PORTFOLIO CONTROL / LIVE</p><h1>Центр управления</h1><p class="subheading">Репозитории, изменения, проверки и выпуск — в одном рабочем пространстве.</p></div>
+            <div class="heading-status"><span class="pulse"></span><span id="overview-state">ОЖИДАНИЕ ДАННЫХ</span></div>
+          </div>
+          <div class="metric-grid" id="overview-metrics">
+            <article class="metric"><span>РЕПОЗИТОРИИ</span><strong>—</strong><small>из списка SAM</small></article>
+            <article class="metric"><span>ОТКРЫТЫЕ PR</span><strong>—</strong><small>в подключённых проектах</small></article>
+            <article class="metric"><span>СБОИ CI</span><strong>—</strong><small>в последних запусках</small></article>
+            <article class="metric"><span>ПОЛИТИКА</span><strong>ACTIVE</strong><small>один общий merge gate</small></article>
+          </div>
+          <div class="section-grid">
+            <section class="panel panel-wide">
+              <div class="panel-heading"><div><p class="eyebrow">FLEET STATUS</p><h2>Состояние репозиториев</h2></div><button class="text-button" data-open="repositories">Все репозитории ↗</button></div>
+              <div id="overview-repositories" class="repo-list"><div class="loading-line"></div><div class="loading-line"></div><div class="loading-line"></div></div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">AUTOMATION</p><h2>Очередь слияния</h2></div><span class="mini-state">SAFE MODE</span></div>
+              <p class="panel-copy">SAM оценивает PR по текущим проверкам и запрашивает GitHub Auto-Merge. Финальное слияние остаётся за правилами GitHub.</p>
+              <div class="automation-flow"><span>Снимок PR</span><i>→</i><span>Policy Gate</span><i>→</i><span>Auto-Merge</span></div>
+              <button class="button button-secondary button-full" data-open="automation">Открыть автоматизацию</button>
+            </section>
+            <section class="panel panel-wide">
+              <div class="panel-heading"><div><p class="eyebrow">PULL REQUEST FLOW</p><h2>Последние изменения</h2></div><button class="text-button" data-open="pulls">Все PR ↗</button></div>
+              <div id="overview-pulls" class="compact-list"><div class="loading-line"></div><div class="loading-line"></div></div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">DELIVERY SIGNAL</p><h2>Последние запуски CI</h2></div><button class="text-button" data-open="runs">Все запуски ↗</button></div>
+              <div id="overview-runs" class="compact-list"><div class="loading-line"></div><div class="loading-line"></div></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-repositories">
+          <div class="page-heading"><div><p class="eyebrow">REPOSITORY FLEET</p><h1>Репозитории</h1><p class="subheading">Единый список проектов из явного allow-list SAM.</p></div><a class="button button-secondary" href="https://github.com/Ivan-VHS?tab=repositories" target="_blank" rel="noopener noreferrer">Аккаунт GitHub ↗</a></div>
+          <div class="toolbar"><input class="search-input" id="repo-search" type="search" placeholder="Поиск репозитория…"><span class="toolbar-meta" id="repo-total">—</span></div>
+          <div class="repo-grid" id="repositories-list"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div>
+        </section>
+
+        <section class="page" id="page-pulls">
+          <div class="page-heading"><div><p class="eyebrow">CHANGE MANAGEMENT</p><h1>Pull Requests</h1><p class="subheading">Открытые изменения и их состояние в проектах.</p></div><a class="button button-secondary" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer">GitHub Pulls ↗</a></div>
+          <div class="toolbar"><input class="search-input" id="pull-search" type="search" placeholder="Поиск PR, заголовка или репозитория…"><select class="filter-select" id="pull-filter"><option value="all">Все PR</option><option value="draft">Черновики</option><option value="ready">Не черновики</option></select><span class="toolbar-meta" id="pull-total">—</span></div>
+          <div class="table-panel" id="pulls-table"><div class="empty-state">Загружаем Pull Requests…</div></div>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">PULL REQUEST LIFECYCLE</p><h2>Изменить PR</h2></div><a class="text-button" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer">Все PR ↗</a></div>
+            <div class="inline-form"><select class="filter-select repo-select" id="pr-repo"></select><input class="search-input" id="pr-number" inputmode="numeric" placeholder="Номер PR"><select class="filter-select" id="pr-state"><option value="">Статус без изменений</option><option value="open">Открыть</option><option value="closed">Закрыть</option></select></div>
+            <div class="inline-form"><input class="search-input" id="pr-title" placeholder="Новый заголовок (необязательно)"><input class="search-input" id="pr-base" placeholder="Новая base branch (необязательно)"></div>
+            <textarea class="editor-textarea" id="pr-body" rows="4" placeholder="Новое описание PR (пустое поле не меняет описание)"></textarea>
+            <div class="action-row"><button class="button button-primary" id="pr-update">Сохранить метаданные</button><button class="button button-secondary" id="pr-ready">Mark ready</button><button class="button button-secondary" id="pr-draft">Convert to draft</button></div>
+            <p class="hint">SAM не выполняет немедленный merge. Для слияния используется policy-controlled Auto-Merge queue.</p>
+          </section>
+        </section>
+
+        <section class="page" id="page-runs">
+          <div class="page-heading"><div><p class="eyebrow">CONTINUOUS INTEGRATION</p><h1>CI / Actions</h1><p class="subheading">Запуски GitHub Actions и управление повтором упавших заданий.</p></div><a class="button button-secondary" href="https://github.com/Ivan-VHS/SAM/actions" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a></div>
+          <div class="toolbar"><input class="search-input" id="run-search" type="search" placeholder="Поиск workflow или репозитория…"><select class="filter-select" id="run-filter"><option value="all">Все статусы</option><option value="failure">Ошибки</option><option value="success">Успешные</option><option value="in_progress">Выполняются</option></select><span class="toolbar-meta" id="run-total">—</span></div>
+          <div class="table-panel" id="runs-table"><div class="empty-state">Загружаем запуски…</div></div>
+        </section>
+
+        <section class="page" id="page-issues">
+          <div class="page-heading"><div><p class="eyebrow">WORK TRACKING</p><h1>Issues</h1><p class="subheading">Открытые задачи и инженерные вопросы из портфеля.</p></div><a class="button button-secondary" href="https://github.com/issues" target="_blank" rel="noopener noreferrer">GitHub Issues ↗</a></div>
+          <div class="toolbar"><input class="search-input" id="issue-search" type="search" placeholder="Поиск задачи или репозитория…"><span class="toolbar-meta" id="issue-total">—</span></div>
+          <div class="table-panel" id="issues-table"><div class="empty-state">Загружаем задачи…</div></div>
+          <div class="section-grid section-gap">
+            <section class="panel"><p class="eyebrow">CREATE ISSUE</p><h2>Новая задача</h2><select class="filter-select form-control repo-select" id="issue-create-repo"></select><input class="search-input form-control" id="issue-create-title" placeholder="Заголовок"><textarea class="editor-textarea" id="issue-create-body" rows="5" placeholder="Описание, критерии приёмки и контекст"></textarea><input class="search-input form-control" id="issue-create-labels" placeholder="labels через запятую"><input class="search-input form-control" id="issue-create-assignees" placeholder="assignees через запятую"><button class="button button-primary" id="issue-create">Создать Issue</button></section>
+            <section class="panel"><p class="eyebrow">ISSUE LIFECYCLE</p><h2>Обновить задачу</h2><select class="filter-select form-control repo-select" id="issue-edit-repo"></select><div class="inline-form"><input class="search-input" id="issue-edit-number" inputmode="numeric" placeholder="Номер Issue"><select class="filter-select" id="issue-edit-state"><option value="">Статус без изменений</option><option value="open">Открыть</option><option value="closed">Закрыть</option></select></div><input class="search-input form-control" id="issue-edit-title" placeholder="Новый заголовок (необязательно)"><textarea class="editor-textarea" id="issue-edit-body" rows="4" placeholder="Новое описание (оставьте пустым без изменений)"></textarea><input class="search-input form-control" id="issue-edit-labels" placeholder="Заменить labels через запятую"><input class="search-input form-control" id="issue-edit-assignees" placeholder="Заменить assignees через запятую"><button class="button button-secondary" id="issue-update">Сохранить изменения</button><textarea class="editor-textarea" id="issue-comment-body" rows="3" placeholder="Комментарий к открытой задаче"></textarea><button class="button button-secondary" id="issue-comment">Добавить комментарий</button></section>
+          </div>
+        </section>
+
+        <section class="page" id="page-releases">
+          <div class="page-heading"><div><p class="eyebrow">DELIVERY & VERSIONS</p><h1>Релизы</h1><p class="subheading">Опубликованные версии и заметки выпусков.</p></div><a class="button button-secondary" href="https://github.com/Ivan-VHS?tab=repositories" target="_blank" rel="noopener noreferrer">Проекты ↗</a></div>
+          <div class="toolbar"><input class="search-input" id="release-search" type="search" placeholder="Поиск релиза или репозитория…"><span class="toolbar-meta" id="release-total">—</span></div>
+          <div class="release-grid" id="releases-list"><div class="loading-card"></div></div>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">RELEASE PREPARATION</p><h2>Подготовить draft release</h2></div></div>
+            <p class="panel-copy">SAM создаст draft release на выбранном репозитории. Публикация остаётся отдельным подтверждаемым действием.</p>
+            <div class="inline-form"><select class="filter-select repo-select" id="release-repo"></select><input class="search-input" id="release-tag" placeholder="v1.0.0"></div>
+            <input class="search-input form-control" id="release-name" placeholder="Название выпуска (необязательно)">
+            <textarea class="editor-textarea" id="release-notes" rows="5" placeholder="Release notes, changes, migration notes…"></textarea>
+            <label class="checkbox-line"><input id="release-prerelease" type="checkbox"><span>Pre-release</span></label>
+            <button class="button button-primary" id="release-create">Создать draft release</button>
+          </section>
+        </section>
+
+        <section class="page" id="page-automation">
+          <div class="page-heading"><div><p class="eyebrow">POLICY-DRIVEN AUTOMATION</p><h1>Автоматизация</h1><p class="subheading">Оркестрация очереди и управляемые действия в рамках общей политики.</p></div><span class="mini-state">NO BYPASS</span></div>
+          <div class="automation-layout">
+            <section class="panel">
+              <p class="eyebrow">MERGE CONVEYOR</p><h2>Очередь Auto-Merge</h2>
+              <p class="panel-copy">Dry-run показывает, какие PR проходят действующий SAM gate. Запрос Auto-Merge выполняется через существующий адаптер и только для PR из списка разрешённых репозиториев с требуемыми проверками, независимым одобрением и явным opt-in.</p>
+              <div class="action-row"><button class="button button-secondary" id="dry-run-button">Проверить очередь</button><button class="button button-primary" id="request-queue-button">Запросить Auto-Merge</button></div>
+              <pre class="output-panel" id="queue-output">Очередь ещё не проверялась.</pre>
+            </section>
+            <section class="panel">
+              <p class="eyebrow">AUTOMATION CONTRACT</p><h2>Одна политика исполнения</h2>
+              <div class="policy-list">
+                <div><span class="policy-icon">✓</span><p><strong>Снимок точного SHA</strong><small>Перед действием перепроверяются PR и head commit.</small></p></div>
+                <div><span class="policy-icon">✓</span><p><strong>Независимое одобрение</strong><small>Автор PR не может одобрить собственные изменения.</small></p></div>
+                <div><span class="policy-icon">✓</span><p><strong>Успешный CI и review threads</strong><small>Неизвестные, отсутствующие и ожидающие сигналы блокируют очередь.</small></p></div>
+                <div><span class="policy-icon">✓</span><p><strong>Без обхода branch protection</strong><small>SAM не отключает правила и не выполняет немедленный merge.</small></p></div>
+                <div><span class="policy-icon">✓</span><p><strong>Аудируемый результат</strong><small>Запрос Auto-Merge и фактический merge — разные состояния.</small></p></div>
+              </div>
+            </section>
+          </div>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">RECOVERY</p><h2>Восстановление CI</h2></div></div><p class="panel-copy">Для завершённого запуска со статусом failure или timed_out можно повторить только упавшие задания.</p><button class="text-button" data-open="runs">Открыть список запусков и доступные повторы ↗</button></section>
+        </section>
+
+        <section class="page" id="page-governance">
+          <div class="page-heading"><div><p class="eyebrow">GOVERNANCE & AUDIT</p><h1>Правила и аудит</h1><p class="subheading">Общие стандарты учёта, контроля изменений и качества репозиториев.</p></div><a class="button button-secondary" href="https://github.com/Ivan-VHS/SAM/tree/main/docs" target="_blank" rel="noopener noreferrer">Документация ↗</a></div>
+          <div class="governance-grid">
+            <article class="panel"><p class="eyebrow">DOCUMENT CONTROL</p><h2>Деловодство</h2><p class="panel-copy">Единый источник документации, реестр изменений, версии, история решений, архивирование и проверка ссылок.</p></article>
+            <article class="panel"><p class="eyebrow">ACCOUNTING</p><h2>Счётоводство</h2><p class="panel-copy">Учёт задач, трудоёмкости, CI-минут, артефактов, релизов, долгов и затрат только по измеренным данным.</p></article>
+            <article class="panel"><p class="eyebrow">QUALITY CONTROL</p><h2>Технический аудит</h2><p class="panel-copy">Репозитории, workflow, зависимости, ветки, история, повторяющиеся файлы, тесты и воспроизводимость выпусков.</p></article>
+            <article class="panel"><p class="eyebrow">ACCESS & SECURITY</p><h2>Доступ и безопасность</h2><p class="panel-copy">Минимальные права, секреты вне Git, явные разрешения интеграций, журнал действий и запрет на скрытый обход контроля.</p></article>
+          </div>
+          <div class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">CONTROLLED SOURCES</p><h2>Нормативные источники SAM</h2></div></div><div class="source-links"><a href="https://github.com/Ivan-VHS/SAM/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Архитектура ↗</a><a href="https://github.com/Ivan-VHS/SAM/blob/main/policy/merge_queue_policy.rpr" target="_blank" rel="noopener noreferrer">Reaper Policy ↗</a><a href="https://github.com/Ivan-VHS/SAM/blob/main/contracts/merge_gate.v1.json" target="_blank" rel="noopener noreferrer">Merge Gate Contract ↗</a><a href="https://github.com/Ivan-VHS/SAM/blob/main/docs/REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md" target="_blank" rel="noopener noreferrer">Операционный стандарт ↗</a><a href="https://github.com/Ivan-VHS/SAM/blob/main/control-center/OPERATIONS_MATRIX.md" target="_blank" rel="noopener noreferrer">Матрица операций ↗</a></div></div>
+        </section>
+
+        <section class="page" id="page-system">
+          <div class="page-heading"><div><p class="eyebrow">SYSTEM STATUS</p><h1>Система</h1><p class="subheading">Состояние локального API, GitHub CLI и компонентов SAM.</p></div><button class="button button-secondary" id="system-refresh">Проверить подключение</button></div>
+          <div class="panel system-panel" id="system-status"><div class="loading-line"></div></div>
+          <div class="panel section-gap"><p class="eyebrow">APPLICATION BOUNDARIES</p><h2>Одна точка управления</h2><p class="panel-copy">Control Center — единый интерфейс. samctl остаётся командной строкой, Go/Rust/TypeScript содержат внутренние алгоритмы очереди и графа зависимостей, SQL хранит данные учёта, Reaper описывает нормативную политику, а единственный GitHub actuator выполняет разрешённые действия.</p><div class="source-links"><a href="https://github.com/Ivan-VHS/SAM" target="_blank" rel="noopener noreferrer">Исходный код SAM ↗</a><a href="https://github.com/Ivan-VHS/SAM/actions" target="_blank" rel="noopener noreferrer">Проверки SAM ↗</a><a href="https://github.com/Ivan-VHS/SAM/releases" target="_blank" rel="noopener noreferrer">Версии SAM ↗</a></div></div>
+        </section>
+
+        <section class="page" id="page-branches">
+          <div class="page-heading"><div><p class="eyebrow">BRANCH MANAGEMENT</p><h1>Ветки</h1><p class="subheading">Просмотр защищённых и обычных веток, создание, сравнение и контролируемое удаление.</p></div></div>
+          <div class="toolbar"><select class="filter-select repo-select" id="branch-repo"></select><input class="search-input" id="branch-search" type="search" placeholder="Поиск ветки…"><span class="toolbar-meta" id="branch-total">—</span></div>
+          <div class="panel"><div class="panel-heading"><div><p class="eyebrow">CREATE BRANCH</p><h2>Новая ветка</h2></div></div><div class="inline-form"><input class="search-input" id="branch-name" placeholder="feature/short-description"><select class="filter-select" id="branch-base"></select><button class="button button-primary" id="branch-create">Создать ветку</button></div></div>
+          <div class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">COMPARE REFERENCES</p><h2>Сравнение веток</h2></div></div><div class="inline-form"><select class="filter-select" id="compare-base"></select><select class="filter-select" id="compare-head"></select><button class="button button-secondary" id="branch-compare">Сравнить</button></div><div id="branch-compare-result" class="result-panel"></div></div>
+          <div class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">REMOTE REFERENCES</p><h2>Список веток</h2></div><button class="text-button" id="branch-refresh">Обновить ↻</button></div><div id="branches-list" class="table-panel"><div class="empty-state">Выберите репозиторий.</div></div></div>
+        </section>
+
+        <section class="page" id="page-reviews">
+          <div class="page-heading"><div><p class="eyebrow">PULL REQUEST REVIEW DESK</p><h1>Ревью</h1><p class="subheading">История решений, комментарии и запросы рецензентов.</p></div></div>
+          <div class="panel"><div class="inline-form"><select class="filter-select repo-select" id="review-repo"></select><input class="search-input" id="review-pr" inputmode="numeric" placeholder="Номер PR"><button class="button button-secondary" id="review-load">Загрузить ревью</button></div><div id="review-details" class="result-panel"></div></div>
+          <div class="section-grid section-gap">
+            <section class="panel"><p class="eyebrow">SUBMIT REVIEW</p><h2>Решение по PR</h2><p class="panel-copy">Ревью отправляется от текущего GitHub-аккаунта и привязывается к актуальному head SHA. Автор не может одобрить собственный PR.</p><select class="filter-select form-control" id="review-action"><option value="COMMENT">Комментарий</option><option value="APPROVE">Одобрить</option><option value="REQUEST_CHANGES">Запросить изменения</option></select><textarea class="editor-textarea" id="review-body" rows="6" placeholder="Обоснование ревью, замечания или подтверждение проверки…"></textarea><button class="button button-primary" id="review-submit">Отправить ревью</button></section>
+            <section class="panel"><p class="eyebrow">REVIEW REQUESTS</p><h2>Назначить рецензентов</h2><p class="panel-copy">Укажите логины пользователей GitHub через запятую. Запрос будет создан в выбранном PR.</p><input class="search-input form-control" id="reviewers-list" placeholder="user-one, user-two"><input class="search-input form-control" id="review-teams" placeholder="team-slug (необязательно)"><div class="action-row"><button class="button button-secondary" id="review-request">Запросить ревью</button><button class="button button-danger" id="review-remove-request">Снять запрос</button></div></section>
+          </div>
+        </section>
+
+        <section class="page" id="page-workflows">
+          <div class="page-heading"><div><p class="eyebrow">WORKFLOW OPERATIONS</p><h1>Workflows</h1><p class="subheading">Запуск workflow вручную, включение и отключение. Обязательные проверки Auto-Merge защищены от отключения.</p></div></div>
+          <div class="toolbar"><select class="filter-select repo-select" id="workflow-repo"></select><input class="search-input" id="workflow-search" type="search" placeholder="Поиск workflow…"><span class="toolbar-meta" id="workflow-total">—</span></div>
+          <div id="workflow-list" class="workflow-grid"><div class="empty-state">Выберите репозиторий.</div></div>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">MANUAL DISPATCH</p><h2>Запустить workflow</h2></div></div><p class="panel-copy">Запуск доступен только для активного workflow, в котором GitHub обнаруживает событие workflow_dispatch. Значения inputs передаются как строки.</p><div class="inline-form"><select class="filter-select" id="dispatch-workflow"></select><select class="filter-select" id="dispatch-branch"></select></div><textarea class="editor-textarea" id="dispatch-inputs" rows="4" placeholder='{"input_name":"value"}'></textarea><button class="button button-primary" id="workflow-dispatch">Запустить workflow</button></section>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">WORKFLOW SOURCE CONTROL</p><h2>Изменить YAML через Draft PR</h2></div></div>
+            <p class="panel-copy">SAM загружает исходный workflow и создаёт отдельную ветку с Draft Pull Request. Никакие изменения YAML не попадают прямо в default branch или не исполняются до стандартного GitHub review/merge process.</p>
+            <div class="inline-form"><input class="search-input" id="workflow-editor-path" placeholder=".github/workflows/ci.yml"><button class="button button-secondary" id="workflow-editor-load">Загрузить YAML</button></div>
+            <input class="search-input form-control" id="workflow-change-title" placeholder="Заголовок Draft PR">
+            <textarea class="editor-textarea" id="workflow-change-description" rows="2" placeholder="Описание изменения"></textarea>
+            <textarea class="editor-textarea code-editor" id="workflow-editor-content" rows="18" placeholder="Выберите workflow выше или укажите существующий путь..."></textarea>
+            <button class="button button-primary" id="workflow-change-pr">Создать Draft PR с изменением workflow</button>
+            <p class="hint">Разрешены только YAML-файлы внутри .github/workflows/. Перед merge проверяются стандартные CI, permissions, policy и branch protection.</p>
+          </section>
+        </section>
+
+        <section class="page" id="page-access">
+          <div class="page-heading"><div><p class="eyebrow">ACCESS GOVERNANCE</p><h1>Доступы</h1><p class="subheading">Проверка участников, управление ограниченными ролями и просмотр правил защиты веток.</p></div></div>
+          <div class="toolbar"><select class="filter-select repo-select" id="access-repo"></select><button class="button button-secondary" id="access-refresh">Обновить доступы</button></div>
+          <section class="panel"><div class="panel-heading"><div><p class="eyebrow">COLLABORATORS</p><h2>Участники репозитория</h2></div><a id="access-settings-link" class="text-button" target="_blank" rel="noopener noreferrer">Настройки GitHub ↗</a></div><div id="access-list" class="table-panel"><div class="empty-state">Выберите репозиторий.</div></div></section>
+          <section class="panel section-gap"><p class="eyebrow">GRANT / UPDATE</p><h2>Добавить участника или изменить роль</h2><div class="inline-form"><input class="search-input" id="access-username" placeholder="GitHub username"><select class="filter-select" id="access-permission"><option value="pull">Read</option><option value="triage">Triage</option><option value="push">Write</option><option value="maintain">Maintain</option></select><button class="button button-primary" id="access-update">Пригласить / обновить</button></div><p class="hint">Роль Admin через SAM не выдаётся. Для изменения прав текущего оператора и владельца репозитория нужны настройки GitHub.</p><div class="inline-form"><input class="search-input" id="access-remove-user" placeholder="username для отзыва доступа"><button class="button button-danger" id="access-remove">Отозвать доступ</button></div></section>
+          <section class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">BRANCH POLICY</p><h2>Защита веток и rulesets</h2></div><a id="branch-rules-link" class="text-button" target="_blank" rel="noopener noreferrer">Правила GitHub ↗</a></div><div id="access-protection" class="result-panel"></div></section>
+        </section>
+
+        <section class="page" id="page-docs">
+          <div class="page-heading"><div><p class="eyebrow">DOCUMENT CONTROL</p><h1>Документация</h1><p class="subheading">Единый реестр Markdown-документов и правки через отдельные Pull Requests.</p></div></div>
+          <div class="toolbar"><select class="filter-select repo-select" id="docs-repo"></select><input class="search-input" id="docs-search" type="search" placeholder="Поиск документа…"><span class="toolbar-meta" id="docs-total">—</span></div>
+          <div class="docs-layout"><section class="panel"><div class="panel-heading"><div><p class="eyebrow">DOCUMENT INDEX</p><h2>Файлы</h2></div><button class="text-button" id="docs-refresh">Обновить ↻</button></div><div id="docs-list" class="docs-list"><div class="empty-state">Выберите репозиторий.</div></div></section>
+            <section class="panel"><div class="panel-heading"><div><p class="eyebrow">DOCUMENT EDITOR</p><h2>Подготовить изменение</h2></div></div><input class="search-input form-control" id="doc-path" placeholder="docs/NEW_DOCUMENT.md"><input class="search-input form-control" id="doc-title" placeholder="Заголовок PR"><textarea class="editor-textarea" id="doc-description" rows="2" placeholder="Описание изменения для PR"></textarea><textarea class="editor-textarea code-editor" id="doc-content" rows="18" placeholder="Выберите документ слева или создайте новый Markdown-файл…"></textarea><button class="button button-primary" id="doc-submit">Создать PR с документацией</button><p class="hint">Изменения коммитятся в новую ветку sam/docs/*; main не изменяется. Поддерживаются docs/*.md и корневые README*.md.</p></section></div>
+        </section>
+
+        <section class="page" id="page-audit">
+          <div class="page-heading"><div><p class="eyebrow">AUDIT & RESOURCE ACCOUNTING</p><h1>Аудит и ресурсы</h1><p class="subheading">Измеряемые данные портфеля, локальный аудит клонов и журнал операций SAM.</p></div></div>
+          <div class="panel"><div class="panel-heading"><div><p class="eyebrow">MEASURED USAGE</p><h2>Ресурсный учёт</h2></div><button class="text-button" id="resources-refresh">Обновить ↻</button></div><div id="resource-metrics" class="metric-grid"></div><p class="hint" id="resource-note"></p><div id="resources-table" class="table-panel"></div></div>
+          <div class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">REPOSITORY HYGIENE</p><h2>Локальный аудит</h2></div><button class="button button-secondary" id="audit-run">Выполнить аудит</button></div><div id="audit-summary" class="result-panel">Аудит ещё не запускался.</div></div>
+          <div class="panel section-gap"><div class="panel-heading"><div><p class="eyebrow">ACTION RECEIPTS</p><h2>Журнал операций SAM</h2></div><button class="text-button" id="events-refresh">Обновить ↻</button></div><div id="audit-events" class="table-panel"><div class="empty-state">Операций ещё нет.</div></div></div>
+        </section>
+        <footer class="app-footer"><span>SAM · UNIFIED GITHUB OPERATIONS</span><span>LOCAL CONTROL PLANE · GITHUB REMAINS THE AUTHORITY</span></footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="confirm-dialog" id="confirm-dialog">
+    <form method="dialog" class="dialog-card">
+      <span class="eyebrow">CONFIRM ACTION</span><h2 id="dialog-title">Подтвердить действие</h2><p id="dialog-copy"></p>
+      <div class="dialog-actions"><button class="button button-secondary" value="cancel">Отмена</button><button class="button button-primary" id="dialog-confirm" value="confirm">Подтвердить</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,170 +1,284 @@
 {
-  "schema": "ivhs.control-center.v1",
+  "schema": "ivhs.control-center.v2",
   "repo": "Ivan-VHS/SAM",
   "product": "SAM",
-  "center": "Gatehouse Merge Control Center",
-  "tagline": "Единый контрольный пункт очередей, merge policy и безопасного auto-merge.",
-  "description": "Сводит policy contract, queue planner, Go orchestrator, языковые conformance adapters и GitHub Actuator. Система запрашивает auto-merge; завершённый merge подтверждается только состоянием GitHub.",
+  "center": "SAM GitHub Control Center",
+  "tagline": "Одна рабочая поверхность для всего жизненного цикла репозитория.",
+  "description": "Единое локальное приложение для управления портфелем GitHub: репозитории, pull requests, CI/CD, issues, releases, policy-driven automation, аудит и операционный контроль.",
   "mainApplication": {
-    "name": "SAM Queue Orchestrator",
-    "path": "cmd/mq-orchestrator/main.go",
-    "role": "Основная сервисная точка планирования и обработки merge queue.",
-    "status": "partial"
+    "name": "SAM GitHub Control Center",
+    "path": "control-center/server.py",
+    "role": "Единая пользовательская поверхность и локальный API для авторизованных операций GitHub.",
+    "status": "primary"
   },
   "groups": [
     {
-      "id": "apps",
-      "title": "Системные приложения",
+      "id": "application",
+      "title": "Единое приложение",
       "items": [
         {
-          "name": "SAM Queue Kit",
-          "path": "mini-apps/index.html",
-          "detail": "Локальное приложение-контейнер с 5 мини-приложениями этого репозитория.",
-          "status": "host"
-        },
-        {
-          "name": "SAM Control CLI",
-          "path": "tools/samctl.py",
-          "detail": "Инспекция репозитория и проверка workflow-контрактов.",
+          "name": "Control Center UI",
+          "path": "control-center/index.html",
+          "detail": "Единая навигация по всем областям управления GitHub.",
           "status": "primary"
         },
         {
+          "name": "Local GitHub API",
+          "path": "control-center/server.py",
+          "detail": "Локальный API через авторизованный GitHub CLI; секреты не передаются браузеру.",
+          "status": "primary"
+        },
+        {
+          "name": "Application Frontend",
+          "path": "control-center/live-app.js",
+          "detail": "Репозитории, PR, Actions, Issues, релизы и подтверждённые операции.",
+          "status": "primary"
+        },
+        {
+          "name": "Control Center Styles",
+          "path": "control-center/live.css",
+          "detail": "Единая адаптивная визуальная система приложения.",
+          "status": "primary"
+        },
+        {
+          "name": "Application Guide",
+          "path": "control-center/README.md",
+          "detail": "Запуск, доступы, границы безопасности и поддерживаемые операции.",
+          "status": "docs"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "GitHub operations",
+      "items": [
+        {
+          "name": "SAM Control CLI",
+          "path": "tools/samctl.py",
+          "detail": "Основная командная строка для verify, audit и управления fleet queue.",
+          "status": "primary"
+        },
+        {
+          "name": "Fleet Auto-Merge Actuator",
+          "path": "scripts/fleet_automerge.sh",
+          "detail": "Единственный production адаптер для запроса GitHub Auto-Merge.",
+          "status": "primary"
+        },
+        {
+          "name": "Queue Helper",
+          "path": "scripts/fast_merge_queue.sh",
+          "detail": "Вспомогательный путь обработки очереди под общей policy.",
+          "status": "tool"
+        },
+        {
+          "name": "Actuator Regression Tests",
+          "path": "scripts/test_fleet_automerge.sh",
+          "detail": "Проверки ограничений и поведения GitHub actuator.",
+          "status": "tool"
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "title": "Единая политика и доступ",
+      "items": [
+        {
+          "name": "Machine Merge Gate",
+          "path": "contracts/merge_gate.v1.json",
+          "detail": "Версионированный машинно-читаемый контракт допуска PR.",
+          "status": "docs"
+        },
+        {
+          "name": "Reaper Merge Policy",
+          "path": "policy/merge_queue_policy.rpr",
+          "detail": "Каноническая читаемая политика процесса слияния.",
+          "status": "primary"
+        },
+        {
+          "name": "Auto-Merge Policy",
+          "path": ".github/auto-merge-omega-policy.v1.json",
+          "detail": "Определяет обязательные проверки, approvals, метки и защитные условия.",
+          "status": "primary"
+        },
+        {
+          "name": "Fleet Allow-list",
+          "path": ".github/federation-repos.json",
+          "detail": "Явный перечень репозиториев, которыми управляет SAM.",
+          "status": "primary"
+        }
+      ]
+    },
+    {
+      "id": "orchestration",
+      "title": "Внутренние движки",
+      "items": [
+        {
           "name": "Go Queue Orchestrator",
           "path": "cmd/mq-orchestrator/main.go",
-          "detail": "Сервисная точка планирования очереди.",
+          "detail": "Планирование и обработка очереди слияния.",
           "status": "partial"
-        }
-      ]
-    },
-    {
-      "id": "helpers",
-      "title": "Вспомогательные приложения",
-      "items": [
-        {
-          "name": "Fleet Auto-Merge Adapter",
-          "path": "scripts/fleet_automerge.sh",
-          "detail": "Запрос GitHub auto-merge при выполнении policy.",
-          "status": "tool"
-        },
-        {
-          "name": "Fast Queue Helper",
-          "path": "scripts/fast_merge_queue.sh",
-          "detail": "Вспомогательная обработка queue workflow.",
-          "status": "tool"
-        },
-        {
-          "name": "Auto-Merge Tests",
-          "path": "scripts/test_fleet_automerge.sh",
-          "detail": "Проверки fleet adapter.",
-          "status": "tool"
-        }
-      ]
-    },
-    {
-      "id": "systems",
-      "title": "Системы и подсистемы",
-      "items": [
-        {
-          "name": "Merge Gate Contract",
-          "path": "contracts/merge_gate.v1.json",
-          "detail": "Машиночитаемая нормативная merge policy.",
-          "status": "docs"
         },
         {
           "name": "Queue Memory Ledger",
           "path": "cmd/mq-orchestrator/memory_ledger.go",
-          "detail": "Состояние и учёт очереди.",
+          "detail": "Учет состояния и попыток обработки очереди.",
           "status": "partial"
         },
         {
           "name": "Affected Change Graph",
           "path": "src/rust/affected_graph.rs",
-          "detail": "Граф зависимостей и impact planning.",
+          "detail": "Граф зависимостей и анализ затронутых компонентов.",
           "status": "partial"
         },
         {
           "name": "TypeScript Merge Gate",
           "path": "src/ts/merge-gate.ts",
-          "detail": "Реализация gate decision.",
+          "detail": "Дополнительная реализация conformance logic.",
+          "status": "partial"
+        },
+        {
+          "name": "SQL Queue Schema",
+          "path": "sql/merge_queue_schema.sql",
+          "detail": "Схема постоянного хранения очереди и audit receipts.",
           "status": "partial"
         }
       ]
     },
     {
-      "id": "frameworks",
-      "title": "Фреймворки и полиглот-контракты",
+      "id": "delivery",
+      "title": "CI/CD и delivery",
       "items": [
         {
-          "name": "Neuro Contracts",
-          "path": "neuro/contracts",
-          "detail": "Версионированные system contracts.",
-          "status": "docs"
-        },
-        {
-          "name": "Polyglot Adapters",
-          "path": "src",
-          "detail": "Реализации и conformance adapters.",
-          "status": "partial"
-        },
-        {
-          "name": "Build Orchestration",
-          "path": "Makefile",
-          "detail": "Корневые инженерные команды.",
+          "name": "Merge Conveyor",
+          "path": ".github/workflows/merge-conveyor.yml",
+          "detail": "Событийная оркестрация проверок и запросов Auto-Merge.",
           "status": "primary"
         },
         {
-          "name": "Architecture",
-          "path": "ARCHITECTURE.md",
-          "detail": "Нормативные границы и безопасность merge workflow.",
-          "status": "docs"
-        }
-      ]
-    },
-    {
-      "id": "design",
-      "title": "Графика и дизайн",
-      "items": [
-        {
-          "name": "Typography System",
-          "path": "design-system/typography-v1.css",
-          "detail": "Общий IVHS типографический слой.",
-          "status": "primary"
-        },
-        {
-          "name": "UI / UX Documentation",
-          "path": "docs/UTKA_UNIFIED_UI_UX_2026.md",
-          "detail": "UI patterns и accessibility contract.",
-          "status": "docs"
-        }
-      ]
-    },
-    {
-      "id": "layers",
-      "title": "Остальные программные слои",
-      "items": [
-        {
-          "name": "SQL Layer",
-          "path": "sql",
-          "detail": "Схемы и persistent queue data.",
-          "status": "partial"
-        },
-        {
-          "name": "Policy Scripts",
-          "path": "scripts",
-          "detail": "GitHub adapter и quality checks.",
-          "status": "partial"
-        },
-        {
-          "name": "Neuro Layer",
-          "path": "neuro",
-          "detail": "Дополнительные исследовательские интеграции.",
-          "status": "partial"
-        },
-        {
-          "name": "CI Workflows",
-          "path": ".github/workflows",
-          "detail": "Policy and polyglot conformance.",
+          "name": "SAM Ecosystem Gate",
+          "path": ".github/workflows/sam-ecosystem.yml",
+          "detail": "Общие проверки контракта управления портфелем.",
           "status": "tool"
+        },
+        {
+          "name": "Control Center Contract",
+          "path": ".github/workflows/control-center-contract.yml",
+          "detail": "Проверяет сервис, frontend, unit tests и каталог приложения.",
+          "status": "tool"
+        }
+      ]
+    },
+    {
+      "id": "governance",
+      "title": "Учет и аудит",
+      "items": [
+        {
+          "name": "System Architecture",
+          "path": "ARCHITECTURE.md",
+          "detail": "Границы ответственности системы и инварианты безопасности.",
+          "status": "docs"
+        },
+        {
+          "name": "Security Policy",
+          "path": "SECURITY.md",
+          "detail": "Правила безопасной эксплуатации и ответственного раскрытия.",
+          "status": "docs"
+        },
+        {
+          "name": "Repository Operations",
+          "path": "REPOSITORY_ORDER.md",
+          "detail": "Организационный стандарт структуры и содержания репозитория.",
+          "status": "docs"
+        },
+        {
+          "name": "Control Center Validation",
+          "path": "control-center/validate.py",
+          "detail": "Проверяет каталог, пути и доступность файлов приложения.",
+          "status": "tool"
+        },
+        {
+          "name": "Control Center API Tests",
+          "path": "control-center/test_server.py",
+          "detail": "Проверяет allow-list, валидацию действий и ограничения повторного запуска CI.",
+          "status": "tool"
+        }
+      ]
+    },
+    {
+      "id": "branch_review",
+      "title": "Ветки и ревью",
+      "items": [
+        {
+          "name": "Branch Operations",
+          "path": "control-center/server.py",
+          "detail": "Список, сравнение, создание и guarded deletion незащищённых веток.",
+          "status": "primary"
+        },
+        {
+          "name": "Review Desk",
+          "path": "control-center/live-app.js",
+          "detail": "Решения review, inline comments, reviewer requests и thread resolution.",
+          "status": "primary"
+        }
+      ]
+    },
+    {
+      "id": "access_workflows",
+      "title": "Доступы и workflow",
+      "items": [
+        {
+          "name": "Access Governance",
+          "path": "control-center/server.py",
+          "detail": "Collaborators, ограниченные роли и read-only branch protection/ruleset inspection.",
+          "status": "primary"
+        },
+        {
+          "name": "Workflow Manager",
+          "path": "control-center/server.py",
+          "detail": "Dispatch, enable/disable, cancellation и failed-job retry.",
+          "status": "primary"
+        }
+      ]
+    },
+    {
+      "id": "docs_audit",
+      "title": "Документация и учёт",
+      "items": [
+        {
+          "name": "Documentation Desk",
+          "path": "control-center/README.md",
+          "detail": "Markdown registry/editor; документные изменения создаются через PR.",
+          "status": "primary"
+        },
+        {
+          "name": "Local Audit Ledger",
+          "path": "control-center/test_server.py",
+          "detail": "Read-only fleet audit, локальные operation receipts и resource measurements.",
+          "status": "tool"
+        }
+      ]
+    },
+    {
+      "id": "issue_pr_release",
+      "title": "Issues, Pull Requests и релизы",
+      "items": [
+        {
+          "name": "Issue Lifecycle",
+          "path": "control-center/server.py",
+          "detail": "Создание и изменение Issues, labels, assignees, статуса и комментариев.",
+          "status": "primary"
+        },
+        {
+          "name": "Pull Request Lifecycle",
+          "path": "control-center/server.py",
+          "detail": "Изменение метаданных PR, base branch, open/closed и Draft/Ready.",
+          "status": "primary"
+        },
+        {
+          "name": "Release Desk",
+          "path": "control-center/server.py",
+          "detail": "Создание draft releases и отдельная подтверждённая публикация.",
+          "status": "primary"
         }
       ]
     }

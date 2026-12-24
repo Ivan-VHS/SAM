@@ -267,6 +267,7 @@ func TestNeuroRuntimeRejectsRedirectAndMissingRemoteCredential(t *testing.T) {
 	t.Setenv("NEURO_TEST_MISSING_TOKEN", "")
 	runtime.Endpoints[provider.ID] = NeuroEndpointConfig{
 		BaseURL: redirectServer.URL + "/v1/responses", CredentialEnv: "NEURO_TEST_MISSING_TOKEN",
+		AllowedHosts: []string{"127.0.0.1"},
 	}
 	runtime.SecretResolver = nil
 	_, err := runtime.Complete(context.Background(), runtimeRequest())

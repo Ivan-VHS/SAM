@@ -1,6 +1,15 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+.PHONY: sam-app test-control-center samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+
+sam-app:
+	python control-center/server.py
+
+test-control-center:
+	python -m py_compile control-center/server.py control-center/test_server.py
+	python -m unittest discover -s control-center -p 'test_server.py' -v
+	node --check control-center/live-app.js
+	python control-center/validate.py
 
 samctl:
 	python tools/samctl.py --help
