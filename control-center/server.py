@@ -2,10 +2,12 @@
 """Local SAM Control Center API. GitHub credentials remain inside gh CLI."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -13,11 +15,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = Path(__file__).resolve().parent
 FLEET_FILE = ROOT / ".github" / "federation-repos.json"
+STATE_DIR = Path(os.environ.get("SAM_STATE_DIR", str(Path.home() / ".local" / "state" / "sam")))
+AUDIT_DB = STATE_DIR / "control-center.sqlite3"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("SAM_PORT", "4173"))
 CACHE_TTL = 15
@@ -225,6 +229,491 @@ def retry_run(repo: str, run_id: str) -> dict:
     with CACHE_LOCK:
         CACHE.clear()
     return {"success": True, "repository": repo, "run_id": run_id, "output": output}
+
+
+
+BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,180}$")
+LOGIN_RE = re.compile(r"^[A-Za-z0-9-]{1,39}$")
+DOC_PATH_RE = re.compile(r"^(?:docs/[A-Za-z0-9._/-]+|README(?:\.[A-Za-z0-9_-]+)?\.md)$")
+ALLOWED_ACCESS = {"pull", "triage", "push", "maintain"}
+
+
+def safe_branch_name(value: object) -> str:
+    if not isinstance(value, str) or not BRANCH_RE.fullmatch(value):
+        raise ApiError("Invalid branch name.", 400)
+    parts = value.split("/")
+    if value.startswith("/") or value.endswith("/") or "//" in value or ".." in value or "@{" in value:
+        raise ApiError("Branch name is not a valid Git ref.", 400)
+    if any(part in ("", ".", "..") or part.startswith(".") or part.endswith(".lock") for part in parts):
+        raise ApiError("Branch name contains a reserved Git ref segment.", 400)
+    return value
+
+
+def safe_doc_path(value: object) -> str:
+    if not isinstance(value, str) or not DOC_PATH_RE.fullmatch(value):
+        raise ApiError("Only Markdown files under docs/ or root README*.md can be edited.", 400)
+    if "\\" in value or "\x00" in value or any(part in ("", ".", "..") for part in value.split("/")):
+        raise ApiError("Document path contains an unsafe segment.", 400)
+    return value
+
+
+def api_write(method: str, endpoint: str, payload: dict | None = None) -> object:
+    if method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        raise ApiError("Unsupported GitHub mutation method.", 400)
+    if not endpoint.startswith("/") or "\n" in endpoint or "\r" in endpoint:
+        raise ApiError("Invalid GitHub API endpoint.", 400)
+    try:
+        result = subprocess.run(
+            ["gh", "api", "--method", method, endpoint, "--input", "-"],
+            cwd=ROOT, input=json.dumps(payload or {}, ensure_ascii=False),
+            text=True, capture_output=True, timeout=COMMAND_TIMEOUT,
+            check=False, env=os.environ.copy(),
+        )
+    except FileNotFoundError as exc:
+        raise ApiError("GitHub CLI is not installed.", 503) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ApiError("GitHub mutation timed out; inspect the remote result before retrying.", 504) from exc
+    if result.returncode:
+        detail = (result.stderr or result.stdout or "GitHub rejected the operation.").strip()
+        raise ApiError(detail[-1800:], 502)
+    if not result.stdout.strip():
+        return {"success": True}
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return {"success": True}
+
+
+def record_event(repo: str | None, action: str, target: str,
+                 details: dict | None = None) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(AUDIT_DB, timeout=5) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS control_center_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            actor TEXT NOT NULL, repository TEXT, action TEXT NOT NULL,
+            target TEXT NOT NULL, details_json TEXT NOT NULL DEFAULT '{}'
+        )""")
+        actor = "unknown"
+        try:
+            actor = str(api("/user").get("login") or "unknown")
+        except ApiError:
+            pass
+        db.execute(
+            "INSERT INTO control_center_events(actor,repository,action,target,details_json) VALUES(?,?,?,?,?)",
+            (actor, repo, action, target, json.dumps(details or {}, ensure_ascii=False)[:4000]),
+        )
+
+
+def audit_events(repo: str | None = None, limit: int = 100) -> list[dict]:
+    if not AUDIT_DB.exists():
+        return []
+    limit = max(1, min(limit, 500))
+    with sqlite3.connect(AUDIT_DB, timeout=5) as db:
+        db.row_factory = sqlite3.Row
+        query = "SELECT * FROM control_center_events"
+        params = ()
+        if repo:
+            query += " WHERE repository=?"
+            params = (repo,)
+        query += " ORDER BY id DESC LIMIT ?"
+        rows = db.execute(query, (*params, limit)).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        try:
+            item["details"] = json.loads(item.pop("details_json"))
+        except json.JSONDecodeError:
+            item["details"] = {}
+        result.append(item)
+    return result
+
+
+def branches_for(repo: str) -> list[dict]:
+    repo = allowed_repo(repo)
+    rows = api(f"/repos/{repo}/branches?per_page=100")
+    if not isinstance(rows, list):
+        raise ApiError("Invalid branch list returned by GitHub.", 502)
+    return [{
+        "name": row.get("name"),
+        "sha": (row.get("commit") or {}).get("sha"),
+        "protected": bool(row.get("protected")),
+        "url": f"https://github.com/{repo}/tree/{quote(str(row.get('name') or ''), safe='/')}",
+    } for row in rows if isinstance(row, dict)]
+
+
+def create_branch(repo: str, name: str, base: str) -> dict:
+    repo = allowed_repo(repo)
+    name = safe_branch_name(name)
+    base = safe_branch_name(base)
+    meta = api(f"/repos/{repo}")
+    if meta.get("archived"):
+        raise ApiError("Archived repositories are read-only.", 409)
+    if name in {row["name"] for row in branches_for(repo)}:
+        raise ApiError("Branch already exists.", 409)
+    base_info = api(f"/repos/{repo}/branches/{quote(base, safe='')}")
+    sha = (base_info.get("commit") or {}).get("sha")
+    if not isinstance(sha, str):
+        raise ApiError("Base branch SHA is unavailable.", 502)
+    api_write("POST", f"/repos/{repo}/git/refs", {"ref": "refs/heads/" + name, "sha": sha})
+    record_event(repo, "branch.create", name, {"base": base, "base_sha": sha})
+    return {"success": True, "repository": repo, "branch": name, "base": base, "sha": sha}
+
+
+def delete_branch(repo: str, name: str) -> dict:
+    repo = allowed_repo(repo)
+    name = safe_branch_name(name)
+    meta = api(f"/repos/{repo}")
+    if name == meta.get("default_branch"):
+        raise ApiError("The default branch cannot be deleted from SAM.", 409)
+    info = api(f"/repos/{repo}/branches/{quote(name, safe='')}")
+    if info.get("protected"):
+        raise ApiError("Protected branches cannot be deleted from SAM.", 409)
+    api_write("DELETE", f"/repos/{repo}/git/refs/heads/{quote(name, safe='/')}")
+    record_event(repo, "branch.delete", name)
+    return {"success": True, "repository": repo, "branch": name}
+
+
+def access_snapshot(repo: str) -> dict:
+    repo = allowed_repo(repo)
+    meta = api(f"/repos/{repo}")
+    default_branch = str(meta.get("default_branch") or "main")
+    result = {
+        "repository": repo, "default_branch": default_branch,
+        "current_user_permissions": meta.get("permissions") or {},
+        "settings_url": f"https://github.com/{repo}/settings/access",
+        "branch_rules_url": f"https://github.com/{repo}/settings/branches",
+    }
+    try:
+        rows = api(f"/repos/{repo}/collaborators?affiliation=all&per_page=100")
+        result["collaborators"] = [{
+            "login": row.get("login"), "type": row.get("type"),
+            "permission": row.get("role_name") or "unknown",
+        } for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+        result["collaborators_error"] = None
+    except ApiError as exc:
+        result["collaborators"] = []
+        result["collaborators_error"] = str(exc)
+    try:
+        result["branch_protection"] = api(f"/repos/{repo}/branches/{quote(default_branch, safe='')}/protection")
+        result["branch_protection_error"] = None
+    except ApiError as exc:
+        result["branch_protection"] = None
+        result["branch_protection_error"] = str(exc)
+    try:
+        rules = api(f"/repos/{repo}/rulesets?per_page=100")
+        result["rulesets"] = rules if isinstance(rules, list) else []
+        result["rulesets_error"] = None
+    except ApiError as exc:
+        result["rulesets"] = []
+        result["rulesets_error"] = str(exc)
+    return result
+
+
+def change_collaborator(repo: str, username: str, permission: str | None) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(username, str) or not LOGIN_RE.fullmatch(username):
+        raise ApiError("Invalid GitHub username.", 400)
+    meta = api(f"/repos/{repo}")
+    if meta.get("archived"):
+        raise ApiError("Archived repositories are read-only.", 409)
+    owner = str((meta.get("owner") or {}).get("login") or "")
+    actor = str(api("/user").get("login") or "")
+    if username.lower() == owner.lower():
+        raise ApiError("The repository owner cannot be modified or removed here.", 403)
+    if permission is None:
+        if username.lower() == actor.lower():
+            raise ApiError("SAM will not remove the authenticated operator.", 403)
+        api_write("DELETE", f"/repos/{repo}/collaborators/{quote(username, safe='')}")
+        action = "access.remove"
+        details = {"username": username}
+    else:
+        if permission not in ALLOWED_ACCESS:
+            raise ApiError("Permission must be pull, triage, push, or maintain. Admin grants are blocked.", 400)
+        api_write("PUT", f"/repos/{repo}/collaborators/{quote(username, safe='')}", {"permission": permission})
+        action = "access.invite_or_update"
+        details = {"username": username, "permission": permission}
+    record_event(repo, action, username, details)
+    return {"success": True, "repository": repo, "username": username, "permission": permission}
+
+
+def workflows_for(repo: str) -> list[dict]:
+    repo = allowed_repo(repo)
+    payload = api(f"/repos/{repo}/actions/workflows?per_page=100")
+    rows = payload.get("workflows", []) if isinstance(payload, dict) else []
+    return [{
+        "id": row.get("id"), "name": row.get("name"), "path": row.get("path"),
+        "state": row.get("state"), "url": row.get("html_url"),
+        "updated_at": row.get("updated_at"),
+    } for row in rows if isinstance(row, dict)]
+
+
+def dispatch_workflow(repo: str, workflow_id: str, branch: str, inputs: dict) -> dict:
+    repo = allowed_repo(repo)
+    if not re.fullmatch(r"[0-9]{1,20}", workflow_id):
+        raise ApiError("Workflow ID must be numeric.", 400)
+    branch = safe_branch_name(branch)
+    if not isinstance(inputs, dict) or len(inputs) > 20:
+        raise ApiError("Workflow inputs must contain at most 20 fields.", 400)
+    clean = {}
+    for key, value in inputs.items():
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(key)) or not isinstance(value, str) or len(value) > 512:
+            raise ApiError("Invalid workflow input.", 400)
+        clean[str(key)] = value
+    workflow = api(f"/repos/{repo}/actions/workflows/{workflow_id}")
+    if workflow.get("state") != "active":
+        raise ApiError("Only active workflows may be dispatched.", 409)
+    path = str(workflow.get("path") or "")
+    if not path.startswith(".github/workflows/") or ".." in path.split("/"):
+        raise ApiError("GitHub returned an unsafe workflow path.", 502)
+    api(f"/repos/{repo}/branches/{quote(branch, safe='')}")
+    raw = api(f"/repos/{repo}/contents/{quote(path, safe='/')}?ref={quote(branch, safe='')}")
+    try:
+        source = base64.b64decode(raw.get("content", "")).decode("utf-8")
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ApiError("Cannot inspect workflow trigger definition.", 502) from exc
+    dispatchable = (
+        re.search(r"(?m)^\\s{2}workflow_dispatch\\s*:", source) is not None
+        or re.search(r"(?m)^on:\\s*workflow_dispatch\\s*$", source) is not None
+        or re.search(r"(?m)^on:\\s*\\[.*\\bworkflow_dispatch\\b.*\\]", source) is not None
+    )
+    if not dispatchable:
+        raise ApiError("This workflow does not declare workflow_dispatch.", 409)
+    api_write("POST", f"/repos/{repo}/actions/workflows/{workflow_id}/dispatches",
+              {"ref": branch, "inputs": clean})
+    record_event(repo, "workflow.dispatch", workflow_id,
+                 {"branch": branch, "workflow": workflow.get("name"), "input_names": sorted(clean)})
+    return {"success": True, "repository": repo, "workflow": workflow.get("name"), "branch": branch}
+
+
+def toggle_workflow(repo: str, workflow_id: str, enabled: bool) -> dict:
+    repo = allowed_repo(repo)
+    if not re.fullmatch(r"[0-9]{1,20}", workflow_id):
+        raise ApiError("Workflow ID must be numeric.", 400)
+    workflow = api(f"/repos/{repo}/actions/workflows/{workflow_id}")
+    policy_file = ROOT / ".github" / "auto-merge-omega-policy.v1.json"
+    try:
+        policy = json.loads(policy_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ApiError("Cannot read required workflow policy; refusing to change state.", 503) from exc
+    if not enabled and workflow.get("name") in policy.get("required_workflows", []):
+        raise ApiError("A workflow required by Auto-Merge policy cannot be disabled in SAM.", 403)
+    action = "enable" if enabled else "disable"
+    api_write("PUT", f"/repos/{repo}/actions/workflows/{workflow_id}/{action}")
+    record_event(repo, "workflow." + action, workflow_id, {"name": workflow.get("name")})
+    return {"success": True, "repository": repo, "workflow": workflow.get("name"), "enabled": enabled}
+
+
+def cancel_workflow_run(repo: str, run_id: str) -> dict:
+    repo = allowed_repo(repo)
+    if not re.fullmatch(r"[0-9]{1,20}", run_id):
+        raise ApiError("Invalid workflow run ID.", 400)
+    run = api(f"/repos/{repo}/actions/runs/{run_id}")
+    if run.get("status") not in {"queued", "in_progress", "waiting", "pending"}:
+        raise ApiError("Only queued or running jobs can be cancelled.", 409)
+    api_write("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel", {})
+    record_event(repo, "workflow.cancel", run_id, {"name": run.get("name")})
+    return {"success": True, "repository": repo, "run_id": run_id}
+
+
+def review_snapshot(repo: str, pr_number: int) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    pr = api(f"/repos/{repo}/pulls/{pr_number}")
+    reviews = api(f"/repos/{repo}/pulls/{pr_number}/reviews?per_page=100")
+    comments = api(f"/repos/{repo}/pulls/{pr_number}/comments?per_page=100")
+    return {
+        "repository": repo, "number": pr_number, "title": pr.get("title"),
+        "state": pr.get("state"), "draft": pr.get("draft"),
+        "author": (pr.get("user") or {}).get("login"),
+        "head_sha": (pr.get("head") or {}).get("sha"),
+        "requested_reviewers": [x.get("login") for x in pr.get("requested_reviewers", [])],
+        "reviews": reviews if isinstance(reviews, list) else [],
+        "inline_comments": comments if isinstance(comments, list) else [],
+        "url": pr.get("html_url"),
+    }
+
+
+def submit_review(repo: str, pr_number: int, action: str, body: str) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    if action not in {"APPROVE", "COMMENT", "REQUEST_CHANGES"}:
+        raise ApiError("Unsupported review decision.", 400)
+    if not isinstance(body, str) or len(body) > 10000:
+        raise ApiError("Review comment is too long.", 400)
+    if action in {"COMMENT", "REQUEST_CHANGES"} and len(body.strip()) < 8:
+        raise ApiError("A meaningful review explanation is required.", 400)
+    pr = api(f"/repos/{repo}/pulls/{pr_number}")
+    if pr.get("state") != "open" or pr.get("merged"):
+        raise ApiError("Only open pull requests can be reviewed.", 409)
+    actor = str(api("/user").get("login") or "")
+    author = str((pr.get("user") or {}).get("login") or "")
+    if action == "APPROVE" and actor.lower() == author.lower():
+        raise ApiError("A PR author cannot approve their own pull request.", 403)
+    sha = (pr.get("head") or {}).get("sha")
+    if not isinstance(sha, str):
+        raise ApiError("Current PR head SHA is unavailable.", 502)
+    result = api_write("POST", f"/repos/{repo}/pulls/{pr_number}/reviews",
+                       {"event": action, "body": body, "commit_id": sha})
+    record_event(repo, "review." + action.lower(), str(pr_number),
+                 {"head_sha": sha, "author": author})
+    return {"success": True, "repository": repo, "pr_number": pr_number,
+            "action": action, "head_sha": sha, "result": result}
+
+
+def request_reviewers(repo: str, pr_number: int, reviewers: list, teams: list) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    if not isinstance(reviewers, list) or not isinstance(teams, list) or len(reviewers) + len(teams) == 0:
+        raise ApiError("At least one reviewer or team is required.", 400)
+    if len(reviewers) + len(teams) > 15:
+        raise ApiError("At most 15 reviewers and teams can be requested.", 400)
+    if any(not isinstance(x, str) or not LOGIN_RE.fullmatch(x) for x in reviewers):
+        raise ApiError("Invalid reviewer login.", 400)
+    if any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", x) for x in teams):
+        raise ApiError("Invalid team slug.", 400)
+    api_write("POST", f"/repos/{repo}/pulls/{pr_number}/requested_reviewers",
+              {"reviewers": reviewers, "team_reviewers": teams})
+    record_event(repo, "review.request", str(pr_number), {"reviewers": reviewers, "teams": teams})
+    return {"success": True, "repository": repo, "pr_number": pr_number}
+
+
+def docs_index(repo: str) -> list[dict]:
+    repo = allowed_repo(repo)
+    meta = api(f"/repos/{repo}")
+    branch = str(meta.get("default_branch") or "main")
+    tree = api(f"/repos/{repo}/git/trees/{quote(branch, safe='')}?recursive=1")
+    rows = tree.get("tree", []) if isinstance(tree, dict) else []
+    result = []
+    for row in rows:
+        path = str(row.get("path") or "")
+        is_doc = (path.startswith("docs/") and path.lower().endswith(".md")) or (
+            "/" not in path and re.fullmatch(r"README(?:\\.[A-Za-z0-9_-]+)?\\.md", path) is not None
+        )
+        if row.get("type") == "blob" and is_doc:
+            result.append({"path": path, "sha": row.get("sha"), "size": row.get("size"),
+                           "url": f"https://github.com/{repo}/blob/{branch}/{quote(path, safe='/')}"})
+    return sorted(result, key=lambda item: item["path"].lower())[:500]
+
+
+def read_doc(repo: str, path: str) -> dict:
+    repo = allowed_repo(repo)
+    path = safe_doc_path(path)
+    meta = api(f"/repos/{repo}")
+    branch = str(meta.get("default_branch") or "main")
+    raw = api(f"/repos/{repo}/contents/{quote(path, safe='/')}?ref={quote(branch, safe='')}")
+    try:
+        content = base64.b64decode(raw.get("content", "")).decode("utf-8")
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ApiError("Document is not valid UTF-8.", 502) from exc
+    if len(content.encode("utf-8")) > 150000:
+        raise ApiError("Document exceeds the 150 KB editor limit.", 413)
+    return {"repository": repo, "path": path, "branch": branch, "sha": raw.get("sha"), "content": content}
+
+
+def change_doc(repo: str, path: str, title: str, body: str, content: str) -> dict:
+    repo = allowed_repo(repo)
+    path = safe_doc_path(path)
+    if not isinstance(title, str) or not 8 <= len(title.strip()) <= 120:
+        raise ApiError("PR title must be 8–120 characters.", 400)
+    if not isinstance(body, str) or len(body) > 10000:
+        raise ApiError("PR description is too long.", 400)
+    if not isinstance(content, str) or len(content.encode("utf-8")) > 150000:
+        raise ApiError("Document exceeds the 150 KB editor limit.", 413)
+    meta = api(f"/repos/{repo}")
+    if meta.get("archived"):
+        raise ApiError("Archived repositories are read-only.", 409)
+    base = str(meta.get("default_branch") or "main")
+    base_ref = api(f"/repos/{repo}/git/ref/heads/{quote(base, safe='')}")
+    base_sha = (base_ref.get("object") or {}).get("sha")
+    if not isinstance(base_sha, str):
+        raise ApiError("Default branch head is unavailable.", 502)
+    branch = "sam/docs/" + time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-" + str(os.getpid())
+    api_write("POST", f"/repos/{repo}/git/refs", {"ref": "refs/heads/" + branch, "sha": base_sha})
+    prior_sha = None
+    try:
+        previous = api(f"/repos/{repo}/contents/{quote(path, safe='/')}?ref={quote(base, safe='')}")
+        prior_sha = previous.get("sha")
+        old_content = base64.b64decode(previous.get("content", "")).decode("utf-8")
+        if old_content == content:
+            raise ApiError("Document content has not changed.", 409)
+    except ApiError as exc:
+        if "404" not in str(exc):
+            raise
+    payload = {"message": "docs: " + title.strip(),
+               "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+               "branch": branch}
+    if prior_sha:
+        payload["sha"] = prior_sha
+    api_write("PUT", f"/repos/{repo}/contents/{quote(path, safe='/')}", payload)
+    description = body.strip()
+    note = "Prepared by SAM Control Center. The default branch remains unchanged until review and merge."
+    pr = api_write("POST", f"/repos/{repo}/pulls", {
+        "title": title.strip(), "body": (description + "\n\n" if description else "") + note,
+        "head": branch, "base": base, "maintainer_can_modify": True,
+    })
+    record_event(repo, "docs.change_pr", path, {"branch": branch, "pull_request": pr.get("number")})
+    return {"success": True, "repository": repo, "path": path, "branch": branch,
+            "pull_request": pr.get("number"), "url": pr.get("html_url")}
+
+
+def local_audit() -> dict:
+    output = command([
+        sys.executable, str(ROOT / "tools" / "ecosystem_audit.py"),
+        "--config", str(FLEET_FILE), "--repos-root", str(ROOT.parent),
+        "--stale-days", "90", "--large-object-mib", "10", "--format", "json",
+    ], timeout=180)
+    try:
+        return json.loads(output)
+    except json.JSONDecodeError as exc:
+        raise ApiError("Fleet audit returned invalid JSON.", 502) from exc
+
+
+def resource_report() -> dict:
+    rows = []
+    totals = {"repositories": 0, "repository_size_kib": 0, "open_prs": 0,
+              "workflow_runs_sampled": 0, "workflow_wall_seconds_sampled": 0,
+              "artifact_count": 0, "artifact_bytes": 0}
+    for repo in fleet():
+        meta = api(f"/repos/{repo}")
+        runs = repo_runs(repo)
+        artifacts = api(f"/repos/{repo}/actions/artifacts?per_page=100")
+        artifact_rows = artifacts.get("artifacts", []) if isinstance(artifacts, dict) else []
+        artifact_bytes = sum(int(x.get("size_in_bytes") or 0) for x in artifact_rows if isinstance(x, dict))
+        wall_seconds = 0
+        from datetime import datetime
+        for run in runs:
+            start = run.get("run_started_at")
+            finish = run.get("updated_at") if run.get("status") == "completed" else None
+            if start and finish:
+                try:
+                    began = datetime.fromisoformat(start.replace("Z", "+00:00"))
+                    ended = datetime.fromisoformat(finish.replace("Z", "+00:00"))
+                    wall_seconds += max(0, int((ended - began).total_seconds()))
+                except ValueError:
+                    pass
+        item = {
+            "repository": repo, "size_kib": int(meta.get("size") or 0),
+            "open_prs": len(repo_pulls(repo)), "workflow_runs_sampled": len(runs),
+            "workflow_wall_seconds_sampled": wall_seconds,
+            "artifact_count": int(artifacts.get("total_count") or len(artifact_rows)),
+            "artifact_bytes": artifact_bytes,
+            "sample_window_label": "latest 20 workflow runs per repository",
+        }
+        rows.append(item)
+        totals["repositories"] += 1
+        for key in ("repository_size_kib", "open_prs", "workflow_runs_sampled",
+                    "workflow_wall_seconds_sampled", "artifact_count", "artifact_bytes"):
+            source = "size_kib" if key == "repository_size_kib" else key
+            totals[key] += item[source]
+    return {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "measurement_note": "Observed GitHub metadata only. Workflow wall time is not billed runner time. Artifact bytes cover the first API page and do not represent total GitHub billing.",
+        "totals": totals, "repositories": rows,
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
