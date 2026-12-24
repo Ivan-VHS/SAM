@@ -5,10 +5,24 @@ on:
     branches: [main, "feat/**", "integration/**"]
     paths:
       - "federation/reaper-adoption.v1.rpr"
+      - ".migration/memento-ynifed-adoption.v1.json"
+      - "neuro/contracts/memento-policy-vectors.v1.json"
+      - "neuro/reaper/stdlib/memento_*.rpr"
+      - "neuro/reaper/stdlib/ynifed_*.rpr"
+      - "neuro/reaper/tests/memento_ynifed_integration.rpr"
+      - "neuro/docs/MEMENTO_YNIFED_MIGRATION_V1.md"
+      - "neuro/docs/NEURO_INTEGRATION_MAP.md"
       - ".github/workflows/reaper-adoption.yml"
   pull_request:
     paths:
       - "federation/reaper-adoption.v1.rpr"
+      - ".migration/memento-ynifed-adoption.v1.json"
+      - "neuro/contracts/memento-policy-vectors.v1.json"
+      - "neuro/reaper/stdlib/memento_*.rpr"
+      - "neuro/reaper/stdlib/ynifed_*.rpr"
+      - "neuro/reaper/tests/memento_ynifed_integration.rpr"
+      - "neuro/docs/MEMENTO_YNIFED_MIGRATION_V1.md"
+      - "neuro/docs/NEURO_INTEGRATION_MAP.md"
       - ".github/workflows/reaper-adoption.yml"
   workflow_dispatch:
 
@@ -27,7 +41,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 577bc5d8b55b4a1ca93b3d509ded20205d976ce3
+          ref: 1e39880d97eefcb239cc1b9b585470e68a5d2a12
           path: .reaper-toolchain
           persist-credentials: false
       - uses: actions/setup-python@v7
@@ -47,3 +61,17 @@ jobs:
         run: |
           python -m reaper .reaper-toolchain/federation/reaper-nine-repository-adoption.v1.rpr | tee reaper-matrix.out
           grep -qx "REAPER_NINE_REPOSITORY_ADOPTION_V1:PASS" reaper-matrix.out
+      - name: Check MEMENTO and Ynifed contract modules
+        run: |
+          set -Eeuo pipefail
+          python -m reaper --check neuro/reaper/stdlib/memento_peer.rpr
+          python -m reaper --check neuro/reaper/stdlib/memento_rift.rpr
+          python -m reaper --check neuro/reaper/stdlib/memento_policy.rpr
+          python -m reaper --check neuro/reaper/stdlib/ynifed_peer.rpr
+          python -m reaper --check neuro/reaper/stdlib/ynifed_repository.rpr
+          python -m reaper --check neuro/reaper/tests/memento_ynifed_integration.rpr
+      - name: Execute MEMENTO and Ynifed conformance suite
+        run: |
+          set -Eeuo pipefail
+          python -m reaper neuro/reaper/tests/memento_ynifed_integration.rpr | tee memento-ynifed.out
+          grep -qx "SAM_MEMENTO_YNIFED:PASS" memento-ynifed.out

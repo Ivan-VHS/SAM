@@ -1,0 +1,26 @@
+{
+  "schema": "memento.policy-vectors/v1",
+  "record": ["state", "minutes_until_due", "base_priority", "snooze_count", "notification_consent", "quiet_hours"],
+  "result": ["policy_state", "notification_mode", "attention_score"],
+  "cases": [
+    {"id":"near_due","record":["active",8,65,0,true,false],"expected":["imminent","gentle_nudge",90]},
+    {"id":"overdue_after_two_deferrals","record":["active",-3,60,2,true,false],"expected":["overdue","return_now",100]},
+    {"id":"upcoming","record":["active",45,45,1,true,false],"expected":["upcoming","heads_up",55]},
+    {"id":"friction_reframes_instead_of_nudging","record":["active",-5,75,3,true,false],"expected":["friction","replan",0]},
+    {"id":"replan_does_not_require_push_consent","record":["active",1,60,3,false,false],"expected":["friction","replan",0]},
+    {"id":"quiet_hours_without_friction","record":["active",1,60,1,true,true],"expected":["quiet_hours","defer",0]},
+    {"id":"no_notification_consent","record":["active",1,60,0,false,false],"expected":["consent_required","none",0]},
+    {"id":"external_wait","record":["waiting",1,90,0,true,false],"expected":["waiting","dependency_hold",0]},
+    {"id":"dependency_block","record":["blocked",-1,90,0,true,false],"expected":["waiting","dependency_hold",0]},
+    {"id":"completed","record":["done",-300,99,0,true,false],"expected":["completed","none",0]},
+    {"id":"paused","record":["paused",-5,40,0,true,false],"expected":["paused","none",0]},
+    {"id":"inbox","record":["inbox",0,35,0,true,false],"expected":["inbox","none",0]},
+    {"id":"not_yet_due","record":["active",180,35,0,true,false],"expected":["settled","none",35]},
+    {"id":"priority_out_of_range","record":["active",0,110,0,true,false],"expected":["invalid","none",0]},
+    {"id":"maximum_snooze_count","record":["active",0,0,20,true,false],"expected":["friction","replan",0]},
+    {"id":"snooze_count_out_of_range","record":["active",0,0,21,true,false],"expected":["invalid","none",0]},
+    {"id":"malformed_record","record":["active",0,0,20],"expected":["invalid","none",0]},
+    {"id":"external_wait_follow_up_due","record":["waiting",0,70,0,true,false],"expected":["waiting","follow_up_due",80]},
+    {"id":"external_wait_follow_up_overdue_without_push_consent","record":["waiting",-30,70,0,false,true],"expected":["waiting","follow_up_due",80]}
+  ]
+}
