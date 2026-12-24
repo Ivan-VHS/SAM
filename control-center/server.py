@@ -608,6 +608,23 @@ def request_reviewers(repo: str, pr_number: int, reviewers: list, teams: list) -
     return {"success": True, "repository": repo, "pr_number": pr_number}
 
 
+def remove_reviewers(repo: str, pr_number: int, reviewers: list, teams: list) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    if not isinstance(reviewers, list) or not isinstance(teams, list) or len(reviewers) + len(teams) == 0:
+        raise ApiError("At least one reviewer or team is required.", 400)
+    if any(not isinstance(x, str) or not LOGIN_RE.fullmatch(x) for x in reviewers):
+        raise ApiError("Invalid reviewer login.", 400)
+    if any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", x) for x in teams):
+        raise ApiError("Invalid team slug.", 400)
+    api_write("DELETE", f"/repos/{repo}/pulls/{pr_number}/requested_reviewers",
+              {"reviewers": reviewers, "team_reviewers": teams})
+    record_event(repo, "review.remove_request", str(pr_number),
+                 {"reviewers": reviewers, "teams": teams})
+    return {"success": True, "repository": repo, "pr_number": pr_number}
+
+
 def docs_index(repo: str) -> list[dict]:
     repo = allowed_repo(repo)
     meta = api(f"/repos/{repo}")
@@ -964,6 +981,10 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/reviews/request":
                 self.send_json(request_reviewers(body.get("repo"), body.get("pr_number"),
                                                  body.get("reviewers", []), body.get("teams", [])))
+                return
+            if route == "/api/reviews/remove-request":
+                self.send_json(remove_reviewers(body.get("repo"), body.get("pr_number"),
+                                                body.get("reviewers", []), body.get("teams", [])))
                 return
             if route == "/api/docs/change":
                 self.send_json(change_doc(body.get("repo"), body.get("path"), body.get("title"),
