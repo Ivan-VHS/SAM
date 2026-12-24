@@ -777,6 +777,77 @@ class Handler(BaseHTTPRequestHandler):
                 repo = query.get("repo", [None])[0]
                 self.send_json({"items": all_items(route.rsplit("/", 1)[1], repo)})
                 return
+            if route == "/api/branches":
+                repo = query.get("repo", [None])[0]
+                if repo:
+                    self.send_json({"items": branches_for(repo)})
+                else:
+                    items = []
+                    for target in fleet():
+                        try:
+                            items.extend([{"repository": target, **item} for item in branches_for(target)])
+                        except ApiError as exc:
+                            items.append({"repository": target, "error": str(exc)})
+                    self.send_json({"items": items})
+                return
+            if route == "/api/workflows":
+                repo = query.get("repo", [None])[0]
+                if repo:
+                    self.send_json({"items": workflows_for(repo)})
+                else:
+                    items = []
+                    for target in fleet():
+                        try:
+                            items.extend([{"repository": target, **item} for item in workflows_for(target)])
+                        except ApiError as exc:
+                            items.append({"repository": target, "error": str(exc)})
+                    self.send_json({"items": items})
+                return
+            if route == "/api/access":
+                repo = query.get("repo", [None])[0]
+                if not repo:
+                    raise ApiError("Repository is required for access management.", 400)
+                self.send_json(access_snapshot(repo))
+                return
+            if route == "/api/reviews":
+                repo = query.get("repo", [None])[0]
+                number = query.get("pr", [None])[0]
+                if not repo or not number or not str(number).isdigit():
+                    raise ApiError("Repository and PR number are required.", 400)
+                self.send_json(review_snapshot(repo, int(number)))
+                return
+            if route == "/api/docs":
+                repo = query.get("repo", [None])[0]
+                if repo:
+                    self.send_json({"items": docs_index(repo)})
+                else:
+                    items = []
+                    for target in fleet():
+                        try:
+                            items.extend([{"repository": target, **item} for item in docs_index(target)])
+                        except ApiError as exc:
+                            items.append({"repository": target, "error": str(exc)})
+                    self.send_json({"items": items})
+                return
+            if route == "/api/docs/content":
+                repo = query.get("repo", [None])[0]
+                path = query.get("path", [None])[0]
+                if not repo or not path:
+                    raise ApiError("Repository and document path are required.", 400)
+                self.send_json(read_doc(repo, path))
+                return
+            if route == "/api/audit":
+                self.send_json(local_audit())
+                return
+            if route == "/api/audit/events":
+                repo = query.get("repo", [None])[0]
+                if repo:
+                    repo = allowed_repo(repo)
+                self.send_json({"items": audit_events(repo)})
+                return
+            if route == "/api/resources":
+                self.send_json(resource_report())
+                return
             if route == "/api/queue/dry-run":
                 self.send_json(queue("dry-run"))
                 return
@@ -807,8 +878,10 @@ class Handler(BaseHTTPRequestHandler):
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError as exc:
                 raise ApiError("Invalid Content-Length header.", 400) from exc
-            if length < 1 or length > 8192:
-                raise ApiError("Request body must be between 1 and 8192 bytes.", 413)
+            route_path = urlsplit(self.path).path
+            maximum_length = 200000 if route_path == "/api/docs/change" else 8192
+            if length < 1 or length > maximum_length:
+                raise ApiError("Request body exceeds the endpoint size limit.", 413)
             try:
                 body = json.loads(self.rfile.read(length))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -821,6 +894,43 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if route == "/api/runs/retry-failed":
                 self.send_json(retry_run(body.get("repo"), str(body.get("run_id", ""))))
+                return
+            if route == "/api/runs/cancel":
+                self.send_json(cancel_workflow_run(body.get("repo"), str(body.get("run_id", ""))))
+                return
+            if route == "/api/branches/create":
+                self.send_json(create_branch(body.get("repo"), body.get("name"), body.get("base")))
+                return
+            if route == "/api/branches/delete":
+                self.send_json(delete_branch(body.get("repo"), body.get("name")))
+                return
+            if route == "/api/access/update":
+                self.send_json(change_collaborator(body.get("repo"), body.get("username"), body.get("permission")))
+                return
+            if route == "/api/access/remove":
+                self.send_json(change_collaborator(body.get("repo"), body.get("username"), None))
+                return
+            if route == "/api/workflows/dispatch":
+                inputs = body.get("inputs", {})
+                self.send_json(dispatch_workflow(body.get("repo"), str(body.get("workflow_id", "")),
+                                                 body.get("branch"), inputs))
+                return
+            if route == "/api/workflows/toggle":
+                if not isinstance(body.get("enabled"), bool):
+                    raise ApiError("Workflow enabled must be true or false.", 400)
+                self.send_json(toggle_workflow(body.get("repo"), str(body.get("workflow_id", "")), body["enabled"]))
+                return
+            if route == "/api/reviews/submit":
+                self.send_json(submit_review(body.get("repo"), body.get("pr_number"),
+                                             body.get("action"), body.get("review", "")))
+                return
+            if route == "/api/reviews/request":
+                self.send_json(request_reviewers(body.get("repo"), body.get("pr_number"),
+                                                 body.get("reviewers", []), body.get("teams", [])))
+                return
+            if route == "/api/docs/change":
+                self.send_json(change_doc(body.get("repo"), body.get("path"), body.get("title"),
+                                          body.get("description", ""), body.get("content")))
                 return
             raise ApiError("Not found.", 404)
         except ApiError as exc:
