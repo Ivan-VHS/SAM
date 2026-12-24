@@ -77,3 +77,34 @@ python control-center/validate.py
 ## Scope of this increment
 
 This increment connects the single UI to live GitHub inventory, PR, Actions, issue and release reads, plus two guarded operational actions. It does not yet replace every CLI capability, supply full-time financial accounting, modify branch-protection settings, or implement unattended review approval. Those capabilities must be added behind the same policy and audit boundaries rather than creating parallel applications or controllers.
+
+
+## Full operational workspace
+
+The same application exposes these additional workflows:
+
+- **Branches:** list up to the first 100 branches, inspect protected/default status, compare two refs, create a branch from an existing branch, and delete only unprotected non-default branches.
+- **Reviews:** inspect submitted reviews and inline comments, submit an explicit APPROVE, COMMENT, or REQUEST_CHANGES review anchored to the current head SHA, and request individual/team reviewers. An author cannot approve their own PR.
+- **Workflows:** inspect workflow state, dispatch only active workflows that declare workflow_dispatch on the selected branch, enable/disable workflows, cancel queued/running runs and retry failed jobs from completed failed runs. Workflows named in the Auto-Merge required-check policy cannot be disabled from SAM.
+- **Access:** list collaborators, inspect current-user repository permissions, view default-branch protection/rulesets, invite or change collaborator roles (pull, triage, push, maintain) and revoke collaborator access. SAM never grants admin, removes the repository owner, or removes the currently authenticated operator. Branch-protection/ruleset editing remains in GitHub's settings UI so SAM cannot accidentally weaken repository protection.
+- **Documentation:** browse Markdown files under docs/ and root README*.md, read content, and prepare changes in a new sam/docs/* branch with a pull request. The default branch is not edited directly.
+- **Audit:** run the existing read-only local fleet hygiene audit and inspect local action receipts.
+- **Resource accounting:** measure repository size, current open PR counts, the latest 20 workflow runs per repository, workflow wall-clock time and the first page of non-expired artifact storage.
+
+## Measurement and completeness
+
+Resource values are observed GitHub/API or local-clone measurements. The latest-20 workflow sample is not a lifetime total. Workflow wall-clock duration is not billed runner time; artifact size is a first-page sample. SAM does not infer actual financial charges from these values.
+
+The local fleet hygiene report inspects only clones found below the configured local repository root. A missing clone is reported as not-cloned, never as an empty repository. Stale local branches and large objects are review candidates; this audit is read-only and does not clean or rewrite them.
+
+Branch, review, access, workflow and documentation mutations require a same-origin local request and explicit confirmation in the UI. Successful mutations create a local SQLite receipt in the SAM state directory (default: ~/.local/state/sam/control-center.sqlite3). The receipt omits credential material and does not replace GitHub's server-side audit log.
+
+## Permissions and supported boundaries
+
+The GitHub token used by gh auth login must have repository access for every enabled fleet target. Depending on the operation, GitHub may additionally require:
+- Contents write and pull-request write for creating documentation branches and PRs.
+- Workflows write for dispatch, enable/disable, cancellation and retry.
+- Pull-request write for reviews and reviewer requests.
+- Repository administration permission for collaborator management and branch-protection visibility.
+
+If the current credential lacks a permission, SAM reports the GitHub denial instead of treating the action as successful. Branch protection and ruleset changes, repository deletion/transfer, secret management, billing changes and organization-level membership administration are intentionally not exposed by this local Control Center increment. Use the corresponding GitHub administrative interface and its review/audit process for those high-impact operations.
