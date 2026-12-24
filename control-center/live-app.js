@@ -1012,10 +1012,10 @@ async function loadAuditPage() {
   const rows = (resources.repositories || []).map(item => [
     item.repository, humanBytes((item.size_kib || 0) * 1024), item.open_prs,
     item.workflow_runs_sampled, shortDuration(item.workflow_wall_seconds_sampled),
-    item.artifact_count, humanBytes(item.artifact_bytes)
+    item.artifact_count, humanBytes(item.artifact_bytes), (item.errors || []).join("; ") || "—"
   ]);
   $("#resources-table").replaceChildren(makeTable(
-    ["Репозиторий", "Размер", "PR", "Runs sample", "Wall time", "Артефакты", "Storage sample"], rows
+    ["Репозиторий", "Размер", "PR", "Runs sample", "Wall time", "Артефакты", "Storage sample", "Ограничения"], rows
   ));
   renderAuditEvents(events.items || []);
 }
