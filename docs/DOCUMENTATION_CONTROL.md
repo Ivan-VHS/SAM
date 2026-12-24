@@ -1,6 +1,6 @@
 # Documentation Control — SAM
 
-**Scope:** merge-gate policy, versioned contracts, polyglot adapters, queue planning, persistence, GitHub side effects, operator instructions and release evidence.
+**Scope:** merge-gate policy, versioned contracts, polyglot adapters, queue planning, persistence, GitHub side effects, repository records, operational ledgers, access controls, operator instructions and release evidence.
 
 ## Source-of-truth hierarchy
 
@@ -8,7 +8,7 @@
 2. policy/merge_queue_policy.rpr — canonical human-readable policy contract.
 3. Adapter implementations and conformance tests — actual language-specific behavior and tested parity.
 4. scripts/fleet_automerge.sh — sole network-side-effect path for remote auto-merge requests.
-5. docs, README and diagrams — explanatory material; they must agree with the items above.
+5. docs, README and diagrams — explanatory material; they must agree with the items above.\n6. docs/REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md — operating procedures for records, resource accounting, role separation and audit; it does not override the sources above.
 
 A language adapter does not become a second normative policy. If an adapter differs from the canonical contract, record it as a conformance defect and correct it rather than documenting the divergence as a new rule.
 
@@ -23,7 +23,7 @@ A language adapter does not become a second normative policy. If an adapter diff
 | SQL | Schema versions, idempotency, receipt identity, transaction boundaries and audit history |
 | Language adapters | Language-specific constraints, supported toolchain and exact conformance fixture |
 | Permissions | Auto-merge, merge methods, branch protection and force-push permission are separate settings |
-| Evidence | CI result, revision, environment, skipped/blocked toolchains and dry-run state are reported accurately |
+| Evidence | CI result, revision, environment, skipped/blocked toolchains and dry-run state are reported accurately |\n| Operational records | Change attempts reconcile by repository, PR and exact head SHA; missing evidence fails closed |\n| Resource accounting | Usage/cost values come from measured sources; forecasts and estimates are never presented as actuals |\n| Separation of duties | A change author cannot satisfy independent approval; AI output cannot approve or authorize itself |\n| Privacy | Secrets and personal HR/KYC/medical/financial records stay out of ordinary repository history |
 
 ## Consolidation rules
 
