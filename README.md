@@ -204,6 +204,8 @@ SAM is distributed as **SAM Ecosystem App**: one downloadable source application
 
 See the [portable distribution guide](distribution/standalone/README.md) for installation, verification and module maturity boundaries.
 
+Run the downloadable local application with `python sam_app.py`; it opens the Control Center on loopback. The same package exposes the local CLI and standalone GitHub installer. See the [portable distribution guide](distribution/standalone/README.md).
+
 ## Commercial 66 visual system
 
 This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. SAM identity accent: **Trust Blue** (`#3975A8`). CI eligibility, review, queue and safety states retain their explicit status colors and labels.
