@@ -1,0 +1,83 @@
+# SAM GitHub Workbench catalog — Reaper v1.
+# Canonical declarative catalog. This module describes capabilities; it does not
+# create a second GitHub controller or perform host-side mutations.
+
+export make GITHUB_WORKBENCH_SCHEMA := "sam.github-workbench.v1"
+export make GITHUB_WORKBENCH_VERSION := 1
+export make GITHUB_WORKBENCH_ROLE := "reaper-policy-and-plan-surface"
+
+# Core workbench anatomy:
+# [component_id, responsibility, input_boundary, output_boundary].
+export craft core_component_catalog() {
+    yield [
+        ["git-repo-adapter", "Read repository metadata, refs, diff and file snapshots through the approved SAM host adapter.", "Repository identity, refs, Git metadata and bounded file reads.", "Normalized repository snapshot; no ambient write access."],
+        ["context-indexer", "Build bounded text, symbol and dependency context while respecting ignore rules and file/token budgets.", "Repository snapshot, ignore rules, explicit context budget.", "Ranked source references, symbol map and context manifest."],
+        ["planner-agent-loop", "Turn a task into typed, reviewable steps with explicit inputs, dependencies, confidence and expected artifacts.", "User intent, normalized context and policy contracts.", "Deterministic plan record and proposed tool calls."],
+        ["sandbox-runner", "Run tests, linters and benchmarks in an ephemeral isolated worktree with bounded resources.", "Approved plan, pinned revision, explicit command profile and resource budget.", "Captured logs, exit status, metrics and patch candidate."],
+        ["human-surface", "Present plans, diffs, risks and receipts through CLI, TUI, PR comments, SARIF or dashboard adapters.", "Validated plan, evidence, diff and host receipts.", "Human-readable review surface and explicit approval decision."]
+    ]
+}
+
+# Capability row:
+# [id, trigger, input, analysis, output, requested_effect_boundary].
+# Outputs are proposals/artifacts. Actual GitHub effects remain in SAM adapters.
+export craft capability_catalog() {
+    yield [
+        ["pr-triage-risk-radar", "pull_request", "PR metadata, unified diff, review state, labels and CI evidence.", "Score change size, migration/auth/security signals, ownership gaps and stale evidence.", "Risk report, stable reason codes and review checklist.", "read-only analysis; optional review-comment request via approved adapter"],
+        ["issue-to-spec-compiler", "issue", "Issue text, linked discussions, README and relevant source references.", "Resolve ambiguity, map affected paths, identify constraints and derive acceptance tests.", "Versioned specification, file map and test plan.", "artifact proposal; no issue rewrite without approval"],
+        ["flaky-test-hunter", "check_run", "JUnit, TAP or structured test logs plus pinned revision.", "Repeat selected tests in isolated runs and classify stable failures versus flaky behavior.", "Flakiness report, reproduction bundle and CI artifact.", "sandbox execution only; bounded retries and timeouts"],
+        ["dependency-upgrade-lab", "schedule", "Package manifests, lockfiles, release notes and compatibility constraints.", "Evaluate upgrade impact, breaking changes, transitive risk and build/test outcomes.", "Upgrade patch, compatibility report and proposed PR.", "branch/PR requests only through approved host adapter"],
+        ["secret-policy-guard", "push", "Staged diff, repository policy and secret-scanner findings.", "Detect likely credentials, unsafe patterns and policy violations without printing secret values.", "Redacted findings, SARIF and fail-closed policy result.", "read-only scan; never disclose matched secret material"],
+        ["legacy-code-archaeologist", "schedule", "Source tree, symbol index, imports and build metadata.", "Map dependencies, cycles, dead-code candidates and ownership boundaries.", "Module graph, Mermaid/DOT export and evidence-backed notes.", "read-only repository analysis"],
+        ["migration-workbench", "pull_request", "Pinned source revision, migration rules and versioned codemods.", "Apply deterministic transformations, compile/check and isolate unresolved changes.", "Patch artifact, migration report and rollback evidence.", "sandboxed patch proposal; no direct default-branch mutation"],
+        ["contract-schema-drift", "push", "OpenAPI, GraphQL, SQL schemas, routes and generated snapshots.", "Compare declared and observed contracts; flag incompatible or undocumented drift.", "Drift report, SARIF findings and compatibility matrix.", "read-only verification; optional check annotation via adapter"],
+        ["perf-regression-bench", "pull_request", "Base/head revisions, benchmark profile and machine metadata.", "Run both revisions in isolated worktrees and compare latency, allocations and artifact size.", "Metric delta, confidence notes and regression threshold result.", "bounded sandbox benchmark; no production deploy"],
+        ["docs-as-code-sync", "schedule", "Markdown examples, CLI/API references and pinned toolchain.", "Extract examples and validate them in a disposable environment.", "Stale-documentation findings and proposed documentation patch.", "sandbox validation; patch proposal only"],
+        ["incident-replay-desk", "issue", "Incident timestamp, logs, traces and repository commit history.", "Correlate evidence with code changes and build a reproducible timeline.", "Draft postmortem, evidence links and ranked hypotheses.", "read-only evidence correlation; no automatic public posting"],
+        ["multi-repo-release-train", "release", "Repository manifest, dependency graph, tags and compatibility evidence.", "Topologically order candidates, validate version constraints and run a dry-run release plan.", "Release train plan, changelog set and rollback map.", "proposal-only; SAM retains queue eligibility and GitHub auto-merge authority"]
+    ]
+}
+
+export craft valid_core_row(row) {
+    when kind(row) != "list" or size(row) != 4 { yield false }
+    each value in row {
+        when kind(value) != "text" or size(value) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft validate_core_catalog(rows) {
+    when kind(rows) != "list" or size(rows) != 5 { yield false }
+    vary seen := []
+    each row in rows {
+        when not valid_core_row(row) { yield false }
+        when contains(seen, row[0]) { yield false }
+        change seen := push(seen, row[0])
+    }
+    yield true
+}
+
+export craft valid_capability_row(row) {
+    when kind(row) != "list" or size(row) != 6 { yield false }
+    each value in row {
+        when kind(value) != "text" or size(value) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft validate_capability_catalog(rows) {
+    when kind(rows) != "list" or size(rows) != 12 { yield false }
+    vary seen := []
+    each row in rows {
+        when not valid_capability_row(row) { yield false }
+        when contains(seen, row[0]) { yield false }
+        change seen := push(seen, row[0])
+    }
+    yield true
+}
+
+export craft catalog_summary() {
+    make core := core_component_catalog()
+    make capabilities := capability_catalog()
+    yield [GITHUB_WORKBENCH_SCHEMA, GITHUB_WORKBENCH_VERSION, size(core), size(capabilities), "catalog-only; host effects stay in SAM"]
+}

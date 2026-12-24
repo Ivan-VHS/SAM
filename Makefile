@@ -1,9 +1,16 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+.PHONY: samctl sam-workbench sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-workbench test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
 samctl:
 	python tools/samctl.py --help
+
+sam-workbench:
+	python tools/sam-workbench.py --help
+
+test-workbench:
+	python -m py_compile tools/sam_workbench/*.py tools/sam-workbench.py
+	python -m unittest discover -s tests -p 'test_sam_workbench.py' -v
 
 sam-verify:
 	python tools/samctl.py verify --repo .
@@ -95,4 +102,4 @@ test-reaper:
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
 	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
 
-test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+test-all: sam-verify test-workbench test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper

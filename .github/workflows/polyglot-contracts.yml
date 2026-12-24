@@ -320,6 +320,21 @@ jobs:
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
 
+
+      - name: Validate and execute GitHub Workbench Reaper contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            reaper_ecosystem/github_workbench_catalog_v1.rpr \
+            reaper_ecosystem/github_workbench_generator_v1.rpr \
+            reaper_ecosystem/github_workbench_pipeline_v1.rpr \
+            reaper_ecosystem/github_workbench_security_v1.rpr \
+            reaper_ecosystem/github_workbench_smoke_v1.rpr; do
+            python -m reaper --check "$file"
+          done
+          python -m reaper reaper_ecosystem/github_workbench_smoke_v1.rpr | grep -qx "SAM_GITHUB_WORKBENCH_RPR_V1:PASS"
+
   ecosystem-audit:
     name: Read-only fleet hygiene audit tests
     runs-on: ubuntu-latest

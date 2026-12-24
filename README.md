@@ -205,6 +205,10 @@ The fleet adapter only requests GitHub auto-merge. It never performs an immediat
 
 The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
 
+## GitHub Workbench
+
+SAM includes six executable read-only tools for PR risk intelligence, dependency and lockfile analysis, repository archaeology, static security scanning, release-train planning and safe file browsing. See [GITHUB_WORKBENCH.md](docs/GITHUB_WORKBENCH.md). Run `make sam-workbench` for the CLI or `make test-workbench` for its tests.
+
 ## Commercial 66 visual system
 
 This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. SAM identity accent: **Trust Blue** (`#3975A8`). CI eligibility, review, queue and safety states retain their explicit status colors and labels.
