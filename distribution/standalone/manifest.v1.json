@@ -7,6 +7,7 @@
     "publisher": "Ivan-VHS",
     "description": "Portable GitHub repository control plane with local-first MEMENTO and Ynifed integration surfaces.",
     "entrypoints": [
+      "sam_app.py",
       "tools/samctl.py",
       "control-center/index.html",
       "ui/index.html"
