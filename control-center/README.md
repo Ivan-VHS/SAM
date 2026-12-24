@@ -115,3 +115,6 @@ Issue, pull-request and release lifecycle controls are also available:
 - Update PR title, description, base branch and open/closed state; convert open PRs to Draft or Ready for review.
 - Prepare new releases as drafts, then publish a draft through a separate confirmation. SAM does not delete releases or rewrite published release history.
 - Review and issue changes are attributed to the current GitHub CLI identity. GitHub remains the final authority for permission and state validation.
+
+
+The complete supported-operation inventory and explicit administrative exclusions are maintained in [OPERATIONS_MATRIX.md](OPERATIONS_MATRIX.md). Treat that matrix as the canonical feature/permission boundary for this application.
