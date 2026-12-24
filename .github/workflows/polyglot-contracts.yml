@@ -1,6 +1,7 @@
 name: SAM Polyglot Contracts
 
 on:
+  workflow_call:
   pull_request:
     branches: [main]
   push:
