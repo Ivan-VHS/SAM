@@ -67,7 +67,7 @@ jobs:
           binary="sam-mq-orchestrator-${{ matrix.suffix }}$suffix"
           go build -trimpath -ldflags="-s -w" -o "dist/$binary" .
           (cd dist && sha256sum "$binary" > "$binary.sha256")
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sam-mq-orchestrator-${{ matrix.suffix }}
           path: cmd/mq-orchestrator/dist/*
