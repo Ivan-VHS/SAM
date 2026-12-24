@@ -391,6 +391,16 @@ def compare_branches(repo: str, base: str, head: str) -> dict:
         } for item in result.get("files", []) if isinstance(item, dict)],
     }
 
+def collaborator_role(row: dict) -> str:
+    if isinstance(row.get("role_name"), str):
+        return row["role_name"]
+    permissions = row.get("permissions") or {}
+    for name in ("admin", "maintain", "push", "triage", "pull"):
+        if permissions.get(name):
+            return name
+    return "unknown"
+
+
 def access_snapshot(repo: str) -> dict:
     repo = allowed_repo(repo)
     meta = api(f"/repos/{repo}")
@@ -405,7 +415,7 @@ def access_snapshot(repo: str) -> dict:
         rows = api(f"/repos/{repo}/collaborators?affiliation=all&per_page=100")
         result["collaborators"] = [{
             "login": row.get("login"), "type": row.get("type"),
-            "permission": row.get("role_name") or "unknown",
+            "permission": collaborator_role(row),
         } for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
         result["collaborators_error"] = None
     except ApiError as exc:
@@ -603,6 +613,8 @@ def docs_index(repo: str) -> list[dict]:
     meta = api(f"/repos/{repo}")
     branch = str(meta.get("default_branch") or "main")
     tree = api(f"/repos/{repo}/git/trees/{quote(branch, safe='')}?recursive=1")
+    if isinstance(tree, dict) and tree.get("truncated"):
+        raise ApiError("GitHub truncated the recursive document tree; use the GitHub file browser for this repository.", 503)
     rows = tree.get("tree", []) if isinstance(tree, dict) else []
     result = []
     for row in rows:
