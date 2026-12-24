@@ -66,15 +66,15 @@ jobs:
           set -euo pipefail
           bash -n .github/auto-merge-omega.sh
           jq -e '
-  .schema_version == 1 and
-  .base_branch == "main" and
-  .merge_method == "squash" and
-  (.require_human_approval | type == "boolean") and
-  (.require_copilot_approval | type == "boolean") and
-  .require_current_head_approval == true and
-  .require_resolved_review_threads == true and
-  ((.require_branch_protection // false) | type == "boolean") and
-  .allow_branch_protection_bypass == false and
-  (.required_workflows | type == "array" and length > 0)
-' .github/auto-merge-omega-policy.v1.json >/dev/null
+            .schema_version == 1 and
+            .base_branch == "main" and
+            .merge_method == "squash" and
+            (.require_human_approval | type == "boolean") and
+            (.require_copilot_approval | type == "boolean") and
+            .require_current_head_approval == true and
+            .require_resolved_review_threads == true and
+            ((.require_branch_protection // false) | type == "boolean") and
+            .allow_branch_protection_bypass == false and
+            (.required_workflows | type == "array" and length > 0)
+          ' .github/auto-merge-omega-policy.v1.json >/dev/null
           bash .github/auto-merge-omega.sh
