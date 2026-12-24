@@ -10,16 +10,23 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-        env:
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: init.defaultObjectFormat
-          GIT_CONFIG_VALUE_0: sha256
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python control-center/validate.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Python service and API safety tests
+        run: |
+          python -m py_compile control-center/server.py control-center/test_server.py
+          python -m unittest discover -s control-center -p 'test_server.py' -v
+      - name: Validate frontend JavaScript
+        run: node --check control-center/live-app.js
+      - name: Validate Control Center catalogue
+        run: python control-center/validate.py
