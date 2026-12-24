@@ -285,24 +285,30 @@ def api_write(method: str, endpoint: str, payload: dict | None = None) -> object
 
 
 def record_event(repo: str | None, action: str, target: str,
-                 details: dict | None = None) -> None:
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(AUDIT_DB, timeout=5) as db:
-        db.execute("""CREATE TABLE IF NOT EXISTS control_center_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            actor TEXT NOT NULL, repository TEXT, action TEXT NOT NULL,
-            target TEXT NOT NULL, details_json TEXT NOT NULL DEFAULT '{}'
-        )""")
-        actor = "unknown"
-        try:
-            actor = str(api("/user").get("login") or "unknown")
-        except ApiError:
-            pass
-        db.execute(
-            "INSERT INTO control_center_events(actor,repository,action,target,details_json) VALUES(?,?,?,?,?)",
-            (actor, repo, action, target, json.dumps(details or {}, ensure_ascii=False)[:4000]),
-        )
+                 details: dict | None = None) -> bool:
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(AUDIT_DB, timeout=5) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS control_center_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                actor TEXT NOT NULL, repository TEXT, action TEXT NOT NULL,
+                target TEXT NOT NULL, details_json TEXT NOT NULL DEFAULT '{}'
+            )""")
+            actor = "unknown"
+            try:
+                actor = str(api("/user").get("login") or "unknown")
+            except ApiError:
+                pass
+            db.execute(
+                "INSERT INTO control_center_events(actor,repository,action,target,details_json) VALUES(?,?,?,?,?)",
+                (actor, repo, action, target, json.dumps(details or {}, ensure_ascii=False)[:4000]),
+            )
+        return True
+    except (OSError, sqlite3.Error) as exc:
+        # Do not report a completed GitHub mutation as failed if local receipt storage is unavailable.
+        print("[SAM] local operation receipt warning: " + str(exc), file=sys.stderr)
+        return False
 
 
 def audit_events(repo: str | None = None, limit: int = 100) -> list[dict]:
