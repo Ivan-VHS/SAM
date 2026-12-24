@@ -375,6 +375,10 @@ def delete_branch(repo: str, name: str) -> dict:
     info = api(f"/repos/{repo}/branches/{quote(name, safe='')}")
     if info.get("protected"):
         raise ApiError("Protected branches cannot be deleted from SAM.", 409)
+    owner = str((meta.get("owner") or {}).get("login") or repo.split("/", 1)[0])
+    open_prs = api(f"/repos/{repo}/pulls?state=open&head={quote(owner + ':' + name, safe='')}&per_page=1")
+    if isinstance(open_prs, list) and open_prs:
+        raise ApiError("The branch is used by an open pull request; close or retarget the PR first.", 409)
     api_write("DELETE", f"/repos/{repo}/git/refs/heads/{quote(name, safe='')}")
     record_event(repo, "branch.delete", name)
     return {"success": True, "repository": repo, "branch": name}
