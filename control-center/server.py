@@ -720,6 +720,143 @@ def remove_reviewers(repo: str, pr_number: int, reviewers: list, teams: list) ->
     return {"success": True, "repository": repo, "pr_number": pr_number}
 
 
+def create_issue(repo: str, title: str, body: str, labels: list, assignees: list) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+        raise ApiError("Issue title must be 1–200 characters.", 400)
+    if not isinstance(body, str) or len(body) > 60000:
+        raise ApiError("Issue body is too long.", 400)
+    if not isinstance(labels, list) or any(not isinstance(x, str) or not x.strip() or len(x) > 50 for x in labels):
+        raise ApiError("Issue labels must be a list of non-empty names.", 400)
+    if not isinstance(assignees, list) or any(not isinstance(x, str) or not LOGIN_RE.fullmatch(x) for x in assignees):
+        raise ApiError("Issue assignees must be valid GitHub usernames.", 400)
+    if len(labels) > 20 or len(assignees) > 10:
+        raise ApiError("Too many labels or assignees.", 400)
+    meta = api(f"/repos/{repo}")
+    if meta.get("archived"):
+        raise ApiError("Archived repositories are read-only.", 409)
+    result = api_write("POST", f"/repos/{repo}/issues", {
+        "title": title.strip(), "body": body, "labels": labels, "assignees": assignees
+    })
+    record_event(repo, "issue.create", str(result.get("number") or "new"),
+                 {"title": title.strip(), "labels": labels, "assignees": assignees})
+    return {"success": True, "repository": repo, "number": result.get("number"),
+            "title": result.get("title"), "url": result.get("html_url")}
+
+
+def update_issue_fields(repo: str, issue_number: int, title: str | None,
+                        body: str | None, state: str | None,
+                        labels: list | None, assignees: list | None) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(issue_number, int) or issue_number < 1:
+        raise ApiError("Invalid issue number.", 400)
+    current = api(f"/repos/{repo}/issues/{issue_number}")
+    if "pull_request" in current:
+        raise ApiError("This number is a pull request. Use PR management controls.", 409)
+    if current.get("state") not in {"open", "closed"}:
+        raise ApiError("Issue state is unavailable.", 502)
+    payload = {}
+    if title is not None:
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+            raise ApiError("Issue title must be 1–200 characters.", 400)
+        payload["title"] = title.strip()
+    if body is not None:
+        if not isinstance(body, str) or len(body) > 60000:
+            raise ApiError("Issue body is too long.", 400)
+        payload["body"] = body
+    if state is not None:
+        if state not in {"open", "closed"}:
+            raise ApiError("Issue state must be open or closed.", 400)
+        payload["state"] = state
+    if labels is not None:
+        if not isinstance(labels, list) or len(labels) > 20 or any(not isinstance(x, str) or not x.strip() or len(x) > 50 for x in labels):
+            raise ApiError("Invalid issue label set.", 400)
+        payload["labels"] = labels
+    if assignees is not None:
+        if not isinstance(assignees, list) or len(assignees) > 10 or any(not isinstance(x, str) or not LOGIN_RE.fullmatch(x) for x in assignees):
+            raise ApiError("Invalid issue assignee set.", 400)
+        payload["assignees"] = assignees
+    if not payload:
+        raise ApiError("No issue fields were supplied.", 400)
+    result = api_write("PATCH", f"/repos/{repo}/issues/{issue_number}", payload)
+    record_event(repo, "issue.update", str(issue_number),
+                 {"fields": sorted(payload), "state": payload.get("state")})
+    return {"success": True, "repository": repo, "number": issue_number,
+            "title": result.get("title"), "state": result.get("state")}
+
+
+def comment_issue(repo: str, issue_number: int, body: str) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(issue_number, int) or issue_number < 1:
+        raise ApiError("Invalid issue or PR number.", 400)
+    if not isinstance(body, str) or not 1 <= len(body.strip()) <= 10000:
+        raise ApiError("Comment must be 1–10,000 characters.", 400)
+    issue = api(f"/repos/{repo}/issues/{issue_number}")
+    if issue.get("state") != "open":
+        raise ApiError("Comments can be added only to open issues or pull requests.", 409)
+    result = api_write("POST", f"/repos/{repo}/issues/{issue_number}/comments", {"body": body})
+    record_event(repo, "issue.comment", str(issue_number), {"comment_id": result.get("id")})
+    return {"success": True, "repository": repo, "number": issue_number,
+            "comment_id": result.get("id"), "url": result.get("html_url")}
+
+
+def update_pull_metadata(repo: str, pr_number: int, title: str | None,
+                         body: str | None, state: str | None, base: str | None) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    current = api(f"/repos/{repo}/pulls/{pr_number}")
+    if current.get("merged"):
+        raise ApiError("Merged pull requests are immutable in SAM.", 409)
+    payload = {}
+    if title is not None:
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 256:
+            raise ApiError("PR title must be 1–256 characters.", 400)
+        payload["title"] = title.strip()
+    if body is not None:
+        if not isinstance(body, str) or len(body) > 60000:
+            raise ApiError("PR body is too long.", 400)
+        payload["body"] = body
+    if state is not None:
+        if state not in {"open", "closed"}:
+            raise ApiError("PR state must be open or closed.", 400)
+        payload["state"] = state
+    if base is not None:
+        base = safe_branch_name(base)
+        api(f"/repos/{repo}/branches/{quote(base, safe='')}")
+        payload["base"] = base
+    if not payload:
+        raise ApiError("No PR metadata fields were supplied.", 400)
+    result = api_write("PATCH", f"/repos/{repo}/pulls/{pr_number}", payload)
+    record_event(repo, "pull.update", str(pr_number), {"fields": sorted(payload)})
+    return {"success": True, "repository": repo, "number": pr_number,
+            "title": result.get("title"), "state": result.get("state"), "base": (result.get("base") or {}).get("ref")}
+
+
+def change_pull_draft_state(repo: str, pr_number: int, ready: bool) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    pr = api(f"/repos/{repo}/pulls/{pr_number}")
+    if pr.get("state") != "open" or pr.get("merged"):
+        raise ApiError("Only open, unmerged pull requests can change draft state.", 409)
+    node_id = pr.get("node_id")
+    if not isinstance(node_id, str):
+        raise ApiError("Pull request GraphQL node ID is unavailable.", 502)
+    mutation = "markPullRequestReadyForReview" if ready else "convertPullRequestToDraft"
+    query = """
+    mutation SamChangeDraft($pullRequestId: ID!) {
+      %s(input: {pullRequestId: $pullRequestId}) {
+        pullRequest { id isDraft }
+      }
+    }
+    """ % mutation
+    result = graphql(query, {"pullRequestId": node_id})
+    record_event(repo, "pull.ready" if ready else "pull.to_draft", str(pr_number),
+                 {"head_sha": (pr.get("head") or {}).get("sha")})
+    return {"success": True, "repository": repo, "number": pr_number, "ready": ready, "result": result}
+
+
 def docs_index(repo: str) -> list[dict]:
     repo = allowed_repo(repo)
     meta = api(f"/repos/{repo}")
@@ -1106,6 +1243,28 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/reviews/remove-request":
                 self.send_json(remove_reviewers(body.get("repo"), body.get("pr_number"),
                                                 body.get("reviewers", []), body.get("teams", [])))
+                return
+            if route == "/api/issues/create":
+                self.send_json(create_issue(body.get("repo"), body.get("title"), body.get("body", ""),
+                                            body.get("labels", []), body.get("assignees", [])))
+                return
+            if route == "/api/issues/update":
+                self.send_json(update_issue_fields(body.get("repo"), body.get("issue_number"),
+                                                   body.get("title"), body.get("body"), body.get("state"),
+                                                   body.get("labels"), body.get("assignees")))
+                return
+            if route == "/api/issues/comment":
+                self.send_json(comment_issue(body.get("repo"), body.get("issue_number"), body.get("body", "")))
+                return
+            if route == "/api/pulls/update":
+                self.send_json(update_pull_metadata(body.get("repo"), body.get("pr_number"),
+                                                    body.get("title"), body.get("body"), body.get("state"),
+                                                    body.get("base")))
+                return
+            if route == "/api/pulls/draft":
+                if not isinstance(body.get("ready"), bool):
+                    raise ApiError("ready must be true or false.", 400)
+                self.send_json(change_pull_draft_state(body.get("repo"), body.get("pr_number"), body["ready"]))
                 return
             if route == "/api/docs/change":
                 self.send_json(change_doc(body.get("repo"), body.get("path"), body.get("title"),
