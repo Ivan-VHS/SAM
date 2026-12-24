@@ -108,3 +108,10 @@ The GitHub token used by gh auth login must have repository access for every ena
 - Repository administration permission for collaborator management and branch-protection visibility.
 
 If the current credential lacks a permission, SAM reports the GitHub denial instead of treating the action as successful. Branch protection and ruleset changes, repository deletion/transfer, secret management, billing changes and organization-level membership administration are intentionally not exposed by this local Control Center increment. Use the corresponding GitHub administrative interface and its review/audit process for those high-impact operations.
+
+
+Issue, pull-request and release lifecycle controls are also available:
+- Create and update Issues, replace label/assignee sets, open/close issues and comment on open issues or PRs.
+- Update PR title, description, base branch and open/closed state; convert open PRs to Draft or Ready for review.
+- Prepare new releases as drafts, then publish a draft through a separate confirmation. SAM does not delete releases or rewrite published release history.
+- Review and issue changes are attributed to the current GitHub CLI identity. GitHub remains the final authority for permission and state validation.
