@@ -372,5 +372,23 @@ class BranchLifecycleSafetyTests(FleetAllowListTests):
         write.assert_not_called()
 
 
+
+
+class CacheInvalidationTests(unittest.TestCase):
+    def test_successful_github_mutation_invalidates_cached_snapshots(self):
+        with server.CACHE_LOCK:
+            server.CACHE.clear()
+            server.CACHE["example"] = (0.0, {"stale": True})
+        result = __import__("subprocess").CompletedProcess(
+            args=["gh", "api"], returncode=0, stdout='{"id":1}', stderr=""
+        )
+        with patch.object(server.subprocess, "run", return_value=result):
+            value = server.api_write("POST", "/repos/Ivan-VHS/SAM/issues", {"title": "Example"})
+        self.assertEqual(value, {"id": 1})
+        with server.CACHE_LOCK:
+            self.assertEqual(server.CACHE, {})
+
+
+
 if __name__ == "__main__":
     unittest.main()
