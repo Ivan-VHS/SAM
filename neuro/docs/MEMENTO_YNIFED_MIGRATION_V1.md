@@ -1,8 +1,8 @@
 # MEMENTO + Ynifed adoption in SAM
 
-**Status:** Reaper contract adapters and conformance tests adopted in SAM.  
-**Target:** `Ivan-VHS/SAM`  
-**Source snapshot:** `Ivan-VHS/Reaper@1e39880d97eefcb239cc1b9b585470e68a5d2a12`  
+**Status:** Reaper contract adapters and conformance tests adopted in SAM.
+**Target:** `Ivan-VHS/SAM`
+**Source snapshot:** `Ivan-VHS/Reaper@1e39880d97eefcb239cc1b9b585470e68a5d2a12`
 **Migration record:** `.migration/memento-ynifed-adoption.v1.json`
 
 ## What moved
