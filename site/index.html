@@ -166,8 +166,23 @@ input,select,textarea{border-radius:12px;border-color:var(--ivhs-polish-edge)}
   <section class="section" id="start">
     <div class="container start">
       <div class="start-copy"><div class="section-kicker">Start here</div><h2>Go to the source.</h2><p>Explore the repository for implementation details, current project status, documentation and contribution guidance. The source remains the canonical reference for what is implemented today.</p><a class="button primary" href="https://github.com/Ivan-VHS/SAM" target="_blank" rel="noopener noreferrer">Open SAM on GitHub <span aria-hidden="true">↗</span></a></div>
-      <div class="clone-panel"><span class="clone-label">CLONE THE REPOSITORY</span><div class="clone-line"><code id="clone-command">git clone https://github.com/Ivan-VHS/SAM.git</code><button class="copy" id="copy-command" type="button">Copy</button></div><div class="resource-links"><a href="https://github.com/Ivan-VHS/SAM/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/Ivan-VHS/SAM/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/Ivan-VHS/SAM/tree/main/.github/workflows" target="_blank" rel="noopener noreferrer">Build &amp; delivery workflows</a></div></div>
-    </div>
+      <div class="clone-panel"><span class="clone-label">SOURCE CODE / REPOSITORY</span><div class="clone-line"><code id="clone-command">git clone https://github.com/Ivan-VHS/SAM.git</code><button class="copy" id="copy-command" type="button">Copy</button></div><div class="resource-links"><a href="https://github.com/Ivan-VHS/SAM/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a><a href="https://github.com/Ivan-VHS/SAM/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/Ivan-VHS/SAM/blob/main/.ivhs-package-manager/README.md" target="_blank" rel="noopener noreferrer">Install guide</a></div></div>
+   
+      <div class="clone-panel install-panel" aria-label="SAM installation">
+        <span class="clone-label">INSTALL / PACKAGE MANAGER</span>
+        <p>Run from the repository root. Open the graphical installer or list packages available for installation:</p>
+        <div class="clone-line"><code>python .ivhs-package-manager/installer.py</code><span>Open installer</span></div>
+        <div class="clone-line"><code>python .ivhs-package-manager/installer.py list</code></div>
+        <p>Then install an available package using its exact ID from the list:</p>
+        <div class="clone-line"><code>python .ivhs-package-manager/installer.py install &lt;package-id&gt; --target ~/Applications/SAM</code></div>
+        <div class="resource-links">
+          <a href="https://github.com/Ivan-VHS/SAM/blob/main/.ivhs-package-manager/README.md" target="_blank" rel="noopener noreferrer">INSTALL GUIDE ↗</a>
+          <a href="https://github.com/Ivan-VHS/SAM/blob/main/.ivhs-package-manager/catalog.json" target="_blank" rel="noopener noreferrer">PACKAGE CATALOG ↗</a>
+          <a href="https://github.com/Ivan-VHS/SAM/releases" target="_blank" rel="noopener noreferrer">RELEASES ↗</a>
+        </div>
+        <p class="note">Install root: <code>~/Applications/SAM</code> for the current user; each package is placed in its own subfolder. Override it with <code>--target &lt;path&gt;</code>. Installation does not launch the application. Only catalogue-supported packages are offered.</p>
+      </div>
+     </div>
   </section>
 </main>
 <footer class="site-footer"><div class="container footer-inner"><span class="footer-brand">SAM <span aria-hidden="true">/</span> IVHS</span><span>Project overview · SAM · <span id="year"></span></span><a href="https://github.com/Ivan-VHS/SAM" target="_blank" rel="noopener noreferrer">Repository ↗</a></div></footer>
