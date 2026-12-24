@@ -1,0 +1,64 @@
+# MEMENTO lifecycle policy v1.
+# Record: [state, minutes_until_due, base_priority, snooze_count, consent, quiet_hours].
+# Result: [policy_state, notification_mode, bounded_attention_score].
+# Pure policy only: no clock, storage, device, network or notification effects.
+
+export craft bounded_priority(value) {
+    when value < 0 {
+        yield 0
+    }
+    when value > 100 {
+        yield 100
+    }
+    yield value
+}
+
+export craft evaluate_memento(record) {
+    when size(record) != 6 {
+        yield ["invalid", "none", 0]
+    }
+    when record[2] < 0 or record[2] > 100 or record[3] < 0 or record[3] > 20 {
+        yield ["invalid", "none", 0]
+    }
+    when record[0] == "done" {
+        yield ["completed", "none", 0]
+    }
+    when record[0] == "waiting" {
+        when record[1] <= 0 {
+            yield ["waiting", "follow_up_due", bounded_priority(record[2] + 10)]
+        }
+        yield ["waiting", "dependency_hold", 0]
+    }
+    when record[0] == "blocked" {
+        yield ["waiting", "dependency_hold", 0]
+    }
+    when record[0] == "paused" {
+        yield ["paused", "none", 0]
+    }
+    when record[0] == "inbox" {
+        yield ["inbox", "none", 0]
+    }
+    when record[0] != "active" {
+        yield ["invalid", "none", 0]
+    }
+    # Three deferrals trigger an in-app plan adjustment, independent of push consent.
+    when record[3] >= 3 and record[1] <= 120 {
+        yield ["friction", "replan", 0]
+    }
+    when not record[4] {
+        yield ["consent_required", "none", 0]
+    }
+    when record[5] {
+        yield ["quiet_hours", "defer", 0]
+    }
+    when record[1] < 0 {
+        yield ["overdue", "return_now", bounded_priority(record[2] + 40)]
+    }
+    when record[1] <= 15 {
+        yield ["imminent", "gentle_nudge", bounded_priority(record[2] + 25)]
+    }
+    when record[1] <= 120 {
+        yield ["upcoming", "heads_up", bounded_priority(record[2] + 10)]
+    }
+    yield ["settled", "none", record[2]]
+}
