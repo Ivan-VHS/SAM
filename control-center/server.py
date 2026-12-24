@@ -938,6 +938,58 @@ def change_doc(repo: str, path: str, title: str, body: str, content: str) -> dic
             "pull_request": pr.get("number"), "url": pr.get("html_url")}
 
 
+def safe_tag_name(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,180}", value):
+        raise ApiError("Invalid release tag.", 400)
+    parts = value.split("/")
+    if value.startswith("/") or value.endswith("/") or "//" in value or ".." in value or "@{" in value:
+        raise ApiError("Release tag is not a valid Git ref.", 400)
+    if any(part in ("", ".", "..") or part.startswith(".") or part.endswith(".lock") for part in parts):
+        raise ApiError("Release tag contains a reserved Git ref segment.", 400)
+    return value
+
+
+def create_draft_release(repo: str, tag: str, name: str, body: str, prerelease: bool) -> dict:
+    repo = allowed_repo(repo)
+    tag = safe_tag_name(tag)
+    if not isinstance(name, str) or len(name.strip()) > 200:
+        raise ApiError("Release name must be at most 200 characters.", 400)
+    if not isinstance(body, str) or len(body) > 60000:
+        raise ApiError("Release notes are too long.", 400)
+    if not isinstance(prerelease, bool):
+        raise ApiError("Prerelease must be true or false.", 400)
+    meta = api(f"/repos/{repo}")
+    if meta.get("archived"):
+        raise ApiError("Archived repositories cannot receive releases.", 409)
+    result = api_write("POST", f"/repos/{repo}/releases", {
+        "tag_name": tag,
+        "target_commitish": meta.get("default_branch") or "main",
+        "name": name.strip() or tag,
+        "body": body,
+        "draft": True,
+        "prerelease": prerelease,
+    })
+    record_event(repo, "release.create_draft", str(result.get("id") or tag),
+                 {"tag": tag, "prerelease": prerelease})
+    return {"success": True, "repository": repo, "release_id": result.get("id"),
+            "tag": result.get("tag_name"), "url": result.get("html_url"), "draft": True}
+
+
+def publish_release(repo: str, release_id: str) -> dict:
+    repo = allowed_repo(repo)
+    if not re.fullmatch(r"[0-9]{1,20}", release_id):
+        raise ApiError("Invalid release identifier.", 400)
+    release = api(f"/repos/{repo}/releases/{release_id}")
+    if release.get("draft") is not True:
+        raise ApiError("Only draft releases may be published through this action.", 409)
+    if release.get("prerelease") and not release.get("tag_name"):
+        raise ApiError("Draft release has no valid tag.", 409)
+    result = api_write("PATCH", f"/repos/{repo}/releases/{release_id}", {"draft": False})
+    record_event(repo, "release.publish", release_id, {"tag": release.get("tag_name")})
+    return {"success": True, "repository": repo, "release_id": release_id,
+            "tag": release.get("tag_name"), "url": result.get("html_url"), "draft": False}
+
+
 def local_audit() -> dict:
     output = command([
         sys.executable, str(ROOT / "tools" / "ecosystem_audit.py"),
@@ -1265,6 +1317,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body.get("ready"), bool):
                     raise ApiError("ready must be true or false.", 400)
                 self.send_json(change_pull_draft_state(body.get("repo"), body.get("pr_number"), body["ready"]))
+                return
+            if route == "/api/releases/create-draft":
+                if not isinstance(body.get("prerelease", False), bool):
+                    raise ApiError("prerelease must be true or false.", 400)
+                self.send_json(create_draft_release(body.get("repo"), body.get("tag"),
+                                                    body.get("name", ""), body.get("body", ""),
+                                                    body.get("prerelease", False)))
+                return
+            if route == "/api/releases/publish":
+                self.send_json(publish_release(body.get("repo"), str(body.get("release_id", ""))))
                 return
             if route == "/api/docs/change":
                 self.send_json(change_doc(body.get("repo"), body.get("path"), body.get("title"),
