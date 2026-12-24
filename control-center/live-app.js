@@ -116,6 +116,7 @@ function showPage(name) {
   else if (name === "runs") renderRuns();
   else if (name === "issues") renderIssues();
   else if (name === "releases") renderReleases();
+  else if (name === "system") renderSystem();
 }
 
 function renderMetric(label, value, caption, tone = "") {
@@ -346,7 +347,9 @@ function renderReleases() {
 async function loadCollection(kind) {
   const response = await request("/api/" + kind);
   const rows = response.items || [];
+  const errors = rows.filter(item => item.error);
   state[kind] = rows.filter(item => !item.error);
+  if (errors.length) notify(kind + ": недоступны данные из " + errors.length + " репозиториев.", "error");
   return state[kind];
 }
 
@@ -370,8 +373,7 @@ async function loadPage(name) {
       await loadCollection("releases");
       renderReleases();
     } else if (name === "system") {
-      await checkHealth();
-      renderSystem();
+      await renderSystem();
     }
     state.loaded.add(name);
     updateTime();
@@ -499,9 +501,8 @@ function wire() {
   $$("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
   $("#refresh-button").addEventListener("click", refreshCurrent);
   $("#system-refresh").addEventListener("click", async () => {
-    await checkHealth();
-    state.loaded.delete("system");
-    await loadPage("system");
+    await renderSystem();
+    updateTime();
   });
   $("#dry-run-button").addEventListener("click", runDryRun);
   $("#request-queue-button").addEventListener("click", requestAutoMerge);
