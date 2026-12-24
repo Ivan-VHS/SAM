@@ -23,6 +23,8 @@ def is_full_commit_sha(value: str) -> bool:
         and len(value) in (40, 64)
         and all(character in "0123456789abcdef" for character in value)
     )
+
+
 DEFAULT_CONFIG = ROOT / ".github" / "federation-repos.json"
 DEFAULT_POLICY = ROOT / ".github" / "auto-merge-omega-policy.v1.json"
 
