@@ -35,6 +35,14 @@ To register only one module:
 
 Existing files are never overwritten by default. Use --force only after reviewing the current files. Review and commit the generated files; the installer does not push to GitHub or change repository settings.
 
+## Run SAM as one local application
+
+From the extracted SAM directory, launch the app with:
+
+    python sam_app.py
+
+The launcher opens the Control Center at http://127.0.0.1:4170/ and serves the bundled local workbenches. It binds to loopback only; it cannot be exposed on a public network interface. Use --no-browser to print the URL without opening a browser tab.
+
 ## Run the local control surfaces
 
 From the extracted SAM directory:
