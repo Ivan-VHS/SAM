@@ -276,6 +276,8 @@ def api_write(method: str, endpoint: str, payload: dict | None = None) -> object
     if result.returncode:
         detail = (result.stderr or result.stdout or "GitHub rejected the operation.").strip()
         raise ApiError(detail[-1800:], 502)
+    with CACHE_LOCK:
+        CACHE.clear()
     if not result.stdout.strip():
         return {"success": True}
     try:
