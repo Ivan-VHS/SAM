@@ -192,6 +192,18 @@ The fleet adapter only requests GitHub auto-merge. It never performs an immediat
 
 The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
 
+## Portable application and cross-repository installation
+
+SAM is distributed as **SAM Ecosystem App**: one downloadable source application with the SAM control plane, local Control Center and merge-policy workbench, plus versioned registration contracts for MEMENTO and Ynifed.
+
+- Packaging workflow: [.github/workflows/standalone-release.yml](.github/workflows/standalone-release.yml) creates ZIP and TAR.GZ archives from the exact source commit and attaches them to releases tagged `sam-v*`.
+- Installer and module manifest: [distribution/standalone/](distribution/standalone/).
+- Install into an existing Git checkout: `python distribution/standalone/install.py --repo ../YourProject`.
+- Module registrations are disabled by default. The installer creates a read-only reusable GitHub Actions workflow pinned to the reviewed SAM commit and a local `.sam/modules.v1.json` registry. It does not write credentials, change repository settings, or push files.
+- MEMENTO's SAM-side local metadata ledger is included; payload storage remains local and requires a trusted host adapter. Ynifed is currently an integration contract, not a bundled executable runtime.
+
+See the [portable distribution guide](distribution/standalone/README.md) for installation, verification and module maturity boundaries.
+
 ## Commercial 66 visual system
 
 This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. SAM identity accent: **Trust Blue** (`#3975A8`). CI eligibility, review, queue and safety states retain their explicit status colors and labels.
