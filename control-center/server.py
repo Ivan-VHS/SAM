@@ -719,45 +719,65 @@ def local_audit() -> dict:
 
 
 def resource_report() -> dict:
+    repos = fleet()
     rows = []
-    totals = {"repositories": 0, "repository_size_kib": 0, "open_prs": 0,
+    totals = {"repositories": 0, "configured_repositories": len(repos),
+              "repository_size_kib": 0, "open_prs": 0,
               "workflow_runs_sampled": 0, "workflow_wall_seconds_sampled": 0,
               "artifact_count": 0, "artifact_bytes": 0}
-    for repo in fleet():
-        meta = api(f"/repos/{repo}")
-        runs = repo_runs(repo)
-        artifacts = api(f"/repos/{repo}/actions/artifacts?per_page=100")
-        artifact_rows = artifacts.get("artifacts", []) if isinstance(artifacts, dict) else []
-        artifact_bytes = sum(int(x.get("size_in_bytes") or 0) for x in artifact_rows if isinstance(x, dict))
-        wall_seconds = 0
-        from datetime import datetime
-        for run in runs:
-            start = run.get("run_started_at")
-            finish = run.get("updated_at") if run.get("status") == "completed" else None
-            if start and finish:
-                try:
-                    began = datetime.fromisoformat(start.replace("Z", "+00:00"))
-                    ended = datetime.fromisoformat(finish.replace("Z", "+00:00"))
-                    wall_seconds += max(0, int((ended - began).total_seconds()))
-                except ValueError:
-                    pass
+    from datetime import datetime
+    for repo in repos:
         item = {
-            "repository": repo, "size_kib": int(meta.get("size") or 0),
-            "open_prs": len(repo_pulls(repo)), "workflow_runs_sampled": len(runs),
-            "workflow_wall_seconds_sampled": wall_seconds,
-            "artifact_count": int(artifacts.get("total_count") or len(artifact_rows)),
-            "artifact_bytes": artifact_bytes,
+            "repository": repo, "size_kib": 0, "open_prs": 0,
+            "workflow_runs_sampled": 0, "workflow_wall_seconds_sampled": 0,
+            "artifact_count": 0, "artifact_bytes": 0,
             "sample_window_label": "latest 20 workflow runs per repository",
+            "errors": [],
         }
+        try:
+            meta = api(f"/repos/{repo}")
+            item["size_kib"] = int(meta.get("size") or 0)
+            totals["repositories"] += 1
+        except ApiError as exc:
+            item["errors"].append("repository: " + str(exc))
+            rows.append(item)
+            continue
+        try:
+            item["open_prs"] = len(repo_pulls(repo))
+        except ApiError as exc:
+            item["errors"].append("pull requests: " + str(exc))
+        try:
+            runs = repo_runs(repo)
+            item["workflow_runs_sampled"] = len(runs)
+            for run in runs:
+                start = run.get("run_started_at")
+                finish = run.get("updated_at") if run.get("status") == "completed" else None
+                if start and finish:
+                    try:
+                        began = datetime.fromisoformat(start.replace("Z", "+00:00"))
+                        ended = datetime.fromisoformat(finish.replace("Z", "+00:00"))
+                        item["workflow_wall_seconds_sampled"] += max(0, int((ended - began).total_seconds()))
+                    except ValueError:
+                        continue
+        except ApiError as exc:
+            item["errors"].append("workflow runs: " + str(exc))
+        try:
+            artifacts = api(f"/repos/{repo}/actions/artifacts?per_page=100")
+            artifact_rows = artifacts.get("artifacts", []) if isinstance(artifacts, dict) else []
+            item["artifact_count"] = int(artifacts.get("total_count") or len(artifact_rows))
+            item["artifact_bytes"] = sum(
+                int(x.get("size_in_bytes") or 0) for x in artifact_rows if isinstance(x, dict)
+            )
+        except ApiError as exc:
+            item["errors"].append("artifacts: " + str(exc))
         rows.append(item)
-        totals["repositories"] += 1
         for key in ("repository_size_kib", "open_prs", "workflow_runs_sampled",
                     "workflow_wall_seconds_sampled", "artifact_count", "artifact_bytes"):
             source = "size_kib" if key == "repository_size_kib" else key
             totals[key] += item[source]
     return {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "measurement_note": "Observed GitHub metadata only. Workflow wall time is not billed runner time. Artifact bytes cover the first API page and do not represent total GitHub billing.",
+        "measurement_note": "Observed GitHub metadata only. Workflow wall time is not billed runner time. Artifact bytes cover the first API page and do not represent total GitHub billing. Repository-level permission failures are shown per row.",
         "totals": totals, "repositories": rows,
     }
 
