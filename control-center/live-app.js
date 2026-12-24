@@ -747,6 +747,20 @@ async function submitReviewAction() {
   if (result) { await loadReviewDetails(); }
 }
 
+async function removeReviewRequestsAction() {
+  const repo = selectedRepo("#review-repo");
+  const number = Number($("#review-pr").value);
+  const reviewers = $("#reviewers-list").value.split(",").map(item => item.trim()).filter(Boolean);
+  const teams = $("#review-teams").value.split(",").map(item => item.trim()).filter(Boolean);
+  const result = await confirmedPost(
+    "Снять запрос на ревью?",
+    "GitHub удалит ожидающие запросы на ревью для перечисленных пользователей и команд. Уже отправленные ревью не удаляются.",
+    "Снять запрос", "/api/reviews/remove-request",
+    {repo, pr_number: number, reviewers, teams}, "Запросы на ревью сняты."
+  );
+  if (result) await loadReviewDetails();
+}
+
 async function requestReviewersAction() {
   const repo = selectedRepo("#review-repo");
   const number = Number($("#review-pr").value);
@@ -1032,6 +1046,7 @@ function wire() {
   $("#review-load").addEventListener("click", () => loadReviewDetails().catch(error => notify(error.message, "error")));
   $("#review-submit").addEventListener("click", () => submitReviewAction().catch(error => notify(error.message, "error")));
   $("#review-request").addEventListener("click", () => requestReviewersAction().catch(error => notify(error.message, "error")));
+  $("#review-remove-request").addEventListener("click", () => removeReviewRequestsAction().catch(error => notify(error.message, "error")));
 
   $("#workflow-repo").addEventListener("change", async () => {
     try { const repo = selectedRepo("#workflow-repo"); await Promise.all([loadWorkflows(repo), loadBranches(repo)]); }
