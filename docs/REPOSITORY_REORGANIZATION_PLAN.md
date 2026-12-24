@@ -1,6 +1,7 @@
 # План реорганизации дерева — SAM
 
 **Базовый профиль:** [REPOSITORY_STRUCTURE_PROFILE.md](REPOSITORY_STRUCTURE_PROFILE.md).  
+**Операционный стандарт:** [REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md](REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md).  
 **Основной контур:** Safe Auto-Merge — canonical merge policy, language adapters и контролируемый GitHub auto-merge request path.
 
 ## Сохраняемые канонические области
@@ -21,6 +22,8 @@
 4. Удерживать GitHub side effect в одном adapter; он запрашивает auto-merge и не исполняет bypass/immediate merge.
 5. Проверить идемпотентность, permission scope, audit records, fail-closed behavior и обработку missing/pending/failed checks.
 6. Раздельно тестировать local policy evaluation и remote GitHub request boundary.
+7. Сверять документацию, реестры изменений, исключения, доступы, зависимости, релизы и измеренное потребление ресурсов с их каноническими источниками.
+8. Не создавать новые реестры, пока не проверены существующие JSON-контракты, SQL-журналы и GitHub metadata.
 
 ## Что не делать
 
