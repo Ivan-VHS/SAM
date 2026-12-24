@@ -355,5 +355,22 @@ class WorkflowSourceControlTests(FleetAllowListTests):
         write.assert_not_called()
 
 
+
+
+class BranchLifecycleSafetyTests(FleetAllowListTests):
+    def test_branch_with_open_pull_request_cannot_be_deleted(self):
+        replies = [
+            {"default_branch": "main", "owner": {"login": "Ivan-VHS"}},
+            {"protected": False},
+            [{"number": 55, "head": {"ref": "feature/in-use"}}],
+        ]
+        with patch.object(server, "api", side_effect=replies), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.delete_branch("Ivan-VHS/SAM", "feature/in-use")
+        self.assertEqual(context.exception.status, 409)
+        self.assertIn("open pull request", str(context.exception))
+        write.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
