@@ -1,5 +1,16 @@
 # SAM — Safe Auto-Merge
 
+## Repository map
+
+> One-screen navigation by functional area. Paths are unchanged; this map groups the existing tree.
+
+- **Engine and adapters:** [src/](src/) · [cmd/](cmd/) · [neuro/](neuro/) · [lua/](lua/) · [sql/](sql/) · [reaper/](reaper/)
+- **Contracts and federation:** [contracts/](contracts/) · [Ecosystem.Contracts/](Ecosystem.Contracts/) · [Ecosystem.Contracts.SmokeTests/](Ecosystem.Contracts.SmokeTests/) · [ecosystem/](ecosystem/) · [federation/](federation/) · [integrations/](integrations/)
+- **Control surfaces:** [dashboard/](dashboard/) · [ui/](ui/) · [control-center/](control-center/) · [mini-apps/](mini-apps/) · [site/](site/) · [design-system/](design-system/) · [assets/](assets/)
+- **Verification and docs:** [tests/](tests/) · [docs/](docs/)
+- **Tooling and CI:** [.github/](.github/) · [scripts/](scripts/) · [tools/](tools/)
+- **Policy and governance:** [policy/](policy/) · [audit/](audit/) · [.architecture/](.architecture/) · [.knowledge/](.knowledge/) · [.migration/](.migration/) · [.vhs/](.vhs/) · [distribution/](distribution/)
+- **Root:** [Directory.Build.props](Directory.Build.props) · [Makefile](Makefile) · [README.md](README.md) · [LICENSE](LICENSE)
 > Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
 
 > **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
