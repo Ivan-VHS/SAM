@@ -257,6 +257,30 @@
           "status": "tool"
         }
       ]
+    },
+    {
+      "id": "issue_pr_release",
+      "title": "Issues, Pull Requests и релизы",
+      "items": [
+        {
+          "name": "Issue Lifecycle",
+          "path": "control-center/server.py",
+          "detail": "Создание и изменение Issues, labels, assignees, статуса и комментариев.",
+          "status": "primary"
+        },
+        {
+          "name": "Pull Request Lifecycle",
+          "path": "control-center/server.py",
+          "detail": "Изменение метаданных PR, base branch, open/closed и Draft/Ready.",
+          "status": "primary"
+        },
+        {
+          "name": "Release Desk",
+          "path": "control-center/server.py",
+          "detail": "Создание draft releases и отдельная подтверждённая публикация.",
+          "status": "primary"
+        }
+      ]
     }
   ],
   "links": {
