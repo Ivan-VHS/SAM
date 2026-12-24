@@ -6,14 +6,21 @@ const state = {
   runs: [],
   issues: [],
   releases: [],
+  branches: [],
+  workflows: [],
+  docs: [],
+  currentDoc: null,
+  access: null,
   loaded: new Set(),
   page: "overview",
   busy: false
 };
 const PAGE_TITLES = {
-  overview: "Обзор", repositories: "Репозитории", pulls: "Pull Requests",
-  runs: "CI / Actions", issues: "Issues", releases: "Релизы",
-  automation: "Автоматизация", governance: "Правила и аудит", system: "Система"
+  overview: "Обзор", repositories: "Репозитории", branches: "Ветки",
+  pulls: "Pull Requests", reviews: "Ревью", runs: "CI / Runs", workflows: "Workflows",
+  issues: "Issues", releases: "Релизы", docs: "Документация",
+  automation: "Автоматизация", governance: "Правила", access: "Доступы",
+  audit: "Аудит и ресурсы", system: "Система"
 };
 
 async function request(path, options = {}) {
@@ -494,6 +501,470 @@ async function refreshCurrent() {
   if (state.page === "overview" || state.page === "repositories") state.loaded.delete("overview");
   await loadPage(state.page);
   if (state.page === "system") await renderSystem();
+}
+
+
+function selectedRepo(selector) {
+  const value = $(selector)?.value;
+  if (!value) throw new Error("Сначала выберите репозиторий.");
+  return value;
+}
+
+function populateRepoSelect(selector, preferred) {
+  const select = $(selector);
+  if (!select || !state.overview) return;
+  const previous = preferred || select.value;
+  select.replaceChildren();
+  state.overview.repositories.forEach(repo => {
+    const option = node("option", "", repo.repository);
+    option.value = repo.repository;
+    if (repo.error) option.textContent += " · недоступен";
+    select.append(option);
+  });
+  if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+function populateBranchSelect(selector, rows, preferred) {
+  const select = $(selector);
+  if (!select) return;
+  const previous = preferred || select.value;
+  select.replaceChildren();
+  rows.forEach(branch => {
+    const option = node("option", "", branch.name + (branch.protected ? " · protected" : ""));
+    option.value = branch.name;
+    select.append(option);
+  });
+  if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+function humanBytes(value) {
+  let amount = Number(value || 0);
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let index = 0;
+  while (amount >= 1024 && index < units.length - 1) { amount /= 1024; index++; }
+  return amount.toFixed(index ? 1 : 0) + " " + units[index];
+}
+
+function shortDuration(seconds) {
+  let value = Math.max(0, Number(seconds || 0));
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor((value % 3600) / 60);
+  const remaining = Math.floor(value % 60);
+  return hours ? hours + " ч " + minutes + " мин" : minutes + " мин " + remaining + " с";
+}
+
+async function confirmedPost(title, description, label, path, payload, successMessage) {
+  const accepted = await confirmAction(title, description, label);
+  if (!accepted) return null;
+  const result = await postAction(path, payload);
+  notify(successMessage || "Операция выполнена.", "success");
+  return result;
+}
+
+async function loadBranches(repo) {
+  const response = await request("/api/branches?repo=" + encodeURIComponent(repo));
+  state.branches = response.items || [];
+  const meta = state.overview?.repositories?.find(item => item.repository === repo);
+  const defaultBranch = meta?.default_branch;
+  populateBranchSelect("#branch-base", state.branches, defaultBranch);
+  populateBranchSelect("#compare-base", state.branches, defaultBranch);
+  populateBranchSelect("#compare-head", state.branches, state.branches.find(item => item.name !== defaultBranch)?.name || defaultBranch);
+  populateBranchSelect("#dispatch-branch", state.branches, defaultBranch);
+  renderBranches();
+  return state.branches;
+}
+
+function renderBranches() {
+  const rows = state.branches.filter(item =>
+    (item.name || "").toLowerCase().includes(($("#branch-search").value || "").trim().toLowerCase())
+  );
+  const data = rows.map(item => {
+    const isDefault = state.overview?.repositories?.find(repo => repo.repository === $("#branch-repo").value)?.default_branch === item.name;
+    const protection = item.protected ? pill("Protected", "success") : pill("Обычная", "neutral");
+    const actions = node("div", "table-actions");
+    actions.append(safeLink(item.url, "Открыть ↗"));
+    if (!item.protected && !isDefault) {
+      const remove = node("button", "small-action danger-action", "Удалить");
+      remove.type = "button";
+      remove.addEventListener("click", () => removeBranch(item.name));
+      actions.append(remove);
+    }
+    return [item.name, (item.sha || "").slice(0, 12), protection, isDefault ? pill("Default", "warning") : "—", actions];
+  });
+  const root = $("#branches-list");
+  root.replaceChildren(rows.length ? makeTable(["Ветка", "HEAD SHA", "Защита", "Роль", "Действия"], data) : node("div", "empty-state", "Ветки не найдены."));
+  $("#branch-total").textContent = rows.length + " веток";
+}
+
+async function removeBranch(name) {
+  try {
+    await confirmedPost(
+      "Удалить ветку " + name + "?",
+      "SAM удалит только нез защищённую не-default ветку в выбранном репозитории. Защищённые и default ветки блокируются сервером.",
+      "Удалить ветку", "/api/branches/delete",
+      {repo: selectedRepo("#branch-repo"), name},
+      "Ветка удалена."
+    );
+    await loadBranches(selectedRepo("#branch-repo"));
+  } catch (error) { notify("Не удалось удалить ветку: " + error.message, "error"); }
+}
+
+async function createBranchAction() {
+  const repo = selectedRepo("#branch-repo");
+  const name = $("#branch-name").value.trim();
+  const base = $("#branch-base").value;
+  if (!name) { notify("Введите имя новой ветки.", "error"); return; }
+  try {
+    const result = await confirmedPost(
+      "Создать ветку?",
+      "Будет создана новая ветка " + name + " от " + base + " в " + repo + ".",
+      "Создать ветку", "/api/branches/create", {repo, name, base},
+      "Ветка создана."
+    );
+    if (result) {
+      $("#branch-name").value = "";
+      await loadBranches(repo);
+    }
+  } catch (error) { notify("Не удалось создать ветку: " + error.message, "error"); }
+}
+
+async function compareBranchesAction() {
+  try {
+    const repo = selectedRepo("#branch-repo");
+    const base = $("#compare-base").value;
+    const head = $("#compare-head").value;
+    const result = await request("/api/branches/compare?repo=" + encodeURIComponent(repo) +
+      "&base=" + encodeURIComponent(base) + "&head=" + encodeURIComponent(head));
+    const root = $("#branch-compare-result");
+    root.replaceChildren();
+    const summary = node("div", "compare-summary");
+    summary.append(
+      node("strong", "", result.status || "unknown"),
+      node("span", "", base + " → " + head),
+      node("span", "", String(result.ahead_by ?? "—") + " ahead"),
+      node("span", "", String(result.behind_by ?? "—") + " behind"),
+      node("span", "", String(result.total_commits ?? "—") + " commits")
+    );
+    root.append(summary);
+    const changes = result.files || [];
+    if (changes.length) {
+      const tableRows = changes.map(file => [
+        file.filename, pill(file.status || "changed", "neutral"),
+        "+" + (file.additions || 0), "−" + (file.deletions || 0)
+      ]);
+      root.append(makeTable(["Файл", "Статус", "Добавлено", "Удалено"], tableRows));
+    } else root.append(node("p", "hint", "GitHub не вернул список файлов для сравнения."));
+  } catch (error) { notify("Сравнение не выполнено: " + error.message, "error"); }
+}
+
+async function loadReviewDetails() {
+  const repo = selectedRepo("#review-repo");
+  const number = Number($("#review-pr").value);
+  if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер PR.");
+  const result = await request("/api/reviews?repo=" + encodeURIComponent(repo) + "&pr=" + number);
+  const root = $("#review-details");
+  root.replaceChildren();
+  const header = node("div", "review-summary");
+  header.append(
+    safeLink(result.url, "#" + result.number + " · " + result.title, "compact-title"),
+    pill(result.state === "open" ? "Открыт" : result.state, result.state === "open" ? "success" : "neutral"),
+    node("span", "hint", "Автор: " + (result.author || "—")),
+    node("span", "hint", "HEAD: " + (result.head_sha || "").slice(0, 12))
+  );
+  root.append(header);
+  const reviews = (result.reviews || []).map(item => [
+    item.user?.login || "—",
+    pill(item.state || "PENDING", item.state === "APPROVED" ? "success" : item.state === "CHANGES_REQUESTED" ? "danger" : "neutral"),
+    dateLabel(item.submitted_at),
+    item.body || "—"
+  ]);
+  root.append(node("h3", "subsection-title", "История ревью"));
+  root.append(reviews.length ? makeTable(["Пользователь", "Решение", "Дата", "Комментарий"], reviews) : node("p", "empty-state", "Ревью ещё нет."));
+  const comments = (result.inline_comments || []).map(item => [
+    item.user?.login || "—", item.path || "—", item.line || "—", item.body || "—", dateLabel(item.created_at)
+  ]);
+  root.append(node("h3", "subsection-title", "Inline-комментарии"));
+  root.append(comments.length ? makeTable(["Пользователь", "Файл", "Строка", "Комментарий", "Дата"], comments) : node("p", "empty-state", "Inline-комментариев нет."));
+  root.append(node("p", "hint", "GitHub остаётся источником истины для состояния review threads и окончательного допуска к merge."));
+}
+
+async function submitReviewAction() {
+  const repo = selectedRepo("#review-repo");
+  const number = Number($("#review-pr").value);
+  const action = $("#review-action").value;
+  const review = $("#review-body").value;
+  const descriptions = {
+    APPROVE: "Отправить APPROVE от текущего GitHub-аккаунта. Автор PR не может одобрить собственный PR.",
+    COMMENT: "Отправить комментарий как GitHub review.",
+    REQUEST_CHANGES: "Отправить REQUEST_CHANGES. Это блокирующее решение для PR до исправления."
+  };
+  const result = await confirmedPost(
+    "Отправить " + action + "?",
+    descriptions[action], "Отправить", "/api/reviews/submit",
+    {repo, pr_number: number, action, review}, "Ревью отправлено."
+  );
+  if (result) { await loadReviewDetails(); }
+}
+
+async function requestReviewersAction() {
+  const repo = selectedRepo("#review-repo");
+  const number = Number($("#review-pr").value);
+  const reviewers = $("#reviewers-list").value.split(",").map(item => item.trim()).filter(Boolean);
+  const teams = $("#review-teams").value.split(",").map(item => item.trim()).filter(Boolean);
+  const result = await confirmedPost(
+    "Запросить рецензентов?",
+    "GitHub отправит запрос на ревью для указанных пользователей и команд.",
+    "Запросить", "/api/reviews/request",
+    {repo, pr_number: number, reviewers, teams}, "Запрос на ревью отправлен."
+  );
+  if (result) await loadReviewDetails();
+}
+
+async function loadWorkflows(repo) {
+  const response = await request("/api/workflows?repo=" + encodeURIComponent(repo));
+  state.workflows = response.items || [];
+  renderWorkflows();
+}
+
+function renderWorkflows() {
+  const query = ($("#workflow-search").value || "").trim().toLowerCase();
+  const rows = state.workflows.filter(item => (item.name + " " + item.path).toLowerCase().includes(query));
+  const root = $("#workflow-list");
+  root.replaceChildren();
+  rows.forEach(item => {
+    const card = node("article", "workflow-card");
+    const head = node("div", "workflow-card-head");
+    head.append(node("span", "workflow-icon", "⌘"), pill(item.state || "unknown", item.state === "active" ? "success" : "warning"));
+    card.append(head, node("h3", "", item.name || "Workflow"), node("p", "repo-description", item.path || ""));
+    const actions = node("div", "workflow-actions");
+    const toggle = node("button", "small-action", item.state === "active" ? "Отключить" : "Включить");
+    toggle.type = "button";
+    toggle.addEventListener("click", () => toggleWorkflowAction(item));
+    const dispatch = node("button", "small-action", "Запустить");
+    dispatch.type = "button";
+    dispatch.disabled = item.state !== "active";
+    dispatch.addEventListener("click", () => {
+      $("#dispatch-workflow").value = String(item.id);
+      $("#dispatch-branch").focus();
+    });
+    actions.append(toggle, dispatch);
+    actions.append(safeLink(item.url, "GitHub ↗"));
+    card.append(actions);
+    root.append(card);
+  });
+  if (!rows.length) root.append(node("p", "empty-state", "Workflow не найдены."));
+  $("#workflow-total").textContent = rows.length + " workflow";
+  const select = $("#dispatch-workflow");
+  select.replaceChildren();
+  rows.forEach(item => {
+    const option = node("option", "", item.name + " · " + item.state);
+    option.value = String(item.id);
+    option.disabled = item.state !== "active";
+    select.append(option);
+  });
+}
+
+async function toggleWorkflowAction(item) {
+  const enabled = item.state !== "active";
+  try {
+    const result = await confirmedPost(
+      enabled ? "Включить workflow?" : "Отключить workflow?",
+      "Изменение состояния workflow " + item.name + ". Обязательные workflows SAM защищены серверной политикой.",
+      enabled ? "Включить" : "Отключить", "/api/workflows/toggle",
+      {repo: selectedRepo("#workflow-repo"), workflow_id: String(item.id), enabled},
+      enabled ? "Workflow включён." : "Workflow отключён."
+    );
+    if (result) await loadWorkflows(selectedRepo("#workflow-repo"));
+  } catch (error) { notify("Состояние workflow не изменено: " + error.message, "error"); }
+}
+
+async function dispatchWorkflowAction() {
+  const repo = selectedRepo("#workflow-repo");
+  const workflow_id = $("#dispatch-workflow").value;
+  const branch = $("#dispatch-branch").value;
+  let inputs;
+  try { inputs = JSON.parse($("#dispatch-inputs").value || "{}"); }
+  catch { notify("Inputs должны быть корректным JSON-объектом.", "error"); return; }
+  const result = await confirmedPost(
+    "Запустить workflow вручную?",
+    "SAM проверил наличие workflow_dispatch в выбранном файле. GitHub создаст новый запуск в ветке " + branch + ".",
+    "Запустить", "/api/workflows/dispatch",
+    {repo, workflow_id, branch, inputs}, "Workflow dispatch отправлен."
+  );
+  if (result) { state.loaded.delete("runs"); await loadPage("runs"); }
+}
+
+async function loadAccess(repo) {
+  state.access = await request("/api/access?repo=" + encodeURIComponent(repo));
+  renderAccess();
+}
+
+function renderAccess() {
+  const data = state.access;
+  if (!data) return;
+  $("#access-settings-link").href = data.settings_url;
+  $("#branch-rules-link").href = data.branch_rules_url;
+  const rows = (data.collaborators || []).map(item => [
+    item.login, item.type || "User", item.permission || "unknown"
+  ]);
+  $("#access-list").replaceChildren(rows.length ? makeTable(["Пользователь", "Тип", "Роль"], rows) :
+    node("div", "empty-state", data.collaborators_error || "Список участников недоступен или пуст."));
+  const root = $("#access-protection");
+  root.replaceChildren();
+  root.append(node("p", "hint", "Default branch: " + data.default_branch));
+  root.append(node("p", "hint", "Права текущего GitHub-аккаунта: " + JSON.stringify(data.current_user_permissions)));
+  if (data.branch_protection) {
+    const protection = data.branch_protection;
+    const required = protection.required_status_checks?.contexts || [];
+    root.append(node("p", "hint", "Защита включена. Required status checks: " + (required.length ? required.join(", ") : "нет данных")));
+    root.append(node("p", "hint", "Required reviews: " + (protection.required_pull_request_reviews?.required_approving_review_count ?? "не указано")));
+  } else root.append(node("p", "hint", "Детали branch protection недоступны: " + (data.branch_protection_error || "не настроена или недостаточно прав.")));
+  const rules = data.rulesets || [];
+  root.append(node("h3", "subsection-title", "Repository rulesets"));
+  root.append(rules.length ? makeTable(["ID", "Название", "Состояние", "Target"], rules.map(item => [
+    item.id, item.name, item.enforcement, item.target
+  ])) : node("p", "hint", data.rulesets_error || "Rulesets не обнаружены."));
+}
+
+async function accessUpdateAction() {
+  const repo = selectedRepo("#access-repo");
+  const username = $("#access-username").value.trim();
+  const permission = $("#access-permission").value;
+  const result = await confirmedPost(
+    "Изменить доступ?",
+    "GitHub отправит приглашение или установит роль " + permission + " для " + username + ". Роль admin недоступна в SAM.",
+    "Сохранить доступ", "/api/access/update",
+    {repo, username, permission}, "Изменение доступа отправлено."
+  );
+  if (result) await loadAccess(repo);
+}
+
+async function accessRemoveAction() {
+  const repo = selectedRepo("#access-repo");
+  const username = $("#access-remove-user").value.trim();
+  const result = await confirmedPost(
+    "Отозвать доступ?",
+    "Пользователь " + username + " будет удалён из collaborators выбранного репозитория. Владелец репозитория и текущий оператор защищены.",
+    "Отозвать", "/api/access/remove", {repo, username}, "Доступ отозван."
+  );
+  if (result) await loadAccess(repo);
+}
+
+async function loadDocs(repo) {
+  const response = await request("/api/docs?repo=" + encodeURIComponent(repo));
+  state.docs = response.items || [];
+  renderDocs();
+}
+
+function renderDocs() {
+  const query = ($("#docs-search").value || "").trim().toLowerCase();
+  const rows = state.docs.filter(item => item.path.toLowerCase().includes(query));
+  const root = $("#docs-list");
+  root.replaceChildren();
+  rows.forEach(item => {
+    const row = node("div", "doc-row");
+    const name = node("button", "doc-open", item.path);
+    name.type = "button";
+    name.addEventListener("click", () => loadDocument(item.path));
+    row.append(name, node("small", "", humanBytes(item.size || 0)));
+    root.append(row);
+  });
+  $("#docs-total").textContent = rows.length + " / " + state.docs.length;
+  if (!rows.length) root.append(node("p", "empty-state", "Документы не найдены."));
+}
+
+async function loadDocument(path) {
+  const repo = selectedRepo("#docs-repo");
+  const document = await request("/api/docs/content?repo=" + encodeURIComponent(repo) + "&path=" + encodeURIComponent(path));
+  state.currentDoc = document;
+  $("#doc-path").value = document.path;
+  $("#doc-title").value = "docs: update " + path.split("/").pop();
+  $("#doc-content").value = document.content;
+  notify("Документ загружен из " + document.branch + ".");
+}
+
+async function saveDocumentAction() {
+  const repo = selectedRepo("#docs-repo");
+  const path = $("#doc-path").value.trim();
+  const title = $("#doc-title").value.trim();
+  const description = $("#doc-description").value;
+  const content = $("#doc-content").value;
+  const result = await confirmedPost(
+    "Создать PR с документацией?",
+    "SAM создаст отдельную ветку, сохранит Markdown-файл и откроет Pull Request в default branch " +
+      (state.overview?.repositories?.find(item => item.repository === repo)?.default_branch || "main") +
+      ". Изменение не попадёт в основную ветку автоматически.",
+    "Создать PR", "/api/docs/change",
+    {repo, path, title, description, content}, "PR с документацией создан."
+  );
+  if (result) {
+    notify("Документация отправлена в PR #" + result.pull_request, "success");
+    await loadDocs(repo);
+  }
+}
+
+async function loadAuditPage() {
+  const [resources, events] = await Promise.all([
+    request("/api/resources"), request("/api/audit/events")
+  ]);
+  const totals = resources.totals || {};
+  const root = $("#resource-metrics");
+  root.replaceChildren(
+    renderMetric("РЕПОЗИТОРИИ", totals.repositories || 0, "в измерении"),
+    renderMetric("РАЗМЕР РЕПОЗИТОРИЕВ", humanBytes((totals.repository_size_kib || 0) * 1024), "GitHub repository size"),
+    renderMetric("ОТКРЫТЫЕ PR", totals.open_prs || 0, "текущий снимок"),
+    renderMetric("АРТЕФАКТЫ", humanBytes(totals.artifact_bytes || 0), (totals.artifact_count || 0) + " артефактов")
+  );
+  $("#resource-note").textContent = resources.measurement_note || "";
+  const rows = (resources.repositories || []).map(item => [
+    item.repository, humanBytes((item.size_kib || 0) * 1024), item.open_prs,
+    item.workflow_runs_sampled, shortDuration(item.workflow_wall_seconds_sampled),
+    item.artifact_count, humanBytes(item.artifact_bytes)
+  ]);
+  $("#resources-table").replaceChildren(makeTable(
+    ["Репозиторий", "Размер", "PR", "Runs sample", "Wall time", "Артефакты", "Storage sample"], rows
+  ));
+  renderAuditEvents(events.items || []);
+}
+
+function renderAuditEvents(events) {
+  const rows = events.map(item => [
+    item.created_at, item.actor, item.repository || "—", item.action, item.target
+  ]);
+  $("#audit-events").replaceChildren(rows.length ? makeTable(
+    ["Время", "Оператор", "Репозиторий", "Действие", "Объект"], rows
+  ) : node("div", "empty-state", "Локальный журнал SAM пока пуст."));
+}
+
+async function runLocalAudit() {
+  const button = $("#audit-run");
+  button.disabled = true;
+  $("#audit-summary").textContent = "Выполняется read-only аудит локальных клонов...";
+  try {
+    const result = await request("/api/audit");
+    const summary = result.summary || {};
+    const root = $("#audit-summary");
+    root.replaceChildren();
+    root.append(node("p", "hint", "Сканирование: " + result.repos_root + " · " + (result.generated_at || "")));
+    root.append(makeTable(["Показатель", "Значение"], [
+      ["Репозитории в конфигурации", summary.configured_repositories],
+      ["Локальные клоны", summary.cloned_repositories],
+      ["Не клонированы локально", summary.repositories_not_cloned],
+      ["Workflow-файлы", summary.workflow_files],
+      ["Группы дубликатов workflow", summary.cross_repository_duplicate_groups]
+    ]));
+    const rows = (result.repositories || []).map(item => [
+      item.repository, item.clone_status, item.workflow_count || 0,
+      item.git?.branch_count ?? "—", item.git?.stale_branch_candidates?.length ?? "—",
+      item.unpinned_action_ref_count || 0
+    ]);
+    root.append(makeTable(["Репозиторий", "Clone", "Workflows", "Ветки", "Stale candidates", "Unpinned refs"], rows));
+    root.append(node("p", "hint", "Read-only: никаких веток, файлов, настроек и Git history не изменено."));
+    notify("Аудит завершён.", "success");
+  } catch (error) {
+    $("#audit-summary").textContent = "Аудит недоступен: " + error.message;
+    notify(error.message, "error");
+  } finally { button.disabled = false; }
 }
 
 function wire() {
