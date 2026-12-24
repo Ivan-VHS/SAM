@@ -297,6 +297,12 @@ function renderRuns() {
     const [label, tone] = statusInfo(item);
     const actions = node("div", "table-actions");
     actions.append(safeLink(item.html_url, "Открыть ↗"));
+    if (["queued", "in_progress", "waiting", "pending"].includes(item.status)) {
+      const cancel = node("button", "small-action danger-action", "Отменить");
+      cancel.type = "button";
+      cancel.addEventListener("click", () => cancelRun(item));
+      actions.append(cancel);
+    }
     if (item.status === "completed" && ["failure", "timed_out"].includes(item.conclusion)) {
       const retry = node("button", "small-action", "Повторить сбои");
       retry.type = "button";
@@ -367,7 +373,26 @@ async function loadPage(name) {
       if (name === "repositories") renderRepoGrid();
       return;
     }
-    if (name === "pulls") {
+    if (!state.overview) await loadOverview();
+    if (name === "branches") {
+      populateRepoSelect("#branch-repo");
+      await loadBranches(selectedRepo("#branch-repo"));
+    } else if (name === "reviews") {
+      populateRepoSelect("#review-repo");
+      $("#review-details").replaceChildren(node("p", "empty-state", "Введите номер PR и загрузите историю ревью."));
+    } else if (name === "workflows") {
+      populateRepoSelect("#workflow-repo");
+      const repo = selectedRepo("#workflow-repo");
+      await Promise.all([loadWorkflows(repo), loadBranches(repo)]);
+    } else if (name === "access") {
+      populateRepoSelect("#access-repo");
+      await loadAccess(selectedRepo("#access-repo"));
+    } else if (name === "docs") {
+      populateRepoSelect("#docs-repo");
+      await loadDocs(selectedRepo("#docs-repo"));
+    } else if (name === "audit") {
+      await loadAuditPage();
+    } else if (name === "pulls") {
       await loadCollection("pulls");
       renderPulls();
     } else if (name === "runs") {
@@ -476,6 +501,22 @@ async function requestAutoMerge() {
   } finally {
     button.disabled = false;
   }
+}
+
+async function cancelRun(item) {
+  const repo = repoName(item);
+  const accepted = await confirmAction(
+    "Отменить workflow run?",
+    "GitHub остановит активный запуск " + item.id + " в " + repo + ". Уже завершённые шаги не откатываются.",
+    "Отменить запуск"
+  );
+  if (!accepted) return;
+  try {
+    await postAction("/api/runs/cancel", {repo, run_id: String(item.id)});
+    notify("Отмена workflow отправлена.", "success");
+    state.loaded.delete("runs");
+    await loadPage("runs");
+  } catch (error) { notify("Не удалось отменить запуск: " + error.message, "error"); }
 }
 
 async function retryFailed(item) {
@@ -968,13 +1009,10 @@ async function runLocalAudit() {
 }
 
 function wire() {
-  $$(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
-  $$("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
+  $(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
+  $("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
   $("#refresh-button").addEventListener("click", refreshCurrent);
-  $("#system-refresh").addEventListener("click", async () => {
-    await renderSystem();
-    updateTime();
-  });
+  $("#system-refresh").addEventListener("click", async () => { await renderSystem(); updateTime(); });
   $("#dry-run-button").addEventListener("click", runDryRun);
   $("#request-queue-button").addEventListener("click", requestAutoMerge);
   $("#repo-search").addEventListener("input", renderRepoGrid);
@@ -984,6 +1022,40 @@ function wire() {
   $("#run-filter").addEventListener("change", renderRuns);
   $("#issue-search").addEventListener("input", renderIssues);
   $("#release-search").addEventListener("input", renderReleases);
+
+  $("#branch-repo").addEventListener("change", () => loadBranches(selectedRepo("#branch-repo")).catch(error => notify(error.message, "error")));
+  $("#branch-search").addEventListener("input", renderBranches);
+  $("#branch-refresh").addEventListener("click", () => loadBranches(selectedRepo("#branch-repo")).catch(error => notify(error.message, "error")));
+  $("#branch-create").addEventListener("click", () => createBranchAction().catch(error => notify(error.message, "error")));
+  $("#branch-compare").addEventListener("click", compareBranchesAction);
+
+  $("#review-load").addEventListener("click", () => loadReviewDetails().catch(error => notify(error.message, "error")));
+  $("#review-submit").addEventListener("click", () => submitReviewAction().catch(error => notify(error.message, "error")));
+  $("#review-request").addEventListener("click", () => requestReviewersAction().catch(error => notify(error.message, "error")));
+
+  $("#workflow-repo").addEventListener("change", async () => {
+    try { const repo = selectedRepo("#workflow-repo"); await Promise.all([loadWorkflows(repo), loadBranches(repo)]); }
+    catch (error) { notify(error.message, "error"); }
+  });
+  $("#workflow-search").addEventListener("input", renderWorkflows);
+  $("#workflow-dispatch").addEventListener("click", () => dispatchWorkflowAction().catch(error => notify(error.message, "error")));
+
+  $("#access-repo").addEventListener("change", () => loadAccess(selectedRepo("#access-repo")).catch(error => notify(error.message, "error")));
+  $("#access-refresh").addEventListener("click", () => loadAccess(selectedRepo("#access-repo")).catch(error => notify(error.message, "error")));
+  $("#access-update").addEventListener("click", () => accessUpdateAction().catch(error => notify(error.message, "error")));
+  $("#access-remove").addEventListener("click", () => accessRemoveAction().catch(error => notify(error.message, "error")));
+
+  $("#docs-repo").addEventListener("change", () => loadDocs(selectedRepo("#docs-repo")).catch(error => notify(error.message, "error")));
+  $("#docs-search").addEventListener("input", renderDocs);
+  $("#docs-refresh").addEventListener("click", () => loadDocs(selectedRepo("#docs-repo")).catch(error => notify(error.message, "error")));
+  $("#doc-submit").addEventListener("click", () => saveDocumentAction().catch(error => notify(error.message, "error")));
+
+  $("#resources-refresh").addEventListener("click", () => loadAuditPage().catch(error => notify(error.message, "error")));
+  $("#events-refresh").addEventListener("click", async () => {
+    try { const events = await request("/api/audit/events"); renderAuditEvents(events.items || []); }
+    catch (error) { notify(error.message, "error"); }
+  });
+  $("#audit-run").addEventListener("click", runLocalAudit);
 }
 
 async function start() {
