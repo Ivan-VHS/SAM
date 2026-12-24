@@ -244,5 +244,52 @@ class ReviewThreadSafetyTests(FleetAllowListTests):
         mutate.assert_not_called()
 
 
+
+
+class IssueAndPullRequestLifecycleTests(FleetAllowListTests):
+    def test_issue_creation_rejects_blank_title_before_remote_write(self):
+        with patch.object(server, "allowed_repo", return_value="Ivan-VHS/SAM"), patch.object(server, "api") as read, patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.create_issue("Ivan-VHS/SAM", "  ", "", [], [])
+        self.assertEqual(context.exception.status, 400)
+        read.assert_not_called()
+        write.assert_not_called()
+
+    def test_issue_update_rejects_pull_request_number(self):
+        with patch.object(server, "api", return_value={"pull_request": {"url": "https://api.github.com/..."} }), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.update_issue_fields("Ivan-VHS/SAM", 12, "New title", None, None, None, None)
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+    def test_issue_update_rejects_empty_patch(self):
+        with patch.object(server, "api", return_value={"state": "open"}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.update_issue_fields("Ivan-VHS/SAM", 12, None, None, None, None, None)
+        self.assertEqual(context.exception.status, 400)
+        write.assert_not_called()
+
+    def test_comment_requires_open_issue(self):
+        with patch.object(server, "api", return_value={"state": "closed"}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.comment_issue("Ivan-VHS/SAM", 12, "This is a comment.")
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+    def test_merged_pull_request_metadata_cannot_be_changed(self):
+        with patch.object(server, "api", return_value={"merged": True}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.update_pull_metadata("Ivan-VHS/SAM", 18, "New title", None, None, None)
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+    def test_pull_request_update_requires_at_least_one_field(self):
+        with patch.object(server, "api", return_value={"merged": False}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.update_pull_metadata("Ivan-VHS/SAM", 18, None, None, None, None)
+        self.assertEqual(context.exception.status, 400)
+        write.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
