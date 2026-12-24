@@ -216,5 +216,33 @@ class LocalAuditLedgerTests(unittest.TestCase):
         self.assertEqual(rows[0]["details"]["base"], "main")
 
 
+
+
+class ReviewThreadSafetyTests(FleetAllowListTests):
+    def test_invalid_thread_id_is_rejected_before_github_mutation(self):
+        with patch.object(server, "review_threads") as fetch, patch.object(server, "graphql") as mutate:
+            with self.assertRaises(server.ApiError) as context:
+                server.set_review_thread("Ivan-VHS/SAM", 1, "../thread", True)
+        self.assertEqual(context.exception.status, 400)
+        fetch.assert_not_called()
+        mutate.assert_not_called()
+
+    def test_thread_must_belong_to_selected_pull_request(self):
+        with patch.object(server, "review_threads", return_value={"threads": [], "truncated": False}), patch.object(server, "graphql") as mutate:
+            with self.assertRaises(server.ApiError) as context:
+                server.set_review_thread("Ivan-VHS/SAM", 1, "PRRT_abcdefghijk", True)
+        self.assertEqual(context.exception.status, 404)
+        mutate.assert_not_called()
+
+    def test_unchanged_thread_state_is_idempotent(self):
+        with patch.object(server, "review_threads", return_value={
+            "threads": [{"id": "PRRT_abcdefghijk", "isResolved": True}],
+            "truncated": False,
+        }), patch.object(server, "graphql") as mutate:
+            result = server.set_review_thread("Ivan-VHS/SAM", 1, "PRRT_abcdefghijk", True)
+        self.assertTrue(result["unchanged"])
+        mutate.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
