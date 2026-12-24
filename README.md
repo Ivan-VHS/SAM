@@ -75,7 +75,20 @@ Force-push is a repository permission, not a merge strategy. It replaces branch 
 | Malbolge | Sentinel source artifact | Static encoding check; never executed by CI |
 | Reaper | Canonical policy contract | Reaper reference CLI `--check` |
 
-## Quick start
+## Install SAM packages
+
+Use the local package manager for catalogue entries that are independently installable. From the repository root:
+
+```sh
+python .ivhs-package-manager/installer.py
+python .ivhs-package-manager/installer.py list
+python .ivhs-package-manager/installer.py install <package-id> --target ~/Applications/SAM
+python .ivhs-package-manager/installer.py verify --target ~/Applications/SAM
+```
+
+The install root is `~/Applications/SAM`; selected entries are placed in their own subfolders. Use IDs shown by `list`. These are user-space source/tool packages, not a prebuilt desktop release; no SAM GitHub Release archive is currently published. See the [installer guide](.ivhs-package-manager/README.md) and [package catalogue](.ivhs-package-manager/catalog.json).
+
+## Developer quick start
 
 Run the toolchains available on the current machine:
 
