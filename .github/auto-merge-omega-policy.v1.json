@@ -21,6 +21,9 @@
   ],
   "required_workflows": [
     "SAM Ecosystem Gate",
-    "SAM Polyglot Contracts"
-  ]
+    "SAM Polyglot Contracts",
+    "Orchestration Contract"
+  ],
+  "require_branch_protection": false,
+  "allow_branch_protection_bypass": false
 }

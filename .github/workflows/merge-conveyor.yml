@@ -5,6 +5,7 @@ on:
     types: [submitted, edited, dismissed]
   workflow_run:
     workflows:
+      - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
       - "Orchestration Contract"
     types: [completed]
@@ -15,7 +16,7 @@ on:
       - ".github/auto-merge-omega-policy.v1.json"
       - ".github/workflows/merge-conveyor.yml"
   schedule:
-    - cron: "55 */6 * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:

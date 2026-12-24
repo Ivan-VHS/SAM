@@ -24,16 +24,40 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Check out the pinned SAM control plane
+      - name: Check out SAM control-plane repository
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: ${{ inputs.control-plane-ref }}
+          ref: main
           path: .ecosystem-control-plane
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Resolve immutable SAM control-plane revision
+        shell: bash
+        env:
+          CONTROL_PLANE_REF: ${{ inputs.control-plane-ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CONTROL_PLANE_REF" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+            echo "::error::control-plane-ref must be a full Git object ID."
+            exit 1
+          fi
+
+          if ! git -C .ecosystem-control-plane cat-file -e "${CONTROL_PLANE_REF}^{commit}" 2>/dev/null; then
+            git -C .ecosystem-control-plane fetch --no-tags origin "$CONTROL_PLANE_REF"
+          fi
+
+          git -C .ecosystem-control-plane checkout --detach "$CONTROL_PLANE_REF"
+          actual_ref="$(git -C .ecosystem-control-plane rev-parse HEAD)"
+          if [[ "$actual_ref" != "$CONTROL_PLANE_REF" ]]; then
+            echo "::error::SAM control-plane revision mismatch: expected $CONTROL_PLANE_REF, got $actual_ref"
+            exit 1
+          fi
 
       - name: Set up .NET 10 LTS
         uses: actions/setup-dotnet@v4
@@ -110,16 +134,40 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Check out the pinned SAM control plane
+      - name: Check out SAM control-plane repository
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: ${{ inputs.control-plane-ref }}
+          ref: main
           path: .ecosystem-control-plane
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Resolve immutable SAM control-plane revision
+        shell: bash
+        env:
+          CONTROL_PLANE_REF: ${{ inputs.control-plane-ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$CONTROL_PLANE_REF" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+            echo "::error::control-plane-ref must be a full Git object ID."
+            exit 1
+          fi
+
+          if ! git -C .ecosystem-control-plane cat-file -e "${CONTROL_PLANE_REF}^{commit}" 2>/dev/null; then
+            git -C .ecosystem-control-plane fetch --no-tags origin "$CONTROL_PLANE_REF"
+          fi
+
+          git -C .ecosystem-control-plane checkout --detach "$CONTROL_PLANE_REF"
+          actual_ref="$(git -C .ecosystem-control-plane rev-parse HEAD)"
+          if [[ "$actual_ref" != "$CONTROL_PLANE_REF" ]]; then
+            echo "::error::SAM control-plane revision mismatch: expected $CONTROL_PLANE_REF, got $actual_ref"
+            exit 1
+          fi
 
       - name: Install native build tools
         run: |
