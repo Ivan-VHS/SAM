@@ -103,5 +103,118 @@ class ApiBoundaryTests(unittest.TestCase):
         run.assert_not_called()
 
 
+
+
+class BranchAndDocumentationValidationTests(unittest.TestCase):
+    def test_safe_branch_name_accepts_nested_feature_ref(self):
+        self.assertEqual(server.safe_branch_name("feature/control-center-v2"), "feature/control-center-v2")
+
+    def test_safe_branch_name_rejects_traversal_and_git_reserved_segments(self):
+        for value in ("../main", "feature/../main", "refs//heads", "feature/.lock", "feature/name..part", "/main"):
+            with self.subTest(value=value):
+                with self.assertRaises(server.ApiError):
+                    server.safe_branch_name(value)
+
+    def test_safe_doc_path_accepts_docs_and_readme(self):
+        self.assertEqual(server.safe_doc_path("docs/OPERATIONS.md"), "docs/OPERATIONS.md")
+        self.assertEqual(server.safe_doc_path("README.uk.md"), "README.uk.md")
+
+    def test_safe_doc_path_rejects_outside_paths_and_traversal(self):
+        for value in ("src/main.py", "../README.md", "docs/../SECURITY.md", "docs/file.txt"):
+            with self.subTest(value=value):
+                with self.assertRaises(server.ApiError):
+                    server.safe_doc_path(value)
+
+
+class ReviewAndAccessSafetyTests(FleetAllowListTests):
+    def test_admin_role_cannot_be_granted_from_sam(self):
+        replies = [
+            {"archived": False, "owner": {"login": "Ivan-VHS"}},
+            {"login": "operator"},
+        ]
+        with patch.object(server, "api", side_effect=replies), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.change_collaborator("Ivan-VHS/SAM", "external-user", "admin")
+        self.assertEqual(context.exception.status, 400)
+        write.assert_not_called()
+
+    def test_repository_owner_cannot_be_removed(self):
+        with patch.object(server, "api", return_value={"archived": False, "owner": {"login": "Ivan-VHS"}}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.change_collaborator("Ivan-VHS/SAM", "Ivan-VHS", None)
+        self.assertEqual(context.exception.status, 403)
+        write.assert_not_called()
+
+    def test_operator_cannot_remove_themselves(self):
+        replies = [
+            {"archived": False, "owner": {"login": "org-owner"}},
+            {"login": "operator"},
+        ]
+        with patch.object(server, "api", side_effect=replies), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.change_collaborator("Ivan-VHS/SAM", "operator", None)
+        self.assertEqual(context.exception.status, 403)
+        write.assert_not_called()
+
+    def test_pr_author_cannot_approve_own_review(self):
+        replies = [
+            {"state": "open", "merged": False, "user": {"login": "operator"},
+             "head": {"sha": "a" * 40}},
+            {"login": "operator"},
+        ]
+        with patch.object(server, "api", side_effect=replies), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.submit_review("Ivan-VHS/SAM", 1, "APPROVE", "Looks good.")
+        self.assertEqual(context.exception.status, 403)
+        write.assert_not_called()
+
+    def test_closed_pr_cannot_receive_review(self):
+        replies = [{"state": "closed", "merged": False, "user": {"login": "author"}}]
+        with patch.object(server, "api", side_effect=replies), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.submit_review("Ivan-VHS/SAM", 1, "COMMENT", "Please check this.")
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+
+class WorkflowSafetyTests(FleetAllowListTests):
+    def test_dispatch_requires_active_workflow(self):
+        with patch.object(server, "api", return_value={"state": "disabled"}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.dispatch_workflow("Ivan-VHS/SAM", "123", "main", {})
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+    def test_cancel_requires_active_or_queued_run(self):
+        with patch.object(server, "api", return_value={"status": "completed"}), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.cancel_workflow_run("Ivan-VHS/SAM", "123")
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+
+class LocalAuditLedgerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.original = server.STATE_DIR
+        self.original_db = server.AUDIT_DB
+        server.STATE_DIR = Path(self.temp.name)
+        server.AUDIT_DB = Path(self.temp.name) / "events.sqlite3"
+
+    def tearDown(self):
+        server.STATE_DIR = self.original
+        server.AUDIT_DB = self.original_db
+        self.temp.cleanup()
+
+    def test_event_receipt_is_persisted_without_secrets(self):
+        with patch.object(server, "api", return_value={"login": "operator"}):
+            server.record_event("Ivan-VHS/SAM", "branch.create", "feature/x", {"base": "main"})
+        rows = server.audit_events("Ivan-VHS/SAM")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["actor"], "operator")
+        self.assertEqual(rows[0]["action"], "branch.create")
+        self.assertEqual(rows[0]["details"]["base"], "main")
+
+
 if __name__ == "__main__":
     unittest.main()
