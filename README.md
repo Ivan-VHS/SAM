@@ -2,36 +2,14 @@
 
 ## Repository map
 
-> One-screen navigation by functional area. Paths are unchanged; this map groups the existing tree.
+Compact navigation by function; all source paths remain unchanged.
 
-- **Engine and adapters:** [src/](src/) · [cmd/](cmd/) · [neuro/](neuro/) · [lua/](lua/) · [sql/](sql/) · [reaper/](reaper/)
-- **Contracts and federation:** [contracts/](contracts/) · [Ecosystem.Contracts/](Ecosystem.Contracts/) · [Ecosystem.Contracts.SmokeTests/](Ecosystem.Contracts.SmokeTests/) · [ecosystem/](ecosystem/) · [federation/](federation/) · [integrations/](integrations/)
-- **Control surfaces:** [dashboard/](dashboard/) · [ui/](ui/) · [control-center/](control-center/) · [mini-apps/](mini-apps/) · [site/](site/) · [design-system/](design-system/) · [assets/](assets/)
-- **Verification and docs:** [tests/](tests/) · [docs/](docs/)
-- **Tooling and CI:** [.github/](.github/) · [scripts/](scripts/) · [tools/](tools/)
-- **Policy and governance:** [policy/](policy/) · [audit/](audit/) · [.architecture/](.architecture/) · [.knowledge/](.knowledge/) · [.migration/](.migration/) · [.vhs/](.vhs/) · [distribution/](distribution/)
-- **Root:** [Directory.Build.props](Directory.Build.props) · [Makefile](Makefile) · [README.md](README.md) · [LICENSE](LICENSE)
-> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
-
-> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
-> **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
-
-> **Portfolio naming:** [Ivan-VHS Product Naming Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
-
-**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
-
-
-![SAM — Gatehouse Queue](docs/uiux/hero.svg)
-
-**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
-
-
-**Polyglot policy and merge-queue control plane.**
-
-**Experience 2027 adoption:** [90-point portfolio map](docs/EXPERIENCE_2027_ADOPTION_MAP.md) assigns capability owners, acceptance evidence, delivery phases and current implementation PRs; it is explicitly not an implementation-status claim.
-
-SAM coordinates pull-request eligibility, speculative queue planning and repository-level auto-merge. One policy contract is mirrored across C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang and Reaper. Malbolge is kept as an esoteric-language sentinel artifact and is not used for production policy execution.
-
+- **Engine:** [src/](src/) · [cmd/](cmd/) · [neuro/](neuro/) · [lua/](lua/) · [sql/](sql/) · [reaper/](reaper/)
+- **Contracts + federation:** [contracts/](contracts/) · [Ecosystem.Contracts/](Ecosystem.Contracts/) · [Ecosystem.Contracts.SmokeTests/](Ecosystem.Contracts.SmokeTests/) · [ecosystem/](ecosystem/) · [federation/](federation/)
+- **Control surfaces:** [dashboard/](dashboard/) · [ui/](ui/) · [control-center/](control-center/) · [mini-apps/](mini-apps/) · [site/](site/) · [design-system/](design-system/)
+- **Docs + tests:** [docs/](docs/) · [tests/](tests/)
+- **Build + automation:** [.github/](.github/) · [scripts/](scripts/) · [tools/](tools/) · [integrations/](integrations/)
+- **Policy + governance:** [policy/](policy/) · [audit/](audit/) · [.architecture/](.architecture/) · [.knowledge/](.knowledge/) · [.migration/](.migration/) · [.vhs/](.vhs/)
 ## Operating model
 
 - **Reaper** is the canonical readable policy contract.
@@ -97,7 +75,20 @@ Force-push is a repository permission, not a merge strategy. It replaces branch 
 | Malbolge | Sentinel source artifact | Static encoding check; never executed by CI |
 | Reaper | Canonical policy contract | Reaper reference CLI `--check` |
 
-## Quick start
+## Install SAM packages
+
+Use the local package manager for catalogue entries that are independently installable. From the repository root:
+
+```sh
+python .ivhs-package-manager/installer.py
+python .ivhs-package-manager/installer.py list
+python .ivhs-package-manager/installer.py install <package-id> --target ~/Applications/SAM
+python .ivhs-package-manager/installer.py verify --target ~/Applications/SAM
+```
+
+The install root is `~/Applications/SAM`; selected entries are placed in their own subfolders. Use IDs shown by `list`. These are user-space source/tool packages, not a prebuilt desktop release; no SAM GitHub Release archive is currently published. See the [installer guide](.ivhs-package-manager/README.md) and [package catalogue](.ivhs-package-manager/catalog.json).
+
+## Developer quick start
 
 Run the toolchains available on the current machine:
 
