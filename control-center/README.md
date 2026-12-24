@@ -7,6 +7,7 @@ SAM is operated as one application with a single control surface. The Control Ce
 Requirements:
 - Python 3.10 or newer.
 - GitHub CLI (gh) installed and authenticated.
+- Bash and jq for the policy-controlled fleet Auto-Merge command (the read-only pages work without them).
 - Access in GitHub to the repositories enabled in .github/federation-repos.json.
 - actions:write permission is needed only for the repeat-failed-jobs action.
 - The account needs the repository permissions required by the existing auto-merge policy to request Auto-Merge.
