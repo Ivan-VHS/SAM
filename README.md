@@ -1,26 +1,15 @@
 # SAM — Safe Auto-Merge
 
-> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+## Repository map
 
-> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
-> **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
+Compact navigation by function; all source paths remain unchanged.
 
-> **Portfolio naming:** [Ivan-VHS Product Naming Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
-
-**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
-
-
-![SAM — Gatehouse Queue](docs/uiux/hero.svg)
-
-**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
-
-
-**Polyglot policy and merge-queue control plane.**
-
-**Experience 2027 adoption:** [90-point portfolio map](docs/EXPERIENCE_2027_ADOPTION_MAP.md) assigns capability owners, acceptance evidence, delivery phases and current implementation PRs; it is explicitly not an implementation-status claim.
-
-SAM coordinates pull-request eligibility, speculative queue planning and repository-level auto-merge. One policy contract is mirrored across C#, TypeScript, Go, Rust, Kotlin, Swift, PHP, SQL, Bash, Lua, Zig, Haskell, Erlang and Reaper. Malbolge is kept as an esoteric-language sentinel artifact and is not used for production policy execution.
-
+- **Engine:** [src/](src/) · [cmd/](cmd/) · [neuro/](neuro/) · [lua/](lua/) · [sql/](sql/) · [reaper/](reaper/)
+- **Contracts + federation:** [contracts/](contracts/) · [Ecosystem.Contracts/](Ecosystem.Contracts/) · [Ecosystem.Contracts.SmokeTests/](Ecosystem.Contracts.SmokeTests/) · [ecosystem/](ecosystem/) · [federation/](federation/)
+- **Control surfaces:** [dashboard/](dashboard/) · [ui/](ui/) · [control-center/](control-center/) · [mini-apps/](mini-apps/) · [site/](site/) · [design-system/](design-system/)
+- **Docs + tests:** [docs/](docs/) · [tests/](tests/)
+- **Build + automation:** [.github/](.github/) · [scripts/](scripts/) · [tools/](tools/) · [integrations/](integrations/)
+- **Policy + governance:** [policy/](policy/) · [audit/](audit/) · [.architecture/](.architecture/) · [.knowledge/](.knowledge/) · [.migration/](.migration/) · [.vhs/](.vhs/)
 ## Operating model
 
 - **Reaper** is the canonical readable policy contract.
