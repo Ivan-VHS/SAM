@@ -118,3 +118,5 @@ Issue, pull-request and release lifecycle controls are also available:
 
 
 The complete supported-operation inventory and explicit administrative exclusions are maintained in [OPERATIONS_MATRIX.md](OPERATIONS_MATRIX.md). Treat that matrix as the canonical feature/permission boundary for this application.
+
+Workflow definitions can also be loaded into the Workflows editor and changed through a new Draft Pull Request. SAM does not write workflow YAML directly to the default branch or execute the edited version before the normal review/merge process.
