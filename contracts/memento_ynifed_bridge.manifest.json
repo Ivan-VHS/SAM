@@ -1,0 +1,47 @@
+{
+  "schema": "sam.memento-ynifed-link.v1",
+  "rift_record": {
+    "schema": "memento.rift-record.v1",
+    "kinds": ["note", "task", "alert", "snapshot", "decision"],
+    "states": ["draft", "active", "paused", "archived"],
+    "revision_minimum": 0
+  },
+  "ynifed_decision": {
+    "schema": "ynifed.decision.v1",
+    "states": ["captured", "proposed", "active", "accepted", "rejected", "superseded"],
+    "revision_minimum": 1
+  },
+  "repository_graph": {
+    "node_states": ["active", "archived", "frozen", "deleted"],
+    "edge_kinds": ["depends_on", "relates_to", "supersedes", "blocks", "derived_from"],
+    "max_nodes": 10000,
+    "max_edges": 50000
+  },
+  "ynq": {
+    "field_kinds": ["text", "number", "boolean", "list", "map"],
+    "max_fields": 256
+  },
+  "nql": {
+    "schema": "ynifed.nql-plan.v1",
+    "operations": ["select", "explain", "validate", "plan"],
+    "max_limit": 10000
+  },
+  "proof": {
+    "schema": "ynifed.proof-result.v1",
+    "outcomes": ["PROVEN", "REFUTED", "UNKNOWN"],
+    "admitted_outcome": "PROVEN",
+    "digest": "sha256-lowercase-hex"
+  },
+  "link_requirements": {
+    "both_source_records_must_validate": true,
+    "evidence_references_must_exist_in_both_records": true,
+    "proof_is_optional": true,
+    "only_valid_proven_result_passes_proof_admission": true
+  },
+  "execution": {
+    "remote_transport": false,
+    "query_execution": false,
+    "persistence_adapter": false,
+    "authenticated_crud_api": false
+  }
+}

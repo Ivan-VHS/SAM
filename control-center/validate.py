@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Control Center catalog structure, repository paths and links."""
+"""Validate Control Center catalogue and the MEMENTO × Ynifed bridge manifest."""
 import json
 import re
 import sys
@@ -8,8 +8,12 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_FILE = Path(__file__).with_name("catalog.json")
+INTEGRATIONS_FILE = Path(__file__).with_name("integrations.json")
 STATUS_VALUES = {"primary", "host", "partial", "docs", "tool"}
+OWNER_STATUS_VALUES = {"implemented", "alpha", "partial", "not_supported", "contract"}
+SAM_STATUS_VALUES = {"implemented", "partial", "contract", "planned", "not_supported"}
 LINK_KEYS = {"repo", "readme", "architecture", "actions", "releases", "security"}
+SOURCE_REPOSITORIES = {"Ivan-VHS/SAM", "Ivan-VHS/Reaper"}
 
 
 def unique_object(pairs):
@@ -19,6 +23,10 @@ def unique_object(pairs):
             raise ValueError("duplicate JSON key: " + key)
         result[key] = value
     return result
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
 
 
 def text_value(value, label, errors):
@@ -80,6 +88,35 @@ def safe_github_link(value, repository, label, errors):
     )
     if not valid:
         errors.append(label + " must be an HTTPS URL inside github.com/" + repository)
+        return False
+    return True
+
+
+def safe_source_link(value, label, errors):
+    if not text_value(value, label, errors):
+        return False
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        errors.append(label + " is not a valid URL")
+        return False
+    decoded_path = unquote(parsed.path)
+    segments = decoded_path.split("/")
+    unsafe = (
+        "\\" in decoded_path
+        or "\x00" in decoded_path
+        or any(part in (".", "..") for part in segments)
+    )
+    repository = "/".join(segments[1:3])
+    if (
+        unsafe
+        or parsed.scheme != "https"
+        or parsed.netloc != "github.com"
+        or parsed.query
+        or parsed.fragment
+        or repository not in SOURCE_REPOSITORIES
+    ):
+        errors.append(label + " must be a safe HTTPS link to a reviewed SAM/Reaper source")
         return False
     return True
 
@@ -161,19 +198,101 @@ def validate_catalog(data, errors):
                 errors.append(item_prefix + ".status is not recognized")
 
 
+def validate_integrations(data, errors):
+    if not isinstance(data, dict):
+        errors.append("integrations root must be an object")
+        return
+    if data.get("schema") != "sam.knowledge-bridge.v1":
+        errors.append("integrations schema must be sam.knowledge-bridge.v1")
+    for key in ("title", "summary", "intro"):
+        text_value(data.get(key), "integrations." + key, errors)
+
+    systems = data.get("systems")
+    if not isinstance(systems, list) or len(systems) != 2:
+        errors.append("integrations.systems must contain exactly MEMENTO and Ynifed")
+        return
+    seen_systems = set()
+    for index, system in enumerate(systems):
+        prefix = "systems[" + str(index) + "]"
+        if not isinstance(system, dict):
+            errors.append(prefix + " must be an object")
+            continue
+        for key in ("id", "name", "role", "summary"):
+            text_value(system.get(key), prefix + "." + key, errors)
+        system_id = system.get("id")
+        if system_id not in {"memento", "ynifed"} or system_id in seen_systems:
+            errors.append(prefix + ".id must be unique and equal memento or ynifed")
+        seen_systems.add(system_id)
+        if system.get("ownerStatus") not in OWNER_STATUS_VALUES:
+            errors.append(prefix + ".ownerStatus is not recognized")
+        if system.get("samStatus") not in SAM_STATUS_VALUES:
+            errors.append(prefix + ".samStatus is not recognized")
+
+        capabilities = system.get("capabilities")
+        if not isinstance(capabilities, list) or not capabilities:
+            errors.append(prefix + ".capabilities must be a non-empty array")
+            capabilities = []
+        capability_ids = set()
+        for capability_index, capability in enumerate(capabilities):
+            item_prefix = prefix + ".capabilities[" + str(capability_index) + "]"
+            if not isinstance(capability, dict):
+                errors.append(item_prefix + " must be an object")
+                continue
+            for key in ("id", "title", "detail"):
+                text_value(capability.get(key), item_prefix + "." + key, errors)
+            capability_id = capability.get("id")
+            if capability_id in capability_ids:
+                errors.append(item_prefix + ".id must be unique within its system")
+            capability_ids.add(capability_id)
+            if capability.get("ownerStatus") not in OWNER_STATUS_VALUES:
+                errors.append(item_prefix + ".ownerStatus is not recognized")
+            if capability.get("samStatus") not in SAM_STATUS_VALUES:
+                errors.append(item_prefix + ".samStatus is not recognized")
+
+        source_links = system.get("sourceLinks")
+        if not isinstance(source_links, list) or not source_links:
+            errors.append(prefix + ".sourceLinks must be a non-empty array")
+            continue
+        for source_index, source in enumerate(source_links):
+            source_prefix = prefix + ".sourceLinks[" + str(source_index) + "]"
+            if not isinstance(source, dict):
+                errors.append(source_prefix + " must be an object")
+                continue
+            text_value(source.get("label"), source_prefix + ".label", errors)
+            safe_source_link(source.get("url"), source_prefix + ".url", errors)
+
+    flows = data.get("flows")
+    if not isinstance(flows, list) or len(flows) < 3:
+        errors.append("integrations.flows must contain at least three steps")
+    else:
+        for index, step in enumerate(flows):
+            prefix = "flows[" + str(index) + "]"
+            if not isinstance(step, dict):
+                errors.append(prefix + " must be an object")
+                continue
+            for key in ("title", "owner", "detail"):
+                text_value(step.get(key), prefix + "." + key, errors)
+
+    boundaries = data.get("boundaries")
+    if not isinstance(boundaries, list) or not boundaries:
+        errors.append("integrations.boundaries must be a non-empty array")
+    else:
+        for index, boundary in enumerate(boundaries):
+            text_value(boundary, "boundaries[" + str(index) + "]", errors)
+
+
 def main():
     errors = []
     try:
-        data = json.loads(
-            CATALOG_FILE.read_text(encoding="utf-8"),
-            object_pairs_hook=unique_object
-        )
+        catalog = read_json(CATALOG_FILE)
+        integrations = read_json(INTEGRATIONS_FILE)
     except (OSError, ValueError, json.JSONDecodeError) as error:
-        print("catalog error: " + str(error), file=sys.stderr)
+        print("Control Center JSON error: " + str(error), file=sys.stderr)
         return 2
 
-    validate_catalog(data, errors)
-    for asset in ("index.html", "styles.css", "app.js"):
+    validate_catalog(catalog, errors)
+    validate_integrations(integrations, errors)
+    for asset in ("index.html", "styles.css", "app.js", "integrations.json"):
         if not (CATALOG_FILE.parent / asset).is_file():
             errors.append("missing Control Center asset: " + asset)
 
@@ -182,10 +301,10 @@ def main():
             print("ERROR: " + error, file=sys.stderr)
         return 1
 
-    group_count = len(data["groups"])
-    item_count = sum(len(group["items"]) for group in data["groups"])
-    print("Control Center OK: {} · {} layers · {} entries.".format(
-        data["repo"], group_count, item_count
+    group_count = len(catalog["groups"])
+    item_count = sum(len(group["items"]) for group in catalog["groups"])
+    print("Control Center OK: {} · {} layers · {} entries · {} bridged systems.".format(
+        catalog["repo"], group_count, item_count, len(integrations["systems"])
     ))
     return 0
 
