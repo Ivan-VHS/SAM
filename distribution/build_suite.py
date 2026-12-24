@@ -19,7 +19,7 @@ MEMENTO_FILES = (
     "index.html", "styles.css", "styles-part-2.css", "styles-part-3.css",
     "styles-part-4.css", "app.js", "policy.js", "policy.rpr",
     "policy-vectors.v1.json", "sw.js", "manifest.webmanifest", "version.json",
-    "application.contract.json", "README.md", "BUILDINFO.md", "VERIFICATION.md",
+    "application.contract.json",
 )
 
 
@@ -207,6 +207,17 @@ def build(args: argparse.Namespace) -> Path:
     if app_shell in sw and "./design-system/ivhs-concept-2027.css" not in sw:
         sw = sw.replace(app_shell, app_shell + '"./design-system/ivhs-concept-2027.css", ', 1)
     worker.write_text(sw, encoding="utf-8")
+
+    (memento / "README.md").write_text(
+        "# MEMENTO in SAM Suite\n\n"
+        "This is the installable MEMENTO PWA assembled from the Reaper source tree.\n\n"
+        "Run python suite.py memento from the bundle root. The app keeps data in "
+        "the current browser profile's local storage. It does not provide cloud "
+        "sync, app-level encryption or guaranteed notification delivery while "
+        "the browser is fully closed. Use the application's JSON export/import "
+        "to move a workspace.\n",
+        encoding="utf-8",
+    )
 
     runtime = package / "ReaperRuntime"
     copy_tree(reaper / "reaper", runtime / "reaper")
