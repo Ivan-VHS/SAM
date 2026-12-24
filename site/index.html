@@ -170,7 +170,8 @@ input,select,textarea{border-radius:12px;border-color:var(--ivhs-polish-edge)}
    
       <div class="clone-panel install-panel" aria-label="SAM installation">
         <span class="clone-label">INSTALL / PACKAGE MANAGER</span>
-        <p>Run from the repository root. First check which packages are available for installation:</p>
+        <p>Run from the repository root. Open the graphical installer or list packages available for installation:</p>
+        <div class="clone-line"><code>python .ivhs-package-manager/installer.py</code><span>Open installer</span></div>
         <div class="clone-line"><code>python .ivhs-package-manager/installer.py list</code></div>
         <p>Then install an available package using its exact ID from the list:</p>
         <div class="clone-line"><code>python .ivhs-package-manager/installer.py install &lt;package-id&gt; --target ~/Applications/SAM</code></div>
@@ -179,7 +180,7 @@ input,select,textarea{border-radius:12px;border-color:var(--ivhs-polish-edge)}
           <a href="https://github.com/Ivan-VHS/SAM/blob/main/.ivhs-package-manager/catalog.json" target="_blank" rel="noopener noreferrer">PACKAGE CATALOG ↗</a>
           <a href="https://github.com/Ivan-VHS/SAM/releases" target="_blank" rel="noopener noreferrer">RELEASES ↗</a>
         </div>
-        <p class="note">Only packages supported by the repository catalogue are offered. A release is installable only when a compatible package is actually published for the current platform.</p>
+        <p class="note">Install root: <code>~/Applications/SAM</code> for the current user; each package is placed in its own subfolder. Override it with <code>--target &lt;path&gt;</code>. Installation does not launch the application. Only catalogue-supported packages are offered.</p>
       </div>
      </div>
   </section>
