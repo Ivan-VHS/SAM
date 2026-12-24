@@ -321,5 +321,39 @@ class ReleaseLifecycleSafetyTests(FleetAllowListTests):
         fetch.assert_not_called()
 
 
+
+
+class WorkflowSourceControlTests(FleetAllowListTests):
+    def test_workflow_path_accepts_workflow_yaml(self):
+        self.assertEqual(
+            server.safe_workflow_path(".github/workflows/release.yml"),
+            ".github/workflows/release.yml"
+        )
+        self.assertEqual(
+            server.safe_workflow_path(".github/workflows/ci/native-build.yaml"),
+            ".github/workflows/ci/native-build.yaml"
+        )
+
+    def test_workflow_path_rejects_external_paths_and_traversal(self):
+        for path in ("README.md", "../workflow.yml", ".github/workflows/../../secret.yml",
+                     ".github/actions/action.yml", ".github/workflows/ci.txt"):
+            with self.subTest(path=path):
+                with self.assertRaises(server.ApiError):
+                    server.safe_workflow_path(path)
+
+    def test_archived_repository_cannot_change_workflow_source(self):
+        responses = [
+            {"archived": True, "default_branch": "main"},
+        ]
+        with patch.object(server, "api", side_effect=responses), patch.object(server, "api_write") as write:
+            with self.assertRaises(server.ApiError) as context:
+                server.change_workflow_file(
+                    "Ivan-VHS/SAM", ".github/workflows/ci.yml",
+                    "ci: update tests", "", "name: CI\\non: push\\n"
+                )
+        self.assertEqual(context.exception.status, 409)
+        write.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
