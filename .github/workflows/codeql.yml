@@ -2,7 +2,7 @@ name: CodeQL Security Analysis
 
 on:
   push:
-    branches: [main]
+    branches: [main, "security/**"]
   pull_request:
   schedule:
     - cron: "23 4 * * 1"
@@ -16,8 +16,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analyze:
-    name: CodeQL source analysis
+  compiled:
+    name: CodeQL compiled-language analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL for compiled languages
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: "go, csharp, cpp"
+          build-mode: autobuild
+          queries: security-extended
+
+      - name: Analyze compiled-language source and publish SARIF
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:compiled"
+
+  interpreted:
+    name: CodeQL interpreted-language analysis
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -30,14 +56,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Initialize CodeQL
+      - name: Initialize CodeQL for interpreted languages
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          languages: "go, csharp, javascript-typescript, python, c-cpp, actions"
+          languages: "javascript-typescript, python, actions"
           build-mode: none
           queries: security-extended
 
-      - name: Analyze source code and publish SARIF results
+      - name: Analyze interpreted-language source and publish SARIF
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          category: "/language:mixed"
+          category: "/language:interpreted"
