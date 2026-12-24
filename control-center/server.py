@@ -550,6 +550,12 @@ def review_snapshot(repo: str, pr_number: int) -> dict:
     pr = api(f"/repos/{repo}/pulls/{pr_number}")
     reviews = api(f"/repos/{repo}/pulls/{pr_number}/reviews?per_page=100")
     comments = api(f"/repos/{repo}/pulls/{pr_number}/comments?per_page=100")
+    try:
+        threads = review_threads(repo, pr_number)
+        thread_error = None
+    except ApiError as exc:
+        threads = {"threads": [], "truncated": False}
+        thread_error = str(exc)
     return {
         "repository": repo, "number": pr_number, "title": pr.get("title"),
         "state": pr.get("state"), "draft": pr.get("draft"),
@@ -558,9 +564,92 @@ def review_snapshot(repo: str, pr_number: int) -> dict:
         "requested_reviewers": [x.get("login") for x in pr.get("requested_reviewers", [])],
         "reviews": reviews if isinstance(reviews, list) else [],
         "inline_comments": comments if isinstance(comments, list) else [],
+        "review_threads": threads.get("threads", []),
+        "review_threads_truncated": threads.get("truncated", False),
+        "review_threads_error": thread_error,
         "url": pr.get("html_url"),
     }
 
+
+def graphql(query: str, variables: dict) -> dict:
+    args = ["gh", "api", "graphql", "-f", "query=" + query]
+    for key, value in variables.items():
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(key)):
+            raise ApiError("Invalid GraphQL variable name.", 400)
+        args.extend(["-F", str(key) + "=" + str(value)])
+    try:
+        payload = json.loads(command(args))
+    except json.JSONDecodeError as exc:
+        raise ApiError("GitHub GraphQL returned invalid JSON.", 502) from exc
+    if payload.get("errors"):
+        messages = "; ".join(str(item.get("message") or "GraphQL error") for item in payload["errors"])
+        raise ApiError(messages, 502)
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise ApiError("GitHub GraphQL response has no data.", 502)
+    return data
+
+
+def review_threads(repo: str, pr_number: int) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    owner, name = repo.split("/", 1)
+    query = """
+    query SamPullReviewThreads($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) {
+        pullRequest(number: $number) {
+          reviewThreads(first: 100) {
+            nodes {
+              id
+              isResolved
+              path
+              line
+              comments(first: 100) {
+                nodes {
+                  author { login }
+                  body
+                  url
+                  createdAt
+                }
+              }
+            }
+            pageInfo { hasNextPage }
+          }
+        }
+      }
+    }
+    """
+    data = graphql(query, {"owner": owner, "name": name, "number": pr_number})
+    pr = (data.get("repository") or {}).get("pullRequest") or {}
+    connection = pr.get("reviewThreads") or {}
+    return {"threads": connection.get("nodes", []), "truncated": bool((connection.get("pageInfo") or {}).get("hasNextPage"))}
+
+
+def set_review_thread(repo: str, pr_number: int, thread_id: str, resolved: bool) -> dict:
+    repo = allowed_repo(repo)
+    if not isinstance(pr_number, int) or pr_number < 1:
+        raise ApiError("Invalid pull request number.", 400)
+    if not isinstance(thread_id, str) or not re.fullmatch(r"[A-Za-z0-9_:-]{10,160}", thread_id):
+        raise ApiError("Invalid review thread ID.", 400)
+    current = review_threads(repo, pr_number)
+    thread = next((item for item in current["threads"] if item.get("id") == thread_id), None)
+    if not thread:
+        raise ApiError("Review thread was not found in the selected pull request.", 404)
+    if bool(thread.get("isResolved")) == resolved:
+        return {"success": True, "unchanged": True, "resolved": resolved}
+    mutation = "resolveReviewThread" if resolved else "unresolveReviewThread"
+    query = """
+    mutation SamSetReviewThread($threadId: ID!) {
+      %s(input: {threadId: $threadId}) {
+        thread { id isResolved }
+      }
+    }
+    """ % mutation
+    data = graphql(query, {"threadId": thread_id})
+    record_event(repo, "review.thread.resolve" if resolved else "review.thread.unresolve",
+                 str(pr_number), {"thread_id": thread_id})
+    return {"success": True, "resolved": resolved, "result": data}
 
 def submit_review(repo: str, pr_number: int, action: str, body: str) -> dict:
     repo = allowed_repo(repo)
@@ -997,6 +1086,12 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/reviews/submit":
                 self.send_json(submit_review(body.get("repo"), body.get("pr_number"),
                                              body.get("action"), body.get("review", "")))
+                return
+            if route == "/api/reviews/thread":
+                if not isinstance(body.get("resolved"), bool):
+                    raise ApiError("resolved must be true or false.", 400)
+                self.send_json(set_review_thread(body.get("repo"), body.get("pr_number"),
+                                                 body.get("thread_id"), body["resolved"]))
                 return
             if route == "/api/reviews/request":
                 self.send_json(request_reviewers(body.get("repo"), body.get("pr_number"),
