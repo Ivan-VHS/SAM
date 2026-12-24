@@ -7,6 +7,16 @@ use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
 static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
 static NEXT_LEASE: AtomicU64 = AtomicU64::new(1);
 
+// Reserve zero and refuse to wrap: identity reuse would make stale capabilities
+// indistinguishable from newly issued resources.
+fn next_monotonic_id(counter: &AtomicU64) -> Result<u64, SafetyError> {
+    counter
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+            if current == 0 { None } else { current.checked_add(1) }
+        })
+        .map_err(|_| SafetyError::StaleOwner)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResourceKind { File, Memory, Device, Dma, Library, Process }
 
@@ -83,8 +93,7 @@ impl<T> Drop for ExclusiveBorrow<'_, T> {
 impl<T> Owner<T> {
     pub fn new(value: T, kind: ResourceKind, rights: u32) -> Result<Self, SafetyError> {
         if rights == 0 { return Err(SafetyError::PermissionDenied); }
-        let owner_id = NEXT_OWNER.fetch_add(1, Ordering::Relaxed);
-        if owner_id == u64::MAX { return Err(SafetyError::StaleOwner); }
+        let owner_id = next_monotonic_id(&NEXT_OWNER)?;
         Ok(Self {
             slot: Arc::new(Slot {
                 generation: AtomicU64::new(1),
@@ -144,8 +153,7 @@ impl<T> Owner<T> {
         if self.slot.active_borrows.load(Ordering::Acquire) != 0 {
             return Err(SafetyError::BorrowConflict);
         }
-        let owner_id = NEXT_OWNER.fetch_add(1, Ordering::Relaxed);
-        if owner_id == u64::MAX { return Err(SafetyError::StaleOwner); }
+        let owner_id = next_monotonic_id(&NEXT_OWNER)?;
         self.slot.owner_id.store(owner_id, Ordering::Release);
         Ok(Self { slot: self.slot, generation: self.generation, owner_id, kind: self.kind, rights: self.rights })
     }
@@ -204,7 +212,7 @@ impl HostAuthority {
             || object_generation == 0 || range.start >= range.end || quota == 0 {
             return Err(SafetyError::MissingGrant);
         }
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let id = next_monotonic_id(&self.next_id)?;
         let grant = Grant {
             principal: principal.into(), resource: resource.into(), object_id,
             object_generation, operation, range, expires_at, operations_left: quota,
@@ -373,8 +381,23 @@ mod linear_resource_tests {
             Err(SafetyError::QuotaExceeded)
         );
     }
-}
+    #[test]
+    fn monotonic_identifiers_never_wrap_or_reuse_zero() {
+        let counter = AtomicU64::new(u64::MAX - 1);
+        assert_eq!(next_monotonic_id(&counter), Ok(u64::MAX - 1));
+        assert_eq!(counter.load(Ordering::Relaxed), u64::MAX);
+        assert_eq!(
+            next_monotonic_id(&counter),
+            Err(SafetyError::StaleOwner),
+            "exhausted identifiers must fail instead of wrapping"
+        );
+        assert_eq!(counter.load(Ordering::Relaxed), u64::MAX);
 
+        let zero = AtomicU64::new(0);
+        assert_eq!(next_monotonic_id(&zero), Err(SafetyError::StaleOwner));
+        assert_eq!(zero.load(Ordering::Relaxed), 0);
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EffectRequest {
