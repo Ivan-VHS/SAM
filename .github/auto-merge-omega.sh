@@ -316,6 +316,22 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
+  require_branch_protection="$(jq -r '.require_branch_protection' "$POLICY_FILE")"
+  if [[ "$require_branch_protection" == "true" ]]; then
+    if ! base_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')"; then
+      block_pr "branch protection state could not be read; refusing automatic merge"
+      blocked_count=$((blocked_count + 1))
+      echo "::endgroup::"
+      continue
+    fi
+    if [[ "$base_protected" != "true" ]]; then
+      block_pr "base branch is not protected; automatic merge is disabled"
+      blocked_count=$((blocked_count + 1))
+      echo "::endgroup::"
+      continue
+    fi
+  fi
+
   echo "All current-head gates passed; requesting an exact-head squash merge."
   if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
     printf '%s\n' "$merge_output"
