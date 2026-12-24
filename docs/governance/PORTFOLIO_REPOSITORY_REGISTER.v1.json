@@ -1,0 +1,161 @@
+{
+  "schema": "ivhs.portfolio.repository-register.v1",
+  "version": 1,
+  "as_of": "2026-12-24",
+  "control_plane": "Ivan-VHS/SAM",
+  "source": "Authenticated GitHub repository listing and repository metadata/rulesets/open-PR reads.",
+  "scope_note": "This snapshot contains the nine repositories returned on the first listing page for the connected account; it is not proof that no additional repositories exist.",
+  "common_observations": {
+    "default_branch": "main",
+    "visibility": "public",
+    "archived": false,
+    "allow_auto_merge": true,
+    "allow_merge_commit": true,
+    "allow_rebase_merge": true,
+    "allow_squash_merge": true,
+    "allow_update_branch": true,
+    "branch_protection": "not_verified",
+    "branch_protection_note": "The integration received HTTP 403 Resource not accessible by integration when attempting to read branch protection. This is not evidence that protection is absent."
+  },
+  "repositories": [
+    {
+      "repository": "Ivan-VHS/Pytyliki",
+      "active_rulesets": [
+        "Pytyliki Hyper-Velocity Main"
+      ],
+      "disabled_rulesets": [
+        "DAK OMEGA - Unrestricted All Branches",
+        "Pytyliki Main Auto-Merge Ruleset"
+      ],
+      "open_pr_first_page_count": 75,
+      "draft_pr_first_page_count": 18,
+      "open_pr_count_is_lower_bound": false
+    },
+    {
+      "repository": "Ivan-VHS/Reaper",
+      "active_rulesets": [
+        "Reaper Hyper-Velocity Main"
+      ],
+      "disabled_rulesets": [
+        "Reaper Main Auto-Merge Ruleset"
+      ],
+      "open_pr_first_page_count": 100,
+      "draft_pr_first_page_count": 25,
+      "open_pr_count_is_lower_bound": true
+    },
+    {
+      "repository": "Ivan-VHS/OPlague",
+      "active_rulesets": [
+        "OPlague Hyper-Velocity Main"
+      ],
+      "disabled_rulesets": [
+        "DAK OMEGA - Unrestricted All Branches"
+      ],
+      "open_pr_first_page_count": 76,
+      "draft_pr_first_page_count": 18,
+      "open_pr_count_is_lower_bound": false
+    },
+    {
+      "repository": "Ivan-VHS/VentuSample",
+      "active_rulesets": [
+        "VentuSample Hyper-Velocity Main"
+      ],
+      "disabled_rulesets": [
+        "DAK OMEGA - Unrestricted All Branches",
+        "Main Auto-Merge Ruleset"
+      ],
+      "open_pr_first_page_count": 81,
+      "draft_pr_first_page_count": 19,
+      "open_pr_count_is_lower_bound": false
+    },
+    {
+      "repository": "Ivan-VHS/DAK",
+      "active_rulesets": [
+        "DAK Hyper-Velocity Main"
+      ],
+      "disabled_rulesets": [
+        "Auto-Merge Ruleset",
+        "DAK OMEGA - Unrestricted All Branches"
+      ],
+      "open_pr_first_page_count": 100,
+      "draft_pr_first_page_count": 38,
+      "open_pr_count_is_lower_bound": true
+    },
+    {
+      "repository": "Ivan-VHS/Kaskad",
+      "active_rulesets": [
+        "Kaskad Hyper-Velocity Main"
+      ],
+      "disabled_rulesets": [
+        "Berry"
+      ],
+      "open_pr_first_page_count": 76,
+      "draft_pr_first_page_count": 19,
+      "open_pr_count_is_lower_bound": false
+    },
+    {
+      "repository": "Ivan-VHS/SAM",
+      "active_rulesets": [
+        "SAM"
+      ],
+      "disabled_rulesets": [],
+      "open_pr_first_page_count": 82,
+      "draft_pr_first_page_count": 21,
+      "open_pr_count_is_lower_bound": false
+    },
+    {
+      "repository": "Ivan-VHS/Kungen",
+      "active_rulesets": [
+        "Dojo-do"
+      ],
+      "disabled_rulesets": [],
+      "open_pr_first_page_count": 76,
+      "draft_pr_first_page_count": 18,
+      "open_pr_count_is_lower_bound": false
+    },
+    {
+      "repository": "Ivan-VHS/Potreby",
+      "active_rulesets": [
+        "Fighting"
+      ],
+      "disabled_rulesets": [],
+      "open_pr_first_page_count": 4,
+      "draft_pr_first_page_count": 1,
+      "open_pr_count_is_lower_bound": false
+    }
+  ],
+  "inspected_active_ruleset_details": {
+    "repositories": [
+      "Ivan-VHS/Pytyliki",
+      "Ivan-VHS/Reaper",
+      "Ivan-VHS/OPlague",
+      "Ivan-VHS/DAK",
+      "Ivan-VHS/Potreby"
+    ],
+    "observed_rules": [
+      "deletion"
+    ],
+    "interpretation": "These inspected ruleset definitions prevent branch deletion but do not by themselves establish required reviews or required CI checks. Other branch-protection settings were not verified."
+  },
+  "policy_variance_examples": [
+    {
+      "repository": "Ivan-VHS/Pytyliki",
+      "policy_file": ".github/auto-merge-omega-policy.v1.json",
+      "observed": {
+        "require_human_approval": false,
+        "require_copilot_approval": true,
+        "require_branch_protection": false
+      }
+    },
+    {
+      "repository": "Ivan-VHS/SAM",
+      "policy_file": ".github/auto-merge-omega-policy.v1.json",
+      "observed": {
+        "require_human_approval": true,
+        "require_copilot_approval": false
+      },
+      "note": "Open PR #125 proposes requiring branch protection and preventing bypass; not yet treated as merged configuration."
+    }
+  ],
+  "queue_interpretation": "Counts are a dated first-page snapshot (maximum 100). Where the page contains 100 entries, the count is a lower bound. High counts do not prove that PRs are stale; do not bulk-close or merge without diff, head-SHA, dependency, review, and CI checks."
+}

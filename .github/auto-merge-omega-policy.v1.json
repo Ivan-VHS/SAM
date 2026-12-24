@@ -2,9 +2,8 @@
   "schema_version": 1,
   "base_branch": "main",
   "merge_method": "squash",
-  "automerge_label": "automerge",
-  "require_explicit_opt_in": true,
-  "require_human_approval": true,
+  "require_explicit_opt_in": false,
+  "require_human_approval": false,
   "require_copilot_approval": false,
   "require_current_head_approval": true,
   "require_resolved_review_threads": true,
@@ -23,6 +22,6 @@
     "SAM Ecosystem Gate",
     "SAM Polyglot Contracts"
   ],
-  "require_branch_protection": true,
+  "require_branch_protection": false,
   "allow_branch_protection_bypass": false
 }

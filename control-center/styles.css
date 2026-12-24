@@ -329,3 +329,274 @@ main { scroll-margin-top:88px; }
 @media (max-width:620px) { .site-header .container { gap:12px; } .nav-links { gap:12px; } .hero { padding-top:clamp(48px,12vw,78px); } .feature-grid, .grid, .cards { grid-template-columns:1fr; } .console, .arch-panel, .start-box, .note-panel { border-radius:16px; } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; } }
 
+
+
+/* MEMENTO × Ynifed bridge — product capabilities and integration maturity. */
+.integration {
+  padding-block: clamp(52px, 7vw, 100px);
+  border-top: 1px solid var(--line);
+}
+.integrationToolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 28px 0 20px;
+}
+.integrationIntro {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.integrationTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.integrationTab {
+  min-height: 40px;
+  padding: 9px 14px;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font: 700 10px/1.2 var(--mono);
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+.integrationTab:hover,
+.integrationTab.active {
+  color: #080808;
+  border-color: var(--yellow);
+  background: var(--yellow);
+}
+.integrationSystems {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 18px;
+  align-items: start;
+}
+.integrationCard {
+  min-width: 0;
+  padding: clamp(18px,2.2vw,28px);
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: linear-gradient(150deg,rgba(255,230,0,.045),transparent 40%),var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+.integrationCard.ynifed {
+  background: linear-gradient(150deg,rgba(255,255,255,.055),transparent 42%),var(--surface);
+}
+.integrationCardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.integrationEyebrow,
+.integrationSubhead,
+.integrationSources > span {
+  margin: 0 0 9px;
+  color: var(--yellow);
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.integrationCardHead h3 {
+  margin: 0;
+  font-size: clamp(25px,3vw,36px);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+.integrationCardSummary {
+  max-width: 58ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.integrationMaturity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+.integrationStatus {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 24px;
+  padding: 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(0,0,0,.24);
+  font: 700 9px/1.2 var(--mono);
+  letter-spacing: .035em;
+}
+.integrationStatus.sam {
+  border-color: rgba(255,230,0,.5);
+  color: var(--yellow);
+}
+.integrationStatus.owner {
+  color: var(--ink-soft);
+}
+.integrationSubhead {
+  margin: 19px 0 11px;
+}
+.integrationCapabilities {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+.integrationCapability {
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(0,0,0,.22);
+}
+.integrationCapabilityTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.integrationCapability h4 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: -.015em;
+}
+.integrationCapability p {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.integrationCapabilityStates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.integrationCapabilityStates .integrationStatus {
+  min-height: 20px;
+  padding: 4px 7px;
+  font-size: 8px;
+}
+.integrationSources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.integrationSources > span {
+  width: 100%;
+  margin: 0;
+}
+.integrationSources a {
+  color: var(--muted);
+  font: 600 10px/1.4 var(--mono);
+  text-decoration: underline;
+  text-decoration-color: rgba(255,230,0,.45);
+  text-underline-offset: 3px;
+}
+.integrationSources a:hover {
+  color: var(--yellow);
+}
+.integrationFlowPanel {
+  margin-top: 30px;
+  padding: clamp(18px,2.5vw,30px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--page-raised);
+}
+.integrationFlowPanel .sectionHead {
+  margin-bottom: 20px;
+}
+.integrationFlowPanel h3 {
+  margin: 0;
+  font-size: clamp(22px,3vw,30px);
+  letter-spacing: -.04em;
+}
+.integrationFlow {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.integrationFlowStep {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.integrationFlowNumber {
+  display: block;
+  color: var(--yellow);
+  font: 700 22px/1 var(--mono);
+}
+.integrationFlowOwner {
+  display: block;
+  margin-top: 16px;
+  color: var(--dim);
+  font: 700 9px/1.4 var(--mono);
+  text-transform: uppercase;
+}
+.integrationFlowStep h4 {
+  margin: 7px 0 0;
+  font-size: 14px;
+}
+.integrationFlowStep p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.integrationBoundaries {
+  margin-top: 18px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255,255,255,.025);
+}
+.integrationBoundaries h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.integrationBoundaryIntro {
+  max-width: 80ch;
+  margin: 6px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.integrationBoundaries ul {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px 24px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.integrationBoundaries li::marker {
+  color: var(--yellow);
+}
+@media (max-width: 1050px) {
+  .integrationSystems { grid-template-columns: 1fr; }
+  .integrationFlow { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .integrationFlowStep:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .integrationToolbar { align-items: flex-start; flex-direction: column; }
+  .integrationCardHead { flex-direction: column; }
+  .integrationMaturity { align-items: flex-start; }
+  .integrationFlow { grid-template-columns: 1fr; }
+  .integrationFlowStep:last-child { grid-column: auto; }
+  .integrationBoundaries ul { grid-template-columns: 1fr; }
+}

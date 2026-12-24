@@ -172,11 +172,25 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 
 
 
+
+## MEMENTO × Ynifed integration
+
+SAM exposes a unified context-and-decision bridge while preserving product ownership:
+
+- **MEMENTO** provides typed RIFT records, lifecycle, local snapshots, history and recovery.
+- **Ynifed** provides the decision archive, YNI repository graph, YNQ/NQL contracts, evidence provenance and proof outcomes.
+- **SAM** validates cross-links between context records, decisions and shared evidence; the Control Center shows capability maturity and source contracts.
+
+Open the [MEMENTO × Ynifed capability surface](control-center/index.html#integrations) or read the [integration architecture](docs/integrations/MEMENTO_YNIFED_BRIDGE.md). The bridge contract is [versioned JSON](contracts/memento_ynifed_bridge.v1.json), with Go conformance tests in `cmd/mq-orchestrator/internal/knowledgebridge`.
+
+The current Go bridge is a pure validator. It does not yet provide authenticated CRUD endpoints, remote peer transport, cloud sync, a Z3 solver, or persistence adapters for the complete MEMENTO and Ynifed applications. The existing SAM memory ledger remains a separate local-first metadata adapter; it does not store MEMENTO payload bytes.
+
 ## Documentation and governance
 
 - [Documentation index](docs/README.md) — canonical map of policy, contracts and verification.
 - [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md) — shared editorial and semantic rules.
 - [Documentation control](docs/DOCUMENTATION_CONTROL.md) — SAM-specific gates and source ownership.
+- [Repository Office & Financial Operations 2027](docs/REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md) — records control, operational accounting, FinOps, role separation and audit evidence.
 - [Compression and integrity standard](docs/DOCUMENTATION_COMPRESSION_STANDARD.md) — shared lossless consolidation rules.
 
 ## New contributor resources
@@ -205,6 +219,24 @@ The fleet adapter only requests GitHub auto-merge. It never performs an immediat
 
 The reusable workflow audits YAML structure and repository workflow drift; it does not replace project-specific builds, tests, sanitizers, native toolchains, or release qualification. Those remain owned by each repository.
 
+## Portable application and cross-repository installation
+
+SAM is distributed as **SAM Ecosystem App**: one downloadable source application with the SAM control plane, local Control Center and merge-policy workbench, plus versioned registration contracts for MEMENTO and Ynifed.
+
+- Packaging workflow: [.github/workflows/standalone-release.yml](.github/workflows/standalone-release.yml) creates ZIP and TAR.GZ archives from the exact source commit and attaches them to releases tagged `sam-v*`.
+- Installer and module manifest: [distribution/standalone/](distribution/standalone/).
+- Install into an existing Git checkout: `python distribution/standalone/install.py --repo ../YourProject`.
+- Module registrations are disabled by default. The installer creates a read-only reusable GitHub Actions workflow pinned to the reviewed SAM commit and a local `.sam/modules.v1.json` registry. It does not write credentials, change repository settings, or push files.
+- MEMENTO's SAM-side local metadata ledger is included; payload storage remains local and requires a trusted host adapter. Ynifed is currently an integration contract, not a bundled executable runtime.
+
+See the [portable distribution guide](distribution/standalone/README.md) for installation, verification and module maturity boundaries.
+
+Run the downloadable local application with `python sam_app.py`; it opens the Control Center on loopback. The same package exposes the local CLI and standalone GitHub installer. See the [portable distribution guide](distribution/standalone/README.md).
+
 ## Commercial 66 visual system
 
 This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. SAM identity accent: **Trust Blue** (`#3975A8`). CI eligibility, review, queue and safety states retain their explicit status colors and labels.
+
+## Polyglot Native
+
+Optional native interop module: [ABI, build instructions and project-specific boundaries](modules/polyglot-native/README.md) · [C ABI header](modules/polyglot-native/include/ivhs_polyglot.h) · [smoke test](modules/polyglot-native/tests/polyglot_smoke.c).

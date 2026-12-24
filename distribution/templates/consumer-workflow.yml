@@ -1,0 +1,12 @@
+name: Build SAM Suite bundle
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    uses: Ivan-VHS/SAM/.github/workflows/reusable-suite-bundle.yml@main
+    with:
+      sam-ref: main
+      include-ynifed-source: false

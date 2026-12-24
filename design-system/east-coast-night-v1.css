@@ -1,0 +1,19 @@
+/* East Coast Night Grid v1 — presentation-only polish. */
+:root{--accent:#f2cf55;--accent-2:#f7e8b8;--line:rgba(242,207,85,.22);--ec-edge:rgba(244,239,228,.13);--ec-shadow:0 24px 64px rgba(0,0,0,.34)}
+body{background-image:radial-gradient(ellipse at 82% -10%,rgba(242,207,85,.12),transparent 34rem),radial-gradient(ellipse at 4% 72%,rgba(173,81,72,.09),transparent 28rem),linear-gradient(rgba(244,239,228,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(244,239,228,.025) 1px,transparent 1px);background-size:auto,auto,68px 68px,68px 68px;background-attachment:fixed}
+.site-header{border-bottom-color:var(--ec-edge);box-shadow:0 10px 32px rgba(0,0,0,.18)}
+.brand-mark{border:1px solid rgba(255,255,255,.22);box-shadow:0 0 28px rgba(242,207,85,.18),inset 0 1px rgba(255,255,255,.42)}
+.hero{isolation:isolate}
+.hero::before{content:"";position:absolute;z-index:-1;top:8%;right:0;width:min(28vw,330px);height:72%;opacity:.22;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 13px,rgba(242,207,85,.14) 13px 14px);mask-image:linear-gradient(90deg,transparent,#000)}
+:where(.eyebrow,.section-kicker,.note-tag,.clone-label){color:var(--accent);letter-spacing:.16em;text-transform:uppercase}
+:where(.card,.feature,.console,.note-panel,.clone-panel,.step,.panel-row,.architecture){border-color:var(--ec-edge);box-shadow:0 12px 34px rgba(0,0,0,.16);transition:border-color 180ms ease,box-shadow 180ms ease,transform 180ms ease}
+:where(.card,.feature,.step):hover{border-color:rgba(242,207,85,.42);box-shadow:var(--ec-shadow);transform:translateY(-3px)}
+:where(.primary,.button.primary,.button-primary,.nav-cta){border:1px solid var(--accent);box-shadow:0 8px 26px rgba(242,207,85,.14);transition:transform 160ms ease,box-shadow 160ms ease,filter 160ms ease}
+:where(.primary,.button.primary,.button-primary,.nav-cta):hover{filter:brightness(1.08);box-shadow:0 12px 32px rgba(242,207,85,.2);transform:translateY(-2px)}
+:where(.secondary,.button.secondary){border-color:rgba(244,239,228,.24);transition:border-color 160ms ease,background 160ms ease}
+:where(.secondary,.button.secondary):hover{border-color:var(--accent);background:rgba(242,207,85,.07)}
+.console-head,.panel-foot,.footer-inner{border-color:var(--ec-edge)}
+.signal{box-shadow:0 0 0 4px rgba(242,207,85,.1),0 0 18px rgba(242,207,85,.24)}
+:where(a,button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:720px){.hero::before{width:38vw;opacity:.12}:where(.card,.feature,.step):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}

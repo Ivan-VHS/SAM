@@ -1,0 +1,179 @@
+{
+  "schema": "sam.knowledge-bridge.v1",
+  "title": "MEMENTO × Ynifed",
+  "summary": "MEMENTO сохраняет локальный контекст и жизненный цикл записей. Ynifed структурирует инженерные решения, связи репозиториев, данные и доказательства. SAM объединяет их через проверяемый контракт и показывает зрелость каждого слоя.",
+  "intro": "Общий слой помогает пройти путь от захваченного контекста к обоснованному решению и сохранённой истории. Доменные данные остаются у своих владельцев; SAM отвечает за согласование контрактов, происхождение и операторское представление.",
+  "systems": [
+    {
+      "id": "memento",
+      "name": "MEMENTO",
+      "role": "LOCAL-FIRST CONTEXT & TASK WORKSPACE",
+      "summary": "Задачи, заметки, напоминания и решения как типизированные RIFT-записи. Локальные снимки, история изменений и восстановление сохраняют целостность рабочего контекста.",
+      "ownerStatus": "implemented",
+      "samStatus": "partial",
+      "capabilities": [
+        {
+          "id": "rift-records",
+          "title": "RIFT — типизированные записи",
+          "detail": "Note, Task, Alert, Snapshot и Decision с проверяемой схемой и явным состоянием.",
+          "ownerStatus": "implemented",
+          "samStatus": "contract"
+        },
+        {
+          "id": "lifecycle",
+          "title": "Lifecycle и напоминания",
+          "detail": "Draft → Active → Paused → Archived; due-записи проецируются детерминированно по переданному времени. Это не означает наличие службы доставки уведомлений.",
+          "ownerStatus": "implemented",
+          "samStatus": "contract"
+        },
+        {
+          "id": "capsules",
+          "title": "Capsule snapshots",
+          "detail": "Атомарные локальные снимки с метаданными ревизии и возможностью восстановить контекст.",
+          "ownerStatus": "implemented",
+          "samStatus": "contract"
+        },
+        {
+          "id": "history",
+          "title": "History / Undo / Redo",
+          "detail": "Ограниченная история, восстановление и защита от устаревших изменений.",
+          "ownerStatus": "implemented",
+          "samStatus": "contract"
+        },
+        {
+          "id": "sam-ledger",
+          "title": "SAM local-first memory ledger",
+          "detail": "В SAM уже есть Go-реестр метаданных: непрозрачный local:// reference, SHA-256, purpose, consent reference, expiry, tombstone и запрос удаления. Это не переносит весь MEMENTO runtime в SAM.",
+          "ownerStatus": "partial",
+          "samStatus": "partial"
+        },
+        {
+          "id": "cloud-sync",
+          "title": "Облачная синхронизация и push",
+          "detail": "Удалённая синхронизация и доставка push-уведомлений не включены в подтверждённый профиль возможностей.",
+          "ownerStatus": "not_supported",
+          "samStatus": "not_supported"
+        }
+      ],
+      "sourceLinks": [
+        {
+          "label": "RIFT lifecycle contract",
+          "url": "https://github.com/Ivan-VHS/Reaper/blob/main/ecosystem/memento/rift.rpr"
+        },
+        {
+          "label": "MEMENTO feature inventory",
+          "url": "https://github.com/Ivan-VHS/Reaper/blob/main/frameworks/studio_portfolio.rpr"
+        },
+        {
+          "label": "SAM memory ledger",
+          "url": "https://github.com/Ivan-VHS/SAM/blob/main/cmd/mq-orchestrator/memory_ledger.go"
+        },
+        {
+          "label": "SAM memory SQL schema",
+          "url": "https://github.com/Ivan-VHS/SAM/blob/main/sql/neuro_memory_schema.sql"
+        }
+      ]
+    },
+    {
+      "id": "ynifed",
+      "name": "Ynifed",
+      "role": "DECISION ARCHIVE / YNI GRAPH / PROOF TOOLING",
+      "summary": "Инженерный архив решений с альтернативами и ревизиями, граф репозиториев и зависимостей, типизированные YNQ/NQL-контракты и ограниченный proof-профиль.",
+      "ownerStatus": "implemented",
+      "samStatus": "contract",
+      "capabilities": [
+        {
+          "id": "decision-archive",
+          "title": "Decision Archive",
+          "detail": "Локальная SQLite-хронология, история ревизий и защита от записи поверх устаревшего состояния.",
+          "ownerStatus": "implemented",
+          "samStatus": "contract"
+        },
+        {
+          "id": "yni-graph",
+          "title": "YNI repository graph",
+          "detail": "Узлы, направленные отношения depends_on, relates_to, supersedes, blocks и derived_from; исходный профиль включает C11 lexer/parser/validator и read-only tracer.",
+          "ownerStatus": "implemented",
+          "samStatus": "contract"
+        },
+        {
+          "id": "ynq-nql",
+          "title": "YNQ / NQL data contracts",
+          "detail": "Типизированные поля и записи, ограниченные query plans, проекции, фильтры, сортировка, лимиты и explain/validate операции.",
+          "ownerStatus": "alpha",
+          "samStatus": "contract"
+        },
+        {
+          "id": "proof-core",
+          "title": "Ynifed-Core proof prototype",
+          "detail": "Прототип для поддерживаемого подмножества .ynf с optional Z3. Результаты PROVEN, REFUTED и UNKNOWN не смешиваются; строгий admission принимает только PROVEN.",
+          "ownerStatus": "alpha",
+          "samStatus": "contract"
+        },
+        {
+          "id": "provenance",
+          "title": "Evidence и provenance",
+          "detail": "Идентификаторы источников, дайджесты, ссылки на доказательства, статус проверки и отчёты интеграции.",
+          "ownerStatus": "contract",
+          "samStatus": "contract"
+        },
+        {
+          "id": "cloud-transport",
+          "title": "Cloud sync / service transport",
+          "detail": "Удалённая синхронизация, peer transport и выполнение удалённых операций не входят в подтверждённую реализацию.",
+          "ownerStatus": "not_supported",
+          "samStatus": "not_supported"
+        }
+      ],
+      "sourceLinks": [
+        {
+          "label": "Ynifed system contracts",
+          "url": "https://github.com/Ivan-VHS/Reaper/blob/main/ecosystem/ynifed.rpr"
+        },
+        {
+          "label": "YNI graph contracts",
+          "url": "https://github.com/Ivan-VHS/Reaper/blob/main/ecosystem/ynifed/repository.rpr"
+        },
+        {
+          "label": "Ynifed feature inventory",
+          "url": "https://github.com/Ivan-VHS/Reaper/blob/main/frameworks/studio_portfolio.rpr"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "title": "Capture context",
+      "owner": "MEMENTO / RIFT",
+      "detail": "Создать note, task, alert или snapshot с явным lifecycle и revision."
+    },
+    {
+      "title": "Link decision",
+      "owner": "Ynifed / Decision Archive",
+      "detail": "Связать decision ID, альтернативы, состояние, ревизию и evidence references."
+    },
+    {
+      "title": "Validate structure",
+      "owner": "Ynifed / YNI · YNQ · NQL",
+      "detail": "Проверить граф, типы полей, границы query plan и отсутствие неразрешённых ссылок."
+    },
+    {
+      "title": "Carry proof outcome",
+      "owner": "Ynifed-Core",
+      "detail": "Сохранить PROVEN, REFUTED или UNKNOWN вместе с digest и budget; неизвестный результат не повышать до доказанного."
+    },
+    {
+      "title": "Preserve and present",
+      "owner": "MEMENTO + SAM",
+      "detail": "Связать запись RIFT с решением и источниками; SAM показывает происхождение, зрелость и статус интеграции."
+    }
+  ],
+  "boundaries": [
+    "MEMENTO остаётся владельцем task/memo/alert lifecycle, Capsule snapshots и native persistence; SAM memory ledger — отдельный metadata bridge.",
+    "Ynifed остаётся владельцем decision archive, YNI/YNQ semantics and proof tooling; SAM проверяет мостовые структуры, но не становится Ynifed runtime.",
+    "RIFT payload bytes остаются в локальном хранилище: SAM хранит только opaque references, hashes, consent metadata, purpose и expiry.",
+    "Revocation создаёт tombstone и deletion request. Физическое удаление считается завершённым только после подтверждения доверенного local storage adapter.",
+    "Proof outcomes сохраняют трёхзначную семантику. UNKNOWN и REFUTED никогда не интерпретируются как PROVEN.",
+    "Каталог и общий workflow — операторская поверхность и контракт интеграции, а не утверждение о подключённой удалённой синхронизации или end-to-end CRUD."
+  ]
+}
