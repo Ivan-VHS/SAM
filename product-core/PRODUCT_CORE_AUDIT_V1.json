@@ -1,0 +1,196 @@
+{
+  "schema": "ivhs.product-core-audit.v1",
+  "version": 1,
+  "audited_at": "2026-12-22",
+  "repository": "Ivan-VHS/SAM",
+  "branch": "feat/product-core-audit-v1",
+  "main_application": {
+    "name": "Gatehouse Merge Control Center",
+    "entrypoint": "cmd/mq-orchestrator/main.go",
+    "role": "Политический и операционный центр merge queues с безопасным запросом auto-merge."
+  },
+  "selection_policy": "Выбраны 10–22 доменных подсистемы, которые формируют самостоятельную ценность главного приложения; каталоги, темы и CI-инструменты не считаются отдельными пользовательскими продуктами.",
+  "evidence_sources": [
+    "README.md",
+    "PRODUCT_SYSTEM.md",
+    "CONTROL_CENTER.md",
+    "control-center/catalog.json"
+  ],
+  "status_legend": {
+    "primary": "В каталоге отмечено как primary; это не равнозначно release-verified.",
+    "host": "Host-side приложение/поверхность существует; native OS/runtime готовность этим не доказывается.",
+    "partial": "Реализация обозначена как частичная.",
+    "tool": "Вспомогательный инструмент или команда.",
+    "docs": "Документ, контракт, каталог или спецификация; самостоятельный runtime не подтверждён."
+  },
+  "application_level_acceptance": [
+    "Единый versioned API и схема данных; UI не дублирует доменную логику.",
+    "Полный пользовательский workflow: создать, открыть, изменить, сохранить, экспортировать/восстановить собственные данные.",
+    "Состояния loading/empty/error/permission-denied/offline/recovery и стабильные коды ошибок.",
+    "Позитивные, негативные, граничные и миграционные тесты; воспроизводимый CI gate.",
+    "Документация, упаковка, backward-compatibility и доказательство запуска на заявленных платформах."
+  ],
+  "audit_notes": [
+    "SAM may request GitHub auto-merge only. The provider remains authoritative for the final merge; no bypass, immediate merge or protection weakening is permitted."
+  ],
+  "selected_module_count": 13,
+  "modules": [
+    {
+      "priority": 1,
+      "id": "gatehouse",
+      "name": "Gatehouse Operations Centre",
+      "observed_status": "partial",
+      "source_paths": [
+        "cmd/mq-orchestrator/main.go",
+        "tools/samctl.py"
+      ],
+      "product_role": "Главная поверхность для PR intake, eligibility, queue and receipts.",
+      "next_productization_step": "Свести CLI/service/dashboard к одному typed domain API и persisted workspace."
+    },
+    {
+      "priority": 2,
+      "id": "intake",
+      "name": "Pull Request Intake",
+      "observed_status": "partial",
+      "source_paths": [
+        "src",
+        "cmd/mq-orchestrator"
+      ],
+      "product_role": "Снимки PR, branch, author, labels и target.",
+      "next_productization_step": "Сохранять provider snapshot, source version и collected_at freshness."
+    },
+    {
+      "priority": 3,
+      "id": "policy",
+      "name": "Merge Gate Policy",
+      "observed_status": "docs",
+      "source_paths": [
+        "contracts/merge_gate.v1.json",
+        "src/ts/merge-gate.ts"
+      ],
+      "product_role": "Pure policy decision с reason codes и fail-closed behavior.",
+      "next_productization_step": "Единая conformance suite для Go/TS/Rust и schema evolution."
+    },
+    {
+      "priority": 4,
+      "id": "queue",
+      "name": "Queue Planner",
+      "observed_status": "partial",
+      "source_paths": [
+        "cmd/mq-orchestrator",
+        "cmd/mq-orchestrator/memory_ledger.go"
+      ],
+      "product_role": "Очередь, dependencies, leases и idempotency.",
+      "next_productization_step": "Transactional persistent queue, cancellation/retry and idempotency tests."
+    },
+    {
+      "priority": 5,
+      "id": "graph",
+      "name": "Affected Change Graph",
+      "observed_status": "partial",
+      "source_paths": [
+        "src/rust/affected_graph.rs"
+      ],
+      "product_role": "Граф затронутых компонентов и конфликтных зависимостей.",
+      "next_productization_step": "Cycle-safe graph, confidence labels and evidence-linked impact explanation."
+    },
+    {
+      "priority": 6,
+      "id": "tests",
+      "name": "Predictive Test Impact",
+      "observed_status": "partial",
+      "source_paths": [
+        "src",
+        "cmd/mq-orchestrator"
+      ],
+      "product_role": "Выбор релевантных тестов по изменённым компонентам.",
+      "next_productization_step": "Не пропускать required checks; predicted selection дополняет обязательный CI, но не заменяет его."
+    },
+    {
+      "priority": 7,
+      "id": "reviews",
+      "name": "Review and Check Snapshot",
+      "observed_status": "partial",
+      "source_paths": [
+        "src",
+        "contracts"
+      ],
+      "product_role": "Текущие approvals, unresolved threads, checks и branch rules.",
+      "next_productization_step": "Head-SHA binding, stale evidence detection and freshness thresholds."
+    },
+    {
+      "priority": 8,
+      "id": "adapters",
+      "name": "GitHub Provider Adapter",
+      "observed_status": "partial",
+      "source_paths": [
+        "scripts/fleet_automerge.sh",
+        "src",
+        "cmd"
+      ],
+      "product_role": "Authenticated provider reads and narrowly-scoped writes.",
+      "next_productization_step": "Timeout, rate limit, pagination, webhook reconciliation and host-result polling."
+    },
+    {
+      "priority": 9,
+      "id": "automerge",
+      "name": "Safe Auto-Merge Actuator",
+      "observed_status": "tool",
+      "source_paths": [
+        "scripts/fleet_automerge.sh",
+        "tools/samctl.py"
+      ],
+      "product_role": "Только запрос host auto-merge после policy approval.",
+      "next_productization_step": "Запрет direct merge/force-push/protection bypass; observe final host result."
+    },
+    {
+      "priority": 10,
+      "id": "ledger",
+      "name": "Queue Memory Ledger",
+      "observed_status": "partial",
+      "source_paths": [
+        "cmd/mq-orchestrator/memory_ledger.go",
+        "sql"
+      ],
+      "product_role": "Персистентное состояние, lease и idempotency key.",
+      "next_productization_step": "SQL transactions, crash recovery, concurrency and deduplication tests."
+    },
+    {
+      "priority": 11,
+      "id": "receipts",
+      "name": "Decision Receipts and Audit",
+      "observed_status": "partial",
+      "source_paths": [
+        "cmd/mq-orchestrator",
+        "sql"
+      ],
+      "product_role": "Почему PR принят/отклонён и какие snapshots повлияли на решение.",
+      "next_productization_step": "Immutable decision receipt bound to policy version, PR head SHA and evidence."
+    },
+    {
+      "priority": 12,
+      "id": "operator",
+      "name": "Policy Configuration and CLI",
+      "observed_status": "primary",
+      "source_paths": [
+        "tools/samctl.py",
+        "contracts",
+        "Makefile"
+      ],
+      "product_role": "Управление policy, diagnostics и operator workflows.",
+      "next_productization_step": "Schema validation, dry-run, diff, export/import and role-scoped writes."
+    },
+    {
+      "priority": 13,
+      "id": "observability",
+      "name": "Queue Observability",
+      "observed_status": "partial",
+      "source_paths": [
+        "cmd/mq-orchestrator",
+        "src"
+      ],
+      "product_role": "Состояние очереди, blocks, timings и provider health.",
+      "next_productization_step": "Structured events, metrics, trace IDs and actionable failure codes."
+    }
+  ]
+}

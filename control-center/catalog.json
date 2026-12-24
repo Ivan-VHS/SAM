@@ -43,6 +43,90 @@
       ]
     },
     {
+      "id": "product-core",
+      "title": "Основные подсистемы главного приложения",
+      "items": [
+        {
+          "name": "Gatehouse Operations Centre",
+          "path": "cmd/mq-orchestrator/main.go",
+          "detail": "Главная поверхность для PR intake, eligibility, queue and receipts. Следующий шаг: Свести CLI/service/dashboard к одному typed domain API и persisted workspace.",
+          "status": "partial"
+        },
+        {
+          "name": "Pull Request Intake",
+          "path": "src",
+          "detail": "Снимки PR, branch, author, labels и target. Следующий шаг: Сохранять provider snapshot, source version и collected_at freshness.",
+          "status": "partial"
+        },
+        {
+          "name": "Merge Gate Policy",
+          "path": "contracts/merge_gate.v1.json",
+          "detail": "Pure policy decision с reason codes и fail-closed behavior. Следующий шаг: Единая conformance suite для Go/TS/Rust и schema evolution.",
+          "status": "docs"
+        },
+        {
+          "name": "Queue Planner",
+          "path": "cmd/mq-orchestrator",
+          "detail": "Очередь, dependencies, leases и idempotency. Следующий шаг: Transactional persistent queue, cancellation/retry and idempotency tests.",
+          "status": "partial"
+        },
+        {
+          "name": "Affected Change Graph",
+          "path": "src/rust/affected_graph.rs",
+          "detail": "Граф затронутых компонентов и конфликтных зависимостей. Следующий шаг: Cycle-safe graph, confidence labels and evidence-linked impact explanation.",
+          "status": "partial"
+        },
+        {
+          "name": "Predictive Test Impact",
+          "path": "src",
+          "detail": "Выбор релевантных тестов по изменённым компонентам. Следующий шаг: Не пропускать required checks; predicted selection дополняет обязательный CI, но не заменяет его.",
+          "status": "partial"
+        },
+        {
+          "name": "Review and Check Snapshot",
+          "path": "src",
+          "detail": "Текущие approvals, unresolved threads, checks и branch rules. Следующий шаг: Head-SHA binding, stale evidence detection and freshness thresholds.",
+          "status": "partial"
+        },
+        {
+          "name": "GitHub Provider Adapter",
+          "path": "scripts/fleet_automerge.sh",
+          "detail": "Authenticated provider reads and narrowly-scoped writes. Следующий шаг: Timeout, rate limit, pagination, webhook reconciliation and host-result polling.",
+          "status": "partial"
+        },
+        {
+          "name": "Safe Auto-Merge Actuator",
+          "path": "scripts/fleet_automerge.sh",
+          "detail": "Только запрос host auto-merge после policy approval. Следующий шаг: Запрет direct merge/force-push/protection bypass; observe final host result.",
+          "status": "tool"
+        },
+        {
+          "name": "Queue Memory Ledger",
+          "path": "cmd/mq-orchestrator/memory_ledger.go",
+          "detail": "Персистентное состояние, lease и idempotency key. Следующий шаг: SQL transactions, crash recovery, concurrency and deduplication tests.",
+          "status": "partial"
+        },
+        {
+          "name": "Decision Receipts and Audit",
+          "path": "cmd/mq-orchestrator",
+          "detail": "Почему PR принят/отклонён и какие snapshots повлияли на решение. Следующий шаг: Immutable decision receipt bound to policy version, PR head SHA and evidence.",
+          "status": "partial"
+        },
+        {
+          "name": "Policy Configuration and CLI",
+          "path": "tools/samctl.py",
+          "detail": "Управление policy, diagnostics и operator workflows. Следующий шаг: Schema validation, dry-run, diff, export/import and role-scoped writes.",
+          "status": "primary"
+        },
+        {
+          "name": "Queue Observability",
+          "path": "cmd/mq-orchestrator",
+          "detail": "Состояние очереди, blocks, timings и provider health. Следующий шаг: Structured events, metrics, trace IDs and actionable failure codes.",
+          "status": "partial"
+        }
+      ]
+    },
+    {
       "id": "modules",
       "title": "Встроенные модули и распространение",
       "items": [
