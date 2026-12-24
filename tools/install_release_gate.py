@@ -35,7 +35,7 @@ def evaluate_evidence(data: Any) -> dict[str, Any]:
         raise GateError(f"evidence fields must be exactly {sorted(fields)}")
     if data["schema"] != SCHEMA:
         raise GateError(f"schema must be {SCHEMA}")
-    if data["channel"] not in {"nightly", "beta", "stable"}:
+    if not isinstance(data["channel"], str) or data["channel"] not in {"nightly", "beta", "stable"}:
         raise GateError("unsupported release channel")
     if not isinstance(data["repository"], str) or not re.fullmatch(
             r"Ivan-VHS/[A-Za-z0-9_.-]+", data["repository"]):
@@ -56,7 +56,7 @@ def evaluate_evidence(data: Any) -> dict[str, Any]:
     if not isinstance(checks, dict) or set(checks) != set(_CHECKS):
         raise GateError(f"checks must contain exactly {list(_CHECKS)}")
     for name, status in checks.items():
-        if status not in {"passed", "failed", "unknown"}:
+        if not isinstance(status, str) or status not in {"passed", "failed", "unknown"}:
             raise GateError(f"unsupported check status for {name}")
     for field in ("review_approvals", "mirror_readbacks"):
         if not isinstance(data[field], int) or isinstance(data[field], bool) or data[field] < 0:
@@ -71,7 +71,7 @@ def evaluate_evidence(data: Any) -> dict[str, Any]:
             reasons.append(f"{name}_{checks[name]}")
     if data["channel"] == "stable":
         if data["review_approvals"] < 2:
-            reasons.append("stable_requires_two_independent_approvals")
+            reasons.append("stable_requires_two_approvals")
         if data["mirror_readbacks"] < 3:
             reasons.append("stable_requires_three_mirror_readbacks")
         if not data["rollback_target"]:
