@@ -1,19 +1,23 @@
 name: Merge Conveyor
 
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   pull_request_review:
     types: [submitted, edited, dismissed]
   workflow_run:
     workflows:
+      - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
+      - "CodeQL Security Analysis"
+      - "Secret history scan"
+      - "Workflow Static Analysis"
+      - "Fast Feedback Quality Gate"
       - "Orchestration Contract"
     types: [completed]
   push:
-    branches: [main]
-    paths:
-      - ".github/auto-merge-omega.sh"
-      - ".github/auto-merge-omega-policy.v1.json"
-      - ".github/workflows/merge-conveyor.yml"
+    branches-ignore: [main]
   schedule:
     - cron: "55 */6 * * *"
   workflow_dispatch:
@@ -30,17 +34,18 @@ jobs:
   verified-mainline-consolidation:
     name: Auto-Merge Eligibility
     if: >-
-      (github.event_name != 'workflow_run' ||
-       github.event.workflow_run.head_branch != 'main') &&
-      (
-        github.event_name == 'push' ||
-        github.event_name == 'schedule' ||
-        github.event_name == 'workflow_dispatch' ||
-        github.event_name == 'workflow_run' ||
-        (github.event_name == 'pull_request_review' &&
-         github.event.pull_request.base.ref == 'main' &&
-         github.event.pull_request.head.repo.full_name == github.repository)
-      )
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.name != 'Merge Conveyor' &&
+       github.event.workflow_run.head_branch != 'main') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.base.ref == 'main' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'pull_request_review' &&
+       github.event.pull_request.base.ref == 'main' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -63,7 +68,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER_FILTER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || '' }}
           TARGET_PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || '' }}
-          TARGET_HEAD_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          TARGET_HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.head_commit.id || '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -72,9 +77,15 @@ jobs:
             .schema_version == 1 and
             .base_branch == "main" and
             .merge_method == "squash" and
-            (.require_human_approval == true or .require_copilot_approval == true) and
+            .require_human_approval == true and
+            .require_copilot_approval == false and
+            .require_branch_protection == true and
+            .allow_branch_protection_bypass == false and
             .require_current_head_approval == true and
             .require_resolved_review_threads == true and
+            .require_explicit_opt_in == true and
+            .automerge_label == "automerge" and
+            (.blocking_labels | type == "array" and length > 0) and
             (.required_workflows | type == "array" and length > 0)
           ' .github/auto-merge-omega-policy.v1.json >/dev/null
           bash .github/auto-merge-omega.sh

@@ -21,6 +21,13 @@
   ],
   "required_workflows": [
     "SAM Ecosystem Gate",
-    "SAM Polyglot Contracts"
-  ]
+    "SAM Polyglot Contracts",
+    "CodeQL Security Analysis",
+    "Secret history scan",
+    "Workflow Static Analysis",
+    "Fast Feedback Quality Gate",
+    "Orchestration Contract"
+  ],
+  "require_branch_protection": true,
+  "allow_branch_protection_bypass": false
 }
