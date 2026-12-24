@@ -30,7 +30,7 @@ jobs:
       - name: Validate standalone installer
         run: |
           python3 -m unittest discover -s distribution/standalone/tests -v
-          python3 -m unittest discover -s tests -p 'test_sam_commit_refs.py' -v
+          python3 -m unittest discover -s tests -p 'test_sam_*.py' -v
       - name: Build ZIP and TAR.GZ distributions
         shell: bash
         run: |
