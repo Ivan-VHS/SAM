@@ -114,8 +114,8 @@ function updateTime() {
 function showPage(name) {
   if (!PAGE_TITLES[name]) return;
   state.page = name;
-  $$(".page").forEach(page => page.classList.toggle("active", page.id === "page-" + name));
-  $$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === name));
+  $$$(".page").forEach(page => page.classList.toggle("active", page.id === "page-" + name));
+  $$$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === name));
   $("#page-breadcrumb").textContent = PAGE_TITLES[name];
   if (!state.loaded.has(name)) loadPage(name);
   else if (name === "repositories") renderRepoGrid();
@@ -1061,8 +1061,8 @@ async function runLocalAudit() {
 }
 
 function wire() {
-  $(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
-  $("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
+  $$(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
+  $$("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
   $("#refresh-button").addEventListener("click", refreshCurrent);
   $("#system-refresh").addEventListener("click", async () => { await renderSystem(); updateTime(); });
   $("#dry-run-button").addEventListener("click", runDryRun);
