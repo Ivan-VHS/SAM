@@ -111,6 +111,11 @@ function showPage(name) {
   $$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === name));
   $("#page-breadcrumb").textContent = PAGE_TITLES[name];
   if (!state.loaded.has(name)) loadPage(name);
+  else if (name === "repositories") renderRepoGrid();
+  else if (name === "pulls") renderPulls();
+  else if (name === "runs") renderRuns();
+  else if (name === "issues") renderIssues();
+  else if (name === "releases") renderReleases();
 }
 
 function renderMetric(label, value, caption, tone = "") {
