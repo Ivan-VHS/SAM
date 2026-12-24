@@ -158,6 +158,5 @@ func main() {
 		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
 		Title: "feat(queue): add speculative planner",
 	}
-	fmt.Printf("SAM queue gate: %+v
-", mergegate.EvaluateCanQueue(policy))
+	fmt.Println("SAM queue gate:", mergegate.EvaluateCanQueue(policy))
 }
