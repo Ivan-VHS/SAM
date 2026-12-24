@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -279,6 +280,7 @@ def build(args: argparse.Namespace) -> Path:
         '#!/usr/bin/env sh\nset -eu\ncd "$(dirname "$0")"\nexec python3 suite.py "$@"\n',
         encoding="utf-8",
     )
+    os.chmod(package / "run-suite.sh", 0o755)
     (package / "run-suite.ps1").write_text(
         "$ErrorActionPreference = 'Stop'\nSet-Location $PSScriptRoot\npy -3 suite.py @args\nexit $LASTEXITCODE\n",
         encoding="utf-8",
