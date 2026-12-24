@@ -16,7 +16,7 @@
 | Persistence | sql/ | Repository targets, attempts и audit constraints |
 | Remote-effect boundary | scripts/fleet_automerge.sh | Единственный adapter, который запрашивает GitHub auto-merge |
 | Интерфейсы | control-center/, design-system/, site/ | Host UI, styles и presentation |
-| Инструментарий | tools/, scripts/ | Validation и локальные engineering helpers |
+| Инструментарий | tools/, scripts/ | Validation и локальные engineering helpers |\n| Операционное управление | docs/REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md, contracts/, sql/ | Канонические реестры, роли, изменения, ресурсный учёт и доказательства; без дублирования контрактов и SQL-журналов |
 | Автоматизация | .github/workflows/ | CI, contract, language и publication gates |
 
 ## Границы владения
@@ -32,4 +32,4 @@
 2. Переносы проверять через Makefile, language conformance, workflow paths и contract references.
 3. Не создавать второй исполняемый GitHub adapter.
 4. Любой remote effect должен быть permission-scoped, идемпотентным и audit-logged.
-5. Для новых языковых реализаций обязательны общие vectors и parity tests.
+5. Для новых языковых реализаций обязательны общие vectors и parity tests.\n6. Реестры должны ссылаться на канонический контракт или журнал; не создавать копии merge policy, merge attempts и audit events.\n7. Операционный стандарт описывает контроль, но сам по себе не доказывает наличие автоматизации или live GitHub settings.
