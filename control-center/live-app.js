@@ -348,8 +348,15 @@ function renderReleases() {
     card.append(node("p", "release-tag", item.tag_name || "Без тега"));
     card.append(node("p", "release-date", dateLabel(item.published_at || item.created_at)));
     const foot = node("div", "release-foot");
-    foot.append(pill(item.prerelease ? "Pre-release" : "Published", item.prerelease ? "warning" : "success"));
+    foot.append(pill(item.draft ? "Draft" : item.prerelease ? "Pre-release" : "Published",
+      item.draft ? "warning" : item.prerelease ? "warning" : "success"));
     foot.append(safeLink(item.html_url, "Открыть выпуск ↗"));
+    if (item.draft) {
+      const publish = node("button", "small-action", "Опубликовать");
+      publish.type = "button";
+      publish.addEventListener("click", () => publishReleaseAction(item));
+      foot.append(publish);
+    }
     card.append(foot);
     root.append(card);
   });
@@ -405,6 +412,7 @@ async function loadPage(name) {
       await loadCollection("issues");
       renderIssues();
     } else if (name === "releases") {
+      populateRepoSelect("#release-repo");
       await loadCollection("releases");
       renderReleases();
     } else if (name === "system") {
@@ -1196,6 +1204,46 @@ async function commentIssueAction() {
   if (result) $("#issue-comment-body").value = "";
 }
 
+
+async function createDraftReleaseAction() {
+  const repo = selectedRepo("#release-repo");
+  const tag = $("#release-tag").value.trim();
+  const name = $("#release-name").value.trim();
+  const body = $("#release-notes").value;
+  const prerelease = $("#release-prerelease").checked;
+  if (!tag) throw new Error("Укажите тег релиза.");
+  const result = await confirmedPost(
+    "Создать draft release?",
+    "GitHub подготовит черновик выпуска " + tag + " в " + repo + ". Публичная публикация не выполняется.",
+    "Создать draft", "/api/releases/create-draft",
+    {repo, tag, name, body, prerelease}, "Draft release создан."
+  );
+  if (result) {
+    $("#release-tag").value = "";
+    $("#release-name").value = "";
+    $("#release-notes").value = "";
+    $("#release-prerelease").checked = false;
+    state.loaded.delete("releases");
+    await loadPage("releases");
+  }
+}
+
+async function publishReleaseAction(item) {
+  const repo = repoName(item);
+  const accepted = await confirmAction(
+    "Опубликовать release?",
+    "Draft release " + (item.tag_name || item.name) + " в " + repo + " станет опубликованным и видимым как выпуск проекта.",
+    "Опубликовать"
+  );
+  if (!accepted) return;
+  try {
+    await postAction("/api/releases/publish", {repo, release_id: String(item.id)});
+    notify("Release опубликован.", "success");
+    state.loaded.delete("releases");
+    await loadPage("releases");
+  } catch (error) { notify("Не удалось опубликовать release: " + error.message, "error"); }
+}
+
 function wire() {
   $$(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
   $$("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
@@ -1216,6 +1264,7 @@ function wire() {
   $("#run-filter").addEventListener("change", renderRuns);
   $("#issue-search").addEventListener("input", renderIssues);
   $("#release-search").addEventListener("input", renderReleases);
+  $("#release-create").addEventListener("click", () => createDraftReleaseAction().catch(error => notify(error.message, "error")));
 
   $("#branch-repo").addEventListener("change", () => loadBranches(selectedRepo("#branch-repo")).catch(error => notify(error.message, "error")));
   $("#branch-search").addEventListener("input", renderBranches);
