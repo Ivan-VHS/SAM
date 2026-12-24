@@ -127,7 +127,7 @@ def collection(kind: str, repo: str) -> list[dict]:
             payload = [item for item in payload if isinstance(item, dict) and "pull_request" not in item]
         if not isinstance(payload, list):
             return []
-        return [{"repository": repo, **item} for item in payload if isinstance(item, dict)]
+        return [{"_repository": repo, **item} for item in payload if isinstance(item, dict)]
 
     return cache(kind + ":" + repo, load)
 
@@ -186,7 +186,7 @@ def all_items(kind: str, repo: str | None) -> list[dict]:
         try:
             result.extend(collection(kind, target))
         except ApiError as exc:
-            result.append({"repository": target, "error": str(exc)})
+            result.append({"_repository": target, "error": str(exc)})
     return result
 
 
