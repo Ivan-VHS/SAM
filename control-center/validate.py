@@ -173,7 +173,7 @@ def main():
         return 2
 
     validate_catalog(data, errors)
-    for asset in ("index.html", "styles.css", "app.js", "live.css", "live-app.js", "server.py", "test_server.py"):
+    for asset in ("index.html", "styles.css", "app.js", "live.css", "live-app.js", "server.py", "test_server.py", "README.md", "OPERATIONS_MATRIX.md"):
         if not (CATALOG_FILE.parent / asset).is_file():
             errors.append("missing Control Center asset: " + asset)
 
