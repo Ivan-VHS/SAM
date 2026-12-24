@@ -369,10 +369,27 @@ def delete_branch(repo: str, name: str) -> dict:
     info = api(f"/repos/{repo}/branches/{quote(name, safe='')}")
     if info.get("protected"):
         raise ApiError("Protected branches cannot be deleted from SAM.", 409)
-    api_write("DELETE", f"/repos/{repo}/git/refs/heads/{quote(name, safe='/')}")
+    api_write("DELETE", f"/repos/{repo}/git/refs/heads/{quote(name, safe='')}")
     record_event(repo, "branch.delete", name)
     return {"success": True, "repository": repo, "branch": name}
 
+
+
+def compare_branches(repo: str, base: str, head: str) -> dict:
+    repo = allowed_repo(repo)
+    base = safe_branch_name(base)
+    head = safe_branch_name(head)
+    result = api(f"/repos/{repo}/compare/{quote(base, safe='')}...{quote(head, safe='')}")
+    return {
+        "repository": repo, "base": base, "head": head,
+        "status": result.get("status"), "ahead_by": result.get("ahead_by"),
+        "behind_by": result.get("behind_by"), "total_commits": result.get("total_commits"),
+        "files": [{
+            "filename": item.get("filename"), "status": item.get("status"),
+            "additions": item.get("additions"), "deletions": item.get("deletions"),
+            "changes": item.get("changes"),
+        } for item in result.get("files", []) if isinstance(item, dict)],
+    }
 
 def access_snapshot(repo: str) -> dict:
     repo = allowed_repo(repo)
@@ -631,8 +648,6 @@ def change_doc(repo: str, path: str, title: str, body: str, content: str) -> dic
     base_sha = (base_ref.get("object") or {}).get("sha")
     if not isinstance(base_sha, str):
         raise ApiError("Default branch head is unavailable.", 502)
-    branch = "sam/docs/" + time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-" + str(os.getpid())
-    api_write("POST", f"/repos/{repo}/git/refs", {"ref": "refs/heads/" + branch, "sha": base_sha})
     prior_sha = None
     try:
         previous = api(f"/repos/{repo}/contents/{quote(path, safe='/')}?ref={quote(base, safe='')}")
@@ -643,6 +658,8 @@ def change_doc(repo: str, path: str, title: str, body: str, content: str) -> dic
     except ApiError as exc:
         if "404" not in str(exc):
             raise
+    branch = "sam/docs/" + time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-" + str(time.time_ns())[-8:]
+    api_write("POST", f"/repos/{repo}/git/refs", {"ref": "refs/heads/" + branch, "sha": base_sha})
     payload = {"message": "docs: " + title.strip(),
                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
                "branch": branch}
@@ -789,6 +806,14 @@ class Handler(BaseHTTPRequestHandler):
                         except ApiError as exc:
                             items.append({"repository": target, "error": str(exc)})
                     self.send_json({"items": items})
+                return
+            if route == "/api/branches/compare":
+                repo = query.get("repo", [None])[0]
+                base = query.get("base", [None])[0]
+                head = query.get("head", [None])[0]
+                if not repo or not base or not head:
+                    raise ApiError("Repository, base, and head branch are required.", 400)
+                self.send_json(compare_branches(repo, base, head))
                 return
             if route == "/api/workflows":
                 repo = query.get("repo", [None])[0]
