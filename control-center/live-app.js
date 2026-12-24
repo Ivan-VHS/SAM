@@ -726,7 +726,45 @@ async function loadReviewDetails() {
   ]);
   root.append(node("h3", "subsection-title", "Inline-комментарии"));
   root.append(comments.length ? makeTable(["Пользователь", "Файл", "Строка", "Комментарий", "Дата"], comments) : node("p", "empty-state", "Inline-комментариев нет."));
+  root.append(node("h3", "subsection-title", "Review threads"));
+  const threads = result.review_threads || [];
+  threads.forEach(thread => {
+    const item = node("div", "review-thread");
+    const details = node("div", "review-thread-main");
+    details.append(
+      node("strong", "", (thread.path || "Файл") + (thread.line ? ":" + thread.line : "")),
+      node("small", "", thread.isResolved ? "Resolved" : "Unresolved")
+    );
+    const firstComment = thread.comments?.nodes?.[0];
+    if (firstComment) details.append(node("p", "", (firstComment.author?.login || "reviewer") + ": " + (firstComment.body || "")));
+    const toggle = node("button", "small-action", thread.isResolved ? "Снова открыть" : "Resolve");
+    toggle.type = "button";
+    toggle.addEventListener("click", () => toggleReviewThread(thread));
+    item.append(details, toggle);
+    root.append(item);
+  });
+  if (!threads.length) root.append(node("p", "empty-state", result.review_threads_error || "Review threads не обнаружены или недоступны."));
+  if (result.review_threads_truncated) root.append(node("p", "hint", "Показаны первые 100 review threads; полный список доступен в GitHub."));
   root.append(node("p", "hint", "GitHub остаётся источником истины для состояния review threads и окончательного допуска к merge."));
+}
+
+async function toggleReviewThread(thread) {
+  const repo = selectedRepo("#review-repo");
+  const number = Number($("#review-pr").value);
+  const resolved = !thread.isResolved;
+  const accepted = await confirmAction(
+    resolved ? "Пометить обсуждение решённым?" : "Снова открыть обсуждение?",
+    "GitHub обновит состояние inline review thread в PR #" + number + ". Это влияет на состояние review discussion и может влиять на merge gate.",
+    resolved ? "Resolve thread" : "Reopen thread"
+  );
+  if (!accepted) return;
+  try {
+    await postAction("/api/reviews/thread", {
+      repo, pr_number: number, thread_id: thread.id, resolved
+    });
+    notify(resolved ? "Обсуждение отмечено решённым." : "Обсуждение снова открыто.", "success");
+    await loadReviewDetails();
+  } catch (error) { notify("Не удалось изменить review thread: " + error.message, "error"); }
 }
 
 async function submitReviewAction() {
