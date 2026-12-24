@@ -51,6 +51,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate the bundle builder
+        working-directory: components/SAM
+        run: |
+          python -m py_compile distribution/build_suite.py distribution/suite.py
+          python -m unittest discover -s distribution/tests -v
       - name: Test MEMENTO browser policy
         working-directory: components/Reaper
         run: node --test applications/memento/tests/*.test.mjs
@@ -68,6 +73,10 @@ jobs:
           args=(--sam-dir components/SAM --reaper-dir components/Reaper --output dist)
           if [[ -d components/Ynifed ]]; then args+=(--ynifed-dir components/Ynifed); fi
           python components/SAM/distribution/build_suite.py "${args[@]}"
+      - name: Smoke-test the generated bundle
+        run: |
+          python dist/SAM-Suite-0.1.0/suite.py doctor
+          python dist/SAM-Suite-0.1.0/suite.py ynifed
       - name: Upload portable ZIP
         uses: actions/upload-artifact@v4
         with:
