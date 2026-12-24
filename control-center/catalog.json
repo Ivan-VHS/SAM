@@ -7,8 +7,8 @@
   "description": "SAM объединяет контроль репозиториев, проверку CI/workflow, merge policy, локальную память MEMENTO и интеграционный контур Ynifed. GitHub остаётся финальным арбитром auto-merge.",
   "mainApplication": {
     "name": "SAM Ecosystem App",
-    "path": "distribution/standalone/README.md",
-    "role": "Единое распространяемое приложение, CLI, Control Center и установщик для сторонних репозиториев.",
+    "path": "sam_app.py",
+    "role": "Основная точка запуска локального Control Center и встроенных рабочих поверхностей.",
     "status": "primary"
   },
   "groups": [
@@ -16,6 +16,12 @@
       "id": "apps",
       "title": "Системные приложения",
       "items": [
+        {
+          "name": "SAM Local App Launcher",
+          "path": "sam_app.py",
+          "detail": "Единый запуск Control Center и локальных рабочих панелей через loopback-only HTTP server.",
+          "status": "primary"
+        },
         {
           "name": "SAM Queue Kit",
           "path": "mini-apps/index.html",
