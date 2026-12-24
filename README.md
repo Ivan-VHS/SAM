@@ -181,15 +181,17 @@ gh auth login
 make sam-app
 ~~~
 
-Open http://127.0.0.1:4173. The Control Center consolidates repository inventory, pull requests, GitHub Actions, issues, releases, policy-driven Auto-Merge requests and governance into one interface. The local API uses the authenticated GitHub CLI session; credentials never enter browser JavaScript.
+Open http://127.0.0.1:4173. The Control Center unifies repository inventory, branches, pull requests and reviews, GitHub Actions workflows, issues, releases, access governance, Markdown documentation, local hygiene audits, resource accounting and policy-driven Auto-Merge in one interface.
 
-Run its API, frontend and security-boundary checks:
+Operations that can mutate GitHub require explicit confirmation and run through the authenticated local GitHub CLI session. SAM never sends a credential to browser JavaScript. Repository access is constrained by the explicit fleet allow-list. Documentation writes are prepared in a separate branch and pull request; branch protection and rulesets are not weakened or silently rewritten.
+
+The application records local operation receipts, shows partial-permission errors, and distinguishes measured repository/workflow/artifact quantities from actual GitHub billing. See [Control Center operations and security guide](control-center/README.md).
 
 ~~~sh
 make test-control-center
 ~~~
 
-The UI does not create a second merge policy or actuator. samctl remains the CLI; the canonical Reaper and JSON contracts remain normative; the existing fleet adapter remains the only production path for requesting GitHub Auto-Merge. The UI keeps a human confirmation step for operational actions. Full setup and security boundaries: [Control Center guide](control-center/README.md).
+The UI does not create a second merge policy or actuator. samctl remains the CLI; Reaper and the JSON contracts remain normative; the existing fleet adapter remains the only production path for requesting GitHub Auto-Merge.
 
 ## Commercial 66 visual system
 
