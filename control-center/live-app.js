@@ -851,7 +851,16 @@ function renderWorkflows() {
       $("#dispatch-workflow").value = String(item.id);
       $("#dispatch-branch").focus();
     });
-    actions.append(toggle, dispatch);
+    const edit = node("button", "small-action", "Изменить YAML");
+    edit.type = "button";
+    edit.addEventListener("click", async () => {
+      $("#workflow-editor-path").value = item.path || "";
+      $("#workflow-change-title").value = "ci: update " + (item.name || "workflow");
+      try { await loadWorkflowSource(item.path); }
+      catch (error) { notify("Не удалось загрузить workflow: " + error.message, "error"); }
+      $("#workflow-editor-content").focus();
+    });
+    actions.append(toggle, dispatch, edit);
     actions.append(safeLink(item.url, "GitHub ↗"));
     card.append(actions);
     root.append(card);
@@ -896,6 +905,43 @@ async function dispatchWorkflowAction() {
     {repo, workflow_id, branch, inputs}, "Workflow dispatch отправлен."
   );
   if (result) { state.loaded.delete("runs"); await loadPage("runs"); }
+}
+
+
+async function loadWorkflowSource(pathValue) {
+  const repo = selectedRepo("#workflow-repo");
+  const path = pathValue || $("#workflow-editor-path").value.trim();
+  if (!path) throw new Error("Укажите путь workflow YAML.");
+  const result = await request("/api/workflows/source?repo=" + encodeURIComponent(repo) +
+    "&path=" + encodeURIComponent(path));
+  $("#workflow-editor-path").value = result.path;
+  $("#workflow-editor-content").value = result.content;
+  $("#workflow-change-title").value = $("#workflow-change-title").value.trim() ||
+    "ci: update " + result.path.split("/").pop();
+  $("#workflow-change-description").value = "";
+  notify("Workflow загружен из " + result.branch + ".");
+  return result;
+}
+
+async function saveWorkflowChangeAction() {
+  const repo = selectedRepo("#workflow-repo");
+  const path = $("#workflow-editor-path").value.trim();
+  const title = $("#workflow-change-title").value.trim();
+  const description = $("#workflow-change-description").value;
+  const content = $("#workflow-editor-content").value;
+  if (!path || !title || !content.trim()) throw new Error("Путь, заголовок и YAML содержимое обязательны.");
+  const result = await confirmedPost(
+    "Создать Draft PR с изменением workflow?",
+    "SAM создаст новую ветку и Draft Pull Request для " + path + " в " + repo +
+      ". Изменение не попадёт в default branch и не будет запущено автоматически.",
+    "Создать Draft PR", "/api/workflows/change",
+    {repo, path, title, description, content},
+    "Draft PR для workflow создан."
+  );
+  if (result) {
+    notify("Создан Draft PR #" + result.pull_request, "success");
+    await loadWorkflows(repo);
+  }
 }
 
 async function loadAccess(repo) {
@@ -1283,6 +1329,8 @@ function wire() {
   });
   $("#workflow-search").addEventListener("input", renderWorkflows);
   $("#workflow-dispatch").addEventListener("click", () => dispatchWorkflowAction().catch(error => notify(error.message, "error")));
+  $("#workflow-editor-load").addEventListener("click", () => loadWorkflowSource().catch(error => notify(error.message, "error")));
+  $("#workflow-change-pr").addEventListener("click", () => saveWorkflowChangeAction().catch(error => notify(error.message, "error")));
 
   $("#access-repo").addEventListener("change", () => loadAccess(selectedRepo("#access-repo")).catch(error => notify(error.message, "error")));
   $("#access-refresh").addEventListener("click", () => loadAccess(selectedRepo("#access-repo")).catch(error => notify(error.message, "error")));
