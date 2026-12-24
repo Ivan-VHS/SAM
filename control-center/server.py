@@ -195,9 +195,6 @@ def queue(mode: str) -> dict:
         raise ApiError("Unknown queue mode.", 400)
     args = [sys.executable, str(ROOT / "tools" / "samctl.py"), "fleet"]
     args.extend(["dry-run"] if mode == "dry-run" else ["request", "--confirm"])
-    if mode == "request":
-        # The existing fleet adapter re-reads the PR head, reviews, threads and checks.
-        pass
     env = os.environ.copy()
     env["DRY_RUN"] = "1" if mode == "dry-run" else "0"
     try:
@@ -244,10 +241,14 @@ class Handler(BaseHTTPRequestHandler):
     def action_origin(self) -> None:
         self.local_host()
         origin = self.headers.get("Origin", "")
-        parsed = urlsplit(origin)
+        try:
+            parsed = urlsplit(origin)
+            origin_port = parsed.port
+        except ValueError as exc:
+            raise ApiError("Malformed action origin rejected.", 403) from exc
         if (parsed.scheme != "http"
                 or parsed.hostname not in ("127.0.0.1", "localhost")
-                or parsed.port != PORT):
+                or origin_port != PORT):
             raise ApiError("Cross-origin action request rejected.", 403)
         if self.headers.get("X-SAM-Action") != "confirm":
             raise ApiError("Explicit SAM action header is required.", 403)
@@ -313,7 +314,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         try:
             self.action_origin()
-            length = int(self.headers.get("Content-Length", "0"))
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError as exc:
+                raise ApiError("Invalid Content-Length header.", 400) from exc
             if length < 1 or length > 8192:
                 raise ApiError("Request body must be between 1 and 8192 bytes.", 413)
             try:
