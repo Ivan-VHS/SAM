@@ -181,7 +181,7 @@ gh auth login
 make sam-app
 ~~~
 
-Open http://127.0.0.1:4173. The Control Center unifies repository inventory, branches, pull requests and reviews, GitHub Actions workflows, issues, releases, access governance, Markdown documentation, local hygiene audits, resource accounting and policy-driven Auto-Merge in one interface.
+Open http://127.0.0.1:4173. The Control Center unifies repository inventory, branches, pull requests and reviews, GitHub Actions workflows, issues, releases, access governance, Markdown documentation, local hygiene audits, resource accounting and policy-driven Auto-Merge in one interface. It also supports Issue creation/updates/comments, PR metadata and Draft/Ready transitions, and draft Release preparation with separate publication confirmation.
 
 Operations that can mutate GitHub require explicit confirmation and run through the authenticated local GitHub CLI session. SAM never sends a credential to browser JavaScript. Repository access is constrained by the explicit fleet allow-list. Documentation writes are prepared in a separate branch and pull request; branch protection and rulesets are not weakened or silently rewritten.
 
