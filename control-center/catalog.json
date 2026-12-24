@@ -2,14 +2,14 @@
   "schema": "ivhs.control-center.v1",
   "repo": "Ivan-VHS/SAM",
   "product": "SAM",
-  "center": "Gatehouse Merge Control Center",
-  "tagline": "Единый контрольный пункт очередей, merge policy и безопасного auto-merge.",
-  "description": "Сводит policy contract, queue planner, Go orchestrator, языковые conformance adapters и GitHub Actuator. Система запрашивает auto-merge; завершённый merge подтверждается только состоянием GitHub.",
+  "center": "SAM Ecosystem App Control Center",
+  "tagline": "Единый центр управления GitHub-репозиториями, очередями и автоматизацией.",
+  "description": "SAM объединяет контроль репозиториев, проверку CI/workflow, merge policy, локальную память MEMENTO и интеграционный контур Ynifed. GitHub остаётся финальным арбитром auto-merge.",
   "mainApplication": {
-    "name": "SAM Queue Orchestrator",
-    "path": "cmd/mq-orchestrator/main.go",
-    "role": "Основная сервисная точка планирования и обработки merge queue.",
-    "status": "partial"
+    "name": "SAM Ecosystem App",
+    "path": "distribution/standalone/README.md",
+    "role": "Единое распространяемое приложение, CLI, Control Center и установщик для сторонних репозиториев.",
+    "status": "primary"
   },
   "groups": [
     {
@@ -33,6 +33,42 @@
           "path": "cmd/mq-orchestrator/main.go",
           "detail": "Сервисная точка планирования очереди.",
           "status": "partial"
+        }
+      ]
+    },
+    {
+      "id": "modules",
+      "title": "Встроенные модули и распространение",
+      "items": [
+        {
+          "name": "MEMENTO — Local-first Ledger",
+          "path": "cmd/mq-orchestrator/memory_ledger.go",
+          "detail": "Локальный метаданный ledger, согласие, сроки хранения и заявки на удаление; payload остаётся в доверенном локальном хранилище.",
+          "status": "partial"
+        },
+        {
+          "name": "MEMENTO Integration Notes",
+          "path": "neuro/docs/MEMENTO_LOCAL_FIRST_ADOPTION_NOTES.md",
+          "detail": "Контракты состояния, Undo, восстановления и локального outbox.",
+          "status": "docs"
+        },
+        {
+          "name": "Ynifed Adapter Contract",
+          "path": "ecosystem-repository-matrix.v1.json",
+          "detail": "Нормализованная CLI-очередь и атомарный контракт вывода; upstream runtime пока не встроен.",
+          "status": "docs"
+        },
+        {
+          "name": "Portable App Installer",
+          "path": "distribution/standalone/install.py",
+          "detail": "Установка read-only reusable workflow и отключённых по умолчанию модулей в другой Git checkout.",
+          "status": "primary"
+        },
+        {
+          "name": "Portable Distribution Guide",
+          "path": "distribution/standalone/README.md",
+          "detail": "Установка, запуск, ограничения и формат ZIP/TAR.GZ.",
+          "status": "docs"
         }
       ]
     },
