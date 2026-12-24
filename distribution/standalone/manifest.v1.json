@@ -14,7 +14,7 @@
   },
   "control_plane": {
     "repository": "Ivan-VHS/SAM",
-    "immutable_ref": "8762e86b8fb2209b765c2eba8bf58003da8855a04e9a8bd5b9adbf0b490dd84c",
+    "immutable_ref": "66faea945911576ebde140f4c4c3c8cbf4e99d0d33f3fc7153a0d63290f313b8",
     "reusable_workflow": ".github/workflows/reusable-ecosystem-contract.yml"
   },
   "modules": [
