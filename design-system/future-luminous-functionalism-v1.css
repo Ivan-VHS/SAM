@@ -157,3 +157,178 @@ aside,
               inset 0 1px 0 rgba(255, 255, 255, .22),
               inset 0 -2px 3px rgba(0, 0, 0, .18);
 }
+
+
+/* IVHS Concept Finish 2027 — portfolio-wide material polish.
+   This layer owns geometry, light and interaction only. Brand and data colours
+   remain controlled by each product's existing semantic tokens. */
+:root {
+  --lf-radius-panel: 18px;
+  --lf-radius-control: 12px;
+  --lf-radius-small: 9px;
+  --lf-motion-fast: 140ms;
+  --lf-motion-panel: 220ms;
+  --lf-ease: cubic-bezier(.2,.72,.2,1);
+}
+.bar {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.2), inset 0 -1px rgba(255,255,255,.08);
+}
+.hero { position: relative; isolation: isolate; }
+.heroGrid aside {
+  border-radius: var(--lf-radius-panel);
+  box-shadow: var(--lf-elevation-2), inset 0 1px rgba(255,255,255,.08);
+}
+.stats { gap: 12px; }
+.stat {
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-elevation-1);
+}
+.catalogue { padding-top: clamp(42px,5vw,64px); }
+.cards { gap: 14px; }
+.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--lf-radius-panel);
+  border-color: color-mix(in srgb, var(--line, #666) 76%, transparent);
+  box-shadow: var(--lf-elevation-1);
+  transition: transform var(--lf-motion-panel) var(--lf-ease),
+              box-shadow var(--lf-motion-panel) var(--lf-ease),
+              border-color var(--lf-motion-fast) ease;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--yellow, var(--accent, #fff)) 38%, transparent), transparent);
+  opacity: .7;
+}
+.card > * { position: relative; z-index: 1; }
+.quick {
+  border-radius: var(--lf-radius-panel);
+  box-shadow: var(--lf-elevation-2);
+}
+.search {
+  min-height: 46px;
+  border-radius: var(--lf-radius-control);
+  box-shadow: var(--lf-recessed);
+}
+.filter {
+  min-height: 34px;
+  border-radius: 999px;
+}
+.buttons a { min-height: 44px; border-radius: var(--lf-radius-control); }
+.card h3 { letter-spacing: -.035em; }
+.card p { max-width: 62ch; }
+:where(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline: 2px solid var(--accent, var(--yellow, #fff));
+  outline-offset: 3px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--yellow, var(--accent, #fff)) 44%, var(--line, #666));
+    box-shadow: var(--lf-elevation-3);
+  }
+  .quick:hover { box-shadow: var(--lf-elevation-3); }
+}
+[data-concept-family="chronos"] .card {
+  background-image:
+    linear-gradient(145deg, rgba(255,255,255,.045), transparent 58%),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(255,255,255,.018) 31px 32px);
+}
+[data-concept-family="neonpulse"] .card::after {
+  left: auto;
+  right: 16px;
+  width: 64px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent, var(--yellow, #fff)));
+}
+[data-concept-family="bioroot"] .card {
+  border-radius: 20px;
+  background-image: radial-gradient(ellipse at 100% 0%, rgba(255,255,255,.07), transparent 58%);
+}
+[data-concept-family="bioroot"] .card::after {
+  left: auto;
+  right: 0;
+  width: 94px;
+  height: 54px;
+  border: 0;
+  background: radial-gradient(ellipse at 100% 0%, rgba(255,255,255,.10), transparent 72%);
+}
+[data-concept-family="voxel"] .card {
+  border-radius: 8px;
+  background-image: linear-gradient(135deg, rgba(255,255,255,.045) 0 1px, transparent 1px);
+}
+[data-concept-family="voxel"] .card::after {
+  left: auto;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, transparent 48%, color-mix(in srgb, var(--yellow, var(--accent, #fff)) 28%, transparent) 50%, transparent 54%);
+}
+[data-concept-family="origami"] .card { border-radius: 14px; }
+[data-concept-family="origami"] .card::after {
+  left: auto;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(135deg, transparent 48%, color-mix(in srgb, var(--yellow, var(--accent, #fff)) 32%, transparent) 50%, transparent 54%);
+}
+/* Duck/Mora product shell: tactile chrome, opaque working surfaces. */
+.app-frame .sidebar {
+  box-shadow: 12px 0 34px rgba(0,0,0,.16), inset -1px 0 rgba(255,255,255,.06);
+}
+.app-frame .topbar {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.app-frame .metric-card,
+.app-frame .surface-panel,
+.app-frame .component-card,
+.app-frame .hero-panel,
+.app-frame .inspector-panel,
+.app-frame .inventory-panel {
+  border-radius: var(--lf-radius-panel);
+  box-shadow: var(--lf-elevation-2);
+}
+.app-frame .nav-link {
+  border-radius: 10px;
+  transition: background-color var(--lf-motion-fast) ease,
+              border-color var(--lf-motion-fast) ease,
+              color var(--lf-motion-fast) ease;
+}
+.app-frame .button-primary,
+.app-frame .button-secondary,
+.app-frame .button-quiet,
+.app-frame .icon-button,
+.app-frame .mini-action {
+  min-height: 40px;
+  border-radius: 10px;
+  transition: transform var(--lf-motion-fast) var(--lf-ease),
+              box-shadow var(--lf-motion-fast) var(--lf-ease);
+}
+.app-frame :where(button,a,input,select,textarea,[tabindex]):focus-visible {
+  outline: 2px solid var(--focus, var(--accent, var(--yellow, #fff)));
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .quick, .filter, .buttons a,
+  .app-frame .nav-link, .app-frame .button-primary,
+  .app-frame .button-secondary, .app-frame .button-quiet,
+  .app-frame .icon-button, .app-frame .mini-action {
+    transition: none !important;
+  }
+  .card:hover, .app-frame .button-primary:active,
+  .app-frame .button-secondary:active, .app-frame .button-quiet:active {
+    transform: none !important;
+  }
+}
