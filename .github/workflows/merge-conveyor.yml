@@ -5,8 +5,8 @@ on:
     types: [submitted, edited, dismissed]
   workflow_run:
     workflows:
+      - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
-      - "Orchestration Contract"
     types: [completed]
   push:
     branches: [main]
