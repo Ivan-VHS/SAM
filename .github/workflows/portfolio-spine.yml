@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Validate portfolio JSON Schema syntax
+        run: python -m json.tool .architecture/ecosystem-portfolio.v2.schema.json > /dev/null
       - name: Validate portfolio, identities, contracts and producer-consumer graph
         run: python tools/validate_ecosystem_portfolio.py
       - name: Run portfolio regression tests

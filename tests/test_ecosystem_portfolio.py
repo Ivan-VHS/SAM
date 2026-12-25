@@ -48,6 +48,12 @@ class PortfolioTests(unittest.TestCase):
         p["components"][0]["provides"].append("org.ivanvhs.invalid/1.0")
         self.assertTrue(any("provides differs" in e for e in MODULE.validate_data(p,d,f)))
 
+    def test_wildcard_contract_version_is_rejected(self):
+        p,d,f = self.mutate()
+        p["components"][0]["provides"][0] = "org.ivanvhs.invalid/*"
+        d["projects"][0]["provides"][0] = "org.ivanvhs.invalid/*"
+        self.assertTrue(any("exact major.minor pin" in e for e in MODULE.validate_data(p,d,f)))
+
     def test_available_repo_cannot_be_disabled(self):
         p,d,f = self.mutate()
         f["repositories"][0]["enabled"] = False

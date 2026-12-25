@@ -27,6 +27,14 @@ def validate_data(portfolio, declarations, fleet):
     source = {p["id"]: p for p in declarations.get("projects", [])}
     actual = {c.get("id"): c for c in components}
     if set(source) != set(actual): errors.append("component set differs from declaration source")
+    if portfolio.get("version_policy", {}).get("floating_versions") is not False:
+        errors.append("floating contract versions must remain forbidden")
+    contract_pattern = re.compile(r"^org\.ivanvhs\.[a-z0-9-]+/[1-9][0-9]*\.(0|[1-9][0-9]*)$")
+    for component in components:
+        for contract in component.get("provides", []) + component.get("consumes", []):
+            if not isinstance(contract, str) or not contract_pattern.fullmatch(contract):
+                errors.append(f"{component.get('id')}: contract must be an exact major.minor pin: {contract}")
+
     for cid, c in actual.items():
         p = source.get(cid)
         if not p: continue

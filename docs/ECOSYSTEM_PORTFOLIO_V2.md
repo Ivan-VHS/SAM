@@ -21,7 +21,7 @@ The initial graph is deliberately `DECLARED`. No adapter or integration is promo
 
 ## Version policy
 
-Component releases use SemVer 2.0.0. Consumers pin the exact contract identifier, including major/minor suffix. Floating contract versions are forbidden. Breaking changes require a new major contract and an evidence-backed migration; compatible additive changes increment minor; patches cannot change the contract.
+Component releases use SemVer 2.0.0. Consumers pin the exact contract identifier, including major/minor suffix. The validator and JSON Schema reject wildcards and non-major/minor identifiers. Floating contract versions are forbidden. Breaking changes require a new major contract and an evidence-backed migration; compatible additive changes increment minor; patches cannot change the contract.
 
 ## CI
 
