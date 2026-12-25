@@ -3,15 +3,13 @@ name: Merge Conveyor
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+    types: [opened, reopened, synchronize, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]
   workflow_run:
     branches-ignore: [main]
     workflows:
-      - "SAM Polyglot Contracts"
       - "Orchestration Contract"
-      - "SAM Ecosystem Gate"
     types: [completed]
   push:
     branches: [main]
