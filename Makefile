@@ -85,7 +85,12 @@ test-erlang:
 test-malbolge:
 	bash scripts/validate_malbolge.sh
 
-test-reaper:
+test-productivity-133:
+	python -m reaper --check dashboard/sam_productivity_133.rpr
+	python -m reaper --check tests/sam_productivity_133.rpr
+	python -m reaper tests/sam_productivity_133.rpr
+
+test-reaper: test-productivity-133
 	python -m reaper --check policy/merge_queue_policy.rpr
 	python -m reaper --check dashboard/experience_shell.rpr
 	python -m reaper --check tests/dashboard_experience_shell.rpr
