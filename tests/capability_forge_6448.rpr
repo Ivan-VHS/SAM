@@ -29,9 +29,9 @@ assert(size(first_action) == 12, "action lookup returns the canonical record sha
 assert(first_action[1] == "repository_inventory", "first action belongs to repository inventory")
 assert(first_action[9] == "read", "first action is read-only")
 
-make first_plan := forge["action_lookup"](9)
+make first_plan := forge["action_lookup"](81)
 assert(first_plan[4] == "plan", "first plan operation is present")
-assert(first_plan[9] == "plan", "plan operation is non-mutating")
+assert(first_plan[4] == "plan" and first_plan[9] == "plan", "plan operation is non-mutating")
 
 make last_domain_action := forge["action_lookup"](6400)
 assert(last_domain_action[1] == "maintenance", "last domain action belongs to maintenance")
