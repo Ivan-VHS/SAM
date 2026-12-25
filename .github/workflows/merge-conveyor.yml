@@ -20,8 +20,8 @@ on:
       - ".github/auto-merge-omega.sh"
       - ".github/auto-merge-omega-policy.v1.json"
       - ".github/workflows/merge-conveyor.yml"
-  schedule:
-    - cron: "17 */6 * * *"
+
+  workflow_dispatch:
 
 permissions:
   contents: read
