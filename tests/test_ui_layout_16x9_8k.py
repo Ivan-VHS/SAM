@@ -59,6 +59,8 @@ def test_shared_layout_stylesheet_is_loaded_by_a_real_ui_entrypoint():
     assert entrypoint.is_file(), "A reviewed web UI entrypoint must exist"
     html = entrypoint.read_text(encoding="utf-8")
     assert "ui-resolution-layout-v2.css" in html
+    if "utka-ui-2027-layer.css" in html:
+        assert html.index("ui-resolution-layout-v2.css") < html.index("utka-ui-2027-layer.css")
 
 
 def test_known_native_and_web_workspaces_keep_their_product_geometry():
