@@ -1,0 +1,16 @@
+# Full repository web-surface validation through the canonical Reaper scene contract.
+import "manifest.rpr" as manifest
+import "../frameworks/native_ui_scene_v1.rpr" as ui
+import "web-surfaces/control-center-index.rpr" as surface_001
+import "web-surfaces/mini-apps-index.rpr" as surface_002
+import "web-surfaces/site-index.rpr" as surface_003
+import "web-surfaces/ui-index.rpr" as surface_004
+
+assert(manifest["validate"](), "web-surface manifest must contain unique source paths")
+assert(manifest["source_count"]() == size(manifest["sources"]()), "manifest count must match its source table")
+assert(ui["ui_scene_valid"](surface_001["scene"]()), "invalid Reaper scene: web-surfaces/control-center-index.rpr")
+assert(ui["ui_scene_valid"](surface_002["scene"]()), "invalid Reaper scene: web-surfaces/mini-apps-index.rpr")
+assert(ui["ui_scene_valid"](surface_003["scene"]()), "invalid Reaper scene: web-surfaces/site-index.rpr")
+assert(ui["ui_scene_valid"](surface_004["scene"]()), "invalid Reaper scene: web-surfaces/ui-index.rpr")
+
+emit "REAPER_WEB_SURFACES_V1:PASS"

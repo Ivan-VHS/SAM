@@ -1,0 +1,44 @@
+name: Reaper Web Surface Contracts
+
+on:
+  pull_request:
+    paths:
+      - "web-surfaces/**"
+      - "frameworks/native_ui_scene_v1.rpr"
+      - ".github/workflows/reaper-web-surfaces.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web-surfaces/**"
+      - "frameworks/native_ui_scene_v1.rpr"
+      - ".github/workflows/reaper-web-surfaces.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-web-surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out product repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out canonical Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          path: _deps/Reaper
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Reaper
+        run: python -m pip install -e _deps/Reaper --no-deps
+      - name: Validate every Reaper web surface
+        run: |
+          set -euo pipefail
+          python -m reaper web-surfaces/checks.rpr | tee reaper-web-surfaces.txt
+          grep -qx "REAPER_WEB_SURFACES_V1:PASS" reaper-web-surfaces.txt
