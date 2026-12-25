@@ -33,3 +33,8 @@ QCheckBox::indicator,QRadioButton::indicator{width:16px;height:16px}
 QScrollBar:vertical{background:#141414;width:10px;margin:0}
 QScrollBar::handle:vertical{background:#555555;min-height:28px;border-radius:4px}
 QToolTip{background:#1F1F1F;color:#FFFFFF;border:1px solid #777777}
+
+
+/* UTKA UI 2027 — 44 px minimum hit targets. */
+QPushButton,QToolButton,QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QPlainTextEdit,QTextEdit{min-height:44px}
+QScrollBar:vertical{width:10px}
