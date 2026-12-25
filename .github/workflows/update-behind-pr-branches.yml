@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "17 */6 * * *"
   pull_request:
     branches: [main]
     types: [opened, reopened]
@@ -12,7 +12,6 @@ on:
 
 # This workflow only calls GitHub's PR update API. It never checks out or executes PR code.
 permissions:
-  actions: write
   contents: write
   pull-requests: write
 
