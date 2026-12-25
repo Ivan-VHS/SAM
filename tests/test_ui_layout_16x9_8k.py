@@ -72,6 +72,7 @@ def test_known_native_and_web_workspaces_keep_their_product_geometry():
     sam_shell = ROOT / "ui" / "index.html"
     if sam_shell.is_file():
         source = sam_shell.read_text(encoding="utf-8")
+        assert "ui-resolution-layout-v2.css" in source
         assert "width:min(2560px" in source
         assert "height:min(1440px" in source
         assert "aspect-ratio:16 / 9" in source
