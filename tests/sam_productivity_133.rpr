@@ -1,0 +1,84 @@
+# Contract tests for the SAM Productivity Actions v1 Reaper module.
+import "../dashboard/sam_productivity_133.rpr" as productivity
+import "../dashboard/github_studio_pro.rpr" as studio
+
+assert(productivity["SAM_ACTION_SCHEMA"] == "sam.productivity-actions.v1", "stable action schema")
+assert(productivity["SAM_ACTION_COUNT"] == 133, "exactly 133 actions are published")
+assert(productivity["SAM_ACTION_CATEGORY_COUNT"] == 9, "nine action families are published")
+assert(productivity["sam_action_catalog_valid"](), "all action records and handlers are valid")
+assert(size(productivity["sam_action_catalog"]()) == 133, "catalogue has 133 records")
+assert(size(productivity["sam_action_categories"]()) == 9, "catalogue has nine categories")
+
+assert(productivity["sam_action_category_count"]("fleet") == 14, "fleet action count")
+assert(productivity["sam_action_category_count"]("pr") == 16, "pull-request action count")
+assert(productivity["sam_action_category_count"]("gate") == 18, "gate action count")
+assert(productivity["sam_action_category_count"]("ci") == 16, "CI action count")
+assert(productivity["sam_action_category_count"]("trust") == 14, "trust action count")
+assert(productivity["sam_action_category_count"]("queue") == 16, "queue action count")
+assert(productivity["sam_action_category_count"]("audit") == 14, "audit action count")
+assert(productivity["sam_action_category_count"]("delivery") == 13, "delivery action count")
+assert(productivity["sam_action_category_count"]("productivity") == 12, "productivity action count")
+
+assert(productivity["sam_action_mode_count"]("request") == 1, "exactly one request action exists")
+assert(productivity["sam_action_mode_count"]("read") > 0, "read actions are available")
+assert(productivity["sam_action_mode_count"]("analyze") > 0, "analysis actions are available")
+assert(productivity["sam_action_mode_count"]("plan") > 0, "planning actions are available")
+assert(productivity["sam_action_lookup"]("not.a.real.action") == [], "unknown action lookup is empty")
+assert(not productivity["sam_action_batch_valid"](["fleet.repository_inventory", "not.a.real.action"]), "unknown batch action is rejected")
+assert(not productivity["sam_action_batch_valid"](["queue.request_github_automerge"]), "mutating request cannot enter a batch")
+assert(productivity["sam_action_batch_valid"](["fleet.repository_inventory", "gate.evaluate_eligibility"]), "safe action batch is valid")
+
+make read_intent := productivity["sam_action_001_fleet_repository_inventory"](["sam_queue_dashboard", "Ivan-VHS/SAM"])
+assert(read_intent[0] == "HOST_READ_INTENT", "repository inventory wrapper returns a read intent")
+make analysis_intent := productivity["sam_action_015_pr_inbox_triage"](["sam_queue_dashboard", "Ivan-VHS/SAM"])
+assert(analysis_intent[0] == "LOCAL_ANALYSIS_INTENT", "PR triage wrapper returns an analysis intent")
+make plan_intent := productivity["sam_action_078_queue_topological_order_plan"](["sam_queue_dashboard", "Ivan-VHS/SAM"])
+assert(plan_intent[0] == "PLAN_ONLY_INTENT", "queue order wrapper returns a plan intent")
+
+make valid_request := [
+    "sam_queue_dashboard", "Ivan-VHS/SAM", 204, "base-sha-204", "head-sha-204",
+    true, true, true, true, 2, 1, true, true, true, true, false, true, true,
+    "sam-productivity-204-idempotency-0001", true
+]
+assert(
+    productivity["sam_action_automerge_gate"](valid_request) == "ELIGIBLE_FOR_GITHUB_AUTOMERGE_REQUEST",
+    "valid, fresh evidence passes the canonical Reaper merge gate"
+)
+make request_intent := productivity["sam_action_dispatch"]("queue.request_github_automerge", valid_request)
+assert(request_intent[0] == "GITHUB_AUTOMERGE_REQUEST_INTENT", "eligible request produces an intent, not a merge")
+assert(request_intent[7] == "AUDIT_RECEIPT_REQUIRED", "request intent requires an audit receipt")
+assert(request_intent[8] == "REQUEST_ONLY_GITHUB_RETAINS_MERGE_AUTHORITY", "GitHub remains the merge authority")
+
+make red_ci_request := [
+    "sam_queue_dashboard", "Ivan-VHS/SAM", 204, "base-sha-204", "head-sha-204",
+    true, true, true, false, 2, 1, true, true, true, true, false, true, true,
+    "sam-productivity-204-idempotency-0002", true
+]
+assert(productivity["sam_action_automerge_gate"](red_ci_request) == "DENY_CI_NOT_GREEN", "red CI fails closed")
+
+make stale_request := [
+    "sam_queue_dashboard", "Ivan-VHS/SAM", 204, "base-sha-204", "head-sha-204",
+    false, true, true, true, 2, 1, true, true, true, true, false, true, true,
+    "sam-productivity-204-idempotency-0003", true
+]
+assert(productivity["sam_action_automerge_gate"](stale_request) == "DENY_STALE_OR_UNKNOWN_SNAPSHOT", "stale evidence fails closed")
+
+make no_receipt_request := [
+    "sam_queue_dashboard", "Ivan-VHS/SAM", 204, "base-sha-204", "head-sha-204",
+    true, true, true, true, 2, 1, true, true, true, true, false, true, true,
+    "sam-productivity-204-idempotency-0004", false
+]
+assert(productivity["sam_action_automerge_gate"](no_receipt_request) == "DENY_AUDIT_RECEIPT_REQUIRED", "request without audit receipt is denied")
+
+make no_confirmation_request := [
+    "sam_queue_dashboard", "Ivan-VHS/SAM", 204, "base-sha-204", "head-sha-204",
+    true, true, true, true, 2, 1, true, true, true, true, false, true, false,
+    "sam-productivity-204-idempotency-0005", true
+]
+assert(productivity["sam_action_automerge_gate"](no_confirmation_request) == "DENY_EXPLICIT_CONFIRMATION_REQUIRED", "request without human confirmation is denied")
+
+assert(studio["productivity_action_count"]() == 133, "existing SAM Studio exposes all 133 productivity actions")
+assert(size(studio["productivity_action_catalog"]()) == 133, "Studio bridge returns the complete catalogue")
+assert(studio["productivity_action_dispatch"]("fleet.repository_inventory", ["sam_queue_dashboard", "Ivan-VHS/SAM"])[0] == "HOST_READ_INTENT", "Studio bridge dispatches safe read actions")
+
+emit "SAM_PRODUCTIVITY_133:PASS"
