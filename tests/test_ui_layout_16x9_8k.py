@@ -108,3 +108,16 @@ def test_known_native_and_web_workspaces_keep_their_product_geometry():
         source = ventu.read_text(encoding="utf-8")
         assert "fitLandscapeWindow" in source
         assert "Qt::KeepAspectRatio" in source
+
+def test_browser_visual_regression_has_physical_8k_capture():
+    script_path = ROOT / ".github" / "scripts" / "browser-visual-regression.mjs"
+    if not script_path.is_file():
+        return
+    source = script_path.read_text(encoding="utf-8")
+    assert '"8k-uhd"' in source
+    assert "deviceScaleFactor: 3" in source
+    assert "width: 2560" in source
+    assert "height: 1440" in source
+    assert "7680x4320 physical screenshot" in source
+    assert "window.devicePixelRatio" in source
+    assert "fullPage: viewport.fullPage !== false" in source
