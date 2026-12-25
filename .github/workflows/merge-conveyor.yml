@@ -7,6 +7,7 @@ on:
   pull_request_review:
     types: [submitted, edited, dismissed]
   workflow_run:
+    branches-ignore: [main]
     workflows:
       - "SAM Polyglot Contracts"
       - "Orchestration Contract"
@@ -19,7 +20,7 @@ on:
       - ".github/auto-merge-omega-policy.v1.json"
       - ".github/workflows/merge-conveyor.yml"
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
@@ -27,7 +28,7 @@ permissions:
 concurrency:
   group: merge-conveyor-${{ github.repository }}-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.ref }}
   # Preserve an in-flight merge decision; newer events must not abort shared PR-state checks.
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verified-mainline-consolidation:
