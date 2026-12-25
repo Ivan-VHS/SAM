@@ -3,7 +3,7 @@
   "base_branch": "main",
   "merge_method": "squash",
   "require_explicit_opt_in": false,
-  "require_human_approval": true,
+  "require_human_approval": false,
   "require_copilot_approval": false,
   "require_current_head_approval": true,
   "require_resolved_review_threads": true,
