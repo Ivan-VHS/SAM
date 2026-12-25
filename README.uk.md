@@ -1,5 +1,8 @@
 # SAM — Safe Auto-Merge
 
+<!-- README_LANGUAGE_SWITCHER -->
+**Мови:** [English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+<!-- /README_LANGUAGE_SWITCHER -->
 > Мапа проєктів: [єдиний каталог проєктів Ivan-VHS](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
 
 ![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
