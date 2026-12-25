@@ -1,0 +1,153 @@
+# SAM Capability Forge 6448 — Reaper contract tests.
+import "../dashboard/capability_forge_6448.rpr" as forge
+import "../dashboard/experience_shell.rpr" as shell
+import "../ui/reaper_ui_ux_v1.rpr" as product_ui
+
+assert(forge["capability_catalog_valid"](), "catalog contract is valid")
+assert(size(forge["domain_catalog"]()) == 64, "64 capability domains")
+assert(size(forge["operation_catalog"]()) == 10, "10 operation families")
+assert(size(forge["perspective_catalog"]()) == 10, "10 action perspectives")
+assert(size(forge["core_workflow_catalog"]()) == 48, "48 cross-domain workflows")
+
+make summary := forge["catalog_summary"]()
+assert(summary["total"] == 6448, "exact catalog size")
+assert(summary["domains"] == 64, "domain count in summary")
+assert(summary["operations_per_domain"] == 100, "100 generated actions per domain")
+assert(summary["core_workflows"] == 48, "core workflow count")
+assert(summary["read_actions"] == 5151, "read-only action count")
+assert(summary["plan_actions"] == 1296, "plan-only action count")
+assert(summary["request_actions"] == 1, "exactly one request-only action")
+
+make catalog := forge["capability_catalog"]()
+assert(size(catalog) == 6448, "full catalog expands to exactly 6,448 records")
+assert(catalog[0][0] == 1, "first stable action ID")
+assert(catalog[6399][0] == 6400, "last generated domain action ID")
+assert(catalog[6447][0] == 6448, "last core workflow action ID")
+
+make first_action := forge["action_lookup"](1)
+assert(size(first_action) == 12, "action lookup returns the canonical record shape")
+assert(first_action[1] == "repository_inventory", "first action belongs to repository inventory")
+assert(first_action[9] == "read", "first action is read-only")
+
+make first_plan := forge["action_lookup"](9)
+assert(first_plan[4] == "plan", "first plan operation is present")
+assert(first_plan[9] == "plan", "plan operation is non-mutating")
+
+make last_domain_action := forge["action_lookup"](6400)
+assert(last_domain_action[1] == "maintenance", "last domain action belongs to maintenance")
+assert(last_domain_action[9] == "plan", "last generated action remains plan-only")
+
+make request_action := forge["action_lookup"](6448)
+assert(request_action[3] == "Operations workflows", "request action is in operations workflow")
+assert(request_action[4] == "request_github_automerge", "request action has the expected stable key")
+assert(request_action[8] == "sam.automerge.request", "request action uses the exact capability")
+assert(request_action[9] == "request", "request action is explicitly marked")
+
+assert(forge["domain_action_count"]("repository_inventory") == 100, "each domain has 100 actions")
+assert(forge["domain_action_count"]("maintenance") == 100, "last domain has 100 actions")
+assert(forge["domain_action_count"]("not_a_domain") == 0, "unknown domain has no actions")
+
+make first_page := forge["capability_page"](1, 20)
+assert(size(first_page) == 4, "page envelope shape")
+assert(first_page[0] == 1 and first_page[1] == 20, "page metadata")
+assert(first_page[2] == 6448 and size(first_page[3]) == 20, "first page is bounded")
+make last_page := forge["capability_page"](65, 100)
+assert(last_page[2] == 6448 and size(last_page[3]) == 48, "last page contains remaining 48 actions")
+assert(size(forge["capability_page"](1, 101)) == 0, "page size is bounded to 100")
+assert(size(forge["capability_page"](0, 20)) == 0, "zero page is rejected")
+assert(size(forge["action_lookup"](6449)) == 0, "unknown action ID is rejected")
+
+assert(
+    forge["capability_action_decision"](1, "sam_queue_dashboard", "sam.repository.read", false)
+    == "dispatch-read-only-query",
+    "authorized read action is dispatchable"
+)
+assert(
+    forge["capability_action_decision"](9, "sam_queue_dashboard", "sam.repository.read", false)
+    == "prepare-read-only-plan",
+    "authorized plan action returns a proposal"
+)
+assert(
+    forge["capability_action_decision"](1, "sam_queue_dashboard", "sam.policy.read", false)
+    == "deny-capability",
+    "capability mismatch is rejected"
+)
+assert(
+    forge["capability_action_decision"](1, "global", "sam.repository.read", false)
+    == "deny-scope",
+    "global scope is rejected"
+)
+assert(
+    forge["capability_action_decision"](6448, "sam_queue_dashboard", "sam.automerge.request", false)
+    == "deny-confirmation",
+    "auto-merge request requires explicit confirmation"
+)
+assert(
+    forge["capability_action_decision"](6448, "sam_queue_dashboard", "sam.automerge.request", true)
+    == "evaluate-canonical-merge-gate",
+    "confirmed request reaches the canonical policy gate only"
+)
+
+make prepared := forge["prepare_capability_action"](1, "sam_queue_dashboard", "sam.repository.read", false)
+assert(prepared["effect"] == "none", "prepared action has no implicit side effect")
+assert(prepared["completed"] == false, "host execution is not fabricated")
+assert(prepared["decision"] == "dispatch-read-only-query", "prepared action carries its policy decision")
+
+assert(forge["forbidden_operation"]("merge-now"), "immediate merge remains forbidden")
+assert(forge["forbidden_operation"]("force-push"), "force push remains forbidden")
+assert(forge["forbidden_operation"]("bypass-checks"), "check bypass remains forbidden")
+assert(forge["forbidden_operation"]("token.read_value"), "credential value access remains forbidden")
+assert(not forge["forbidden_operation"]("inspect"), "safe inspection is not forbidden")
+
+make valid_pr := ["pr-6448", true, false, true, 1, true, true, false]
+make draft_pr := ["pr-6448-draft", true, true, true, 1, true, true, false]
+make failing_pr := ["pr-6448-ci", true, false, false, 1, true, true, false]
+make unapproved_pr := ["pr-6448-review", true, false, true, 0, true, true, false]
+make key := "sam-capability-forge-6448-request-0001"
+
+assert(
+    forge["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, key, valid_pr, 1)
+    == "eligible-to-request-github-automerge",
+    "fully eligible PR may proceed to the existing auto-merge request adapter"
+)
+assert(
+    forge["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, false, key, valid_pr, 1)
+    == "deny-repository-not-allowlisted",
+    "repository allow-list is mandatory"
+)
+assert(
+    forge["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, "short", valid_pr, 1)
+    == "deny-invalid-idempotency-key",
+    "request requires a valid idempotency key"
+)
+assert(
+    forge["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, key, draft_pr, 1)
+    == "DENY_DRAFT_PULL_REQUEST",
+    "draft pull request fails closed"
+)
+assert(
+    forge["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, key, failing_pr, 1)
+    == "DENY_CI_NOT_GREEN",
+    "failing checks fail closed"
+)
+assert(
+    forge["automerge_request_decision"]("sam_queue_dashboard", "sam.automerge.request", true, true, key, unapproved_pr, 1)
+    == "DENY_INSUFFICIENT_HUMAN_APPROVAL",
+    "missing human approval fails closed"
+)
+
+assert(shell["page_valid"]("capabilities"), "control shell exposes the capability catalog page")
+assert(shell["page_capability"]("capabilities") == "sam.capabilities.read", "catalog page requires read capability")
+assert(shell["action_valid"]("capabilities", "list-capabilities"), "catalog page can list capabilities")
+assert(
+    shell["dispatch_decision"]("capabilities", "list-capabilities", "sam_queue_dashboard", true, false)
+    == "dispatch-read-only-capability-catalog",
+    "capability page remains read-only"
+)
+
+assert(product_ui["product_ui_page_valid"]("capabilities"), "product UI exposes capability page")
+assert(
+    product_ui["product_ui_page_capability"]("capabilities") == "sam.capabilities.read",
+    "product UI uses the capability read permission"
+)
+emit "SAM_CAPABILITY_FORGE_6448:PASS"
