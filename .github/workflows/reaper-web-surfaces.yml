@@ -1,0 +1,63 @@
+name: Reaper Web Surface Conformance
+
+on:
+  push:
+    branches: [main, "feat/**", "integration/**"]
+    paths:
+      - "web-surfaces/**"
+      - "frameworks/native_ui_scene_v1.rpr"
+      - ".github/workflows/reaper-web-surfaces.yml"
+  pull_request:
+    paths:
+      - "web-surfaces/**"
+      - "frameworks/native_ui_scene_v1.rpr"
+      - ".github/workflows/reaper-web-surfaces.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reaper-web-surfaces-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reaper-web-surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out pinned Reaper reference runtime
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: d0aaaa3fa1a39069a3ce699a8074891d170d8b6e
+          path: .reaper-toolchain
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned Reaper reference runtime
+        run: python -m pip install -e .reaper-toolchain --no-deps
+      - name: Parse and validate Reaper surface manifest
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.reaper-toolchain
+        run: python -m reaper --check web-surfaces/reaper_frontend_checks.rpr
+      - name: Execute Reaper surface checks with tree-walk runtime
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.reaper-toolchain
+        run: |
+          set -Eeuo pipefail
+          python -m reaper web-surfaces/reaper_frontend_checks.rpr | tee reaper-surfaces-treewalk.txt
+          grep -qx "REAPER_WEB_SURFACE_MANIFEST_V1:PASS" reaper-surfaces-treewalk.txt
+      - name: Execute Reaper surface checks with bytecode VM
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.reaper-toolchain
+        run: |
+          set -Eeuo pipefail
+          python -m reaper --engine vm web-surfaces/reaper_frontend_checks.rpr | tee reaper-surfaces-vm.txt
+          grep -qx "REAPER_WEB_SURFACE_MANIFEST_V1:PASS" reaper-surfaces-vm.txt
