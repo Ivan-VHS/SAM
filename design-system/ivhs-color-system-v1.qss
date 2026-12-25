@@ -12,3 +12,24 @@ QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus, QPushBu
 QProgressBar { background: #3F4140; color: #FFFFFF; border: 1px solid #66645D; border-radius: 4px; text-align: center; }
 QProgressBar::chunk { background: #438253; }
 QToolTip { background: #252827; color: #FFFFFF; border: 1px solid #D3CEC2; }
+
+/* UTKA UI 2027 — Qt Widgets final semantic surface pass. */
+QWidget{background:#050505;color:#FFFFFF;font-family:"Segoe UI",Inter,sans-serif}
+QMainWindow,QDialog,QStackedWidget,QTabWidget::pane,QScrollArea{background:#050505}
+QFrame,QGroupBox,QDockWidget,QToolBar{background:#141414;color:#FFFFFF;border:1px solid #3A3A3A;border-radius:8px}
+QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QPlainTextEdit,QTextEdit,QListView,QTreeView,QTableView,QTextBrowser{background:#1F1F1F;color:#FFFFFF;border:1px solid #555555;border-radius:5px;padding:6px;selection-background-color:#514400;selection-color:#FFFFFF}
+QPushButton,QToolButton{background:#FFD600;color:#080808;border:1px solid #D6B400;border-radius:6px;padding:8px 13px;min-height:24px;font-weight:700}
+QPushButton:hover,QToolButton:hover{background:#FFE66E;border-color:#FFE66E}
+QPushButton:pressed,QToolButton:pressed{background:#C9A900}
+QPushButton:disabled,QToolButton:disabled{color:#999999;background:#2E2E2E;border-color:#3A3A3A}
+QLineEdit:focus,QComboBox:focus,QSpinBox:focus,QDoubleSpinBox:focus,QPlainTextEdit:focus,QTextEdit:focus,QPushButton:focus,QToolButton:focus{border:2px solid #FFD600}
+QHeaderView::section{background:#1F1F1F;color:#E4E4E4;border:0;border-bottom:1px solid #555555;padding:7px}
+QTableView::item:selected,QTreeView::item:selected,QListView::item:selected{color:#FFFFFF;background:#514400}
+QTabBar::tab{background:#1F1F1F;color:#E4E4E4;border:1px solid #3A3A3A;padding:8px 13px}
+QTabBar::tab:selected{color:#FFFFFF;background:#2E2E2E;border-bottom:2px solid #FFD600}
+QProgressBar{background:#2E2E2E;color:#FFFFFF;border:1px solid #555555;border-radius:4px;text-align:center}
+QProgressBar::chunk{background:#FFD600}
+QCheckBox::indicator,QRadioButton::indicator{width:16px;height:16px}
+QScrollBar:vertical{background:#141414;width:10px;margin:0}
+QScrollBar::handle:vertical{background:#555555;min-height:28px;border-radius:4px}
+QToolTip{background:#1F1F1F;color:#FFFFFF;border:1px solid #777777}
