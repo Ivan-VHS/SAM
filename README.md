@@ -16,6 +16,8 @@ SAM evaluates pull-request eligibility, plans merge queues, records idempotent d
 - Queue planning and auditable decision receipts.
 - Reconciliation of GitHub-side merge state.
 - One production GitHub actuator with least-privilege permissions.
+- 133 Reaper productivity actions for repository, PR, policy, CI, review, queue, audit and delivery operations.
+- Reaper Capability Forge with 6,448 addressable actions across 64 operational domains, bounded pagination and one guarded auto-merge request path.
 
 ## Quick check
 
@@ -28,4 +30,4 @@ make test-ecosystem-audit
 
 SAM requests GitHub auto-merge; it does not immediately merge pull requests or bypass branch protection, approvals, or required checks. GitHub remains responsible for enforcing repository rules.
 
-**Explore:** [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE)
+**Explore:** [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE)
