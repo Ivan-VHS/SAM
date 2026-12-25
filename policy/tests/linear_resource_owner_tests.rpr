@@ -1,0 +1,92 @@
+# SAM linear resource owner/borrow Reaper fixtures.
+import "../linear_resource_owner.rpr" as resources
+
+make owner := {
+    "value": 41,
+    "kind": "memory",
+    "rights": ["read", "write", "move", "release"],
+    "generation": 1,
+    "owner_id": 1,
+    "active": true,
+    "leases": []
+}
+make read_result := resources["sam_resource_owner_read"](owner)
+assert(read_result[0] and read_result[1] == 41,
+    "live owner with read right can read")
+
+make shared1 := resources["sam_resource_borrow"](owner, "shared", 10)
+assert(shared1[0], "first shared borrow is accepted")
+make shared2 := resources["sam_resource_borrow"](shared1[1], "shared", 11)
+assert(shared2[0], "second shared borrow is accepted concurrently")
+assert(resources["sam_resource_lease_read"](shared2[1], shared1[2])[1] == 41,
+    "shared lease can read payload")
+assert(not resources["sam_resource_owner_move"](shared2[1], 2)[0],
+    "owner cannot move while borrowed")
+assert(not resources["sam_resource_owner_write"](shared2[1], 99)[0],
+    "owner cannot write while borrowed")
+
+make close_first := resources["sam_resource_lease_close"](
+    shared2[1], shared1[2]
+)
+assert(close_first[0], "first shared lease closes")
+make close_second := resources["sam_resource_lease_close"](
+    close_first[1], shared2[2]
+)
+assert(close_second[0] and size(close_second[1]["leases"]) == 0,
+    "second shared lease closes and clears the lease set")
+
+make exclusive := resources["sam_resource_borrow"](
+    close_second[1], "exclusive", 12
+)
+assert(exclusive[0], "exclusive borrow starts when no other leases exist")
+assert(not resources["sam_resource_owner_read"](exclusive[1])[0],
+    "exclusive lease blocks owner read")
+assert(not resources["sam_resource_borrow"](
+    exclusive[1], "shared", 13
+)[0], "shared lease conflicts with exclusive lease")
+make lease_write := resources["sam_resource_lease_write"](
+    exclusive[1], exclusive[2], 9
+)
+assert(lease_write[0] and lease_write[1]["value"] == 9,
+    "exclusive lease can update payload")
+assert(not resources["sam_resource_lease_write"](
+    close_second[1], shared2[2], 10
+)[0], "closed lease cannot write")
+
+make exclusive_close := resources["sam_resource_lease_close"](
+    lease_write[1], exclusive[2]
+)
+assert(exclusive_close[0], "exclusive lease closes")
+assert(resources["sam_resource_owner_read"](
+    exclusive_close[1]
+)[1] == 9, "owner observes exclusive update after close")
+
+make moved := resources["sam_resource_owner_move"](
+    exclusive_close[1], 2
+)
+assert(moved[0] and moved[1]["active"] == false and
+       moved[2]["owner_id"] == 2 and moved[2]["value"] == 9,
+    "move invalidates old owner and preserves payload")
+assert(not resources["sam_resource_owner_read"](moved[1])[0],
+    "moved-from owner is stale")
+assert(resources["sam_resource_owner_read"](moved[2])[1] == 9,
+    "moved-to owner retains payload")
+
+make released := resources["sam_resource_owner_release"](moved[2])
+assert(released[0] and released[1]["active"] == false and
+       released[1]["generation"] == 2,
+    "release invalidates owner and advances generation")
+assert(not resources["sam_resource_owner_read"](released[1])[0],
+    "released owner cannot be read")
+assert(not resources["sam_resource_owner_release"](released[1])[0],
+    "release is one-shot")
+
+make shared_rights_owner := merge(owner, {"rights": ["read"]})
+assert(not resources["sam_resource_borrow"](
+    shared_rights_owner, "exclusive", 20
+)[0], "exclusive borrow requires write permission")
+assert(not resources["sam_resource_owner_valid"](
+    merge(owner, {"generation": 0})
+), "generation must be positive")
+
+emit "SAM_REAPER_LINEAR_RESOURCE_V1:PASS"

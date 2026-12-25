@@ -1,0 +1,44 @@
+name: Reaper migration fixtures
+
+on:
+  pull_request:
+    paths:
+      - '**/*.rpr'
+      - '.github/workflows/reaper-migration-fixtures.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-reference-fixtures:
+    name: Reaper reference runtime fixtures (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: .reaper-runtime
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Reaper reference runtime
+        run: python -m pip install --editable ./.reaper-runtime
+      - name: Check and execute Reaper migration fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checking policy/tests/reaper_mergegate_tests.rpr"
+          python -m reaper --check "policy/tests/reaper_mergegate_tests.rpr"
+          python -m reaper "policy/tests/reaper_mergegate_tests.rpr" | tee "$RUNNER_TEMP/reaper-fixture-0.log"
+          grep -Fxq "SAM_REAPER_MERGEGATE_V1:PASS" "$RUNNER_TEMP/reaper-fixture-0.log"
+          echo "Checking policy/tests/linear_resource_owner_tests.rpr"
+          python -m reaper --check "policy/tests/linear_resource_owner_tests.rpr"
+          python -m reaper "policy/tests/linear_resource_owner_tests.rpr" | tee "$RUNNER_TEMP/reaper-fixture-1.log"
+          grep -Fxq "SAM_REAPER_LINEAR_RESOURCE_V1:PASS" "$RUNNER_TEMP/reaper-fixture-1.log"
