@@ -1,0 +1,67 @@
+# SAM Neural Portfolio Gateway v1.
+# Central capability index and typed receipt gate for first-party peer systems.
+# Peer adapters keep domain ownership; SAM coordinates compatibility and
+# evidence, while no model result can directly actuate a privileged side effect.
+
+export make PORTFOLIO_SCHEMA := "sam.neural-portfolio.v1"
+export make PEER_RESULT_SCHEMA := "sam.neural-peer-result.v1"
+
+export craft peer_catalog() {
+    yield [
+        ["Ivan-VHS/Reaper", "language-runtime-and-neural-IR", "reaper.neural-request.v1", "local-runtime"],
+        ["Ivan-VHS/DAK", "Duck-user-space-service-boundary", "dak.neural-service-request.v1", "isolated-user-space"],
+        ["Ivan-VHS/DIND", "image-video-generation-and-temporal-QC", "dind.neural-job.v1", "qualified-host-required"],
+        ["Ivan-VHS/VentuSample", "offline-neural-audio", "ventusample.neural-audio-task.v1", "offline-worker"],
+        ["Ivan-VHS/Pytyliki", "read-only-compute-capacity-evidence", "pytyliki.neural-diagnostic-evidence.v1", "read-only"],
+        ["Ivan-VHS/OPlague", "read-only-device-risk-evidence", "oplague.neural-device-evidence.v1", "read-only"],
+        ["Ivan-VHS/Potreby", "game-opponent-policy", "potreby.neuro-opponent.v1", "deterministic-reference"],
+        ["Ivan-VHS/Kaskad", "research-hypothesis-ranking", "kaskad.neural-hypothesis.v1", "not-a-proof"],
+        ["Ivan-VHS/Kungen", "personal-learning-advisor", "kungen.neural-learning.v1", "advisory"],
+        ["Ivan-VHS/SAM", "cross-repository-capability-and-evidence-coordination", "sam.neural-peer-result.v1", "local-coordinator"]
+    ]
+}
+
+export craft peer_descriptor_valid(peer) {
+    when kind(peer) != "list" or size(peer) != 4 { yield false }
+    each field in peer {
+        when kind(field) != "text" or size(trim(field)) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft portfolio_valid(portfolio) {
+    when kind(portfolio) != "list" or size(portfolio) != 2 { yield false }
+    when portfolio[0] != PORTFOLIO_SCHEMA or portfolio[1] != 1 { yield false }
+    make peers := peer_catalog()
+    when size(peers) != 10 { yield false }
+    each peer in peers {
+        when not peer_descriptor_valid(peer) { yield false }
+    }
+    yield true
+}
+
+export craft peer_lookup(repository) {
+    each peer in peer_catalog() {
+        when peer[0] == repository { yield ["FOUND", peer] }
+    }
+    yield ["NOT_FOUND", repository]
+}
+
+export craft validate_peer_result(result, expected_repo, expected_request_id, expected_input_digest) {
+    when kind(result) != "list" or size(result) != 9 { yield "SAM-NN-0001: result must contain nine fields" }
+    when result[0] != PEER_RESULT_SCHEMA { yield "SAM-NN-0002: unsupported peer result schema" }
+    when result[1] != expected_repo or result[2] != expected_request_id { yield "SAM-NN-0003: peer or request identity mismatch" }
+    when result[3] != expected_input_digest { yield "SAM-NN-0004: source digest mismatch" }
+    when kind(result[4]) != "text" or size(trim(result[4])) == 0 { yield "SAM-NN-0005: peer contract version is required" }
+    when kind(result[5]) != "text" or size(trim(result[5])) == 0 { yield "SAM-NN-0006: result model identity is required" }
+    when kind(result[6]) != "number" or result[6] < 0 or result[6] > 1 { yield "SAM-NN-0007: uncertainty must be normalized" }
+    when kind(result[7]) != "list" or size(result[7]) == 0 { yield "SAM-NN-0008: evidence references are mandatory" }
+    when result[8] != "advisory-only" { yield "SAM-NN-0009: peer result cannot carry execution authority" }
+    yield ""
+}
+
+make sample_portfolio := [PORTFOLIO_SCHEMA, 1]
+assert(portfolio_valid(sample_portfolio), "ten-peer portfolio catalog must validate")
+assert(peer_lookup("Ivan-VHS/DIND")[0] == "FOUND", "DIND capability must be registered")
+assert(peer_lookup("unknown/repository")[0] == "NOT_FOUND", "unknown peers must fail closed")
+emit "SAM_NEURAL_PORTFOLIO_GATEWAY:PASS"
