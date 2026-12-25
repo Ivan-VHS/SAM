@@ -87,7 +87,7 @@ body[data-ui-2027="shell"] .embedded-app-picker{display:grid;gap:6px;min-width:m
 body[data-ui-2027="shell"] .embedded-app-picker select,
 body[data-ui-2027="shell"] .search input{
   width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line-strong);
-  border-radius:6px;color:var(--text);background:var(--surface-raised);font:13px/1.4 inherit;
+  border-radius:6px;color:var(--text);background:var(--surface-raised);font-family:inherit;font-size:13px;line-height:1.4;
 }
 body[data-ui-2027="shell"] .embedded-app-status{color:var(--secondary);font-size:12px;line-height:1.6}
 body[data-ui-2027="shell"] .embedded-app-frame{display:block;width:100%;height:auto;min-height:0;max-height:76dvh;aspect-ratio:16/9;border:1px solid var(--line);border-radius:8px;background:#080808}
@@ -103,7 +103,7 @@ body[data-ui-2027="shell"] .search kbd{color:var(--muted);font:10px "Cascadia Co
 body[data-ui-2027="shell"] .filters{display:flex;flex-wrap:wrap;gap:7px}
 body[data-ui-2027="shell"] .filters button,
 body[data-ui-2027="shell"] .filter{
-  display:inline-flex;min-height:36px;align-items:center;padding:0 12px;
+  display:inline-flex;min-height:44px;align-items:center;padding:0 12px;
   border:1px solid var(--line-strong);border-radius:999px;color:var(--secondary);
   background:var(--surface-raised);font:10px/1.2 "Cascadia Code",Consolas,monospace;
 }
