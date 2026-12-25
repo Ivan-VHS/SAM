@@ -64,7 +64,7 @@ export craft sam_mergegate_conventional_title_valid(title) {
 
     make parts := split(title, ": ")
     when size(parts) < 2 { yield false }
-    make header := parts[0]
+    vary header := parts[0]
     when size(header) == 0 { yield false }
 
     vary subject := parts[1]
@@ -120,7 +120,7 @@ export craft sam_mergegate_decision(pr) {
         yield [false, "SAM-MG-H005: review threads are unresolved"]
     }
 
-    make minimum_approvals := pr[7]
+    vary minimum_approvals := pr[7]
     when minimum_approvals < 1 {
         change minimum_approvals := 1
     }
