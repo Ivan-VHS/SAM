@@ -12,7 +12,7 @@ each route in routes {
     assert(kind(route[0]) == "text" and size(route[0]) > 0, "source path must be non-empty")
     assert(kind(route[1]) == "text" and size(route[1]) > 0, "Reaper scene path must be non-empty")
     assert(kind(route[2]) == "text" and size(route[2]) > 0, "scene identity must be non-empty")
-    assert(kind(route[3]) == "text" and size(route[3]) == 40, "source provenance must be a Git blob SHA")
+    assert(kind(route[3]) == "text" and (size(route[3]) == 40 or size(route[3]) == 64), "provenance must be a Git blob SHA or SHA-256 digest")
     assert(not contains(route_paths, route[0]), "HTML source paths must be unique")
     assert(manifest["find"](route[0]) != nothing, "every source must resolve through the manifest lookup")
     change route_paths := push(route_paths, route[0])
