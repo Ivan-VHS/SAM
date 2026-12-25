@@ -166,3 +166,72 @@ SAM не содержит обученных весов RVoid, токениза�
 
 ## Полнота инженерной организации репозитория
 Карта приёмки проекта по шкале 0→100: [профиль инженерной полноты](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Машинный контракт путей и workflow: [repository-completeness.v1.json](repository-completeness.v1.json). Проверка запускается командой `python tools/verify_repository_completeness.py`.
+
+## Neuro-тесты и границы зрелости
+
+Запуск нативных neuro-тестов:
+
+```sh
+bash scripts/test_neuro_native.sh
+```
+
+Полная матрица также проверяет C11, Go, Rust, TypeScript, SQL, Kontexa cognition/document/provider, JSON Schema и provenance, зрелость K3 и Reaper neural/NeuroC fixtures. Локальные проверки:
+
+```sh
+python scripts/validate_neuro_contracts.py
+PYTHONPATH=neuro python -m unittest discover -s neuro/tests -p 'test_kontexa*.py' -v
+```
+
+SAM не содержит обученных RVoid weights, tokenizer, исполняемого Transformer tensor runtime, GPU backend, multimodal foundation model или защищённого транспорта федеративной агрегации весов. C11-код Pytyliki — ограниченный dense-network runtime, а не Transformer. SELITOL проверяет только peer metadata; Ghostery является policy gate, а не OS sandbox. Когнитивные термины Kaskad описывают вычислительные операции над типизированными данными и свидетельствами, а не человеческое сознание. Вызовы инструментов остаются предложениями и требуют отдельного разрешённого trusted-host adapter. Remote inference, telemetry, долговременная память и training выключены, пока версионированный контракт и trusted adapter явно не разрешат их.
+
+## Интеграция MEMENTO × Ynifed
+
+SAM предоставляет общий мост контекста и решений, сохраняя владение каждого продукта:
+
+- **MEMENTO** предоставляет типизированные RIFT-записи, lifecycle, локальные snapshots, историю и recovery.
+- **Ynifed** предоставляет архив решений, граф репозиториев YNI, контракты YNQ/NQL, provenance свидетельств и результаты доказательств.
+- **SAM** проверяет связи между записями контекста, решениями и общими свидетельствами; Control Center отображает зрелость возможностей и исходные контракты.
+
+Открой [панель возможностей MEMENTO × Ynifed](control-center/index.html#integrations) или [архитектуру интеграции](docs/integrations/MEMENTO_YNIFED_BRIDGE.md). Контракт моста — [версионированный JSON](contracts/memento_ynifed_bridge.v1.json), Go conformance tests находятся в `cmd/mq-orchestrator/internal/knowledgebridge`.
+
+Текущий Go bridge — чистый validator. Он пока не предоставляет аутентифицированные CRUD endpoints, удалённый peer transport, cloud sync, Z3 solver или persistence adapters для полноценных приложений MEMENTO и Ynifed. SAM memory ledger остаётся отдельным local-first metadata adapter и не хранит байты MEMENTO payload.
+
+## Управление флотом репозиториев и консолидация приложений
+
+SAM — каноническая control plane для флотилии Ivan-VHS. Каждый проект вызывает общий GitHub Actions contract, сохраняя собственные native build и test workflows.
+
+```sh
+python -m pip install PyYAML==6.0.2
+python tools/samctl.py verify --repo ../Pytyliki
+python tools/samctl.py audit --repo ../Reaper --format json
+python tools/samctl.py fleet list
+python tools/samctl.py fleet dry-run
+```
+
+Также доступны `make sam-verify`, `make sam-audit`, `make fleet-list` и `make fleet-dry`. Реальный запрос в очередь требует явного подтверждения: `python tools/samctl.py fleet request --confirm`.
+
+Fleet adapter только запрашивает GitHub auto-merge. Он не выполняет немедленный merge, force-push, переписывание веток или обход защиты. PR должен иметь настроенный label `automerge`, целевую ветку из allow-list, Conventional Commit title, человеческое одобрение точного текущего head SHA, разрешённые review threads, успешный результат каждой проверки и соответствие SAM workflow contract. Fork PR и блокирующие labels по умолчанию отклоняются. Финальное решение о merge остаётся за GitHub и правилами репозитория.
+
+Переиспользуемый workflow проверяет YAML-структуру и расхождения workflow, но не заменяет проектные сборки, тесты, sanitizers, native toolchains или release qualification.
+
+## Портативное приложение и установка между репозиториями
+
+SAM распространяется как **SAM Ecosystem App**: единое загружаемое source application с SAM control plane, локальным Control Center, workbench политики слияния и версионированными registration contracts для MEMENTO и Ynifed.
+
+- [Standalone release workflow](.github/workflows/standalone-release.yml) собирает ZIP и TAR.GZ из точного source commit для тегов `sam-v*`.
+- Установщик и manifest модулей: [distribution/standalone/](distribution/standalone/).
+- Установка в существующий Git checkout: `python distribution/standalone/install.py --repo ../YourProject`.
+- Регистрация модулей по умолчанию отключена. Установщик создаёт read-only reusable GitHub Actions workflow, закреплённый за проверенным SAM commit, и локальный registry `.sam/modules.v1.json`. Он не записывает credentials, не меняет настройки репозитория и не отправляет файлы.
+- Локальный metadata ledger MEMENTO включён на стороне SAM; payload storage остаётся локальным и требует доверенного host adapter. Ynifed пока является integration contract, а не поставляемым runtime.
+
+Локальное приложение запускается командой `python sam_app.py` и открывает Control Center только на loopback. Установка, проверка и границы зрелости описаны в [руководстве портативной поставки](distribution/standalone/README.md).
+
+## Визуальная система и Native interop
+
+SAM использует [палитру COMMERCIAL 66](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) и [машиночитаемые tokens](design-system/commercial-66.json). Целевой баланс: 60% нейтральных поверхностей, 25% структурного контраста, 10% основного акцента и 5% вспомогательных/статусных акцентов. Акцент SAM — Trust Blue (`#3975A8`). Состояния CI, review, queue и safety имеют отдельные цвета и текстовые labels.
+
+Опциональный Native interop module: [ABI, сборка и проектные границы](modules/polyglot-native/README.md), [C ABI header](modules/polyglot-native/include/ivhs_polyglot.h), [smoke test](modules/polyglot-native/tests/polyglot_smoke.c).
+
+## Аудит product core
+
+[PRODUCT_CORE_AUDIT_V1.json](product-core/PRODUCT_CORE_AUDIT_V1.json) содержит выбранные основные модули, наблюдаемый статус реализации, исходные пути и productization gates. Это аудированный контракт отбора и интеграции; labels статуса не означают runtime- или release-верификацию.
