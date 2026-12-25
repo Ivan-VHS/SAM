@@ -1,0 +1,28 @@
+name: UI Layout Contract
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui-layout-contract:
+    name: 16:9 · 8K · responsive geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic UI layout contract tests
+        run: python -m unittest discover -s tests -p "test_ui_layout_16x9_8k.py" -v
