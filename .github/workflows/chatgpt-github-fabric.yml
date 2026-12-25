@@ -17,6 +17,10 @@ permissions:
   issues: write
   pull-requests: read
   actions: read
+concurrency:
+  group: chatgpt-github-fabric-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_sha || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   assistant:
     if: ${{ (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/ai')) && (github.event_name != 'workflow_run' || !startsWith(github.event.workflow_run.name, 'ChatGPT x GitHub Fabric')) }}
