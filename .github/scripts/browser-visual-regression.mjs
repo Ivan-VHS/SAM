@@ -14,7 +14,18 @@ const ROUTES = [
 ];
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 1000 },
-  { name: "mobile", width: 390, height: 844 }
+  { name: "desktop-16x9", width: 1920, height: 1080 },
+  { name: "compact-16x9", width: 1366, height: 768 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "mobile", width: 390, height: 844 },
+  {
+    name: "8k-uhd",
+    width: 2560,
+    height: 1440,
+    deviceScaleFactor: 3,
+    fullPage: false,
+    routes: ["/ui/index.html"]
+  }
 ];
 const LIMIT = Number(process.env.VISUAL_MAX_DIFF_RATIO || "0.003");
 const ROOT = process.cwd();
@@ -88,7 +99,7 @@ function slug(value) {
 async function capture(browser, origin, route, viewport, side) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: 1, locale: "en-US", timezoneId: "UTC",
+    deviceScaleFactor: viewport.deviceScaleFactor || 1, locale: "en-US", timezoneId: "UTC",
     reducedMotion: "reduce"
   });
   try {
@@ -137,7 +148,11 @@ async function capture(browser, origin, route, viewport, side) {
     });
 
     const screenshot = path.join(OUT, side + "-" + slug(route) + "-" + viewport.name + ".png");
-    await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled" });
+    await page.screenshot({
+      path: screenshot,
+      fullPage: viewport.fullPage !== false,
+      animations: "disabled"
+    });
     return { screenshot, title: metrics.title, overflow: metrics.overflow, violations, errors };
   } finally {
     await context.close();
@@ -173,6 +188,7 @@ async function main() {
   try {
     for (const route of ROUTES) {
       for (const viewport of VIEWPORTS) {
+        if (viewport.routes && !viewport.routes.includes(route)) continue;
         const item = { route, viewport: viewport.name, passed: false };
         try {
           const before = await capture(browser, beforeServer.url, route, viewport, "baseline");
