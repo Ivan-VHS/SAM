@@ -1,0 +1,20 @@
+# Run: python -m reaper web-surfaces/reaper_frontend_checks.rpr
+# Validate the Reaper-owned route inventory and provenance records.
+import "manifest.rpr" as manifest
+
+make routes := manifest["sources"]()
+assert(manifest["validate"](), "surface manifest must not contain duplicate source paths")
+assert(manifest["source_count"]() == size(routes), "manifest count must match route table")
+
+vary route_paths := []
+each route in routes {
+    assert(kind(route) == "list" and size(route) >= 4, "route record must contain source, scene and provenance")
+    assert(kind(route[0]) == "text" and size(route[0]) > 0, "source path must be non-empty")
+    assert(kind(route[1]) == "text" and size(route[1]) > 0, "Reaper scene path must be non-empty")
+    assert(kind(route[2]) == "text" and size(route[2]) > 0, "scene identity must be non-empty")
+    assert(kind(route[3]) == "text" and size(route[3]) == 40, "source provenance must be a Git blob SHA")
+    assert(not contains(route_paths, route[0]), "HTML source paths must be unique")
+    assert(manifest["find"](route[0]) != nothing, "every source must resolve through the manifest lookup")
+    change route_paths := push(route_paths, route[0])
+}
+emit "REAPER_WEB_SURFACE_MANIFEST_V1:PASS"
