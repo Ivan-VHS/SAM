@@ -186,8 +186,8 @@
     },
     {
       "id": "polyglot-secondary-adapters",
-      "language": "C# / Rust / Kotlin / Swift / Haskell / Zig",
-      "role": "Secondary typed policy, graph, state-machine and scheduling adapters",
+      "language": "C# / Rust / Swift / Haskell / Zig",
+      "role": "Secondary typed policy, graph and scheduling adapters",
       "maturity": "partial",
       "feature_families": [
         "core-syntax",
@@ -196,13 +196,12 @@
         "compiler-analysis"
       ],
       "capabilities": [
-        "language-specific policy/queue modules",
+        "language-specific policy and graph modules",
         "independent toolchain build targets"
       ],
       "source_evidence": [
         "src/csharp/MergeQueueGate.cs",
         "src/rust/affected_graph.rs",
-        "src/kotlin/PrStateMachine.kt",
         "src/swift/RiskAndPolicyEvaluator.swift",
         "src/haskell/MergeGuards.hs",
         "src/zig/ring_slot_scheduler.zig"
