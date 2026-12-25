@@ -100,4 +100,7 @@ make manifest := studio["github_studio_manifest"]()
 assert(manifest["schema"] == "sam.github-studio-pro.rpr.v1", "manifest schema")
 assert(manifest["default_mode"] == "read-only", "Studio is read-only by default")
 assert(manifest["actuator_mode"] == "request-only-after-canonical-gate", "only the existing auto-merge request adapter may mutate host state")
+assert(studio["productivity_action_count"]() == 133, "Studio exposes the complete productivity catalogue")
+assert(size(studio["productivity_action_catalog"]()) == 133, "Studio catalogue bridge keeps all action records")
+assert(studio["productivity_action_dispatch"]("fleet.repository_inventory", ["sam_queue_dashboard", "Ivan-VHS/SAM"])[0] == "HOST_READ_INTENT", "Studio routes safe read actions through Reaper")
 emit "SAM_GITHUB_STUDIO_PRO_RPR_V1:PASS"
