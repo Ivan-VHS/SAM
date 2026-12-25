@@ -133,7 +133,7 @@ async function capture(browser, origin, route, viewport, side) {
 
     const metrics = await page.evaluate(() => {
       const width = Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0);
-      return { title: document.title, width, viewport: innerWidth, overflow: width > innerWidth + 1 };
+      return { title: document.title, width, viewport: innerWidth, overflow: width > innerWidth + 1, deviceScaleFactor: window.devicePixelRatio };
     });
 
     await page.addScriptTag({ path: AXE });
@@ -147,13 +147,23 @@ async function capture(browser, origin, route, viewport, side) {
         .sort();
     });
 
+    const physicalScreenshot = {
+      width: Math.round(viewport.width * metrics.deviceScaleFactor),
+      height: Math.round(viewport.height * metrics.deviceScaleFactor),
+      deviceScaleFactor: metrics.deviceScaleFactor
+    };
+    if (viewport.name === "8k-uhd" &&
+        (physicalScreenshot.width !== 7680 || physicalScreenshot.height !== 4320)) {
+      throw new Error("8K capture must produce a 7680x4320 physical screenshot.");
+    }
+
     const screenshot = path.join(OUT, side + "-" + slug(route) + "-" + viewport.name + ".png");
     await page.screenshot({
       path: screenshot,
       fullPage: viewport.fullPage !== false,
       animations: "disabled"
     });
-    return { screenshot, title: metrics.title, overflow: metrics.overflow, violations, errors };
+    return { screenshot, physicalScreenshot, title: metrics.title, overflow: metrics.overflow, violations, errors };
   } finally {
     await context.close();
   }
@@ -205,7 +215,7 @@ async function main() {
           const changed = diff.dimensionsChanged || diff.changedRatio > LIMIT;
           item.passed = !changed && !newViolations.length && !newErrors.length && !newOverflow;
           Object.assign(item, {
-            title: after.title, diff, maxDiffRatio: LIMIT,
+            title: after.title, physicalScreenshot: after.physicalScreenshot, diff, maxDiffRatio: LIMIT,
             baselineSeriousOrCriticalA11yFindings: before.violations.length,
             candidateSeriousOrCriticalA11yFindings: after.violations.length,
             newA11yFindings: newViolations, newRuntimeErrors: newErrors,
