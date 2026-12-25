@@ -38,3 +38,7 @@ jobs:
           python -m reaper --check "policy/tests/reaper_mergegate_tests.rpr"
           python -m reaper "policy/tests/reaper_mergegate_tests.rpr" | tee "$RUNNER_TEMP/reaper-fixture-0.log"
           grep -Fxq "SAM_REAPER_MERGEGATE_V1:PASS" "$RUNNER_TEMP/reaper-fixture-0.log"
+          echo "Checking policy/tests/linear_resource_owner_tests.rpr"
+          python -m reaper --check "policy/tests/linear_resource_owner_tests.rpr"
+          python -m reaper "policy/tests/linear_resource_owner_tests.rpr" | tee "$RUNNER_TEMP/reaper-fixture-1.log"
+          grep -Fxq "SAM_REAPER_LINEAR_RESOURCE_V1:PASS" "$RUNNER_TEMP/reaper-fixture-1.log"
