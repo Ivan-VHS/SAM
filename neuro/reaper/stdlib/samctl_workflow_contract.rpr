@@ -1,0 +1,130 @@
+# SAM workflow contract checks in Reaper.
+# This ports deterministic document validation from tools/samctl.py after a
+# trusted host YAML parser has produced a map/list value. Filesystem traversal,
+# YAML decoding and the production GitHub merge actuator remain outside this module.
+
+export make SAM_WORKFLOW_CONTRACT_SCHEMA := "sam.workflow-contract.v1"
+
+export craft sam_is_full_commit_sha(value) {
+    when kind(value) != "text" or (size(value) != 40 and size(value) != 64) {
+        yield false
+    }
+    make digits := "0123456789abcdef"
+    vary index := 0
+    loop while index < size(value) {
+        when not contains(digits, value[index]) {
+            yield false
+        }
+        change index := index + 1
+    }
+    yield true
+}
+
+export craft sam_collect_workflow_uses(value) {
+    vary found := []
+    when kind(value) == "map" {
+        each key in keys(value) {
+            make child := value[key]
+            when key == "uses" and kind(child) == "text" {
+                change found := push(found, child)
+            }
+            otherwise {
+                change found := concat(found, sam_collect_workflow_uses(child))
+            }
+        }
+    }
+    otherwise {
+        when kind(value) == "list" {
+            each child in value {
+                change found := concat(found, sam_collect_workflow_uses(child))
+            }
+        }
+    }
+    yield found
+}
+
+export craft sam_validate_workflow_document(document, workflow_path) {
+    assert(kind(document) == "map" and kind(workflow_path) == "text",
+        "SAM-WORKFLOW-E001: workflow input must be a mapping and path must be text")
+    vary errors := []
+    vary warnings := []
+
+    when not has_key(document, "name") or
+        kind(document["name"]) != "text" or trim(document["name"]) == "" {
+        change errors := push(errors,
+            workflow_path ++ ": missing non-empty workflow name")
+    }
+    when not has_key(document, "on") {
+        change errors := push(errors,
+            workflow_path ++ ": missing trigger declaration")
+    }
+
+    make jobs_valid := has_key(document, "jobs") and
+        kind(document["jobs"]) == "map" and
+        size(keys(document["jobs"])) > 0
+    when not jobs_valid {
+        change errors := push(errors,
+            workflow_path ++ ": jobs must be a non-empty mapping")
+    }
+
+    when not has_key(document, "concurrency") {
+        change warnings := push(warnings,
+            workflow_path ++ ": no workflow-level concurrency group")
+    }
+
+    vary explicit_permissions := has_key(document, "permissions")
+    when jobs_valid {
+        each job_id in keys(document["jobs"]) {
+            make job := document["jobs"][job_id]
+            when kind(job) != "map" {
+                change errors := push(errors,
+                    workflow_path ++ ": job '" ++ text(job_id) ++ "' must be a mapping")
+            }
+            otherwise {
+                when has_key(job, "permissions") {
+                    change explicit_permissions := true
+                }
+                when not has_key(job, "runs-on") and not has_key(job, "uses") {
+                    change errors := push(errors,
+                        workflow_path ++ ": job '" ++ text(job_id) ++ "' needs runs-on or reusable-workflow uses")
+                }
+                when not has_key(job, "timeout-minutes") {
+                    change warnings := push(warnings,
+                        workflow_path ++ ": job '" ++ text(job_id) ++ "' has no timeout-minutes")
+                }
+            }
+        }
+    }
+    when not explicit_permissions {
+        change warnings := push(warnings,
+            workflow_path ++ ": no explicit permissions block")
+    }
+
+    make references := sam_collect_workflow_uses(document)
+    each reference in references {
+        when not starts_with(reference, "./") and
+             not starts_with(reference, "docker://") {
+            when not contains(reference, "@") {
+                change warnings := push(warnings,
+                    workflow_path ++ ": uses reference has no version pin: " ++ reference)
+            }
+            otherwise {
+                make pieces := split(reference, "@")
+                make revision := pieces[size(pieces) - 1]
+                when not sam_is_full_commit_sha(revision) {
+                    change warnings := push(warnings,
+                        workflow_path ++ ": action/reusable workflow is not pinned to a full commit SHA: " ++ reference)
+                }
+            }
+        }
+    }
+
+    yield {
+        "schema": SAM_WORKFLOW_CONTRACT_SCHEMA,
+        "workflow": workflow_path,
+        "error_count": size(errors),
+        "warning_count": size(warnings),
+        "errors": errors,
+        "warnings": warnings
+    }
+}
