@@ -9,6 +9,30 @@
   <script type="module" src="./app.js"></script>
 <link rel="stylesheet" href="../design-system/ivhs-concept-2027.css">
   <link rel="stylesheet" href="./figma-control-room-v2.css">
+
+<style>
+/* Final control-room frame override; keep 16:9 after Figma/theme layers load. */
+@media (min-width: 901px) and (min-height: 621px) {
+  html,body { width:100%; height:100%; min-height:0; }
+  body { display:grid; place-items:center; overflow:hidden; padding:16px; }
+  .shell {
+    width:min(1706px,calc(100vw - 32px),calc((100dvh - 32px) * 16 / 9));
+    height:min(960px,calc(100dvh - 32px),calc((100vw - 32px) * 9 / 16));
+    min-height:0; aspect-ratio:16 / 9; overflow:hidden;
+    border:1px solid rgba(255,230,0,.22); border-radius:20px;
+    box-shadow:0 32px 96px rgba(0,0,0,.56),inset 0 1px rgba(255,255,255,.055);
+    background:#090909;
+  }
+  .sidebar { height:100%; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+  .main { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+  .topbar { flex:0 0 66px; min-height:0; }
+  .page { width:min(100%,1600px); min-height:0; flex:1 1 auto; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+}
+@media (max-width:900px),(max-height:620px) {
+  body { display:block; overflow:auto; padding:0; }
+  .shell { width:100%; height:auto; min-height:100vh; aspect-ratio:auto; overflow:visible; border:0; border-radius:0; box-shadow:none; }
+}
+</style>
 </head>
 <body>
   <div class="shell">
