@@ -32,7 +32,7 @@ make read_intent := productivity["sam_action_001_fleet_repository_inventory"](["
 assert(read_intent[0] == "HOST_READ_INTENT", "repository inventory wrapper returns a read intent")
 make analysis_intent := productivity["sam_action_015_pr_inbox_triage"](["sam_queue_dashboard", "Ivan-VHS/SAM"])
 assert(analysis_intent[0] == "LOCAL_ANALYSIS_INTENT", "PR triage wrapper returns an analysis intent")
-make plan_intent := productivity["sam_action_078_queue_topological_order_plan"](["sam_queue_dashboard", "Ivan-VHS/SAM"])
+make plan_intent := productivity["sam_action_083_queue_topological_order_plan"](["sam_queue_dashboard", "Ivan-VHS/SAM"])
 assert(plan_intent[0] == "PLAN_ONLY_INTENT", "queue order wrapper returns a plan intent")
 
 make valid_request := [
