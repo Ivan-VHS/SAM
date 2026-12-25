@@ -1,0 +1,50 @@
+# IVHS UI 2027 — reusable semantic desktop shell helpers.
+# This module creates validated scene nodes; it does not draw pixels or dispatch host commands.
+import "system_graphics_minimums.rpr" as system
+import "graphics_minimums.rpr" as graphics
+
+export make UI2027_SCHEMA := "ivhs.ui-2027.v1"
+export make UI2027_WIDTH := 1600
+export make UI2027_HEIGHT := 900
+
+export craft text(id, label, x, y, width, height, value, tone, weight) {
+    yield system["sgm_text_line"](id, label, x, y, width, height, value, tone, weight, true)
+}
+export craft button(id, label, x, y, width, height, command_key, variant) {
+    yield system["sgm_button"](id, label, x, y, width, height, command_key, variant, true, false, false)
+}
+export craft menu_item(id, label, x, y, width, height, command_key, selected, shortcut_text) {
+    yield system["sgm_menu_item"](id, label, x, y, width, height, command_key, selected, true, shortcut_text)
+}
+export craft badge(id, label, x, y, width, height, status_role) {
+    yield graphics["gm_badge"](id, label, x, y, width, height, status_role)
+}
+export craft progress(id, label, x, y, width, height, completed, total) {
+    yield graphics["gm_progress"](id, label, x, y, width, height, completed, total)
+}
+export craft panel(id, label, x, y, width, height, panel_role, children) {
+    yield system["sgm_panel"](id, label, x, y, width, height, panel_role, children)
+}
+export craft card(id, label, x, y, width, height, children) {
+    yield graphics["gm_card"](id, label, x, y, width, height, children)
+}
+export craft shell(app_id, title, icon_key, theme_id, body_children) {
+    when kind(app_id) != "text" or size(trim(app_id)) == 0 or kind(body_children) != "list" {
+        yield ["ERR", "UI2027 invalid shell identity or body"]
+    }
+    make controls := system["sgm_window_controls"](app_id ++ ".window.controls", "Window actions", 1468, 4, 132, 40, true, true, true, true)
+    when controls[0] != "OK" { yield controls }
+    make title_bar := system["sgm_title_bar"](app_id ++ ".window.title", "Application title bar", 0, 0, 1600, 48, title, icon_key, true, [controls[1]])
+    when title_bar[0] != "OK" { yield title_bar }
+    make body := system["sgm_panel"](app_id ++ ".window.body", "Application workspace", 0, 48, 1600, 824, "page", body_children)
+    when body[0] != "OK" { yield body }
+    make status_text := system["sgm_text_line"](app_id ++ ".window.status.text", "Window status", 16, 4, 760, 20, "READY · 16:9 · 2027 UI CONTRACT · NATIVE HOST REQUIRED", "secondary", "medium", true)
+    when status_text[0] != "OK" { yield status_text }
+    make status_bar := system["sgm_status_bar"](app_id ++ ".window.status", "Application status", 0, 872, 1600, 28, [status_text[1]])
+    when status_bar[0] != "OK" { yield status_bar }
+    make window := system["sgm_window"](app_id ++ ".window", title, 0, 0, 1600, 900, 1024, 576, 7680, 4320, "normal", true, true, true, true, true, [title_bar[1], body[1], status_bar[1]])
+    when window[0] != "OK" { yield window }
+    make scene := system["sgm_scene"](app_id ++ ".scene", title ++ " 2027", 1600, 900, theme_id, [window[1]])
+    when scene[0] != "OK" { yield scene }
+    yield system["sgm_scene_packet"](scene)
+}
