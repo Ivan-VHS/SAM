@@ -119,5 +119,8 @@ def test_browser_visual_regression_has_physical_8k_capture():
     assert "width: 2560" in source
     assert "height: 1440" in source
     assert "7680x4320 physical screenshot" in source
+    assert "imageHeader.readUInt32BE(16)" in source
+    assert "imageHeader.readUInt32BE(20)" in source
+    assert "Saved 8K screenshot is not exactly 7680x4320 pixels." in source
     assert "window.devicePixelRatio" in source
     assert "fullPage: viewport.fullPage !== false" in source
