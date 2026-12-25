@@ -34,8 +34,38 @@ jobs:
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: "go, csharp, cpp"
-          build-mode: autobuild
+          build-mode: manual
           queries: security-extended
+
+      - name: Build compiled-language targets for CodeQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="$RUNNER_TEMP/sam-codeql-build"
+          mkdir -p "$build_dir"
+
+          # C11 contract and native polyglot library.
+          cc -std=c11 -Wall -Wextra -Werror -Wpedantic \
+            -I Ecosystem.Contracts/native \
+            Ecosystem.Contracts/native/verify_abi.c \
+            -o "$build_dir/verify-abi"
+          "$build_dir/verify-abi"
+          cmake -S modules/polyglot-native -B "$build_dir/polyglot" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$build_dir/polyglot" --parallel 2
+          ctest --test-dir "$build_dir/polyglot" --output-on-failure
+
+          # C/C++ neuro runtime and C++ policy implementation.
+          bash scripts/test_neuro_native.sh
+          c++ -std=c++20 -Wall -Wextra -Werror -Wpedantic -Isrc/cpp \
+            src/cpp/MergeQueueGate.cpp src/cpp/MergeQueueGateTests.cpp \
+            -o "$build_dir/merge-queue-gate-tests"
+          "$build_dir/merge-queue-gate-tests"
+
+          # Go orchestrator and .NET contract projects are part of the same CodeQL job.
+          (cd cmd/mq-orchestrator && go test ./...)
+          dotnet build Ecosystem.Contracts/Ecosystem.Contracts.csproj --configuration Release
+          dotnet build Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release
+          dotnet build src/csharp/Sam.Policy.csproj --configuration Release
 
       - name: Analyze compiled-language source and publish SARIF
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
