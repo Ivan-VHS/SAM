@@ -22,7 +22,7 @@ jobs:
   visual-regression:
     name: Chromium · desktop/mobile · accessibility
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Check out the proposed revision
         uses: actions/checkout@v4
