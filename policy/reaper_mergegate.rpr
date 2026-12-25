@@ -44,6 +44,19 @@ export craft sam_mergegate_blocking_label(label) {
     yield contains(SAM_MERGEGATE_BLOCKING_LABELS, upper(label))
 }
 
+export craft sam_mergegate_strip_last_char(value) {
+    when kind(value) != "text" or size(value) == 0 {
+        yield ""
+    }
+    vary output := ""
+    vary index := 0
+    loop while index < size(value) - 1 {
+        change output := output ++ value[index]
+        change index := index + 1
+    }
+    yield output
+}
+
 export craft sam_mergegate_scope_valid(scope) {
     when kind(scope) != "text" or size(scope) == 0 { yield false }
     vary index := 0
@@ -90,7 +103,7 @@ export craft sam_mergegate_conventional_title_valid(title) {
     when size(header_parts) == 2 {
         make scope_suffix := header_parts[1]
         when not ends_with(scope_suffix, ")") { yield false }
-        make scope := slice(scope_suffix, 0, size(scope_suffix) - 1)
+        make scope := sam_mergegate_strip_last_char(scope_suffix)
         when not sam_mergegate_scope_valid(scope) { yield false }
     } otherwise {
         when contains(header, ")") or contains(header, "!") or contains(header, ":") {
