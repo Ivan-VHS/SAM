@@ -90,9 +90,12 @@ test-reaper:
 	python -m reaper --check dashboard/experience_shell.rpr
 	python -m reaper --check tests/dashboard_experience_shell.rpr
 	python -m reaper --check dashboard/github_studio_pro.rpr
+	python -m reaper --check dashboard/capability_forge_6448.rpr
+	python -m reaper --check tests/capability_forge_6448.rpr
 	python -m reaper --check tests/github_studio_pro.rpr
 	python -m reaper tests/dashboard_experience_shell.rpr
 	python -m reaper tests/github_studio_pro.rpr
+	python -m reaper tests/capability_forge_6448.rpr
 	python -m reaper --check neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
