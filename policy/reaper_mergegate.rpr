@@ -89,7 +89,7 @@ export craft sam_mergegate_conventional_title_valid(title) {
     when size(subject) == 0 or trim(subject) != subject { yield false }
 
     when ends_with(header, "!") {
-        change header := slice(header, 0, size(header) - 1)
+        change header := sam_mergegate_strip_last_char(header)
     }
 
     make header_parts := split(header, "(")
