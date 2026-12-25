@@ -1,0 +1,97 @@
+{
+  "schema": "ivhs.display-profile.v1",
+  "profile": "16:9 8K UHD · 2027",
+  "canonical_canvas": {
+    "width_px": 7680,
+    "height_px": 4320,
+    "aspect_ratio": "16:9",
+    "orientation": "landscape"
+  },
+  "desktop_window": {
+    "preferred_aspect_ratio": "16:9",
+    "reference_size_logical_px": {
+      "width": 1600,
+      "height": 900
+    },
+    "uhd_max_size_logical_px": {
+      "width": 2560,
+      "height": 1440
+    },
+    "screen_coverage_width": 0.94,
+    "screen_coverage_height": 0.9,
+    "centered_on_available_work_area": true,
+    "respect_taskbar_and_safe_areas": true,
+    "resizable": true,
+    "aspect_ratio_policy": "Maintain 16:9 when the available work area permits it; reflow on narrow or short work areas rather than clipping content."
+  },
+  "scaling": {
+    "windows_dpi_awareness": "per-monitor-v2",
+    "use_system_dpi_scale": true,
+    "runtime_coordinate_space": "logical-pixels",
+    "canonical_capture_resolution": "7680x4320",
+    "vector_first": true,
+    "scalable_text_and_icons": true,
+    "no_false_detail_upscaling": true,
+    "supported_review_scales": [
+      1,
+      1.5,
+      2,
+      3
+    ]
+  },
+  "responsive_fallbacks": [
+    {
+      "min_width_px": 2560,
+      "layout": "wide-8k-4k",
+      "target_aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 1600,
+      "layout": "wide-desktop",
+      "target_aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 1024,
+      "layout": "compact-desktop",
+      "columns": 12,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 768,
+      "layout": "tablet",
+      "columns": 8,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 480,
+      "layout": "large-mobile",
+      "columns": 4,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 0,
+      "layout": "single-column-or-stacked",
+      "columns": 4,
+      "allow_reflow": true
+    }
+  ],
+  "exceptions": [
+    {
+      "product": "DAK Anthem",
+      "ratio_policy": "exempt",
+      "reason": "Retains its own composition and art direction."
+    }
+  ],
+  "implementation_rules": [
+    "Use 16:9 for desktop application workspaces and external visual captures.",
+    "Use 1600x900 logical pixels as the default desktop window reference.",
+    "Keep 7680x4320 as the canonical 8K visual-regression canvas; keep runtime geometry in logical pixels.",
+    "Center windows in the monitor work area and respect OS DPI scaling.",
+    "Keep long content scrollable inside panels; do not crop content to preserve 16:9.",
+    "Reflow on portrait or insufficient-height viewports.",
+    "Preserve product identity, semantic status colors, contrast and focus visibility.",
+    "DAK Anthem is the sole explicitly exempted product."
+  ]
+}
