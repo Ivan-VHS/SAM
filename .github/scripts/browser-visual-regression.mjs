@@ -163,7 +163,39 @@ async function capture(browser, origin, route, viewport, side) {
       fullPage: viewport.fullPage !== false,
       animations: "disabled"
     });
-    return { screenshot, physicalScreenshot, title: metrics.title, overflow: metrics.overflow, violations, errors };
+
+    const descriptor = fs.openSync(screenshot, "r");
+    const imageHeader = Buffer.alloc(24);
+    try {
+      fs.readSync(descriptor, imageHeader, 0, imageHeader.length, 0);
+    } finally {
+      fs.closeSync(descriptor);
+    }
+    if (imageHeader.toString("ascii", 12, 16) !== "IHDR") {
+      throw new Error("Screenshot is not a valid PNG image.");
+    }
+    const actualScreenshot = {
+      width: imageHeader.readUInt32BE(16),
+      height: imageHeader.readUInt32BE(20),
+      deviceScaleFactor: metrics.deviceScaleFactor
+    };
+    if (actualScreenshot.width !== physicalScreenshot.width ||
+        actualScreenshot.height !== physicalScreenshot.height) {
+      throw new Error("Screenshot pixel dimensions do not match the browser viewport and DPR.");
+    }
+    if (viewport.name === "8k-uhd" &&
+        (actualScreenshot.width !== 7680 || actualScreenshot.height !== 4320)) {
+      throw new Error("Saved 8K screenshot is not exactly 7680x4320 pixels.");
+    }
+
+    return {
+      screenshot,
+      physicalScreenshot: actualScreenshot,
+      title: metrics.title,
+      overflow: metrics.overflow,
+      violations,
+      errors
+    };
   } finally {
     await context.close();
   }
