@@ -51,3 +51,49 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* 16:9 workspace and 8K delivery helpers. These classes are opt-in: long documents
+   and editorial pages keep intrinsic height and normal page scrolling. */
+:root {
+  --ui-workspace-max-inline: 2560px;
+  --ui-workspace-inline-coverage: 94vw;
+  --ui-workspace-block-coverage: 90dvh;
+}
+:where(.ui-16x9-workspace) {
+  inline-size: min(var(--ui-workspace-inline-coverage), var(--ui-workspace-max-inline), calc(var(--ui-workspace-block-coverage) * 16 / 9));
+  max-block-size: var(--ui-workspace-block-coverage);
+  aspect-ratio: 16 / 9;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+:where(.ui-workspace-scroll) {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+:where(.ui-modal-surface) {
+  inline-size: min(96vw, 1120px);
+  max-block-size: calc(100dvh - 2 * var(--ui-gutter));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:where(.ui-workspace-grid) {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--ui-panel-gap);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+@media (min-width: 2560px) {
+  :root { --ui-density: 1.15; --ui-gutter: clamp(48px, 2.4vw, 96px); }
+}
+@media (max-width: 1023px), (max-height: 700px) {
+  :where(.ui-16x9-workspace) { inline-size: 100%; max-block-size: none; aspect-ratio: auto; }
+  :where(.ui-workspace-grid) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  :where(.ui-workspace-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

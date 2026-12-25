@@ -11,13 +11,13 @@
   <link rel="stylesheet" href="./figma-control-room-v2.css">
 
 <style>
-/* Final control-room frame override; keep 16:9 after Figma/theme layers load. */
+/* 8K-aware 16:9 control-room frame; page and sidebar retain independent scroll. */
 @media (min-width: 901px) and (min-height: 621px) {
   html,body { width:100%; height:100%; min-height:0; }
   body { display:grid; place-items:center; overflow:hidden; padding:16px; }
   .shell {
-    width:min(1706px,calc(100vw - 32px),calc((100dvh - 32px) * 16 / 9));
-    height:min(960px,calc(100dvh - 32px),calc((100vw - 32px) * 9 / 16));
+    width:min(2560px,calc(94vw),calc((90dvh) * 16 / 9));
+    height:min(1440px,90dvh,calc(94vw * 9 / 16));
     min-height:0; aspect-ratio:16 / 9; overflow:hidden;
     border:1px solid rgba(255,230,0,.22); border-radius:20px;
     box-shadow:0 32px 96px rgba(0,0,0,.56),inset 0 1px rgba(255,255,255,.055);
@@ -33,6 +33,7 @@
   .shell { width:100%; height:auto; min-height:100vh; aspect-ratio:auto; overflow:visible; border:0; border-radius:0; box-shadow:none; }
 }
 </style>
+<link rel="stylesheet" href="../design-system/ui-resolution-layout-v2.css">
 </head>
 <body>
   <div class="shell">

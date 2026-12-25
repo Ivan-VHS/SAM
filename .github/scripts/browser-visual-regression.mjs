@@ -14,7 +14,18 @@ const ROUTES = [
 ];
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 1000 },
-  { name: "mobile", width: 390, height: 844 }
+  { name: "desktop-16x9", width: 1920, height: 1080 },
+  { name: "compact-16x9", width: 1366, height: 768 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "mobile", width: 390, height: 844 },
+  {
+    name: "8k-uhd",
+    width: 2560,
+    height: 1440,
+    deviceScaleFactor: 3,
+    fullPage: false,
+    routes: ["/ui/index.html"]
+  }
 ];
 const LIMIT = Number(process.env.VISUAL_MAX_DIFF_RATIO || "0.003");
 const ROOT = process.cwd();
@@ -88,7 +99,7 @@ function slug(value) {
 async function capture(browser, origin, route, viewport, side) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: 1, locale: "en-US", timezoneId: "UTC",
+    deviceScaleFactor: viewport.deviceScaleFactor || 1, locale: "en-US", timezoneId: "UTC",
     reducedMotion: "reduce"
   });
   try {
@@ -122,7 +133,7 @@ async function capture(browser, origin, route, viewport, side) {
 
     const metrics = await page.evaluate(() => {
       const width = Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0);
-      return { title: document.title, width, viewport: innerWidth, overflow: width > innerWidth + 1 };
+      return { title: document.title, width, viewport: innerWidth, overflow: width > innerWidth + 1, deviceScaleFactor: window.devicePixelRatio };
     });
 
     await page.addScriptTag({ path: AXE });
@@ -136,9 +147,55 @@ async function capture(browser, origin, route, viewport, side) {
         .sort();
     });
 
+    const physicalScreenshot = {
+      width: Math.round(viewport.width * metrics.deviceScaleFactor),
+      height: Math.round(viewport.height * metrics.deviceScaleFactor),
+      deviceScaleFactor: metrics.deviceScaleFactor
+    };
+    if (viewport.name === "8k-uhd" &&
+        (physicalScreenshot.width !== 7680 || physicalScreenshot.height !== 4320)) {
+      throw new Error("8K capture must produce a 7680x4320 physical screenshot.");
+    }
+
     const screenshot = path.join(OUT, side + "-" + slug(route) + "-" + viewport.name + ".png");
-    await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled" });
-    return { screenshot, title: metrics.title, overflow: metrics.overflow, violations, errors };
+    await page.screenshot({
+      path: screenshot,
+      fullPage: viewport.fullPage !== false,
+      animations: "disabled"
+    });
+
+    const descriptor = fs.openSync(screenshot, "r");
+    const imageHeader = Buffer.alloc(24);
+    try {
+      fs.readSync(descriptor, imageHeader, 0, imageHeader.length, 0);
+    } finally {
+      fs.closeSync(descriptor);
+    }
+    if (imageHeader.toString("ascii", 12, 16) !== "IHDR") {
+      throw new Error("Screenshot is not a valid PNG image.");
+    }
+    const actualScreenshot = {
+      width: imageHeader.readUInt32BE(16),
+      height: imageHeader.readUInt32BE(20),
+      deviceScaleFactor: metrics.deviceScaleFactor
+    };
+    if (actualScreenshot.width !== physicalScreenshot.width ||
+        actualScreenshot.height !== physicalScreenshot.height) {
+      throw new Error("Screenshot pixel dimensions do not match the browser viewport and DPR.");
+    }
+    if (viewport.name === "8k-uhd" &&
+        (actualScreenshot.width !== 7680 || actualScreenshot.height !== 4320)) {
+      throw new Error("Saved 8K screenshot is not exactly 7680x4320 pixels.");
+    }
+
+    return {
+      screenshot,
+      physicalScreenshot: actualScreenshot,
+      title: metrics.title,
+      overflow: metrics.overflow,
+      violations,
+      errors
+    };
   } finally {
     await context.close();
   }
@@ -173,6 +230,7 @@ async function main() {
   try {
     for (const route of ROUTES) {
       for (const viewport of VIEWPORTS) {
+        if (viewport.routes && !viewport.routes.includes(route)) continue;
         const item = { route, viewport: viewport.name, passed: false };
         try {
           const before = await capture(browser, beforeServer.url, route, viewport, "baseline");
@@ -189,7 +247,7 @@ async function main() {
           const changed = diff.dimensionsChanged || diff.changedRatio > LIMIT;
           item.passed = !changed && !newViolations.length && !newErrors.length && !newOverflow;
           Object.assign(item, {
-            title: after.title, diff, maxDiffRatio: LIMIT,
+            title: after.title, physicalScreenshot: after.physicalScreenshot, diff, maxDiffRatio: LIMIT,
             baselineSeriousOrCriticalA11yFindings: before.violations.length,
             candidateSeriousOrCriticalA11yFindings: after.violations.length,
             newA11yFindings: newViolations, newRuntimeErrors: newErrors,
