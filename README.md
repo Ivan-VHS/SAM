@@ -1,5 +1,10 @@
 # SAM — Safe Auto-Merge
 
+<!-- README_LANGUAGE_SWITCHER -->
+**Read this in:** [English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+<!-- /README_LANGUAGE_SWITCHER -->
+
+![SAM — project visual preview](docs/uiux/hero.svg)
 ## Repository map
 
 Compact navigation by function; all source paths remain unchanged.
