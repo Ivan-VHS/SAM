@@ -8,6 +8,7 @@ on:
     types: [submitted, edited, dismissed]
   workflow_run:
     branches-ignore: [main]
+    branches-ignore: [main]
     workflows:
       - "SAM Polyglot Contracts"
       - "Orchestration Contract"
