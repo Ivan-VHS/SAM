@@ -1,0 +1,639 @@
+# SAM Capability Forge 6448 — Reaper-native work-action catalog v1.
+#
+# This module is the canonical Reaper catalog and dispatch-policy surface.
+# It describes bounded read/plan intents and one request-only auto-merge action.
+# It performs no network, filesystem, process, credential or GitHub side effects.
+# GitHub remains the authority for branch protection and the final merge.
+#
+# Stable numeric IDs are append-only in v1. Never reorder domain, operation,
+# perspective or workflow records after the catalog is published.
+
+import "../policy/reaper_merge_application.rpr" as merge
+import "experience_shell.rpr" as shell
+
+export make CAPABILITY_FORGE_SCHEMA := "sam.capability-forge.v1"
+export make CAPABILITY_FORGE_VERSION := 1
+export make CAPABILITY_TOTAL := 6448
+export make CAPABILITY_DOMAIN_COUNT := 64
+export make CAPABILITY_OPERATIONS_PER_DOMAIN := 100
+export make CAPABILITY_CORE_WORKFLOW_COUNT := 48
+export make CAPABILITY_SCOPE := "sam_queue_dashboard"
+export make CAPABILITY_REQUEST_ACTION_ID := 6448
+
+# Domain record: [domain_id, pillar_id, title, required_capability].
+# Keep this order stable: IDs are assigned from the cartesian product below.
+
+export craft domain_catalog() {
+    yield [
+        # Intake / 8 domains
+        ["repository_inventory", "intake", "Repository inventory", "sam.repository.read"],
+        ["pull_request_intake", "intake", "Pull request intake", "sam.pull_request.read"],
+        ["branch_snapshots", "intake", "Branch snapshots", "sam.repository.read"],
+        ["check_evidence", "intake", "Check evidence", "sam.checks.read"],
+        ["review_evidence", "intake", "Review evidence", "sam.reviews.read"],
+        ["review_threads", "intake", "Review threads", "sam.reviews.read"],
+        ["label_evidence", "intake", "Label evidence", "sam.pull_request.read"],
+        ["webhook_intake", "intake", "Webhook intake", "sam.audit.read"],
+
+        # Policy / 8 domains
+        ["merge_gate", "policy", "Canonical merge gate", "sam.policy.read"],
+        ["evidence_freshness", "policy", "Evidence freshness", "sam.policy.read"],
+        ["branch_protection", "policy", "Branch protection", "sam.policy.read"],
+        ["approval_policy", "policy", "Human approval policy", "sam.policy.read"],
+        ["required_checks", "policy", "Required check policy", "sam.policy.read"],
+        ["title_conventions", "policy", "Pull request title conventions", "sam.policy.read"],
+        ["blocking_labels", "policy", "Blocking label policy", "sam.policy.read"],
+        ["policy_versions", "policy", "Policy version control", "sam.policy.read"],
+
+        # Queue / 8 domains
+        ["queue_lanes", "queue", "Queue lanes", "sam.queue.read"],
+        ["queue_priority", "queue", "Queue priority", "sam.queue.read"],
+        ["queue_leases", "queue", "Queue leases", "sam.queue.read"],
+        ["queue_capacity", "queue", "Queue capacity", "sam.queue.read"],
+        ["queue_dependencies", "queue", "Queue dependencies", "sam.queue.read"],
+        ["conflict_prediction", "queue", "Conflict prediction", "sam.queue.read"],
+        ["batch_planning", "queue", "Batch planning", "sam.queue.read"],
+        ["starvation_control", "queue", "Queue starvation control", "sam.queue.read"],
+
+        # CI / 8 domains
+        ["workflow_health", "ci", "Workflow health", "sam.checks.read"],
+        ["test_impact", "ci", "Test impact analysis", "sam.checks.read"],
+        ["test_matrix", "ci", "Test matrix planning", "sam.checks.read"],
+        ["flaky_tests", "ci", "Flaky test intelligence", "sam.checks.read"],
+        ["build_artifacts", "ci", "Build artifact inventory", "sam.checks.read"],
+        ["build_provenance", "ci", "Build provenance", "sam.checks.read"],
+        ["deployment_gates", "ci", "Deployment gate evidence", "sam.checks.read"],
+        ["status_rollups", "ci", "Status rollups", "sam.checks.read"],
+
+        # Security / 8 domains
+        ["permission_audit", "security", "Repository permission audit", "sam.security.audit"],
+        ["token_scope_audit", "security", "Token scope metadata", "sam.security.audit"],
+        ["webhook_signatures", "security", "Webhook signature evidence", "sam.security.audit"],
+        ["actor_trust", "security", "Actor trust evidence", "sam.security.audit"],
+        ["secret_exposure_metadata", "security", "Secret exposure metadata", "sam.security.audit"],
+        ["supply_chain", "security", "Supply-chain evidence", "sam.security.audit"],
+        ["policy_tamper", "security", "Policy tamper detection", "sam.security.audit"],
+        ["audit_integrity", "security", "Audit integrity", "sam.audit.read"],
+
+        # GitHub integration / 8 domains
+        ["repositories_api", "github", "GitHub repository API", "sam.github.read"],
+        ["pull_requests_api", "github", "GitHub pull request API", "sam.github.read"],
+        ["checks_api", "github", "GitHub checks API", "sam.github.read"],
+        ["reviews_api", "github", "GitHub reviews API", "sam.github.read"],
+        ["automerge_api", "github", "GitHub auto-merge API", "sam.automerge.request"],
+        ["rate_limit_budget", "github", "GitHub rate-limit budget", "sam.github.read"],
+        ["webhook_delivery", "github", "Webhook delivery health", "sam.github.read"],
+        ["host_reconciliation", "github", "GitHub host reconciliation", "sam.audit.read"],
+
+        # Analytics / 8 domains
+        ["queue_metrics", "analytics", "Queue metrics", "sam.analytics.read"],
+        ["merge_latency", "analytics", "Merge latency", "sam.analytics.read"],
+        ["failure_trends", "analytics", "Failure trends", "sam.analytics.read"],
+        ["risk_analytics", "analytics", "Merge risk analytics", "sam.analytics.read"],
+        ["fleet_overview", "analytics", "Fleet overview", "sam.analytics.read"],
+        ["capacity_forecast", "analytics", "Capacity forecasting", "sam.analytics.read"],
+        ["slo_tracking", "analytics", "Merge SLO tracking", "sam.analytics.read"],
+        ["reporting", "analytics", "Operational reporting", "sam.audit.read"],
+
+        # Operations / 8 domains
+        ["idempotency", "operations", "Idempotency controls", "sam.operations.read"],
+        ["retry_control", "operations", "Retry control", "sam.operations.read"],
+        ["dead_letter_recovery", "operations", "Dead-letter recovery", "sam.operations.read"],
+        ["circuit_breakers", "operations", "Circuit breakers", "sam.operations.read"],
+        ["state_recovery", "operations", "State recovery", "sam.operations.read"],
+        ["receipt_ledger", "operations", "Decision receipt ledger", "sam.audit.read"],
+        ["backup_validation", "operations", "Backup validation", "sam.operations.read"],
+        ["maintenance", "operations", "Maintenance planning", "sam.operations.read"]
+    ]
+}
+
+# Operation record: [operation_id, label, dispatch_mode].
+# Eight operations are read-only; plan and simulate produce proposals only.
+
+export craft operation_catalog() {
+    yield [
+        ["inspect", "Inspect", "read"],
+        ["validate", "Validate", "read"],
+        ["compare", "Compare", "read"],
+        ["explain", "Explain", "read"],
+        ["summarize", "Summarize", "read"],
+        ["score", "Score", "read"],
+        ["trace", "Trace", "read"],
+        ["report", "Report", "read"],
+        ["plan", "Plan", "plan"],
+        ["simulate", "Simulate", "plan"]
+    ]
+}
+
+# Perspective record: [perspective_id, label].
+# Each operation can be run against each perspective within each domain.
+
+export craft perspective_catalog() {
+    yield [
+        ["current_state", "Current state"],
+        ["history", "Historical state"],
+        ["freshness", "Evidence freshness"],
+        ["ownership", "Ownership"],
+        ["risk", "Risk"],
+        ["dependencies", "Dependencies"],
+        ["policy", "Policy context"],
+        ["impact", "Impact"],
+        ["capacity", "Capacity"],
+        ["anomalies", "Anomalies"]
+    ]
+}
+
+# Cross-domain workflow record:
+# [domain_id, pillar_id, domain_title, operation_id, title,
+#  required_capability, mode, risk, boundary].
+# Exactly one workflow can request a GitHub auto-merge action, and it is last.
+
+export craft core_workflow_catalog() {
+    yield [
+        # Intake workflows / 6
+        ["intake_core", "intake", "Intake workflows", "capture_snapshot", "Capture intake snapshot", "sam.pull_request.read", "read", "low", "Reads normalized pull-request evidence only"],
+        ["intake_core", "intake", "Intake workflows", "normalize_pr_record", "Normalize pull-request record", "sam.pull_request.read", "read", "low", "Produces a normalized record without changing GitHub state"],
+        ["intake_core", "intake", "Intake workflows", "deduplicate_webhook", "Deduplicate webhook delivery", "sam.audit.read", "read", "low", "Uses delivery identity supplied by the host adapter"],
+        ["intake_core", "intake", "Intake workflows", "reject_stale_event", "Identify stale evidence event", "sam.policy.read", "plan", "guarded", "Marks stale evidence for review; does not discard source data"],
+        ["intake_core", "intake", "Intake workflows", "preview_event_replay", "Preview event replay", "sam.audit.read", "plan", "guarded", "Builds a replay proposal without redelivering an event"],
+        ["intake_core", "intake", "Intake workflows", "bundle_pr_evidence", "Bundle pull-request evidence", "sam.audit.read", "plan", "guarded", "Prepares an evidence bundle without external writes"],
+
+        # Policy workflows / 6
+        ["policy_core", "policy", "Policy workflows", "evaluate_merge_gate", "Evaluate canonical merge gate", "sam.policy.read", "read", "low", "Uses the canonical Reaper merge eligibility function"],
+        ["policy_core", "policy", "Policy workflows", "explain_reason_codes", "Explain stable denial reason codes", "sam.policy.read", "read", "low", "Explains a deterministic gate result"],
+        ["policy_core", "policy", "Policy workflows", "compare_policy_versions", "Compare policy revisions", "sam.policy.read", "read", "low", "Compares versioned policy snapshots"],
+        ["policy_core", "policy", "Policy workflows", "detect_policy_drift", "Detect policy drift", "sam.policy.read", "read", "low", "Reports drift without applying policy changes"],
+        ["policy_core", "policy", "Policy workflows", "preview_policy_change", "Preview policy change", "sam.policy.read", "plan", "guarded", "Creates a review proposal; never changes active policy"],
+        ["policy_core", "policy", "Policy workflows", "verify_merge_contract", "Verify merge-gate contract", "sam.policy.read", "read", "low", "Checks contract conformance without changing the contract"],
+
+        # Queue workflows / 6
+        ["queue_core", "queue", "Queue workflows", "plan_queue_order", "Plan queue order", "sam.queue.read", "plan", "guarded", "Plans ordering only; queue persistence belongs to the queue adapter"],
+        ["queue_core", "queue", "Queue workflows", "plan_bounded_batch", "Plan bounded queue batch", "sam.queue.read", "plan", "guarded", "Respects the canonical bounded batch policy"],
+        ["queue_core", "queue", "Queue workflows", "validate_queue_lease", "Validate queue lease evidence", "sam.queue.read", "read", "low", "Reads lease state supplied by the queue store"],
+        ["queue_core", "queue", "Queue workflows", "detect_queue_starvation", "Detect queue starvation", "sam.queue.read", "read", "low", "Reports starvation risk; does not reorder persisted work"],
+        ["queue_core", "queue", "Queue workflows", "simulate_queue_capacity", "Simulate queue capacity", "sam.queue.read", "plan", "guarded", "Runs a bounded capacity scenario without changing queue state"],
+        ["queue_core", "queue", "Queue workflows", "reconcile_queue_snapshot", "Reconcile queue snapshot", "sam.queue.read", "read", "low", "Compares captured queue state with host evidence"],
+
+        # CI workflows / 6
+        ["ci_core", "ci", "CI workflows", "select_affected_tests", "Select affected tests", "sam.checks.read", "plan", "guarded", "Produces a speculative test plan; does not dispatch workflows"],
+        ["ci_core", "ci", "CI workflows", "rank_required_checks", "Rank required checks", "sam.checks.read", "read", "low", "Ranks known check evidence without changing check status"],
+        ["ci_core", "ci", "CI workflows", "detect_flaky_history", "Detect flaky test history", "sam.checks.read", "read", "low", "Uses recorded run history; does not mark checks successful"],
+        ["ci_core", "ci", "CI workflows", "verify_build_provenance", "Verify build provenance", "sam.checks.read", "read", "low", "Examines provenance metadata and attestations"],
+        ["ci_core", "ci", "CI workflows", "prepare_retest_proposal", "Prepare retest proposal", "sam.checks.read", "plan", "guarded", "Prepares an operator-reviewed proposal; does not rerun jobs"],
+        ["ci_core", "ci", "CI workflows", "summarize_workflow_health", "Summarize workflow health", "sam.checks.read", "read", "low", "Summarizes provider status without changing workflow runs"],
+
+        # Security workflows / 6
+        ["security_core", "security", "Security workflows", "audit_repository_permissions", "Audit repository permissions", "sam.security.audit", "read", "low", "Reads permission metadata; never grants repository access"],
+        ["security_core", "security", "Security workflows", "inspect_token_scope_metadata", "Inspect token scope metadata", "sam.security.audit", "read", "low", "Inspects scope metadata only; never reads token values"],
+        ["security_core", "security", "Security workflows", "validate_webhook_signature", "Validate webhook signature evidence", "sam.security.audit", "read", "low", "Consumes a host-verified result; never exposes signing secrets"],
+        ["security_core", "security", "Security workflows", "detect_policy_tampering", "Detect policy tampering", "sam.security.audit", "read", "low", "Compares trusted policy digests; never self-modifies policy"],
+        ["security_core", "security", "Security workflows", "review_secret_exposure_metadata", "Review secret-exposure metadata", "sam.security.audit", "read", "low", "Reports secret metadata only; never returns secret values"],
+        ["security_core", "security", "Security workflows", "export_audit_proof", "Prepare audit proof export", "sam.audit.export", "plan", "guarded", "Prepares a redacted proof package; host controls final export"],
+
+        # GitHub integration workflows / 6
+        ["github_core", "github", "GitHub integration workflows", "inspect_api_health", "Inspect GitHub API health", "sam.github.read", "read", "low", "Consumes read-only provider health evidence"],
+        ["github_core", "github", "GitHub integration workflows", "inspect_rate_limit", "Inspect GitHub rate-limit budget", "sam.github.read", "read", "low", "Reads rate-limit metadata without retry storms"],
+        ["github_core", "github", "GitHub integration workflows", "inspect_webhook_delivery", "Inspect webhook delivery health", "sam.github.read", "read", "low", "Reads webhook delivery status without redelivery"],
+        ["github_core", "github", "GitHub integration workflows", "prepare_automerge_request", "Prepare auto-merge request", "sam.automerge.request", "plan", "guarded", "Plans the existing host auto-merge request path; does not merge"],
+        ["github_core", "github", "GitHub integration workflows", "reconcile_host_result", "Reconcile GitHub host result", "sam.audit.read", "read", "low", "Treats unknown host results as pending rather than success"],
+        ["github_core", "github", "GitHub integration workflows", "build_request_receipt", "Build idempotent request receipt", "sam.audit.read", "plan", "guarded", "Prepares a receipt envelope; persistence belongs to the audit adapter"],
+
+        # Analytics workflows / 6
+        ["analytics_core", "analytics", "Analytics workflows", "report_queue_metrics", "Report queue metrics", "sam.analytics.read", "read", "low", "Uses captured queue snapshots and bounded metric windows"],
+        ["analytics_core", "analytics", "Analytics workflows", "measure_merge_latency", "Measure merge latency", "sam.analytics.read", "read", "low", "Separates request time from host merge completion time"],
+        ["analytics_core", "analytics", "Analytics workflows", "score_queue_risk", "Score queue risk", "sam.analytics.read", "read", "low", "Scores evidence-backed risk without granting merge permission"],
+        ["analytics_core", "analytics", "Analytics workflows", "forecast_queue_capacity", "Forecast queue capacity", "sam.analytics.read", "plan", "guarded", "Produces a forecast plan; does not resize production workers"],
+        ["analytics_core", "analytics", "Analytics workflows", "track_merge_slo", "Track merge SLO", "sam.analytics.read", "read", "low", "Measures request and completion SLOs separately"],
+        ["analytics_core", "analytics", "Analytics workflows", "export_fleet_summary", "Prepare fleet summary export", "sam.audit.export", "plan", "guarded", "Prepares a redacted summary; host controls final export"],
+
+        # Operations workflows / 6
+        ["operations_core", "operations", "Operations workflows", "validate_idempotency_key", "Validate idempotency key", "sam.operations.read", "read", "low", "Validates key shape; key persistence belongs to the queue store"],
+        ["operations_core", "operations", "Operations workflows", "plan_retry_window", "Plan retry window", "sam.operations.read", "plan", "guarded", "Plans bounded retries; never starts an unbounded retry loop"],
+        ["operations_core", "operations", "Operations workflows", "inspect_dead_letter_state", "Inspect dead-letter state", "sam.operations.read", "read", "low", "Reads dead-letter metadata; does not redeliver work"],
+        ["operations_core", "operations", "Operations workflows", "inspect_circuit_breaker", "Inspect circuit-breaker state", "sam.operations.read", "read", "low", "Reads breaker state without forcing it closed"],
+        ["operations_core", "operations", "Operations workflows", "plan_recovery_procedure", "Plan recovery procedure", "sam.operations.read", "plan", "guarded", "Produces an operator-reviewed recovery plan"],
+        ["operations_core", "operations", "Operations workflows", "request_github_automerge", "Request GitHub auto-merge", "sam.automerge.request", "request", "critical", "One request-only actuator path after allow-list, idempotency and canonical policy checks"]
+    ]
+}
+
+export craft domain_catalog_valid() {
+    make domains := domain_catalog()
+    when size(domains) != CAPABILITY_DOMAIN_COUNT { yield false }
+    vary ids := []
+    each domain in domains {
+        when kind(domain) != "list" or size(domain) != 4 { yield false }
+        each field in domain {
+            when kind(field) != "text" or size(trim(field)) == 0 { yield false }
+        }
+        when contains(ids, domain[0]) { yield false }
+        change ids := push(ids, domain[0])
+    }
+    yield size(ids) == CAPABILITY_DOMAIN_COUNT
+}
+
+export craft operation_catalog_valid() {
+    make operations := operation_catalog()
+    when size(operations) != 10 { yield false }
+    vary ids := []
+    each operation in operations {
+        when kind(operation) != "list" or size(operation) != 3 { yield false }
+        when kind(operation[0]) != "text" or kind(operation[1]) != "text" { yield false }
+        when not contains(["read", "plan"], operation[2]) { yield false }
+        when contains(ids, operation[0]) { yield false }
+        change ids := push(ids, operation[0])
+    }
+    yield size(ids) == 10
+}
+
+export craft perspective_catalog_valid() {
+    make perspectives := perspective_catalog()
+    when size(perspectives) != 10 { yield false }
+    vary ids := []
+    each perspective in perspectives {
+        when kind(perspective) != "list" or size(perspective) != 2 { yield false }
+        when kind(perspective[0]) != "text" or kind(perspective[1]) != "text" { yield false }
+        when contains(ids, perspective[0]) { yield false }
+        change ids := push(ids, perspective[0])
+    }
+    yield size(ids) == 10
+}
+
+export craft core_workflow_catalog_valid() {
+    make workflows := core_workflow_catalog()
+    when size(workflows) != CAPABILITY_CORE_WORKFLOW_COUNT { yield false }
+    vary workflow_ids := []
+    vary request_count := 0
+    each workflow in workflows {
+        when kind(workflow) != "list" or size(workflow) != 9 { yield false }
+        each index in range(0, 6) {
+            when kind(workflow[index]) != "text" or size(trim(workflow[index])) == 0 { yield false }
+        }
+        when not contains(["read", "plan", "request"], workflow[6]) { yield false }
+        when not contains(["low", "guarded", "critical"], workflow[7]) { yield false }
+        when kind(workflow[8]) != "text" or size(trim(workflow[8])) == 0 { yield false }
+        when contains(workflow_ids, workflow[3]) { yield false }
+        change workflow_ids := push(workflow_ids, workflow[3])
+        when workflow[6] == "request" {
+            change request_count := request_count + 1
+            when workflow[5] != "sam.automerge.request" or workflow[7] != "critical" { yield false }
+        }
+    }
+    when request_count != 1 { yield false }
+    make last_workflow := workflows[47]
+    when last_workflow[3] != "request_github_automerge" { yield false }
+    yield size(workflow_ids) == CAPABILITY_CORE_WORKFLOW_COUNT
+}
+
+export craft capability_catalog_valid() {
+    when not domain_catalog_valid() { yield false }
+    when not operation_catalog_valid() { yield false }
+    when not perspective_catalog_valid() { yield false }
+    when not core_workflow_catalog_valid() { yield false }
+    make generated_count := size(domain_catalog()) * size(operation_catalog()) * size(perspective_catalog()) + size(core_workflow_catalog())
+    yield generated_count == CAPABILITY_TOTAL
+}
+
+# Full export. UI clients should use capability_page() to keep requests bounded.
+# Action record:
+# [id, domain_id, pillar_id, domain_title, operation_id, operation_title,
+#  perspective_id, perspective_title, capability, mode, risk, boundary].
+
+export craft capability_catalog() {
+    when not capability_catalog_valid() { yield [] }
+    vary items := []
+    vary next_id := 1
+
+    each domain in domain_catalog() {
+        each operation in operation_catalog() {
+            each perspective in perspective_catalog() {
+                make risk_level := "low"
+                make boundary := "Read-only intent over normalized evidence; no provider or local side effects"
+                when operation[2] == "plan" {
+                    change risk_level := "guarded"
+                    change boundary := "Plan only; a host adapter must review and authorize any later effect"
+                }
+                change items := push(items, [
+                    next_id,
+                    domain[0],
+                    domain[1],
+                    domain[2],
+                    operation[0],
+                    operation[1],
+                    perspective[0],
+                    perspective[1],
+                    domain[3],
+                    operation[2],
+                    risk_level,
+                    boundary
+                ])
+                change next_id := next_id + 1
+            }
+        }
+    }
+
+    each workflow in core_workflow_catalog() {
+        change items := push(items, [
+            next_id,
+            workflow[0],
+            workflow[1],
+            workflow[2],
+            workflow[3],
+            workflow[4],
+            "cross_domain",
+            "Cross-domain workflow",
+            workflow[5],
+            workflow[6],
+            workflow[7],
+            workflow[8]
+        ])
+        change next_id := next_id + 1
+    }
+
+    yield items
+}
+
+export craft domain_action_count(domain_id) {
+    when kind(domain_id) != "text" { yield 0 }
+    make selected := actions_for_domain(domain_id)
+    yield size(selected)
+}
+
+export craft actions_for_domain(domain_id) {
+    when kind(domain_id) != "text" or not capability_catalog_valid() { yield [] }
+    vary items := []
+    vary next_id := 1
+
+    each domain in domain_catalog() {
+        each operation in operation_catalog() {
+            each perspective in perspective_catalog() {
+                when domain[0] == domain_id {
+                    make risk_level := "low"
+                    make boundary := "Read-only intent over normalized evidence; no provider or local side effects"
+                    when operation[2] == "plan" {
+                        change risk_level := "guarded"
+                        change boundary := "Plan only; a host adapter must review and authorize any later effect"
+                    }
+                    change items := push(items, [
+                        next_id,
+                        domain[0],
+                        domain[1],
+                        domain[2],
+                        operation[0],
+                        operation[1],
+                        perspective[0],
+                        perspective[1],
+                        domain[3],
+                        operation[2],
+                        risk_level,
+                        boundary
+                    ])
+                }
+                change next_id := next_id + 1
+            }
+        }
+    }
+    yield items
+}
+
+export craft capability_page(page_number, page_size) {
+    when kind(page_number) != "number" or page_number < 1 or page_number % 1 != 0 { yield [] }
+    when kind(page_size) != "number" or page_size < 1 or page_size > 100 or page_size % 1 != 0 { yield [] }
+    when not capability_catalog_valid() { yield [] }
+
+    make first_id := (page_number - 1) * page_size + 1
+    make last_id := first_id + page_size - 1
+    vary items := []
+    vary next_id := 1
+
+    each domain in domain_catalog() {
+        each operation in operation_catalog() {
+            each perspective in perspective_catalog() {
+                make risk_level := "low"
+                make boundary := "Read-only intent over normalized evidence; no provider or local side effects"
+                when operation[2] == "plan" {
+                    change risk_level := "guarded"
+                    change boundary := "Plan only; a host adapter must review and authorize any later effect"
+                }
+                when next_id >= first_id and next_id <= last_id {
+                    change items := push(items, [
+                        next_id, domain[0], domain[1], domain[2],
+                        operation[0], operation[1], perspective[0], perspective[1],
+                        domain[3], operation[2], risk_level, boundary
+                    ])
+                }
+                change next_id := next_id + 1
+            }
+        }
+    }
+
+    each workflow in core_workflow_catalog() {
+        when next_id >= first_id and next_id <= last_id {
+            change items := push(items, [
+                next_id, workflow[0], workflow[1], workflow[2],
+                workflow[3], workflow[4], "cross_domain", "Cross-domain workflow",
+                workflow[5], workflow[6], workflow[7], workflow[8]
+            ])
+        }
+        change next_id := next_id + 1
+    }
+
+    yield [page_number, page_size, CAPABILITY_TOTAL, items]
+}
+
+export craft action_lookup(action_id) {
+    when kind(action_id) != "number" or action_id < 1 or action_id > CAPABILITY_TOTAL or action_id % 1 != 0 { yield [] }
+    when not capability_catalog_valid() { yield [] }
+    vary next_id := 1
+
+    each domain in domain_catalog() {
+        each operation in operation_catalog() {
+            each perspective in perspective_catalog() {
+                when next_id == action_id {
+                    make risk_level := "low"
+                    make boundary := "Read-only intent over normalized evidence; no provider or local side effects"
+                    when operation[2] == "plan" {
+                        change risk_level := "guarded"
+                        change boundary := "Plan only; a host adapter must review and authorize any later effect"
+                    }
+                    yield [
+                        next_id, domain[0], domain[1], domain[2],
+                        operation[0], operation[1], perspective[0], perspective[1],
+                        domain[3], operation[2], risk_level, boundary
+                    ]
+                }
+                change next_id := next_id + 1
+            }
+        }
+    }
+
+    each workflow in core_workflow_catalog() {
+        when next_id == action_id {
+            yield [
+                next_id, workflow[0], workflow[1], workflow[2],
+                workflow[3], workflow[4], "cross_domain", "Cross-domain workflow",
+                workflow[5], workflow[6], workflow[7], workflow[8]
+            ]
+        }
+        change next_id := next_id + 1
+    }
+    yield []
+}
+
+export craft mode_count(mode) {
+    when kind(mode) != "text" { yield 0 }
+    vary operation_count := 0
+    vary workflow_count := 0
+    each operation in operation_catalog() {
+        when operation[2] == mode { change operation_count := operation_count + 1 }
+    }
+    each workflow in core_workflow_catalog() {
+        when workflow[6] == mode { change workflow_count := workflow_count + 1 }
+    }
+    yield size(domain_catalog()) * size(perspective_catalog()) * operation_count + workflow_count
+}
+
+export craft catalog_summary() {
+    yield {
+        "schema": CAPABILITY_FORGE_SCHEMA,
+        "version": CAPABILITY_FORGE_VERSION,
+        "total": CAPABILITY_TOTAL,
+        "domains": CAPABILITY_DOMAIN_COUNT,
+        "operations_per_domain": CAPABILITY_OPERATIONS_PER_DOMAIN,
+        "core_workflows": CAPABILITY_CORE_WORKFLOW_COUNT,
+        "read_actions": mode_count("read"),
+        "plan_actions": mode_count("plan"),
+        "request_actions": mode_count("request")
+    }
+}
+
+export craft capability_manifest() {
+    yield {
+        "schema": CAPABILITY_FORGE_SCHEMA,
+        "version": CAPABILITY_FORGE_VERSION,
+        "product": "SAM Safe Auto-Merge",
+        "catalog_count": CAPABILITY_TOTAL,
+        "catalog_shape": "64 domains x 10 operations x 10 perspectives + 48 core workflows",
+        "domain_count": CAPABILITY_DOMAIN_COUNT,
+        "operations_per_domain": CAPABILITY_OPERATIONS_PER_DOMAIN,
+        "core_workflow_count": CAPABILITY_CORE_WORKFLOW_COUNT,
+        "default_mode": "read-only",
+        "scope": CAPABILITY_SCOPE,
+        "catalog_owner": "dashboard/capability_forge_6448.rpr",
+        "policy_owner": "policy/reaper_merge_application.rpr",
+        "shell_owner": "dashboard/experience_shell.rpr",
+        "request_action_id": CAPABILITY_REQUEST_ACTION_ID,
+        "actuator_mode": "github-automerge-request-only-after-canonical-gate",
+        "forbidden": ["immediate-merge", "force-push", "bypass-checks", "bypass-review", "delete-protected-branch", "secret-value-read"],
+        "summary": catalog_summary()
+    }
+}
+
+export craft forbidden_operation(operation_id) {
+    when kind(operation_id) != "text" { yield true }
+    yield contains([
+        "merge-now",
+        "immediate-merge",
+        "pr.merge_now",
+        "force-push",
+        "remote.force_push",
+        "bypass-checks",
+        "bypass-review",
+        "delete-protected-branch",
+        "secrets.read_value",
+        "secrets.write",
+        "repository.delete",
+        "token.read_value"
+    ], operation_id)
+}
+
+export craft idempotency_key_valid(key) {
+    when kind(key) != "text" { yield false }
+    when size(key) < 16 or size(key) > 128 { yield false }
+    when trim(key) != key { yield false }
+    yield true
+}
+
+# This is a policy decision only. It never calls an external provider.
+export craft capability_action_decision(action_id, scope, granted_capability, confirmed) {
+    when not capability_catalog_valid() { yield "deny-invalid-capability-catalog" }
+    when kind(scope) != "text" or kind(granted_capability) != "text" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when scope != CAPABILITY_SCOPE { yield "deny-scope" }
+    make action := action_lookup(action_id)
+    when size(action) != 12 { yield "deny-unknown-action" }
+    when granted_capability != action[8] { yield "deny-capability" }
+    when action[9] == "read" { yield "dispatch-read-only-query" }
+    when action[9] == "plan" { yield "prepare-read-only-plan" }
+    when action[9] == "request" {
+        when action_id != CAPABILITY_REQUEST_ACTION_ID { yield "deny-request-action-not-allowlisted" }
+        when confirmed != true { yield "deny-confirmation" }
+        make shell_decision := shell["dispatch_decision"](
+            "queue",
+            "request-auto-merge",
+            CAPABILITY_SCOPE,
+            true,
+            confirmed
+        )
+        when shell_decision != "evaluate-automerge-gates" { yield "deny-shell-policy" }
+        yield "evaluate-canonical-merge-gate"
+    }
+    yield "deny-unsupported-action-mode"
+}
+
+export craft prepare_capability_action(action_id, scope, granted_capability, confirmed) {
+    make decision := capability_action_decision(action_id, scope, granted_capability, confirmed)
+    make action := action_lookup(action_id)
+    when size(action) != 12 {
+        yield {
+            "schema": "sam.capability-action-envelope.v1",
+            "action_id": action_id,
+            "decision": decision,
+            "effect": "none",
+            "dispatch": "denied"
+        }
+    }
+    yield {
+        "schema": "sam.capability-action-envelope.v1",
+        "action_id": action_id,
+        "domain": action[1],
+        "pillar": action[2],
+        "operation": action[4],
+        "perspective": action[6],
+        "required_capability": action[8],
+        "mode": action[9],
+        "risk": action[10],
+        "decision": decision,
+        "effect": "none",
+        "dispatch": "host-adapter-required",
+        "completed": false
+    }
+}
+
+# This authorizes only eligibility for the existing GitHub auto-merge request
+# adapter. It does not issue the request and cannot perform an immediate merge.
+export craft automerge_request_decision(scope, granted_capability, confirmed, repository_allowed, idempotency_key, pr_record, minimum_approvals) {
+    make dispatch := capability_action_decision(
+        CAPABILITY_REQUEST_ACTION_ID,
+        scope,
+        granted_capability,
+        confirmed
+    )
+    when dispatch != "evaluate-canonical-merge-gate" { yield dispatch }
+    when kind(repository_allowed) != "boolean" { yield "deny-unknown-repository-allowlist-state" }
+    when repository_allowed != true { yield "deny-repository-not-allowlisted" }
+    when not idempotency_key_valid(idempotency_key) { yield "deny-invalid-idempotency-key" }
+
+    make eligibility := merge["merge_eligibility"](pr_record, minimum_approvals)
+    when eligibility != "ELIGIBLE_FOR_GITHUB_AUTOMERGE_REQUEST" { yield eligibility }
+    yield "eligible-to-request-github-automerge"
+}
+
+assert(capability_catalog_valid(), "SAM Capability Forge must define exactly 6,448 valid action descriptors")
+assert(size(domain_catalog()) == 64, "all 64 capability domains must be retained")
+assert(size(operation_catalog()) == 10, "all 10 operation families must be retained")
+assert(size(perspective_catalog()) == 10, "all 10 perspectives must be retained")
+assert(size(core_workflow_catalog()) == 48, "all 48 cross-domain workflows must be retained")
+assert(mode_count("read") == 5151, "read-only capability count")
+assert(mode_count("plan") == 1296, "plan-only capability count")
+assert(mode_count("request") == 1, "only one request-only capability is permitted")
