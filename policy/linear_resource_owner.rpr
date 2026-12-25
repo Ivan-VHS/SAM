@@ -1,0 +1,218 @@
+# SAM linear-resource ownership and borrowing policy.
+# State-transition model only. A host adapter must serialize updates atomically.
+# This module is not a static linear type system and does not provide thread locks.
+
+export make SAM_RESOURCE_KINDS := [
+    "file", "memory", "device", "dma", "library", "process"
+]
+export make SAM_RESOURCE_RIGHTS := [
+    "read", "write", "move", "release", "execute", "manage"
+]
+export make SAM_BORROW_MODES := ["shared", "exclusive"]
+
+export craft sam_resource_owner_valid(owner) {
+    when kind(owner) != "map" { yield false }
+    each field in [
+        "value", "kind", "rights", "generation",
+        "owner_id", "active", "leases"
+    ] {
+        when not has_key(owner, field) { yield false }
+    }
+    when not contains(SAM_RESOURCE_KINDS, get(owner, "kind")) { yield false }
+    when kind(get(owner, "rights")) != "list" or
+         size(get(owner, "rights")) == 0 { yield false }
+    each right in get(owner, "rights") {
+        when not contains(SAM_RESOURCE_RIGHTS, right) { yield false }
+    }
+    when size(unique(get(owner, "rights"))) != size(get(owner, "rights")) {
+        yield false
+    }
+    make generation := get(owner, "generation")
+    make owner_id := get(owner, "owner_id")
+    when kind(generation) != "number" or generation % 1 != 0 or
+         generation < 1 { yield false }
+    when kind(owner_id) != "number" or owner_id % 1 != 0 or
+         owner_id < 1 { yield false }
+    when kind(get(owner, "active")) != "boolean" or
+         kind(get(owner, "leases")) != "list" { yield false }
+    each lease in get(owner, "leases") {
+        when kind(lease) != "map" or
+             kind(get(lease, "lease_id")) != "number" or
+             not contains(SAM_BORROW_MODES, get(lease, "mode")) or
+             get(lease, "generation") != generation {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft sam_resource_has_right(owner, right) {
+    yield contains(get(owner, "rights"), right)
+}
+
+export craft sam_resource_owner_live(owner) {
+    yield sam_resource_owner_valid(owner) and
+        get(owner, "active") == true
+}
+
+export craft sam_resource_has_exclusive_lease(owner) {
+    each lease in get(owner, "leases") {
+        when get(lease, "mode") == "exclusive" { yield true }
+    }
+    yield false
+}
+
+export craft sam_resource_owner_read(owner) {
+    when not sam_resource_owner_live(owner) {
+        yield [false, "SAM-RESOURCE-E001: stale or malformed owner"]
+    }
+    when not sam_resource_has_right(owner, "read") {
+        yield [false, "SAM-RESOURCE-E002: read permission denied"]
+    }
+    when sam_resource_has_exclusive_lease(owner) {
+        yield [false, "SAM-RESOURCE-E003: exclusive borrow blocks owner reads"]
+    }
+    yield [true, get(owner, "value")]
+}
+
+export craft sam_resource_owner_write(owner, value) {
+    when not sam_resource_owner_live(owner) {
+        yield [false, "SAM-RESOURCE-E001: stale or malformed owner"]
+    }
+    when not sam_resource_has_right(owner, "write") {
+        yield [false, "SAM-RESOURCE-E004: write permission denied"]
+    }
+    when size(get(owner, "leases")) > 0 {
+        yield [false, "SAM-RESOURCE-E005: active borrow blocks owner writes"]
+    }
+    yield [true, merge(owner, {"value": value})]
+}
+
+export craft sam_resource_owner_can_move(owner) {
+    yield sam_resource_owner_live(owner) and
+        sam_resource_has_right(owner, "move") and
+        size(get(owner, "leases")) == 0
+}
+
+export craft sam_resource_owner_move(owner, new_owner_id) {
+    when not sam_resource_owner_live(owner) or
+         not sam_resource_has_right(owner, "move") {
+        yield [false, "SAM-RESOURCE-E006: move is not permitted"]
+    }
+    when size(get(owner, "leases")) > 0 {
+        yield [false, "SAM-RESOURCE-E007: cannot move while borrowed"]
+    }
+    when kind(new_owner_id) != "number" or
+         new_owner_id % 1 != 0 or new_owner_id < 1 or
+         new_owner_id == get(owner, "owner_id") {
+        yield [false, "SAM-RESOURCE-E008: replacement owner ID is invalid"]
+    }
+    make invalidated := merge(owner, {"active": false})
+    make moved := merge(owner, {"owner_id": new_owner_id})
+    yield [true, invalidated, moved]
+}
+
+export craft sam_resource_borrow(owner, mode, lease_id) {
+    when not sam_resource_owner_live(owner) {
+        yield [false, "SAM-RESOURCE-E001: stale or malformed owner"]
+    }
+    when not contains(SAM_BORROW_MODES, mode) {
+        yield [false, "SAM-RESOURCE-E009: borrow mode must be shared or exclusive"]
+    }
+    when kind(lease_id) != "number" or lease_id % 1 != 0 or lease_id < 1 {
+        yield [false, "SAM-RESOURCE-E010: lease ID must be a positive integer"]
+    }
+    make needed_right := "read"
+    when mode == "exclusive" {
+        change needed_right := "write"
+    }
+    when not sam_resource_has_right(owner, needed_right) {
+        yield [false, "SAM-RESOURCE-E011: required borrow permission is absent"]
+    }
+    when mode == "exclusive" and size(get(owner, "leases")) > 0 {
+        yield [false, "SAM-RESOURCE-E012: exclusive borrow conflicts with active leases"]
+    }
+    when mode == "shared" and sam_resource_has_exclusive_lease(owner) {
+        yield [false, "SAM-RESOURCE-E013: shared borrow conflicts with exclusive lease"]
+    }
+    each lease in get(owner, "leases") {
+        when get(lease, "lease_id") == lease_id {
+            yield [false, "SAM-RESOURCE-E014: duplicate lease ID"]
+        }
+    }
+
+    make lease := {
+        "lease_id": lease_id,
+        "generation": get(owner, "generation"),
+        "mode": mode,
+        "active": true
+    }
+    make next_leases := push(get(owner, "leases"), lease)
+    make next_owner := merge(owner, {"leases": next_leases})
+    yield [true, next_owner, lease]
+}
+
+export craft sam_resource_lease_valid(owner, lease) {
+    when not sam_resource_owner_live(owner) or kind(lease) != "map" {
+        yield false
+    }
+    when get(lease, "active") != true or
+         get(lease, "generation") != get(owner, "generation") {
+        yield false
+    }
+    each current in get(owner, "leases") {
+        when get(current, "lease_id") == get(lease, "lease_id") and
+             get(current, "mode") == get(lease, "mode") {
+            yield true
+        }
+    }
+    yield false
+}
+
+export craft sam_resource_lease_read(owner, lease) {
+    when not sam_resource_lease_valid(owner, lease) {
+        yield [false, "SAM-RESOURCE-E015: stale borrow lease"]
+    }
+    yield [true, get(owner, "value")]
+}
+
+export craft sam_resource_lease_write(owner, lease, value) {
+    when not sam_resource_lease_valid(owner, lease) {
+        yield [false, "SAM-RESOURCE-E015: stale borrow lease"]
+    }
+    when get(lease, "mode") != "exclusive" {
+        yield [false, "SAM-RESOURCE-E016: shared borrow is read-only"]
+    }
+    yield [true, merge(owner, {"value": value})]
+}
+
+export craft sam_resource_lease_close(owner, lease) {
+    when not sam_resource_lease_valid(owner, lease) {
+        yield [false, "SAM-RESOURCE-E015: stale borrow lease"]
+    }
+    vary remaining := []
+    each current in get(owner, "leases") {
+        when get(current, "lease_id") != get(lease, "lease_id") {
+            change remaining := push(remaining, current)
+        }
+    }
+    make next_owner := merge(owner, {"leases": remaining})
+    make closed_lease := merge(lease, {"active": false})
+    yield [true, next_owner, closed_lease]
+}
+
+export craft sam_resource_owner_release(owner) {
+    when not sam_resource_owner_live(owner) or
+         not sam_resource_has_right(owner, "release") {
+        yield [false, "SAM-RESOURCE-E017: release is not permitted or owner is stale"]
+    }
+    when size(get(owner, "leases")) > 0 {
+        yield [false, "SAM-RESOURCE-E018: cannot release while borrowed"]
+    }
+    make invalidated := merge(owner, {
+        "active": false,
+        "owner_id": 0,
+        "generation": get(owner, "generation") + 1
+    })
+    yield [true, invalidated]
+}
