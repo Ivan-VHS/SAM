@@ -15,6 +15,7 @@ The source-level test fixture covers each principal denial and accepted/rejected
 
 - Go uses Unicode-aware `unicode.IsSpace` and `unicode.IsControl` for Conventional Commit scopes. This first Reaper slice intentionally accepts a conservative ASCII scope alphabet and is therefore narrower.
 - The Go host model stores repository and identifier fields separately; this Reaper record uses a stable PR identifier and the required decision fields only.
+- Reaper currently exposes integers and floats through the same `number` kind. The gate checks whole-valued approvals, but cannot yet distinguish an integer-valued float from Go's integer approval count.
 - The Reaper fixture has not been executed in this migration run. No differential test against Go has been run.
 - No consumer has been switched from the Go gate to this Reaper module, and no Go source was removed.
 
