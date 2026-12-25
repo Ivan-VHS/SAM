@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/SAM/blob/main/.architecture/ecosystem-portfolio.v2.schema.json",
+  "title": "Ivan-VHS Ecosystem Portfolio v2",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "owner",
+    "observed_at",
+    "version_policy",
+    "integration_lifecycle",
+    "components",
+    "contracts",
+    "flows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ivan-vhs.ecosystem-portfolio/v2"
+    },
+    "version": {
+      "const": "2.0.0"
+    },
+    "owner": {
+      "const": "Ivan-VHS/SAM"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "version_policy": {
+      "type": "object"
+    },
+    "integration_lifecycle": {
+      "type": "object"
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "repository",
+          "default_branch",
+          "repository_access",
+          "identity",
+          "provides",
+          "consumes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^Ivan-VHS/"
+          },
+          "default_branch": {
+            "const": "main"
+          },
+          "repository_access": {
+            "type": "object",
+            "required": [
+              "state",
+              "observed_at"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "AVAILABLE",
+                  "UNAVAILABLE"
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          "identity": {
+            "type": "object",
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "PRESENT",
+                  "CREATED_IN_THIS_CHANGE",
+                  "MISSING",
+                  "UNAVAILABLE"
+                ]
+              }
+            }
+          },
+          "provides": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "consumes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "providers",
+          "consumers"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "consumers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "contract",
+          "producer",
+          "consumer",
+          "status",
+          "declaration_source",
+          "implementation_evidence",
+          "test_evidence",
+          "verification_evidence"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "DECLARED",
+              "IMPLEMENTED",
+              "TESTED",
+              "VERIFIED"
+            ]
+          },
+          "implementation_evidence": {
+            "type": "array"
+          },
+          "test_evidence": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "verification_evidence": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

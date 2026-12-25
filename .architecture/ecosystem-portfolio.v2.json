@@ -1,0 +1,675 @@
+{
+  "$schema": "./ecosystem-portfolio.v2.schema.json",
+  "schema": "ivan-vhs.ecosystem-portfolio/v2",
+  "version": "2.0.0",
+  "owner": "Ivan-VHS/SAM",
+  "observed_at": "2026-12-25",
+  "authority": {
+    "registry": "SAM/.architecture/ecosystem-portfolio.v2.json",
+    "declarations": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+    "automation_allowlist": ".github/federation-repos.json",
+    "shared_language_and_contract_policy": "Ivan-VHS/Reaper"
+  },
+  "version_policy": {
+    "component_versions": "SemVer 2.0.0",
+    "contract_pin": "exact contract identifier including major.minor suffix",
+    "floating_versions": false,
+    "breaking_change": "new major; publish migration and preserve old consumer until migration evidence passes",
+    "compatible_addition": "minor",
+    "implementation_fix": "patch only when contract behavior is unchanged"
+  },
+  "integration_lifecycle": {
+    "DECLARED": "Contract topology is declared; implementation is not asserted.",
+    "IMPLEMENTED": "An adapter/source path and immutable blob SHA are recorded.",
+    "TESTED": "A named integration test passed for the exact recorded commit SHA.",
+    "VERIFIED": "The same commit passed CI and produced a traceable evidence artifact."
+  },
+  "components": [
+    {
+      "id": "pytyliki",
+      "name": "Pytyliki",
+      "repository": "Ivan-VHS/Pytyliki",
+      "default_branch": "main",
+      "role": "native_mechanism_provider",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "PRESENT",
+        "component_id": "pytyliki.compute-policy",
+        "version": "1.0.0",
+        "source_path": ".ecosystem/component.json",
+        "source_blob_sha": "45f962c066b6128b26373df5d9b0ca93afaa2010",
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.measurement-receipt/1.0",
+        "org.ivanvhs.processor-control/1.0",
+        "org.ivanvhs.processor-profile/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.processor-control/1.0"
+      ]
+    },
+    {
+      "id": "reaper",
+      "name": "Reaper",
+      "repository": "Ivan-VHS/Reaper",
+      "default_branch": "main",
+      "role": "language_and_contract_authority",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "PRESENT",
+        "component_id": "reaper.control-plane",
+        "version": "1.0.0",
+        "source_path": ".ecosystem/component.json",
+        "source_blob_sha": "6ee5584110aa37673d2fe603b4ef5ceac1d4fcc8",
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.compiler-diagnostic/1.0",
+        "org.ivanvhs.processor-control/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.processor-control/1.0"
+      ]
+    },
+    {
+      "id": "oplague",
+      "name": "OPlague",
+      "repository": "Ivan-VHS/OPlague",
+      "default_branch": "main",
+      "role": "device_evidence_workbench",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "PRESENT",
+        "component_id": "oplague.evidence-policy",
+        "version": "1.0.0",
+        "source_path": ".ecosystem/component.json",
+        "source_blob_sha": "3ddc0baded8ab6c3599978a6c9aeda1c8f5b98f5",
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.device-inventory/1.0",
+        "org.ivanvhs.package-inspection/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.processor-profile/1.0"
+      ]
+    },
+    {
+      "id": "ventusample",
+      "name": "VentuSample",
+      "repository": "Ivan-VHS/VentuSample",
+      "default_branch": "main",
+      "role": "offline_audio_workbench",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "PRESENT",
+        "component_id": "ventusample.audio-workspace",
+        "version": "1.0.0",
+        "source_path": ".ecosystem/component.json",
+        "source_blob_sha": "e482a50be04264e580855414da105fe18a5d702f",
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.audio-render/1.0",
+        "org.ivanvhs.sample-pack/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0"
+      ]
+    },
+    {
+      "id": "dak",
+      "name": "DAK",
+      "repository": "Ivan-VHS/DAK",
+      "default_branch": "main",
+      "role": "duck_os_runtime",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "PRESENT",
+        "component_id": "dak.tenant-service-boundary",
+        "version": "1.0.0",
+        "source_path": ".ecosystem/component.json",
+        "source_blob_sha": "d2e991838ceda7b109e60c23add1259313616a27",
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.duck-capability/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.compiler-diagnostic/1.0",
+        "org.ivanvhs.device-inventory/1.0"
+      ]
+    },
+    {
+      "id": "kaskad",
+      "name": "Kaskad",
+      "repository": "Ivan-VHS/Kaskad",
+      "default_branch": "main",
+      "role": "mathematical_research_support",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "PRESENT",
+        "component_id": "kaskad.research-workspace",
+        "version": "1.0.0",
+        "source_path": ".ecosystem/component.json",
+        "source_blob_sha": "13ea6cb56281f35bb261e8d20584a3b10f1bf2d4",
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.proof-evidence/1.0"
+      ],
+      "consumes": []
+    },
+    {
+      "id": "ynifed",
+      "name": "Ynifed",
+      "repository": "Ivan-VHS/Ynifed",
+      "default_branch": "main",
+      "role": "decision_context_and_federation_archive",
+      "repository_access": {
+        "state": "UNAVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 404 from repository API; access state unresolved",
+        "note": "404 does not distinguish deletion, privacy, rename or integration permission; keep reference, disable automation."
+      },
+      "identity": {
+        "state": "UNAVAILABLE",
+        "component_id": null,
+        "version": null,
+        "source_path": null,
+        "source_blob_sha": null,
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.decision-record/1.0",
+        "org.ivanvhs.federation-manifest/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.merge-decision/1.0",
+        "org.ivanvhs.proof-evidence/1.0"
+      ]
+    },
+    {
+      "id": "memento",
+      "name": "MEMENTO",
+      "repository": "Ivan-VHS/MEMENTO",
+      "default_branch": "main",
+      "role": "local_first_workspace",
+      "repository_access": {
+        "state": "UNAVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 404 from repository API; access state unresolved",
+        "note": "404 does not distinguish deletion, privacy, rename or integration permission; keep reference, disable automation."
+      },
+      "identity": {
+        "state": "UNAVAILABLE",
+        "component_id": null,
+        "version": null,
+        "source_path": null,
+        "source_blob_sha": null,
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.rift-record/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.decision-record/1.0"
+      ]
+    },
+    {
+      "id": "sam",
+      "name": "SAM",
+      "repository": "Ivan-VHS/SAM",
+      "default_branch": "main",
+      "role": "merge_control_plane",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "CREATED_IN_THIS_CHANGE",
+        "component_id": "sam.merge-control-plane",
+        "version": "1.0.0",
+        "source_path": null,
+        "source_blob_sha": null,
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.merge-decision/1.0",
+        "org.ivanvhs.repo-evidence/1.0"
+      ],
+      "consumes": [
+        "org.ivanvhs.application-manifest/1.0",
+        "org.ivanvhs.compiler-diagnostic/1.0",
+        "org.ivanvhs.measurement-receipt/1.0"
+      ]
+    },
+    {
+      "id": "kungen",
+      "name": "Kungen",
+      "repository": "Ivan-VHS/Kungen",
+      "default_branch": "main",
+      "role": "martial_arts_handbook",
+      "repository_access": {
+        "state": "AVAILABLE",
+        "observed_at": "2026-12-25",
+        "result": "HTTP 200; repository and default branch tree resolved",
+        "note": "Repository metadata and main tree were readable."
+      },
+      "identity": {
+        "state": "MISSING",
+        "component_id": null,
+        "version": null,
+        "source_path": null,
+        "source_blob_sha": null,
+        "observed_at": "2026-12-25"
+      },
+      "provides": [
+        "org.ivanvhs.curriculum-unit/1.0"
+      ],
+      "consumes": []
+    }
+  ],
+  "contracts": [
+    {
+      "id": "org.ivanvhs.application-manifest/1.0",
+      "providers": [
+        "dak",
+        "reaper"
+      ],
+      "consumers": [
+        "dak",
+        "reaper",
+        "sam",
+        "ventusample",
+        "ynifed"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.audio-render/1.0",
+      "providers": [
+        "ventusample"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.compiler-diagnostic/1.0",
+      "providers": [
+        "reaper"
+      ],
+      "consumers": [
+        "dak",
+        "sam"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.curriculum-unit/1.0",
+      "providers": [
+        "kungen"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.decision-record/1.0",
+      "providers": [
+        "ynifed"
+      ],
+      "consumers": [
+        "memento"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.device-inventory/1.0",
+      "providers": [
+        "oplague"
+      ],
+      "consumers": [
+        "dak"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.duck-capability/1.0",
+      "providers": [
+        "dak"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.federation-manifest/1.0",
+      "providers": [
+        "ynifed"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.measurement-receipt/1.0",
+      "providers": [
+        "pytyliki"
+      ],
+      "consumers": [
+        "sam"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.merge-decision/1.0",
+      "providers": [
+        "sam"
+      ],
+      "consumers": [
+        "ynifed"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.package-inspection/1.0",
+      "providers": [
+        "oplague"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.processor-control/1.0",
+      "providers": [
+        "pytyliki",
+        "reaper"
+      ],
+      "consumers": [
+        "pytyliki",
+        "reaper"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.processor-profile/1.0",
+      "providers": [
+        "pytyliki"
+      ],
+      "consumers": [
+        "oplague"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.proof-evidence/1.0",
+      "providers": [
+        "kaskad"
+      ],
+      "consumers": [
+        "ynifed"
+      ],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.repo-evidence/1.0",
+      "providers": [
+        "sam"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.rift-record/1.0",
+      "providers": [
+        "memento"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    },
+    {
+      "id": "org.ivanvhs.sample-pack/1.0",
+      "providers": [
+        "ventusample"
+      ],
+      "consumers": [],
+      "pin_policy": "exact identifier; no floating versions"
+    }
+  ],
+  "flows": [
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:dak->reaper",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "dak",
+      "consumer": "reaper",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:dak->sam",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "dak",
+      "consumer": "sam",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:dak->ventusample",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "dak",
+      "consumer": "ventusample",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:dak->ynifed",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "dak",
+      "consumer": "ynifed",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:reaper->dak",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "reaper",
+      "consumer": "dak",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:reaper->sam",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "reaper",
+      "consumer": "sam",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:reaper->ventusample",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "reaper",
+      "consumer": "ventusample",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.application-manifest/1.0:reaper->ynifed",
+      "contract": "org.ivanvhs.application-manifest/1.0",
+      "producer": "reaper",
+      "consumer": "ynifed",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.compiler-diagnostic/1.0:reaper->dak",
+      "contract": "org.ivanvhs.compiler-diagnostic/1.0",
+      "producer": "reaper",
+      "consumer": "dak",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.compiler-diagnostic/1.0:reaper->sam",
+      "contract": "org.ivanvhs.compiler-diagnostic/1.0",
+      "producer": "reaper",
+      "consumer": "sam",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.decision-record/1.0:ynifed->memento",
+      "contract": "org.ivanvhs.decision-record/1.0",
+      "producer": "ynifed",
+      "consumer": "memento",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.device-inventory/1.0:oplague->dak",
+      "contract": "org.ivanvhs.device-inventory/1.0",
+      "producer": "oplague",
+      "consumer": "dak",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.measurement-receipt/1.0:pytyliki->sam",
+      "contract": "org.ivanvhs.measurement-receipt/1.0",
+      "producer": "pytyliki",
+      "consumer": "sam",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.merge-decision/1.0:sam->ynifed",
+      "contract": "org.ivanvhs.merge-decision/1.0",
+      "producer": "sam",
+      "consumer": "ynifed",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.processor-control/1.0:pytyliki->reaper",
+      "contract": "org.ivanvhs.processor-control/1.0",
+      "producer": "pytyliki",
+      "consumer": "reaper",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.processor-control/1.0:reaper->pytyliki",
+      "contract": "org.ivanvhs.processor-control/1.0",
+      "producer": "reaper",
+      "consumer": "pytyliki",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.processor-profile/1.0:pytyliki->oplague",
+      "contract": "org.ivanvhs.processor-profile/1.0",
+      "producer": "pytyliki",
+      "consumer": "oplague",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    },
+    {
+      "id": "org.ivanvhs.proof-evidence/1.0:kaskad->ynifed",
+      "contract": "org.ivanvhs.proof-evidence/1.0",
+      "producer": "kaskad",
+      "consumer": "ynifed",
+      "status": "DECLARED",
+      "declaration_source": "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json",
+      "implementation_evidence": [],
+      "test_evidence": null,
+      "verification_evidence": null
+    }
+  ]
+}
