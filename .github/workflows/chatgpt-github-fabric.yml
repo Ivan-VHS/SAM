@@ -1,18 +1,9 @@
 name: ChatGPT x GitHub Fabric - SAM
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  issues:
-    types: [opened, edited, reopened]
   issue_comment:
     types: [created]
-  workflow_run:
-    branches-ignore: [main]
-    workflows: ["SAM Portable App Distribution"]
-    types: [completed]
   workflow_dispatch:
-  schedule:
-    - cron: "17 */6 * * *"
+
 permissions:
   contents: read
   issues: write
