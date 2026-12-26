@@ -41,6 +41,8 @@ type NeuroEndpointConfig struct {
 type NeuroChatMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
+	Images  []NeuroImageReference `json:"images,omitempty"`
+	resolvedImages []NeuroResolvedImage
 }
 
 // NeuroToolDefinition is a host-approved tool schema. Model-produced calls
@@ -82,6 +84,8 @@ type NeuroRuntime struct {
 	Endpoints        map[string]NeuroEndpointConfig
 	Client           *http.Client
 	SecretResolver   func(context.Context, string) (string, error)
+	ArtifactResolver NeuroArtifactResolver
+	RemoteMediaApprovalVerifier NeuroRemoteMediaApprovalVerifier
 	MaxResponseBytes int64
 }
 
@@ -109,6 +113,19 @@ func (runtime *NeuroRuntime) Complete(ctx context.Context, request NeuroCompleti
 	provider, ok := neuroProviderByID(runtime.Providers, plan.ProviderID)
 	if !ok {
 		return NeuroCompletionResult{}, errors.New("admitted provider disappeared from registry")
+	}
+	request, err = resolveNeuroImageReferences(ctx, request, runtime.ArtifactResolver)
+	if err != nil {
+		return NeuroCompletionResult{}, err
+	}
+	if provider.Family == "remote" && hasNeuroImages(request) {
+		if request.Route.RemoteTransferApproval == "" || runtime.RemoteMediaApprovalVerifier == nil {
+			return NeuroCompletionResult{}, errors.New("remote image inference requires an explicit host-verified transfer approval")
+		}
+		if err := runtime.RemoteMediaApprovalVerifier.VerifyRemoteMediaTransfer(
+			ctx, request.Route.ID, provider.ID, request.Route.RemoteTransferApproval); err != nil {
+			return NeuroCompletionResult{}, fmt.Errorf("remote media transfer approval failed: %w", err)
+		}
 	}
 
 	endpointConfig := runtime.Endpoints[provider.ID]
@@ -240,16 +257,16 @@ func (runtime *NeuroRuntime) resolveCredential(ctx context.Context, provider Neu
 
 func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
 	switch request.Route.Task {
-	case "chat", "reasoning", "coding", "summarization":
+	case "chat", "reasoning", "coding", "summarization", "vision":
 	default:
-		return errors.New("runtime v1 executes text chat, reasoning, coding and summarization only")
+		return errors.New("runtime v1 executes text chat, reasoning, coding, summarization and approved image vision only")
 	}
 	if request.Route.Stream {
 		return errors.New("streaming execution is not implemented in runtime v1")
 	}
 	for _, modality := range request.Route.Modalities {
-		if modality != "text" && modality != "code" {
-			return fmt.Errorf("runtime v1 does not execute %q input; multimodal execution is a separate adapter milestone", modality)
+		if modality != "text" && modality != "code" && modality != "image" {
+			return fmt.Errorf("runtime v1 does not execute %q input; use the dedicated project modality adapter", modality)
 		}
 	}
 	if len(request.Messages) == 0 || len(request.Messages) > maxNeuroMessageCount {
@@ -260,7 +277,26 @@ func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
 	}
 	total := len(request.SystemInstruction)
 	lastConversationRole := ""
+	imageCount := 0
+	imageModality := containsString(request.Route.Modalities, "image")
 	for _, message := range request.Messages {
+		if len(message.Images) > 0 {
+			if message.Role != "user" || !imageModality {
+				return errors.New("image assets are allowed only on user messages with image modality granted")
+			}
+			if len(message.Images) > maxNeuroImagesPerMessage {
+				return errors.New("message exceeds the image attachment limit")
+			}
+			for _, image := range message.Images {
+				if !strings.HasPrefix(image.AssetRef, "local://") || strings.Contains(image.AssetRef, "..") ||
+					strings.ContainsAny(image.AssetRef, " \t\r\n") ||
+					!localModelDigestPattern.MatchString(image.SHA256) ||
+					!neuroAllowedImageMIME(image.MIMEType) {
+					return errors.New("image asset reference, digest or MIME type is invalid")
+				}
+				imageCount++
+			}
+		}
 		if message.Role != "user" && message.Role != "assistant" && message.Role != "system" && message.Role != "developer" {
 			return fmt.Errorf("unsupported message role %q", message.Role)
 		}
@@ -277,6 +313,15 @@ func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
 	}
 	if lastConversationRole != "user" {
 		return errors.New("the latest conversation message must be from the user")
+	}
+	if imageModality != (imageCount > 0) {
+		return errors.New("image modality must have at least one declared local image asset and vice versa")
+	}
+	if imageCount > maxNeuroImagesPerRequest {
+		return errors.New("request exceeds the total image attachment limit")
+	}
+	if request.Route.Task == "vision" && imageCount == 0 {
+		return errors.New("vision task requires at least one image asset")
 	}
 
 	if len(request.Tools) > maxNeuroTools || len(request.Tools) != len(request.Route.RequestedTools) {
@@ -545,7 +590,7 @@ func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRe
 	case "openai_responses", "qwen_api":
 		input := make([]map[string]any, 0, len(messages))
 		for _, message := range messages {
-			input = append(input, map[string]any{"role": message.Role, "content": message.Content})
+			input = append(input, map[string]any{"role": message.Role, "content": neuroResponsesContent(message)})
 		}
 		payload := map[string]any{
 			"model": provider.ModelID, "input": input,
@@ -560,12 +605,12 @@ func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRe
 		return payload, headers, nil
 
 	case "openai_compatible", "ollama", "llama_cpp":
-		wireMessages := make([]map[string]string, 0, len(messages)+1)
+		wireMessages := make([]map[string]any, 0, len(messages)+1)
 		if instructions != "" {
-			wireMessages = append(wireMessages, map[string]string{"role": "system", "content": instructions})
+			wireMessages = append(wireMessages, map[string]any{"role": "system", "content": instructions})
 		}
 		for _, message := range messages {
-			wireMessages = append(wireMessages, map[string]string{"role": message.Role, "content": message.Content})
+			wireMessages = append(wireMessages, map[string]any{"role": message.Role, "content": neuroOpenAIChatContent(message)})
 		}
 		payload := map[string]any{
 			"model": provider.ModelID, "messages": wireMessages,
@@ -578,8 +623,14 @@ func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRe
 		return payload, headers, nil
 
 	case "anthropic_api":
+		anthropicMessages := make([]map[string]any, 0, len(messages))
+		for _, message := range messages {
+			anthropicMessages = append(anthropicMessages, map[string]any{
+				"role": message.Role, "content": neuroAnthropicContent(message),
+			})
+		}
 		payload := map[string]any{
-			"model": provider.ModelID, "messages": messages,
+			"model": provider.ModelID, "messages": anthropicMessages,
 			"max_tokens": request.Route.OutputTokens,
 		}
 		if instructions != "" {
@@ -599,7 +650,7 @@ func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRe
 			}
 			input = append(input, map[string]any{
 				"type": stepType,
-				"content": []map[string]string{{"type": "text", "text": message.Content}},
+				"content": neuroGeminiContent(message),
 			})
 		}
 		payload := map[string]any{
