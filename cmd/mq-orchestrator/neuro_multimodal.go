@@ -312,7 +312,7 @@ func neuroGeminiContent(message NeuroChatMessage) []map[string]any {
 	}
 	for _, image := range message.resolvedImages {
 		content = append(content, map[string]any{
-			"type": "inline_data",
+			"type": "image",
 			"mime_type": image.MIMEType,
 			"data": image.Base64Data,
 		})
