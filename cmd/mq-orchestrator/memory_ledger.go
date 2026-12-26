@@ -107,7 +107,7 @@ func (ledger *MemoryLedger) Store(record MemoryRecord, verifier MemoryConsentVer
 	if record.ExpiresAt.Sub(record.CreatedAt) > 365*24*time.Hour {
 		return errors.New("memory retention exceeds the one-year ceiling")
 	}
-	if len(ledger.records) >= maxMemoryRecords {
+	if len(ledger.records)+len(ledger.tombstones) >= maxMemoryRecords {
 		return errors.New("memory ledger record ceiling reached")
 	}
 	if _, exists := ledger.records[record.ID]; exists {
