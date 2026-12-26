@@ -1,40 +1,21 @@
-name: Polyglot Fabric
+name: VHS Polyglot Fabric
 
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  fabric-check:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Validate Polyglot Fabric manifest
-        run: python .polyglot-fabric/runner.py check
-      - name: Inventory source languages
-        run: python .polyglot-fabric/runner.py scan --json
-      - name: Verify mixed-language parallel execution
-        run: |
-          cat > "$RUNNER_TEMP/polyglot-smoke.poly" <<'POLY'
-          %% python name=python_worker
-          print("python worker ready")
-          %% end
-          %% javascript name=javascript_worker
-          console.log("javascript worker ready")
-          %% end
-          POLY
-          python .polyglot-fabric/runner.py poly "$RUNNER_TEMP/polyglot-smoke.poly" --workers 2
-      - name: Validate supervisor syntax
-        run: python -m py_compile .polyglot-fabric/runner.py
+  fabric:
+    uses: Ivan-VHS/Reaper/.github/workflows/polyglot-fabric-reusable.yml@945e247e93241b032e2ea06d90902cf46f8afaef
+    with:
+      manifest_path: polyglot.fabric.json
+      engine_ref: 945e247e93241b032e2ea06d90902cf46f8afaef
+      build_target: default
+      workers: 8
