@@ -288,6 +288,9 @@ func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
 				return errors.New("message exceeds the image attachment limit")
 			}
 			for _, image := range message.Images {
+				if !containsString(request.Route.ArtifactRefs, image.AssetRef) {
+					return errors.New("image asset must also be declared in the route artifact reference list")
+				}
 				if !strings.HasPrefix(image.AssetRef, "local://") || strings.Contains(image.AssetRef, "..") ||
 					strings.ContainsAny(image.AssetRef, " \t\r\n") ||
 					!localModelDigestPattern.MatchString(image.SHA256) ||
