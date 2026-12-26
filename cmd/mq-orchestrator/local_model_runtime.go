@@ -64,6 +64,7 @@ type localDenseLayer struct {
 
 type LocalModel struct {
 	Manifest LocalModelManifest
+	ManifestSHA256 string
 	Digest   string
 	layers   []localDenseLayer
 }
@@ -71,16 +72,27 @@ type LocalModel struct {
 type ModelRegistry struct {
 	root                 string
 	maximumArtifactBytes int64
+	trustedManifestDigests map[string]struct{}
 	mu                   sync.RWMutex
 	models               map[string]*LocalModel
 }
 
-func NewModelRegistry(root string, maximumArtifactBytes int64) (*ModelRegistry, error) {
+func NewModelRegistry(root string, maximumArtifactBytes int64, trustedManifestDigests ...string) (*ModelRegistry, error) {
 	if strings.TrimSpace(root) == "" {
 		return nil, errors.New("model registry root is required")
 	}
 	if maximumArtifactBytes <= 0 || maximumArtifactBytes > defaultModelArtifactBytes {
 		maximumArtifactBytes = defaultModelArtifactBytes
+	}
+	if len(trustedManifestDigests) == 0 || len(trustedManifestDigests) > 256 {
+		return nil, errors.New("model registry requires 1..256 out-of-band manifest SHA-256 pins")
+	}
+	trusted := make(map[string]struct{}, len(trustedManifestDigests))
+	for _, digest := range trustedManifestDigests {
+		if !localModelDigestPattern.MatchString(digest) {
+			return nil, errors.New("trusted manifest pin is not a SHA-256 digest")
+		}
+		trusted[strings.ToLower(digest)] = struct{}{}
 	}
 	absolute, err := filepath.Abs(root)
 	if err != nil {
@@ -99,7 +111,7 @@ func NewModelRegistry(root string, maximumArtifactBytes int64) (*ModelRegistry, 
 	}
 	return &ModelRegistry{
 		root: absolute, maximumArtifactBytes: maximumArtifactBytes,
-		models: make(map[string]*LocalModel),
+		trustedManifestDigests: trusted, models: make(map[string]*LocalModel),
 	}, nil
 }
 
@@ -220,6 +232,11 @@ func (registry *ModelRegistry) Load(manifestPath string) (*LocalModel, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read model manifest: %w", err)
 	}
+	manifestDigestBytes := sha256.Sum256(rawManifest)
+	manifestDigest := hex.EncodeToString(manifestDigestBytes[:])
+	if _, trusted := registry.trustedManifestDigests[manifestDigest]; !trusted {
+		return nil, errors.New("model manifest SHA-256 is not pinned by the trusted registry configuration")
+	}
 	decoder := json.NewDecoder(strings.NewReader(string(rawManifest)))
 	decoder.DisallowUnknownFields()
 	var manifest LocalModelManifest
@@ -258,7 +275,7 @@ func (registry *ModelRegistry) Load(manifestPath string) (*LocalModel, error) {
 		return nil, errors.New("model weights SHA-256 does not match the manifest")
 	}
 
-	model := &LocalModel{Manifest: manifest, Digest: digest}
+	model := &LocalModel{Manifest: manifest, ManifestSHA256: manifestDigest, Digest: digest}
 	cursor := 0
 	model.layers = make([]localDenseLayer, 0, len(manifest.Layers))
 	for index, layer := range manifest.Layers {
@@ -425,6 +442,7 @@ type GPUInferenceBackend interface {
 type LocalInferenceResult struct {
 	ModelID      string
 	ModelVersion string
+	ManifestSHA256 string
 	ArtifactSHA256 string
 	Backend      string
 	DeviceReason string
@@ -477,7 +495,7 @@ func (runtime *LocalInferenceRuntime) Infer(ctx context.Context, modelID, versio
 			}
 			if err == nil {
 				return LocalInferenceResult{
-					ModelID: modelID, ModelVersion: version, ArtifactSHA256: model.Digest,
+					ModelID: modelID, ModelVersion: version, ManifestSHA256: model.ManifestSHA256, ArtifactSHA256: model.Digest,
 					Backend: runtime.GPU.Name(), DeviceReason: runtime.GPU.DeviceID(),
 					Output: append([]float64(nil), output...), Duration: time.Since(started),
 				}, nil
