@@ -63,6 +63,7 @@ type ProjectHandoffPolicy struct {
 	SourceProject string
 	TargetProject string
 	Capability    string
+	Tasks         []string
 	Modalities    []string
 	MaximumInputBytes int64
 	MaximumOutputBytes int64
@@ -134,6 +135,19 @@ func NewProjectTaskRouter(policies []ProjectHandoffPolicy, adapters map[string]P
 			policy.MaximumDuration <= 0 || policy.MaximumDuration > maxHandoffDuration {
 			return nil, fmt.Errorf("handoff policy %s -> %s has invalid budgets", policy.SourceProject, policy.TargetProject)
 		}
+		if len(policy.Tasks) == 0 || len(policy.Tasks) > 16 {
+			return nil, errors.New("handoff policy must declare one to sixteen tasks")
+		}
+		seenTasks := make(map[string]struct{}, len(policy.Tasks))
+		for _, task := range policy.Tasks {
+			if task == "" || len(task) > 96 {
+				return nil, errors.New("handoff task name is invalid")
+			}
+			if _, duplicate := seenTasks[task]; duplicate {
+				return nil, errors.New("handoff task names must be unique")
+			}
+			seenTasks[task] = struct{}{}
+		}
 		if len(policy.Modalities) == 0 || len(policy.Modalities) > 6 {
 			return nil, errors.New("handoff policy must declare one to six modalities")
 		}
@@ -159,6 +173,7 @@ func NewProjectTaskRouter(policies []ProjectHandoffPolicy, adapters map[string]P
 		if policy.AllowPrivate && approvals == nil {
 			return nil, errors.New("routes that allow private data require an approval verifier")
 		}
+		policy.Tasks = append([]string(nil), policy.Tasks...)
 		policy.Modalities = append([]string(nil), policy.Modalities...)
 		registered[key] = policy
 	}
@@ -216,8 +231,8 @@ func validateProjectTaskEnvelope(envelope ProjectTaskEnvelope, policy ProjectHan
 	if !containsString(policy.Modalities, envelope.Modality) {
 		return errors.New("handoff modality is not supported by the target route")
 	}
-	if envelope.Task == "" || len(envelope.Task) > 96 {
-		return errors.New("handoff task name is invalid")
+	if !containsString(policy.Tasks, envelope.Task) {
+		return errors.New("handoff task is not registered for the target capability")
 	}
 	if envelope.Deadline.IsZero() || !envelope.Deadline.After(now) ||
 		envelope.Deadline.Sub(now) > policy.MaximumDuration {
