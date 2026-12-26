@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -155,7 +156,7 @@ func TestNeuroRemoteVisionRequiresHostApprovedMediaTransfer(t *testing.T) {
 	runtime.RemoteMediaApprovalVerifier = approval
 	request := fixtureImageRequest(data)
 	if _, err := runtime.Complete(context.Background(), request); err == nil ||
-		!strings.Contains(err.Error(), "explicit host-verified transfer approval") {
+		!strings.Contains(err.Error(), "remote media transfer approval failed") {
 		t.Fatalf("remote image call without approval was not rejected: %v", err)
 	}
 	if providerCalls != 0 {
