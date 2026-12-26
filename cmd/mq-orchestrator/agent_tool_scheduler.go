@@ -17,6 +17,7 @@ import (
 const (
 	maxAgentToolPolicies = 64
 	maxAgentToolCalls = 32
+	maxAgentToolReceipts = 10_000
 	maxAgentToolSchemaBytes = 64 << 10
 	maxAgentToolOutputBytes = 1 << 20
 	maxAgentToolDuration = 2 * time.Minute
@@ -438,6 +439,11 @@ func normalizeToolJSONNumbers(value any) (any, error) {
 	}
 }
 
+func cloneAgentToolReceipt(receipt AgentToolReceipt) AgentToolReceipt {
+	receipt.Output = append([]byte(nil), receipt.Output...)
+	return receipt
+}
+
 func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal AgentToolProposal) (AgentToolReceipt, error) {
 	if scheduler == nil || ctx == nil {
 		return AgentToolReceipt{}, errors.New("tool scheduler and context are required")
@@ -468,14 +474,16 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 		case <-ctx.Done():
 			return AgentToolReceipt{}, ctx.Err()
 		case <-flight.done:
+			receipt := cloneAgentToolReceipt(flight.receipt)
 			if flight.err != nil {
-				return flight.receipt, flight.err
+				return receipt, flight.err
 			}
-			return flight.receipt, nil
+			return receipt, nil
 		}
 	}
 	if receipt, exists := scheduler.receipts[cacheKey]; exists {
 		scheduler.mu.Unlock()
+		receipt = cloneAgentToolReceipt(receipt)
 		if receipt.InputFingerprint != fingerprint {
 			return receipt, errors.New("idempotency key was already consumed by a different tool request")
 		}
@@ -484,6 +492,10 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 		}
 		return receipt, nil
 	}
+	if len(scheduler.receipts) >= maxAgentToolReceipts {
+		scheduler.mu.Unlock()
+		return AgentToolReceipt{}, errors.New("agent tool receipt capacity reached")
+	}
 	flight := &agentToolFlight{done: make(chan struct{})}
 	scheduler.flights[cacheKey] = flight
 	scheduler.mu.Unlock()
@@ -491,13 +503,13 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 	started := time.Now().UTC()
 	finish := func(receipt AgentToolReceipt, err error) (AgentToolReceipt, error) {
 		scheduler.mu.Lock()
-		flight.receipt = receipt
+		flight.receipt = cloneAgentToolReceipt(receipt)
 		flight.err = err
-		scheduler.receipts[cacheKey] = receipt
+		scheduler.receipts[cacheKey] = cloneAgentToolReceipt(receipt)
 		delete(scheduler.flights, cacheKey)
 		close(flight.done)
 		scheduler.mu.Unlock()
-		return receipt, err
+		return cloneAgentToolReceipt(receipt), err
 	}
 
 	callCtx, cancel := context.WithTimeout(ctx, policy.MaximumDuration)
@@ -552,7 +564,7 @@ func (scheduler *AgentToolScheduler) Receipt(requestID, idempotencyKey string) (
 	scheduler.mu.Lock()
 	defer scheduler.mu.Unlock()
 	receipt, ok := scheduler.receipts[requestID+":"+idempotencyKey]
-	return receipt, ok
+	return cloneAgentToolReceipt(receipt), ok
 }
 
 
