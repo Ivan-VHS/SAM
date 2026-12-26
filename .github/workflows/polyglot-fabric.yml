@@ -13,9 +13,9 @@ permissions:
 
 jobs:
   fabric:
-    uses: Ivan-VHS/Reaper/.github/workflows/polyglot-fabric-reusable.yml@945e247e93241b032e2ea06d90902cf46f8afaef
+    uses: Ivan-VHS/Reaper/.github/workflows/polyglot-fabric-reusable.yml@75e7d24a65350a5f02ed7528c1cf8dcd17502252
     with:
       manifest_path: polyglot.fabric.json
-      engine_ref: 945e247e93241b032e2ea06d90902cf46f8afaef
+      engine_ref: 75e7d24a65350a5f02ed7528c1cf8dcd17502252
       build_target: default
       workers: 8
