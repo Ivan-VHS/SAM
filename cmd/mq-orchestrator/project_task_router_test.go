@@ -68,7 +68,7 @@ func newProjectRouterFixture(t *testing.T, dataClass string, privateAllowed bool
 	payloads := &fixtureProjectPayloadVerifier{}
 	approval := &fixtureHandoffApprovalVerifier{}
 	router, err := NewProjectTaskRouter([]ProjectHandoffPolicy{{
-		SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis",
+		SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis", Tasks: []string{"analyze_audio"},
 		Modalities: []string{"audio", "document"}, MaximumInputBytes: 1 << 20,
 		MaximumOutputBytes: 8192, MaximumMemoryBytes: 16 << 20,
 		MaximumDuration: 5 * time.Minute, AllowPrivate: privateAllowed,
