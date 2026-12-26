@@ -30,3 +30,5 @@ jobs:
         run: python polyglot-mesh/runner.py self-test
       - name: Validate repository project profile
         run: python polyglot-mesh/runner.py check polyglot-mesh/project.v1.json
+      - name: Check the mixed-language example
+        run: python polyglot-mesh/runner.py check polyglot-mesh/examples/parallel.poly
