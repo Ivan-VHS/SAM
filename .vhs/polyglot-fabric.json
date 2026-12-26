@@ -259,6 +259,20 @@
       ],
       "optional": true,
       "timeout_seconds": 600
+    },
+    {
+      "id": "reaper-dsl-check",
+      "language": "Reaper",
+      "argv": [
+        "reaper",
+        "--check",
+        "tests/capability_forge_6448.rpr"
+      ],
+      "requires": [
+        "reaper"
+      ],
+      "optional": true,
+      "timeout_seconds": 180
     }
   ]
 }
