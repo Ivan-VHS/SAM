@@ -1,0 +1,29 @@
+{
+  "schema": "vhs.polyglot-mesh-project.v1",
+  "version": "1.0.0",
+  "project_id": "sam",
+  "parallelism": 0,
+  "language_surfaces": [
+    "reaper",
+    "python",
+    "go",
+    "csharp",
+    "c",
+    "cpp",
+    "typescript",
+    "javascript",
+    "sql",
+    "erlang",
+    "rust",
+    "lua",
+    "swift",
+    "kotlin"
+  ],
+  "execution_policy": {
+    "default_mode": "inspect",
+    "require_consent": true,
+    "network": "not_isolated",
+    "filesystem": "host_user"
+  },
+  "tasks": []
+}
