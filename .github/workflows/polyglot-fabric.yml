@@ -1,0 +1,31 @@
+name: VHS Polyglot Fabric
+
+on:
+  push:
+    branches: [main]
+    paths: ["polyglot/**", ".github/workflows/polyglot-fabric.yml"]
+  pull_request:
+    paths: ["polyglot/**", ".github/workflows/polyglot-fabric.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polyglot-fabric-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mixed-language-build-and-run:
+    name: Mixed C11 + Python application
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python polyglot/fabric.py validate
+      - run: python polyglot/fabric.py self-test
+      - run: python polyglot/fabric.py build
+      - run: python polyglot/fabric.py run
