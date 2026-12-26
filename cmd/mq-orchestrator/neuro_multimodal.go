@@ -53,6 +53,22 @@ func neuroAllowedImageMIME(value string) bool {
 	}
 }
 
+func neuroImageSignatureMatches(data []byte, mediaType string) bool {
+	switch strings.ToLower(mediaType) {
+	case "image/png":
+		return len(data) >= 24 &&
+			string(data[:8]) == "\\x89PNG\\r\\n\\x1a\\n" &&
+			string(data[12:16]) == "IHDR"
+	case "image/jpeg":
+		return len(data) >= 4 && data[0] == 0xff && data[1] == 0xd8 &&
+			data[2] == 0xff && data[len(data)-2] == 0xff && data[len(data)-1] == 0xd9
+	case "image/webp":
+		return len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP"
+	default:
+		return false
+	}
+}
+
 func hasNeuroImages(request NeuroCompletionRequest) bool {
 	for _, message := range request.Messages {
 		if len(message.Images) > 0 {
@@ -113,8 +129,8 @@ func resolveNeuroImageReferences(ctx context.Context, request NeuroCompletionReq
 			declaredMIME, _, _ := mime.ParseMediaType(reference.MIMEType)
 			actualMIME, _, actualErr := mime.ParseMediaType(resolvedMIME)
 			if actualErr != nil || !strings.EqualFold(declaredMIME, actualMIME) ||
-				!neuroAllowedImageMIME(actualMIME) {
-				return NeuroCompletionRequest{}, errors.New("resolved image MIME type does not match its declared type")
+				!neuroAllowedImageMIME(actualMIME) || !neuroImageSignatureMatches(imageBytes, actualMIME) {
+				return NeuroCompletionRequest{}, errors.New("resolved image MIME type or file signature does not match its declared type")
 			}
 			digest := sha256.Sum256(imageBytes)
 			actualDigest := hex.EncodeToString(digest[:])
