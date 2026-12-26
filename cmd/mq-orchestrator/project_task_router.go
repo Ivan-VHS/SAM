@@ -6,6 +6,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"regexp"
 	"strings"
 	"sync"
@@ -82,6 +85,19 @@ type ProjectTaskAdapter interface {
 	ExecuteProjectTask(context.Context, ProjectTaskEnvelope) (ProjectTaskResult, error)
 }
 
+type projectTaskCompletion struct {
+	Fingerprint string
+	Result ProjectTaskResult
+	Failure string
+}
+
+type projectTaskFlight struct {
+	Fingerprint string
+	Done chan struct{}
+	Result ProjectTaskResult
+	Failure string
+}
+
 type ProjectTaskRouter struct {
 	policies map[string]ProjectHandoffPolicy
 	adapters map[string]ProjectTaskAdapter
@@ -89,8 +105,8 @@ type ProjectTaskRouter struct {
 	approvals ProjectHandoffApprovalVerifier
 	semaphore chan struct{}
 	mu sync.Mutex
-	completed map[string]ProjectTaskResult
-	inFlight map[string]chan struct{}
+	completed map[string]projectTaskCompletion
+	inFlight map[string]*projectTaskFlight
 }
 
 func handoffPolicyKey(source, target, capability string) string {
@@ -142,9 +158,8 @@ func NewProjectTaskRouter(policies []ProjectHandoffPolicy, adapters map[string]P
 		if adapters[policy.TargetProject] == nil {
 			return nil, fmt.Errorf("target project %q has no registered adapter", policy.TargetProject)
 		}
-		if !policy.AllowPrivate && approvals == nil {
-			// Public/internal-only routes do not require a verifier.
-			// Private data stays denied by this policy.
+		if policy.AllowPrivate && approvals == nil {
+			return nil, errors.New("routes that allow private data require an approval verifier")
 		}
 		policy.Modalities = append([]string(nil), policy.Modalities...)
 		registered[key] = policy
@@ -159,7 +174,7 @@ func NewProjectTaskRouter(policies []ProjectHandoffPolicy, adapters map[string]P
 	return &ProjectTaskRouter{
 		policies: registered, adapters: adapterCopy, payloads: payloads,
 		approvals: approvals, semaphore: make(chan struct{}, maximumConcurrency),
-		completed: make(map[string]ProjectTaskResult), inFlight: make(map[string]chan struct{}),
+		completed: make(map[string]projectTaskCompletion), inFlight: make(map[string]*projectTaskFlight),
 	}, nil
 }
 
@@ -272,39 +287,71 @@ func (router *ProjectTaskRouter) Dispatch(ctx context.Context, envelope ProjectT
 	if err := router.payloads.VerifyLocalPayload(ctx, envelope.PayloadRef, envelope.PayloadSHA256, envelope.PayloadBytes); err != nil {
 		return ProjectTaskResult{}, fmt.Errorf("handoff payload verification failed: %w", err)
 	}
+	encoded, err := json.Marshal(envelope)
+	if err != nil {
+		return ProjectTaskResult{}, fmt.Errorf("encode handoff identity: %w", err)
+	}
+	fingerprintBytes := sha256.Sum256(encoded)
+	fingerprint := hex.EncodeToString(fingerprintBytes[:])
 	cacheKey := envelope.SourceProject + ":" + envelope.TaskID
+
 	router.mu.Lock()
 	if previous, exists := router.completed[cacheKey]; exists {
 		router.mu.Unlock()
-		return previous, nil
+		if previous.Fingerprint != fingerprint {
+			return ProjectTaskResult{}, errors.New("task ID was already used with a different handoff envelope")
+		}
+		if previous.Failure != "" {
+			return previous.Result, fmt.Errorf("handoff was already finalized: %s", previous.Failure)
+		}
+		return previous.Result, nil
 	}
-	if wait, exists := router.inFlight[cacheKey]; exists {
+	if flight, exists := router.inFlight[cacheKey]; exists {
+		if flight.Fingerprint != fingerprint {
+			router.mu.Unlock()
+			return ProjectTaskResult{}, errors.New("in-flight task ID was reused with a different handoff envelope")
+		}
 		router.mu.Unlock()
 		select {
 		case <-ctx.Done():
 			return ProjectTaskResult{}, ctx.Err()
-		case <-wait:
-			router.mu.Lock()
-			result, exists := router.completed[cacheKey]
-			router.mu.Unlock()
-			if !exists {
-				return ProjectTaskResult{}, errors.New("concurrent handoff did not produce a verified result")
+		case <-flight.Done:
+			if flight.Failure != "" {
+				return flight.Result, fmt.Errorf("concurrent handoff was finalized: %s", flight.Failure)
 			}
-			return result, nil
+			return flight.Result, nil
 		}
 	}
-	wait := make(chan struct{})
-	router.inFlight[cacheKey] = wait
+	if len(router.completed) >= 10_000 {
+		router.mu.Unlock()
+		return ProjectTaskResult{}, errors.New("project handoff receipt capacity reached")
+	}
+	flight := &projectTaskFlight{Fingerprint: fingerprint, Done: make(chan struct{})}
+	router.inFlight[cacheKey] = flight
 	router.mu.Unlock()
-	finish := func(result ProjectTaskResult, err error) (ProjectTaskResult, error) {
+
+	finish := func(result ProjectTaskResult, failure string) (ProjectTaskResult, error) {
+		if result.TaskID == "" {
+			result = ProjectTaskResult{
+				Contract: projectHandoffContract, Version: 1,
+				TaskID: envelope.TaskID, TargetProject: envelope.TargetProject,
+				Status: "failed", InputSHA256: envelope.PayloadSHA256,
+				CompletedAt: time.Now().UTC(), ErrorCode: "handoff-failed",
+			}
+		}
 		router.mu.Lock()
-		if err == nil {
-			router.completed[cacheKey] = result
+		flight.Result = result
+		flight.Failure = failure
+		router.completed[cacheKey] = projectTaskCompletion{
+			Fingerprint: fingerprint, Result: result, Failure: failure,
 		}
 		delete(router.inFlight, cacheKey)
-		close(wait)
+		close(flight.Done)
 		router.mu.Unlock()
-		return result, err
+		if failure != "" {
+			return result, errors.New(failure)
+		}
+		return result, nil
 	}
 
 	deadline := time.Until(envelope.Deadline)
@@ -314,17 +361,17 @@ func (router *ProjectTaskRouter) Dispatch(ctx context.Context, envelope ProjectT
 	case router.semaphore <- struct{}{}:
 		defer func() { <-router.semaphore }()
 	case <-callCtx.Done():
-		return finish(ProjectTaskResult{}, callCtx.Err())
+		return finish(ProjectTaskResult{}, "handoff deadline or caller context expired: "+callCtx.Err().Error())
 	}
 	adapter := router.adapters[envelope.TargetProject]
 	result, err := adapter.ExecuteProjectTask(callCtx, envelope)
 	if err != nil {
-		return finish(ProjectTaskResult{}, fmt.Errorf("target project %s failed: %w", envelope.TargetProject, err))
+		return finish(ProjectTaskResult{}, fmt.Sprintf("target project %s failed: %v", envelope.TargetProject, err))
 	}
 	if err := validateProjectTaskResult(envelope, result); err != nil {
-		return finish(ProjectTaskResult{}, err)
+		return finish(ProjectTaskResult{}, "target result validation failed: "+err.Error())
 	}
-	return finish(result, nil)
+	return finish(result, "")
 }
 
 func projectPayloadDigest(value []byte) string {
