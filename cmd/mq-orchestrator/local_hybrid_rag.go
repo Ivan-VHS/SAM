@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"sync"
 )
 
 const (
@@ -232,6 +233,11 @@ func (rag *HybridRAG) AddDocument(ctx context.Context, input RAGDocumentInput) e
 	if rag == nil || rag.ledger == nil || rag.payloads == nil || rag.embedder == nil {
 		return errors.New("hybrid RAG is not configured")
 	}
+	rag.mu.Lock()
+	defer rag.mu.Unlock()
+	if !input.ExpiresAt.After(time.Now().UTC()) || input.CreatedAt.After(time.Now().UTC().Add(5*time.Minute)) {
+		return errors.New("RAG document creation or expiry time is outside the current retention window")
+	}
 	if err := validateRAGDocument(input); err != nil {
 		return err
 	}
@@ -319,6 +325,8 @@ func (rag *HybridRAG) Restore() error {
 	if rag == nil || rag.ledger == nil || rag.payloads == nil || rag.verifier == nil {
 		return errors.New("hybrid RAG is not configured")
 	}
+	rag.mu.Lock()
+	defer rag.mu.Unlock()
 	raw, _, err := rag.payloads.Load("rag-index", "")
 	if err != nil {
 		return fmt.Errorf("load encrypted RAG index: %w", err)
@@ -332,7 +340,8 @@ func (rag *HybridRAG) Restore() error {
 	if snapshot.Schema != hybridRAGSchema || len(snapshot.Documents) > maxRAGDocuments {
 		return errors.New("RAG snapshot schema or document count is invalid")
 	}
-	if err := rag.ledger.Restore(snapshot.Ledger, rag.verifier); err != nil {
+	candidateLedger := NewMemoryLedger()
+	if err := candidateLedger.Restore(snapshot.Ledger, rag.verifier); err != nil {
 		return fmt.Errorf("restore consent ledger: %w", err)
 	}
 	restored := make(map[string]ragIndexedDocument, len(snapshot.Documents))
@@ -341,7 +350,7 @@ func (rag *HybridRAG) Restore() error {
 		if _, exists := restored[record.ID]; exists {
 			return errors.New("RAG snapshot contains duplicate document IDs")
 		}
-		ledgerRecord, err := rag.ledger.Get(record.ID, time.Now().UTC())
+		ledgerRecord, err := candidateLedger.Get(record.ID, time.Now().UTC())
 		if err != nil || ledgerRecord.ContentSHA256 != record.ContentSHA256 ||
 			ledgerRecord.SourceSHA256 != record.SourceSHA256 || ledgerRecord.PayloadRef != record.PayloadRef {
 			return fmt.Errorf("RAG memory %q is not present in the restored consent ledger", record.ID)
@@ -365,6 +374,9 @@ func (rag *HybridRAG) Restore() error {
 		document.Length = len(hashingTextTokens(string(payload)))
 		restored[record.ID] = document
 	}
+	if err := rag.ledger.Restore(snapshot.Ledger, rag.verifier); err != nil {
+		return fmt.Errorf("commit restored consent ledger: %w", err)
+	}
 	rag.documents = restored
 	return nil
 }
@@ -375,6 +387,8 @@ func (rag *HybridRAG) Delete(id, actor, reason string, now time.Time) error {
 	if rag == nil || rag.ledger == nil || rag.payloads == nil {
 		return errors.New("hybrid RAG is not configured")
 	}
+	rag.mu.Lock()
+	defer rag.mu.Unlock()
 	document, exists := rag.documents[id]
 	if !exists {
 		return errors.New("RAG document not found")
@@ -477,6 +491,8 @@ func (rag *HybridRAG) Search(ctx context.Context, query string, limit int) ([]RA
 	if rag == nil || rag.embedder == nil || rag.ledger == nil || rag.payloads == nil {
 		return nil, errors.New("hybrid RAG is not configured")
 	}
+	rag.mu.RLock()
+	defer rag.mu.RUnlock()
 	if ctx == nil || strings.TrimSpace(query) == "" || len(query) > maxRAGQueryBytes {
 		return nil, errors.New("RAG query is empty or exceeds the supported limit")
 	}
@@ -562,6 +578,8 @@ func (rag *HybridRAG) SaveSnapshot() error {
 	if rag == nil {
 		return errors.New("hybrid RAG is not configured")
 	}
+	rag.mu.Lock()
+	defer rag.mu.Unlock()
 	return rag.persistSnapshot()
 }
 
@@ -569,5 +587,7 @@ func (rag *HybridRAG) DocumentCount() int {
 	if rag == nil {
 		return 0
 	}
+	rag.mu.RLock()
+	defer rag.mu.RUnlock()
 	return len(rag.documents)
 }
