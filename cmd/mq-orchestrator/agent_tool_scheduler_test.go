@@ -132,6 +132,9 @@ func TestAgentToolSchedulerIsIdempotentAndDetectsReplayMismatch(t *testing.T) {
 		t.Fatalf("repeated idempotent request executed more than once: first=%+v second=%+v calls=%d",
 			first, second, sandbox.calls)
 	}
+	if string(first.Output) != "isolated result" {
+		t.Fatalf("tool output was not returned to the host for validation: %q", first.Output)
+	}
 	proposal.Arguments = json.RawMessage(`{"path":"different.txt"}`)
 	if _, err := scheduler.Execute(context.Background(), proposal); err == nil ||
 		!strings.Contains(err.Error(), "different tool request") {
