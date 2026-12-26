@@ -19,8 +19,77 @@ permissions:
 
 jobs:
   conformance:
-    uses: Ivan-VHS/Reaper/.github/workflows/reusable-polyglot-fabric.yml@ed3346994e26ad5245f2e18237c214fe4de83f97
-    with:
-      engine_ref: ed3346994e26ad5245f2e18237c214fe4de83f97
-      expected_repository: ${{ github.repository }}
-      profile_path: POLYGLOT_FABRIC.json
+    name: Mixed-language runtime conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the consuming repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned Reaper language engine
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: ed3346994e26ad5245f2e18237c214fe4de83f97
+          path: .polyglot-engine
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate repository language inventory
+        env:
+          PROFILE_PATH: POLYGLOT_FABRIC.json
+          EXPECTED_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          profile_path = Path(os.environ["PROFILE_PATH"])
+          expected_repository = os.environ["EXPECTED_REPOSITORY"]
+          if not profile_path.is_file():
+              raise SystemExit(f"Polyglot Fabric profile not found: {profile_path}")
+          profile = json.loads(profile_path.read_text(encoding="utf-8"))
+          if profile.get("schema") != "vhs.polyglot-fabric-repository.v1":
+              raise SystemExit("unsupported Polyglot Fabric profile schema")
+          if profile.get("repository") != expected_repository:
+              raise SystemExit("profile repository identity does not match GitHub")
+          languages = profile.get("source_languages")
+          if not isinstance(languages, list) or not languages:
+              raise SystemExit("source_languages must be a non-empty array")
+          if any(not isinstance(item, str) or not item.strip() for item in languages):
+              raise SystemExit("source_languages contains an empty or non-string entry")
+          if len(set(languages)) != len(languages):
+              raise SystemExit("source_languages contains duplicates")
+          execution = profile.get("execution", {})
+          if execution.get("source_block_marker") != "%% <registered-frontend-id>":
+              raise SystemExit("mixed-source block marker differs from shared contract")
+          if execution.get("unknown_frontend") != "deny":
+              raise SystemExit("unknown frontends must fail closed")
+          print(f"Validated {len(languages)} source-language surfaces for {expected_repository}")
+          PY
+
+      - name: Run three frontends concurrently from one source file
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.polyglot-engine
+        run: |
+          python -m reaper.multisyntax .polyglot-engine/examples/polyglot-fabric/conformance.polyglot --polyglot --parallel --jobs 3 --json > "$RUNNER_TEMP/polyglot-result.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(Path(os.environ["RUNNER_TEMP"], "polyglot-result.json").read_text(encoding="utf-8"))
+          assert report["execution_performed"] is True
+          assert report["execution_order"] == "source_stable_parallel"
+          assert report["block_count"] == 3
+          assert [block["syntax"] for block in report["blocks"]] == ["python", "forth", "brainfuck"]
+          assert report["output"] == ["python-worker\n", "5 ", "A"]
+          print("Polyglot Fabric: three isolated frontends passed in parallel.")
+          PY
