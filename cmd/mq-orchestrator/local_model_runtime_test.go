@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -51,6 +52,20 @@ func writeLocalModelFixture(t *testing.T, root string, weights []float64) LocalM
 	return manifest
 }
 
+func pinnedRegistry(t *testing.T, root string) *ModelRegistry {
+	t.Helper()
+	manifestBytes, err := os.ReadFile(filepath.Join(root, "demo", "model.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(manifestBytes)
+	registry, err := NewModelRegistry(root, defaultModelArtifactBytes, hex.EncodeToString(digest[:]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return registry
+}
+
 func loadFixtureModel(t *testing.T) (*ModelRegistry, *LocalModel) {
 	t.Helper()
 	root := t.TempDir()
@@ -58,10 +73,7 @@ func loadFixtureModel(t *testing.T) (*ModelRegistry, *LocalModel) {
 		1, 1, 2, -1, // row-major weights
 		0.5, 1, // biases
 	})
-	registry, err := NewModelRegistry(root, defaultModelArtifactBytes)
-	if err != nil {
-		t.Fatal(err)
-	}
+	registry := pinnedRegistry(t, root)
 	model, err := registry.Load("demo/model.json")
 	if err != nil {
 		t.Fatal(err)
@@ -104,15 +116,12 @@ func TestLocalCPUInferenceProducesExpectedResult(t *testing.T) {
 func TestLocalModelRegistryRejectsDigestMismatch(t *testing.T) {
 	root := t.TempDir()
 	manifest := writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
-	manifest.WeightsSHA256 = string(make([]byte, 64))
+	manifest.WeightsSHA256 = strings.Repeat("0", 64)
 	encoded, _ := json.Marshal(manifest)
 	if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	registry, err := NewModelRegistry(root, defaultModelArtifactBytes)
-	if err != nil {
-		t.Fatal(err)
-	}
+	registry := pinnedRegistry(t, root)
 	if _, err := registry.Load("demo/model.json"); err == nil {
 		t.Fatal("artifact with a mismatched digest was loaded")
 	}
@@ -149,10 +158,7 @@ func TestLocalModelRegistryRejectsSymlinkedWeights(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(modelDir, "model.json"), encoded, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	registry, err := NewModelRegistry(root, defaultModelArtifactBytes)
-	if err != nil {
-		t.Fatal(err)
-	}
+	registry := pinnedRegistry(t, root)
 	if _, err := registry.Load("demo/model.json"); err == nil {
 		t.Fatal("registry followed a symlinked model weight file")
 	}
@@ -160,7 +166,7 @@ func TestLocalModelRegistryRejectsSymlinkedWeights(t *testing.T) {
 
 func TestLocalModelRegistryRejectsManifestTraversalAndUnknownFields(t *testing.T) {
 	root := t.TempDir()
-	registry, err := NewModelRegistry(root, defaultModelArtifactBytes)
+	registry, err := NewModelRegistry(root, defaultModelArtifactBytes, strings.Repeat("0", 64))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,6 +184,7 @@ func TestLocalModelRegistryRejectsManifestTraversalAndUnknownFields(t *testing.T
 	if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	registry = pinnedRegistry(t, root)
 	if _, err := registry.Load("demo/model.json"); err == nil {
 		t.Fatal("unknown manifest fields were accepted")
 	}
@@ -196,10 +203,7 @@ func TestLocalModelRegistryRejectsNonFiniteWeights(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	registry, err := NewModelRegistry(root, defaultModelArtifactBytes)
-	if err != nil {
-		t.Fatal(err)
-	}
+	registry := pinnedRegistry(t, root)
 	if _, err := registry.Load("demo/model.json"); err == nil {
 		t.Fatal("model with a NaN weight was loaded")
 	}
@@ -248,7 +252,7 @@ func (readyFixtureGPU) Infer(_ context.Context, _ *LocalModel, input []float64) 
 
 func TestLocalInferenceFallsBackToCPUWhenGPUUnavailable(t *testing.T) {
 	registry, _ := loadFixtureModel(t)
-	runtime := &LocalInferenceRuntime{Registry: registry, GPU: unavailableGPU{}}
+	runtime := &LocalInferenceRuntime{Registry: registry, GPU: unavailableGPU{}, AllowCPUFallback: true}
 	result, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{1, 2}, time.Second)
 	if err != nil {
 		t.Fatal(err)
@@ -277,5 +281,21 @@ func TestLocalCPUInferenceRejectsInvalidInputsAndCancelledRequests(t *testing.T)
 	}
 	if _, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{1, 2}, 0); err == nil {
 		t.Fatal("zero inference deadline was accepted")
+	}
+}
+
+
+func TestLocalModelRegistryRejectsUnpinnedManifest(t *testing.T) {
+	root := t.TempDir()
+	writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
+	registry, err := NewModelRegistry(root, defaultModelArtifactBytes, strings.Repeat("0", 64))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := registry.Load("demo/model.json"); err == nil {
+		t.Fatal("manifest not pinned by the trusted registry configuration was loaded")
+	}
+	if len(registry.List()) != 0 {
+		t.Fatal("untrusted manifest changed the live registry")
 	}
 }
