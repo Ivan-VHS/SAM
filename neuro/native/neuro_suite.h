@@ -160,6 +160,17 @@ int pl_neuro_sokk_infer(const pl_neuro_model *model,
                         double *workspace,
                         size_t workspace_capacity);
 
+/* Sokk utility: stable temperature-scaled softmax. Workspace must not overlap
+ * logits or probabilities. logits and probabilities may alias; output is
+ * committed only after the entire operation succeeds. */
+int pl_neuro_softmax(const double *logits,
+                     size_t count,
+                     double temperature,
+                     double *probabilities,
+                     size_t output_capacity,
+                     double *workspace,
+                     size_t workspace_capacity);
+
 /* Above AL: verify the model against its versioned neural contract. */
 int pl_neuro_above_al_check_contract(const pl_neuro_contract *contract,
                                      const pl_neuro_model *model,
