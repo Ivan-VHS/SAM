@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "SAM",
+    "model": "polyglot",
+    "description": "Language-neutral integration layer; the repository's original compilers, interpreters and build systems remain authoritative."
+  },
+  "discovery": {
+    "exclude_dirs": [],
+    "extensions": {
+      ".rpr": "reaper",
+      ".opl": "opl",
+      ".oplag": "oplag"
+    }
+  },
+  "interoperability": {
+    "contracts": [
+      "versioned-json",
+      "stdin-stdout",
+      "local-ipc",
+      "native-ffi"
+    ],
+    "artifact_root": "build/polyglot"
+  },
+  "runtimes": {
+    "reaper": {
+      "command": [
+        "python",
+        "-m",
+        "reaper",
+        "--check",
+        "{file}"
+      ]
+    }
+  },
+  "build": {
+    "targets": {
+      "default": {
+        "steps": [
+          {
+            "id": "fleet-audit",
+            "command": [
+              "make",
+              "fleet-audit"
+            ]
+          },
+          {
+            "id": "ecosystem-audit",
+            "command": [
+              "make",
+              "test-ecosystem-audit"
+            ],
+            "depends_on": [
+              "fleet-audit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "services": []
+}
