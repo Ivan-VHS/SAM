@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 )
@@ -49,6 +51,9 @@ func (orchestrator *AgentTurnOrchestrator) Run(ctx context.Context,
 	if err != nil {
 		return AgentTurnResult{}, fmt.Errorf("agent planning request failed: %w", err)
 	}
+	if completion.RequestID == "" || len(completion.RequestID) > 96 {
+		return AgentTurnResult{}, errors.New("planner returned an invalid request ID")
+	}
 	result := AgentTurnResult{
 		RequestID: completion.RequestID, Text: completion.Text,
 		ProviderID: completion.ProviderID, ModelID: completion.ModelID,
@@ -88,6 +93,7 @@ func (orchestrator *AgentTurnOrchestrator) Run(ctx context.Context,
 				return result, fmt.Errorf("resolve approval for tool %q: %w", call.Name, err)
 			}
 		}
+		idempotencyDigest := sha256.Sum256([]byte(completion.RequestID + "\x00" + call.ID))
 		proposal := AgentToolProposal{
 			RequestID: completion.RequestID,
 			CallID: call.ID,
@@ -95,7 +101,7 @@ func (orchestrator *AgentTurnOrchestrator) Run(ctx context.Context,
 			Arguments: append([]byte(nil), call.Arguments...),
 			Capability: policy.Capability,
 			ApprovalRef: approvalRef,
-			IdempotencyKey: completion.RequestID + ":" + call.ID,
+			IdempotencyKey: "agent-" + hex.EncodeToString(idempotencyDigest[:]),
 		}
 		receipt, executionErr := orchestrator.Scheduler.Execute(ctx, proposal)
 		item := AgentToolExecutionResult{
