@@ -246,9 +246,9 @@ func (ledger *MemoryLedger) Tombstone(id string) (MemoryTombstone, bool) {
 const memoryLedgerSnapshotSchema = "sam.memory-ledger.v1"
 
 type MemoryLedgerSnapshot struct {
-	Schema     string            \`json:"schema"\`
-	Records    []MemoryRecord    \`json:"records"\`
-	Tombstones []MemoryTombstone \`json:"tombstones"\`
+	Schema     string            `json:"schema"`
+	Records    []MemoryRecord    `json:"records"`
+	Tombstones []MemoryTombstone `json:"tombstones"`
 }
 
 // Snapshot produces a deterministic metadata-only export. Payload bytes remain
