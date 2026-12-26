@@ -1,0 +1,15 @@
+%%loom 1
+# Two independent language workers start in parallel; the application cell
+# joins them through the dependency artifact map.
+%%cell id=core language=python mode=run
+print("CORE_READY")
+%%end
+%%cell id=ui language=javascript mode=run
+console.log("UI_READY");
+%%end
+%%cell id=application language=python mode=run needs=core,ui
+import json, os
+workers = json.loads(os.environ["VHS_LOOM_DEPENDENCIES"])
+assert set(workers) == {"core", "ui"}
+print("APPLICATION_ASSEMBLED")
+%%end
