@@ -1,0 +1,39 @@
+name: Project Atlas
+
+on:
+  push:
+    paths:
+      - 'project-atlas/**'
+      - 'tools/project_atlas.py'
+      - 'PROJECT_ATLAS.html'
+      - '.github/workflows/project-atlas.yml'
+  pull_request:
+    paths:
+      - 'project-atlas/**'
+      - 'tools/project_atlas.py'
+      - 'PROJECT_ATLAS.html'
+      - '.github/workflows/project-atlas.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-atlas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate repository map
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate manifest and linked source paths
+        run: python tools/project_atlas.py validate
+      - name: Check visible atlas content
+        run: python tools/project_atlas.py check
