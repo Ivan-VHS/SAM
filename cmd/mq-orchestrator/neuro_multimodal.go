@@ -8,7 +8,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -37,6 +40,94 @@ type NeuroArtifactResolver interface {
 	ReadLocalImage(context.Context, string, int64) ([]byte, string, error)
 }
 
+ // DirectoryNeuroArtifactResolver resolves local:// references beneath one
+ // pre-provisioned, non-symlink asset root. The root must be writable only by
+ // the trusted host account; untrusted clients receive references, not paths.
+ type DirectoryNeuroArtifactResolver struct {
+	root string
+ }
+
+ func NewDirectoryNeuroArtifactResolver(root string) (*DirectoryNeuroArtifactResolver, error) {
+	if strings.TrimSpace(root) == "" {
+		return nil, errors.New("image asset root is required")
+	}
+	absolute, err := filepath.Abs(root)
+	if err != nil {
+		return nil, fmt.Errorf("resolve image asset root: %w", err)
+	}
+	info, err := os.Lstat(absolute)
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return nil, errors.New("image asset root must be a real directory")
+	}
+	resolved, err := filepath.EvalSymlinks(absolute)
+	if err != nil || filepath.Clean(resolved) != filepath.Clean(absolute) {
+		return nil, errors.New("image asset root must not resolve through a symlink")
+	}
+	return &DirectoryNeuroArtifactResolver{root: absolute}, nil
+ }
+
+ func (resolver *DirectoryNeuroArtifactResolver) ReadLocalImage(ctx context.Context, reference string, maximumBytes int64) ([]byte, string, error) {
+	if resolver == nil || ctx == nil || maximumBytes <= 0 || maximumBytes > maxNeuroImageBytes {
+		return nil, "", errors.New("image resolver, context and bounded byte limit are required")
+	}
+	if !strings.HasPrefix(reference, "local://") || len(reference) > 512 ||
+		strings.ContainsAny(reference, "\\t\\r\\n\\x00") || strings.Contains(reference, "\\\\") {
+		return nil, "", errors.New("image asset reference must be a bounded local:// handle")
+	}
+	relative := strings.TrimPrefix(reference, "local://")
+	parts := strings.Split(relative, "/")
+	if relative == "" || filepath.IsAbs(filepath.FromSlash(relative)) || filepath.VolumeName(relative) != "" {
+		return nil, "", errors.New("image asset reference is not a relative path")
+	}
+	current := resolver.root
+	for index, part := range parts {
+		if part == "" || part == "." || part == ".." || strings.Contains(part, ":") {
+			return nil, "", errors.New("image asset reference contains an invalid path component")
+		}
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if err != nil {
+			return nil, "", fmt.Errorf("inspect image asset path: %w", err)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return nil, "", errors.New("image asset path must not traverse symbolic links")
+		}
+		if index < len(parts)-1 && !info.IsDir() {
+			return nil, "", errors.New("image asset parent is not a directory")
+		}
+		if index == len(parts)-1 && !info.Mode().IsRegular() {
+			return nil, "", errors.New("image asset is not a regular file")
+		}
+	}
+	file, err := os.Open(current)
+	if err != nil {
+		return nil, "", fmt.Errorf("open image asset: %w", err)
+	}
+	defer file.Close()
+	openedInfo, err := file.Stat()
+	if err != nil || !openedInfo.Mode().IsRegular() {
+		return nil, "", errors.New("opened image asset is not a regular file")
+	}
+	if openedInfo.Size() <= 0 || openedInfo.Size() > maximumBytes {
+		return nil, "", errors.New("image asset is empty or exceeds the byte limit")
+	}
+	data, err := io.ReadAll(io.LimitReader(file, maximumBytes+1))
+	if err != nil {
+		return nil, "", fmt.Errorf("read image asset: %w", err)
+	}
+	if int64(len(data)) != openedInfo.Size() || int64(len(data)) > maximumBytes {
+		return nil, "", errors.New("image asset changed or exceeded its limit while being read")
+	}
+	actualMIME := neuroDetectImageMIME(data)
+	if actualMIME == "" {
+		return nil, "", errors.New("image asset has an unsupported or unrecognized file signature")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, "", err
+	}
+	return data, actualMIME, nil
+ }
+
 type NeuroRemoteMediaApprovalVerifier interface {
 	VerifyRemoteMediaTransfer(context.Context, string, string, string) error
 }
@@ -52,6 +143,19 @@ func neuroAllowedImageMIME(value string) bool {
 	default:
 		return false
 	}
+}
+
+func neuroDetectImageMIME(data []byte) string {
+	if neuroImageSignatureMatches(data, "image/png") {
+		return "image/png"
+	}
+	if neuroImageSignatureMatches(data, "image/jpeg") {
+		return "image/jpeg"
+	}
+	if neuroImageSignatureMatches(data, "image/webp") {
+		return "image/webp"
+	}
+	return ""
 }
 
 func neuroImageSignatureMatches(data []byte, mediaType string) bool {
