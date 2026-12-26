@@ -600,3 +600,8 @@ main { scroll-margin-top:88px; }
   .integrationFlowStep:last-child { grid-column: auto; }
   .integrationBoundaries ul { grid-template-columns: 1fr; }
 }
+
+
+/* SAM Merge Green — shared product-level override for Control Center. */
+:root{--canvas:#0D1413;--page:#0D1413;--bg:#0D1413;--surface:#16211F;--panel:#16211F;--raised:#22302C;--text:#F2F8F5;--secondary:#C6D5CE;--muted:#94A89F;--line:#34453F;--accent:#5AD5A1;--accent-hover:#7AE7B8;--on-accent:#092017;--success:#5AD5A1;--warning:#E7BB6A;--danger:#EA8177;--info:#80C6DF}
+:focus-visible{outline:2px solid #7AE7B8;outline-offset:2px}::selection{background:#1D3A30;color:#F2F8F5}
