@@ -103,7 +103,7 @@ func TestProjectTaskRouterRequiresRegisteredRouteAndLocalPayload(t *testing.T) {
 
 func TestProjectTaskRouterRequiresApprovalForPrivateData(t *testing.T) {
 	_, err := NewProjectTaskRouter([]ProjectHandoffPolicy{{
-		SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis",
+		SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis", Tasks: []string{"analyze_audio"},
 		Modalities: []string{"audio"}, MaximumInputBytes: 1024, MaximumOutputBytes: 1024,
 		MaximumMemoryBytes: 1 << 20, MaximumDuration: time.Minute, AllowPrivate: true,
 	}}, map[string]ProjectTaskAdapter{"ventusample": &fixtureProjectAdapter{}},
