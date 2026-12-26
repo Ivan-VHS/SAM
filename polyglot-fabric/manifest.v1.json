@@ -1,0 +1,45 @@
+{
+  "schema": "vhs.polyglot-fabric.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "title": "VHS Polyglot Live Fabric",
+  "execution": {
+    "default_parallelism": "available_cpu_count",
+    "max_parallel_workers": 32,
+    "max_timeout_seconds": 300,
+    "process_per_cell": true,
+    "shell_expansion": false,
+    "dependency_transport": "JSON environment contract",
+    "result_transport": "POLYGLOT_RESULT_FILE JSON object"
+  },
+  "policy": {
+    "unknown_language": "deny",
+    "missing_runtime": "report_unavailable",
+    "failed_dependency": "skip_dependents_continue_independent_cells",
+    "source_rewrite": "never",
+    "existing_build_systems": "preserve",
+    "security": "local_process_isolation_only_not_a_sandbox"
+  },
+  "runtimes": {
+    "reaper": {
+      "probe": "reaper",
+      "steps": [
+        [
+          "reaper",
+          "run",
+          "{file}"
+        ]
+      ]
+    },
+    "pytyliki": {
+      "probe": "pytyliki",
+      "steps": [
+        [
+          "pytyliki",
+          "run",
+          "{file}"
+        ]
+      ]
+    }
+  }
+}

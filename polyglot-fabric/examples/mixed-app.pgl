@@ -1,0 +1,37 @@
+# One physical source file, three cells, two languages.
+# Independent cells can run together; the aggregate waits for both.
+
+%%[cell id=python_source lang=python]
+import json
+import os
+from pathlib import Path
+
+payload = {"runtime": "python", "message": "first worker is live"}
+Path(os.environ["POLYGLOT_RESULT_FILE"]).write_text(
+    json.dumps(payload), encoding="utf-8"
+)
+print("Python worker completed.")
+%%[end]
+
+%%[cell id=javascript_source lang=javascript]
+const fs = require("node:fs");
+const payload = { runtime: "javascript", message: "second worker is live" };
+fs.writeFileSync(process.env.POLYGLOT_RESULT_FILE, JSON.stringify(payload), "utf8");
+console.log("JavaScript worker completed.");
+%%[end]
+
+%%[cell id=aggregate lang=python needs=python_source,javascript_source]
+import json
+import os
+from pathlib import Path
+
+dependencies = json.loads(os.environ["POLYGLOT_DEPENDENCIES_JSON"])
+summary = {
+    "workers": sorted(dependencies.keys()),
+    "all_live": len(dependencies) == 2,
+}
+Path(os.environ["POLYGLOT_RESULT_FILE"]).write_text(
+    json.dumps(summary), encoding="utf-8"
+)
+print("Aggregate cell received both language results:", summary)
+%%[end]
