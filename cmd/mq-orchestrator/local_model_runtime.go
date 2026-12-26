@@ -291,7 +291,15 @@ func (registry *ModelRegistry) Load(manifestPath string) (*LocalModel, error) {
 	}
 
 	registry.mu.Lock()
-	registry.models[manifest.ModelID+"@"+manifest.Version] = model
+	key := manifest.ModelID + "@" + manifest.Version
+	if previous, exists := registry.models[key]; exists {
+		registry.mu.Unlock()
+		if previous.Digest != model.Digest {
+			return nil, errors.New("an immutable model ID/version is already registered with a different artifact digest")
+		}
+		return previous, nil
+	}
+	registry.models[key] = model
 	registry.mu.Unlock()
 	return model, nil
 }
@@ -449,36 +457,57 @@ func (runtime *LocalInferenceRuntime) Infer(ctx context.Context, modelID, versio
 	defer cancel()
 	started := time.Now()
 
+	validateOutput := func(output []float64) error {
+		if len(model.layers) == 0 || len(output) != model.layers[len(model.layers)-1].output {
+			return errors.New("inference backend returned an output with the wrong shape")
+		}
+		for _, value := range output {
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				return errors.New("inference backend returned a non-finite output")
+			}
+		}
+		return nil
+	}
 	if runtime.GPU != nil {
 		ready, reason := runtime.GPU.Ready(callCtx, model)
 		if ready {
 			output, err := runtime.GPU.Infer(callCtx, model, input)
 			if err == nil {
+				err = validateOutput(output)
+			}
+			if err == nil {
 				return LocalInferenceResult{
 					ModelID: modelID, ModelVersion: version, ArtifactSHA256: model.Digest,
 					Backend: runtime.GPU.Name(), DeviceReason: runtime.GPU.DeviceID(),
-					Output: output, Duration: time.Since(started),
+					Output: append([]float64(nil), output...), Duration: time.Since(started),
 				}, nil
 			}
 			if !runtime.AllowCPUFallback {
-				return LocalInferenceResult{}, fmt.Errorf("GPU inference failed: %w", err)
+				return LocalInferenceResult{}, fmt.Errorf("GPU inference failed validation or execution: %w", err)
 			}
 			reason = "GPU inference failed; CPU fallback selected: " + err.Error()
 		}
 		if reason == "" {
-			reason = "GPU adapter is not available; CPU fallback selected"
+			reason = "GPU adapter is not available"
 		}
-		if runtime.CPU == nil {
-			return LocalInferenceResult{}, errors.New("GPU backend unavailable and CPU fallback is not configured")
+		if !runtime.AllowCPUFallback {
+			return LocalInferenceResult{}, fmt.Errorf("GPU backend unavailable and CPU fallback is disabled: %s", reason)
 		}
-		output, err := runtime.CPU.Infer(callCtx, model, input)
+		cpu := runtime.CPU
+		if cpu == nil {
+			cpu = CPUInferenceBackend{}
+		}
+		output, err := cpu.Infer(callCtx, model, input)
 		if err != nil {
 			return LocalInferenceResult{}, fmt.Errorf("CPU fallback failed: %w", err)
 		}
+		if err := validateOutput(output); err != nil {
+			return LocalInferenceResult{}, fmt.Errorf("CPU fallback returned invalid output: %w", err)
+		}
 		return LocalInferenceResult{
 			ModelID: modelID, ModelVersion: version, ArtifactSHA256: model.Digest,
-			Backend: runtime.CPU.Name(), DeviceReason: reason,
-			Output: output, Duration: time.Since(started),
+			Backend: cpu.Name(), DeviceReason: reason + "; CPU fallback selected",
+			Output: append([]float64(nil), output...), Duration: time.Since(started),
 		}, nil
 	}
 
