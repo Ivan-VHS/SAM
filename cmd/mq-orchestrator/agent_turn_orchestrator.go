@@ -51,8 +51,8 @@ func (orchestrator *AgentTurnOrchestrator) Run(ctx context.Context,
 	if err != nil {
 		return AgentTurnResult{}, fmt.Errorf("agent planning request failed: %w", err)
 	}
-	if completion.RequestID == "" || len(completion.RequestID) > 96 {
-		return AgentTurnResult{}, errors.New("planner returned an invalid request ID")
+	if completion.RequestID == "" || len(completion.RequestID) > 96 || completion.RequestID != request.Route.ID {
+		return AgentTurnResult{}, errors.New("planner returned a missing, oversized or mismatched request ID")
 	}
 	result := AgentTurnResult{
 		RequestID: completion.RequestID, Text: completion.Text,
