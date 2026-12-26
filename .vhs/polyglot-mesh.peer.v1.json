@@ -1,0 +1,299 @@
+{
+  "schema": "vhs.polyglot-mesh.peer.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "runtimes": [
+    {
+      "id": "c",
+      "language": "C17",
+      "probe_any": [
+        [
+          "cc",
+          "--version"
+        ],
+        [
+          "clang",
+          "--version"
+        ],
+        [
+          "gcc",
+          "--version"
+        ]
+      ],
+      "max_parallel": 1,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.c": "#include <stdio.h>\nint main(void) { puts(\"vhs-polyglot-mesh: c online\"); return 0; }\n"
+          },
+          "source_file": "smoke.c",
+          "steps": [
+            [
+              "{toolchain}",
+              "-std=c17",
+              "-Wall",
+              "-Wextra",
+              "-Werror",
+              "{source}",
+              "-o",
+              "{output}"
+            ],
+            [
+              "{output}"
+            ]
+          ],
+          "timeout_ms": 30000
+        }
+      }
+    },
+    {
+      "id": "cpp",
+      "language": "C++",
+      "probe_any": [
+        [
+          "c++",
+          "--version"
+        ],
+        [
+          "clang++",
+          "--version"
+        ],
+        [
+          "g++",
+          "--version"
+        ]
+      ],
+      "max_parallel": 1,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.cpp": "#include <iostream>\nint main() { std::cout << \"vhs-polyglot-mesh: c++ online\\n\"; return 0; }\n"
+          },
+          "source_file": "smoke.cpp",
+          "steps": [
+            [
+              "{toolchain}",
+              "-std=c++20",
+              "-Wall",
+              "-Wextra",
+              "-Werror",
+              "{source}",
+              "-o",
+              "{output}"
+            ],
+            [
+              "{output}"
+            ]
+          ],
+          "timeout_ms": 30000
+        }
+      }
+    },
+    {
+      "id": "csharp",
+      "language": "C# / .NET",
+      "probe_any": [
+        [
+          "dotnet",
+          "--version"
+        ]
+      ],
+      "max_parallel": 1,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "Program.cs": "using System;\ninternal static class Program { private static void Main() => Console.WriteLine(\"vhs-polyglot-mesh: csharp online\"); }\n",
+            "Smoke.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net10.0</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n"
+          },
+          "steps": [
+            [
+              "{toolchain}",
+              "run",
+              "--project",
+              "{file:Smoke.csproj}",
+              "--configuration",
+              "Release"
+            ]
+          ],
+          "timeout_ms": 90000
+        }
+      }
+    },
+    {
+      "id": "go",
+      "language": "Go",
+      "probe_any": [
+        [
+          "go",
+          "version"
+        ]
+      ],
+      "max_parallel": 1,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.go": "package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"vhs-polyglot-mesh: go online\") }\n"
+          },
+          "source_file": "smoke.go",
+          "steps": [
+            [
+              "{toolchain}",
+              "run",
+              "{source}"
+            ]
+          ],
+          "timeout_ms": 30000
+        }
+      }
+    },
+    {
+      "id": "javascript",
+      "language": "JavaScript / Node.js",
+      "probe_any": [
+        [
+          "node",
+          "--version"
+        ]
+      ],
+      "max_parallel": 2,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.js": "console.log(\"vhs-polyglot-mesh: javascript online\");\n"
+          },
+          "source_file": "smoke.js",
+          "steps": [
+            [
+              "{toolchain}",
+              "{source}"
+            ]
+          ],
+          "timeout_ms": 15000
+        }
+      }
+    },
+    {
+      "id": "python",
+      "language": "Python",
+      "probe_any": [
+        [
+          "python3",
+          "--version"
+        ],
+        [
+          "python",
+          "--version"
+        ]
+      ],
+      "max_parallel": 2,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.py": "print(\"vhs-polyglot-mesh: python online\")\n"
+          },
+          "source_file": "smoke.py",
+          "steps": [
+            [
+              "{toolchain}",
+              "{source}"
+            ]
+          ],
+          "timeout_ms": 15000
+        }
+      }
+    },
+    {
+      "id": "rust",
+      "language": "Rust",
+      "probe_any": [
+        [
+          "rustc",
+          "--version"
+        ]
+      ],
+      "max_parallel": 1,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.rs": "fn main() { println!(\"vhs-polyglot-mesh: rust online\"); }\n"
+          },
+          "source_file": "smoke.rs",
+          "steps": [
+            [
+              "{toolchain}",
+              "{source}",
+              "-o",
+              "{output}"
+            ],
+            [
+              "{output}"
+            ]
+          ],
+          "timeout_ms": 30000
+        }
+      }
+    },
+    {
+      "id": "swift",
+      "language": "Swift",
+      "probe_any": [
+        [
+          "swift",
+          "--version"
+        ]
+      ],
+      "max_parallel": 1,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.swift": "print(\"vhs-polyglot-mesh: swift online\")\n"
+          },
+          "source_file": "smoke.swift",
+          "steps": [
+            [
+              "{toolchain}",
+              "{source}"
+            ]
+          ],
+          "timeout_ms": 45000
+        }
+      }
+    },
+    {
+      "id": "typescript",
+      "language": "TypeScript",
+      "probe_any": [
+        [
+          "tsc",
+          "--version"
+        ]
+      ],
+      "max_parallel": 2,
+      "tasks": {
+        "smoke": {
+          "files": {
+            "smoke.ts": "console.log(\"vhs-polyglot-mesh: typescript online\");\n"
+          },
+          "source_file": "smoke.ts",
+          "steps": [
+            [
+              "{toolchain}",
+              "--target",
+              "ES2022",
+              "--module",
+              "commonjs",
+              "--outDir",
+              "{tempdir}",
+              "{source}"
+            ],
+            [
+              "node",
+              "{tempdir}/smoke.js"
+            ]
+          ],
+          "timeout_ms": 30000
+        }
+      }
+    }
+  ]
+}

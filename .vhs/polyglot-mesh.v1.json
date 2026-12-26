@@ -1,0 +1,18 @@
+{
+  "schema": "vhs.polyglot-mesh.v1",
+  "version": 1,
+  "service": {
+    "host": "127.0.0.1",
+    "port": 8765,
+    "max_parallel": 8,
+    "max_pending": 128,
+    "default_timeout_ms": 30000,
+    "max_timeout_ms": 300000,
+    "max_output_bytes": 65536,
+    "probe_interval_seconds": 30,
+    "probe_timeout_ms": 5000
+  },
+  "peer_manifests": [
+    ".vhs/polyglot-mesh.peer.v1.json"
+  ]
+}
