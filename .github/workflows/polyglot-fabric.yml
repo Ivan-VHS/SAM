@@ -1,0 +1,44 @@
+name: Polyglot Fabric
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polyglot-fabric-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fabric-health:
+    name: Toolchain readiness (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Probe declared toolchains in parallel
+        run: python tools/polyglot_fabric.py doctor --output artifacts/polyglot-fabric-${{ runner.os }}.json
+
+      - name: Upload readiness report
+        uses: actions/upload-artifact@v4
+        with:
+          name: polyglot-fabric-${{ runner.os }}-${{ github.run_attempt }}
+          path: artifacts/polyglot-fabric-${{ runner.os }}.json
+          if-no-files-found: error
+          retention-days: 14
