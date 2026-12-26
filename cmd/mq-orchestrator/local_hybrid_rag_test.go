@@ -302,3 +302,42 @@ func TestHybridRAGRequiresConsentAndSupportsTerminalDeletion(t *testing.T) {
 		t.Fatal("restored tombstone allowed deleted memory to reappear")
 	}
 }
+
+
+func TestHybridRAGExpiresDocumentsAndPersistsTerminalTombstones(t *testing.T) {
+	rag, memoryRoot, key := newRAGFixture(t)
+	document := ragFixtureDocument(
+		"expiring-memory", "This approved memory has a short retention period.",
+		"repo:Ivan-VHS/SAM/docs/retention-fixture.md",
+	)
+	document.CreatedAt = time.Now().UTC().Add(-2 * time.Hour)
+	document.ExpiresAt = time.Now().UTC().Add(-time.Minute)
+	if err := rag.AddDocument(context.Background(), document); err == nil {
+		t.Fatal("expired document was admitted into the RAG index")
+	}
+	document.ExpiresAt = time.Now().UTC().Add(time.Minute)
+	if err := rag.AddDocument(context.Background(), document); err != nil {
+		t.Fatal(err)
+	}
+	expired, err := rag.Expire(time.Now().UTC().Add(2 * time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(expired) != 1 || expired[0] != document.ID || rag.DocumentCount() != 0 {
+		t.Fatalf("retention worker did not expire the memory: %v", expired)
+	}
+	restartedStore, err := NewEncryptedMemoryStore(memoryRoot, key, defaultMemoryPayloadBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := NewHybridRAG(NewMemoryLedger(), restartedStore, fixtureTextEmbedder{}, ragConsentVerifier{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.Restore(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := restarted.ledger.Get(document.ID, time.Now().UTC()); err == nil {
+		t.Fatal("expired memory reappeared after the RAG process restarted")
+	}
+}
