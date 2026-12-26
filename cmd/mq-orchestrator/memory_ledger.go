@@ -5,6 +5,8 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"sort"
+	"sync"
 	"time"
 )
 
@@ -58,6 +60,7 @@ type MemoryConsentVerifier interface {
 }
 
 type MemoryLedger struct {
+	mu         sync.RWMutex
 	records    map[string]MemoryRecord
 	tombstones map[string]MemoryTombstone
 }
@@ -73,6 +76,8 @@ func (ledger *MemoryLedger) Store(record MemoryRecord, verifier MemoryConsentVer
 	if ledger == nil {
 		return errors.New("memory ledger is nil")
 	}
+	ledger.mu.Lock()
+	defer ledger.mu.Unlock()
 	if verifier == nil {
 		return errors.New("trusted memory consent verifier is required")
 	}
@@ -122,6 +127,8 @@ func (ledger *MemoryLedger) Get(id string, now time.Time) (MemoryRecord, error) 
 	if ledger == nil {
 		return MemoryRecord{}, errors.New("memory ledger is nil")
 	}
+	ledger.mu.RLock()
+	defer ledger.mu.RUnlock()
 	if _, revoked := ledger.tombstones[id]; revoked {
 		return MemoryRecord{}, errors.New("memory was revoked")
 	}
@@ -142,6 +149,8 @@ func (ledger *MemoryLedger) Expire(id, actor string, now time.Time) (MemoryDelet
 	if ledger == nil || actor == "" || len(actor) > 256 || now.IsZero() {
 		return MemoryDeletionRequest{}, errors.New("ledger, bounded actor and timestamp are required")
 	}
+	ledger.mu.Lock()
+	defer ledger.mu.Unlock()
 	record, ok := ledger.records[id]
 	if !ok {
 		if _, expired := ledger.tombstones[id]; expired {
@@ -171,6 +180,8 @@ func (ledger *MemoryLedger) Revoke(id, actor, reason string, now time.Time) (Mem
 	if ledger == nil || actor == "" || len(actor) > 256 || reason == "" || len(reason) > 2048 || now.IsZero() {
 		return MemoryDeletionRequest{}, errors.New("ledger, bounded actor, reason and timestamp are required")
 	}
+	ledger.mu.Lock()
+	defer ledger.mu.Unlock()
 	record, ok := ledger.records[id]
 	if !ok {
 		if _, revoked := ledger.tombstones[id]; revoked {
@@ -193,6 +204,8 @@ func (ledger *MemoryLedger) RecordPhysicalDeletion(id string, success bool, comp
 	if ledger == nil || completedAt.IsZero() {
 		return errors.New("ledger and completion timestamp are required")
 	}
+	ledger.mu.Lock()
+	defer ledger.mu.Unlock()
 	tombstone, ok := ledger.tombstones[id]
 	if !ok {
 		return errors.New("memory tombstone not found")
@@ -215,12 +228,96 @@ func (ledger *MemoryLedger) RecordPhysicalDeletion(id string, success bool, comp
 
 func (ledger *MemoryLedger) ActiveCount() int {
 	if ledger == nil { return 0 }
+	ledger.mu.RLock()
+	defer ledger.mu.RUnlock()
 	return len(ledger.records)
 }
 
 func (ledger *MemoryLedger) Tombstone(id string) (MemoryTombstone, bool) {
 	if ledger == nil { return MemoryTombstone{}, false }
+	ledger.mu.RLock()
+	defer ledger.mu.RUnlock()
 	value, ok := ledger.tombstones[id]
 	return value, ok
 }
 
+
+
+const memoryLedgerSnapshotSchema = "sam.memory-ledger.v1"
+
+type MemoryLedgerSnapshot struct {
+	Schema     string            \`json:"schema"\`
+	Records    []MemoryRecord    \`json:"records"\`
+	Tombstones []MemoryTombstone \`json:"tombstones"\`
+}
+
+// Snapshot produces a deterministic metadata-only export. Payload bytes remain
+// in the encrypted local store and are never copied into this ledger.
+func (ledger *MemoryLedger) Snapshot() (MemoryLedgerSnapshot, error) {
+	if ledger == nil {
+		return MemoryLedgerSnapshot{}, errors.New("memory ledger is nil")
+	}
+	ledger.mu.RLock()
+	defer ledger.mu.RUnlock()
+	snapshot := MemoryLedgerSnapshot{
+		Schema: memoryLedgerSnapshotSchema,
+		Records: make([]MemoryRecord, 0, len(ledger.records)),
+		Tombstones: make([]MemoryTombstone, 0, len(ledger.tombstones)),
+	}
+	for _, record := range ledger.records {
+		snapshot.Records = append(snapshot.Records, record)
+	}
+	for _, tombstone := range ledger.tombstones {
+		snapshot.Tombstones = append(snapshot.Tombstones, tombstone)
+	}
+	sort.Slice(snapshot.Records, func(i, j int) bool { return snapshot.Records[i].ID < snapshot.Records[j].ID })
+	sort.Slice(snapshot.Tombstones, func(i, j int) bool { return snapshot.Tombstones[i].MemoryID < snapshot.Tombstones[j].MemoryID })
+	return snapshot, nil
+}
+
+// Restore validates a previously encrypted snapshot through the same trusted
+// consent verifier used at admission. Revocation tombstones remain terminal.
+func (ledger *MemoryLedger) Restore(snapshot MemoryLedgerSnapshot, verifier MemoryConsentVerifier) error {
+	if ledger == nil || verifier == nil || snapshot.Schema != memoryLedgerSnapshotSchema ||
+		len(snapshot.Records) > maxMemoryRecords || len(snapshot.Tombstones) > maxMemoryRecords {
+		return errors.New("memory snapshot, ledger or trusted consent verifier is invalid")
+	}
+	candidate := NewMemoryLedger()
+	for _, record := range snapshot.Records {
+		if err := candidate.Store(record, verifier); err != nil {
+			return fmt.Errorf("restore memory %q: %w", record.ID, err)
+		}
+	}
+	for _, tombstone := range snapshot.Tombstones {
+		if tombstone.MemoryID == "" || len(tombstone.MemoryID) > 96 ||
+			tombstone.Actor == "" || len(tombstone.Actor) > 256 ||
+			tombstone.Reason == "" || len(tombstone.Reason) > 2048 ||
+			tombstone.CreatedAt.IsZero() {
+			return errors.New("memory snapshot contains an invalid tombstone")
+		}
+		if _, exists := candidate.records[tombstone.MemoryID]; exists {
+			return errors.New("memory snapshot contains both a live record and its tombstone")
+		}
+		if _, exists := candidate.tombstones[tombstone.MemoryID]; exists {
+			return errors.New("memory snapshot contains duplicate tombstones")
+		}
+		switch tombstone.PhysicalDeleteState {
+		case "requested":
+			if !tombstone.CompletedAt.IsZero() {
+				return errors.New("pending physical deletion has a completion timestamp")
+			}
+		case "confirmed", "failed":
+			if tombstone.CompletedAt.IsZero() || tombstone.CompletedAt.Before(tombstone.CreatedAt) {
+				return errors.New("finalized physical deletion has an invalid timestamp")
+			}
+		default:
+			return errors.New("memory snapshot contains an unknown deletion state")
+		}
+		candidate.tombstones[tombstone.MemoryID] = tombstone
+	}
+	ledger.mu.Lock()
+	ledger.records = candidate.records
+	ledger.tombstones = candidate.tombstones
+	ledger.mu.Unlock()
+	return nil
+}
