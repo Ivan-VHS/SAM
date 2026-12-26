@@ -102,6 +102,15 @@ func TestProjectTaskRouterRequiresRegisteredRouteAndLocalPayload(t *testing.T) {
 }
 
 func TestProjectTaskRouterRequiresApprovalForPrivateData(t *testing.T) {
+	_, err := NewProjectTaskRouter([]ProjectHandoffPolicy{{
+		SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis",
+		Modalities: []string{"audio"}, MaximumInputBytes: 1024, MaximumOutputBytes: 1024,
+		MaximumMemoryBytes: 1 << 20, MaximumDuration: time.Minute, AllowPrivate: true,
+	}}, map[string]ProjectTaskAdapter{"ventusample": &fixtureProjectAdapter{}},
+		&fixtureProjectPayloadVerifier{}, nil, 1)
+	if err == nil {
+		t.Fatal("private route was registered without an approval verifier")
+	}
 	router, _, approval, adapter, envelope := newProjectRouterFixture(t, "private", true)
 	if _, err := router.Dispatch(context.Background(), envelope); err == nil {
 		t.Fatal("private handoff without an approval receipt was accepted")
@@ -150,6 +159,11 @@ func TestProjectTaskRouterValidatesResultAndCachesCompletedTask(t *testing.T) {
 	}
 	if first.OutputSHA256 != second.OutputSHA256 || adapter.calls != 1 {
 		t.Fatal("completed handoff was executed more than once")
+	}
+	changedEnvelope := envelope
+	changedEnvelope.PayloadSHA256 = strings.Repeat("c", 64)
+	if _, err := router.Dispatch(context.Background(), changedEnvelope); err == nil {
+		t.Fatal("same task ID was replayed with a different payload digest")
 	}
 
 	other, _, _, badAdapter, badEnvelope := newProjectRouterFixture(t, "public", false)
