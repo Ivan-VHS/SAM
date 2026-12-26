@@ -1,0 +1,25 @@
+name: Polyglot Fabric
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fabric-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Polyglot Fabric manifest
+        run: python .polyglot-fabric/runner.py check
+      - name: Inventory source languages
+        run: python .polyglot-fabric/runner.py scan --json
+      - name: Validate supervisor syntax
+        run: python -m py_compile .polyglot-fabric/runner.py
