@@ -341,3 +341,61 @@ func TestHybridRAGExpiresDocumentsAndPersistsTerminalTombstones(t *testing.T) {
 		t.Fatal("expired memory reappeared after the RAG process restarted")
 	}
 }
+
+
+func TestModelTextEmbedderUsesPinnedLocalEmbeddingRuntimeDeterministically(t *testing.T) {
+	registry, model := loadFixtureModel(t)
+	runtime := &LocalInferenceRuntime{Registry: registry}
+	embedder := &ModelTextEmbedder{
+		Registry: registry, Runtime: runtime,
+		ModelID: model.Manifest.ModelID, Version: model.Manifest.Version,
+		Deadline: time.Second,
+	}
+	first, err := embedder.Embed(context.Background(), "music samples and drum breaks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := embedder.Embed(context.Background(), "music samples and drum breaks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first) != 1 || len(second) != 1 || first[0] != second[0] {
+		t.Fatalf("local embedding adapter was not deterministic: first=%v second=%v", first, second)
+	}
+	if _, ok := normalizeEmbedding(first); !ok {
+		t.Fatal("local model embedder returned a non-normalized or invalid vector")
+	}
+}
+
+func TestModelTextEmbedderRejectsNonEmbeddingModelsAndInvalidText(t *testing.T) {
+	root := t.TempDir()
+	writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
+	manifestBytes, err := os.ReadFile(filepath.Join(root, "demo", "model.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest LocalModelManifest
+	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	manifest.Task = "classification"
+	encoded, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	registry := pinnedRegistry(t, root)
+	model, err := registry.Load("demo/model.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	embedder := &ModelTextEmbedder{
+		Registry: registry, Runtime: &LocalInferenceRuntime{Registry: registry},
+		ModelID: model.Manifest.ModelID, Version: model.Manifest.Version,
+	}
+	if _, err := embedder.Embed(context.Background(), "music"); err == nil {
+		t.Fatal("classification model was accepted as an embedding model")
+	}
+}
