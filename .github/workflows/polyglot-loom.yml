@@ -1,0 +1,35 @@
+name: VHS Polyglot Loom
+
+on:
+  pull_request:
+    paths:
+      - "polyglot/loom/**"
+      - ".github/workflows/polyglot-loom.yml"
+  push:
+    branches: [main]
+    paths:
+      - "polyglot/loom/**"
+      - ".github/workflows/polyglot-loom.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate mixed-language source container
+        run: python polyglot/loom/runner.py --check polyglot/loom/examples/mixed-app.loom
+      - name: Test parser, dependency graph and parallel workers
+        run: python -m unittest discover -s polyglot/loom/tests -v
+      - name: Execute a mixed Python and JavaScript application
+        run: python polyglot/loom/runner.py polyglot/loom/examples/mixed-app.loom --jobs 4 --out build/loom
