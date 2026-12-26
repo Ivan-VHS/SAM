@@ -278,7 +278,7 @@ func TestDirectoryNeuroArtifactResolverReadsOnlyBoundedLocalImages(t *testing.T)
 }
 
 func TestDirectoryNeuroArtifactResolverRejectsSymlinkedAssets(t *testing.T) {
-	if os.PathSeparator == '\\\\' {
+	if os.PathSeparator == 92 {
 		t.Skip("symlink behavior may require elevated Windows privileges")
 	}
 	root := t.TempDir()
