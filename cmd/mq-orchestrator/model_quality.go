@@ -110,12 +110,12 @@ func EvaluateLocalModel(ctx context.Context, model *LocalModel, backend Inferenc
 			report.Findings = append(report.Findings, finding)
 			continue
 		}
-		caseCtx, cancel := context.WithTimeout(ctx, item.MaximumLatency)
 		start := time.Now()
+		caseCtx, cancel := context.WithTimeout(ctx, item.MaximumLatency)
 		actual, err := backend.Infer(caseCtx, model, item.Input)
-		cancel()
-		finding.Duration = time.Since(start)
 		if err != nil {
+			cancel()
+			finding.Duration = time.Since(start)
 			finding.Message = "inference failed: " + err.Error()
 			report.Failed++
 			report.Findings = append(report.Findings, finding)
@@ -125,21 +125,26 @@ func EvaluateLocalModel(ctx context.Context, model *LocalModel, backend Inferenc
 			item.AbsoluteTolerance, item.RelativeTolerance)
 		finding.MaximumAbsoluteError = errorValue
 		if !passed {
+			cancel()
+			finding.Duration = time.Since(start)
 			finding.Message = "output differs from the golden vector or contains non-finite values"
 			report.Failed++
 			report.Findings = append(report.Findings, finding)
 			continue
 		}
-		if finding.Duration > item.MaximumLatency {
-			finding.Message = "inference exceeded the case latency budget"
+		// Repeat within the same bounded case context to expose non-deterministic
+		// CPU/reference paths without allowing the second pass to bypass latency.
+		repeated, err := backend.Infer(caseCtx, model, item.Input)
+		cancel()
+		finding.Duration = time.Since(start)
+		if err != nil {
+			finding.Message = "repeat inference failed or exceeded the case deadline: " + err.Error()
 			report.Failed++
 			report.Findings = append(report.Findings, finding)
 			continue
 		}
-		// Repeat the same inference to expose non-deterministic CPU/reference paths.
-		repeated, err := backend.Infer(ctx, model, item.Input)
-		if err != nil {
-			finding.Message = "repeat inference failed: " + err.Error()
+		if finding.Duration > item.MaximumLatency {
+			finding.Message = "combined inference and repeat inference exceeded the case latency budget"
 			report.Failed++
 			report.Findings = append(report.Findings, finding)
 			continue
