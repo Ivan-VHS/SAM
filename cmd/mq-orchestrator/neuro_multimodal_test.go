@@ -239,7 +239,7 @@ func TestNeuroVisionPayloadAdaptersEncodeImageBlocks(t *testing.T) {
 		t.Fatalf("Anthropic image adapter encoding failed: %#v", neuroAnthropicContent(message))
 	}
 	gemini := neuroGeminiContent(message)
-	if len(gemini) != 2 || gemini[1]["type"] != "inline_data" {
+	if len(gemini) != 2 || gemini[1]["type"] != "image" || gemini[1]["data"] != "cG5n" {
 		t.Fatalf("Gemini image adapter encoding failed: %#v", gemini)
 	}
 }
