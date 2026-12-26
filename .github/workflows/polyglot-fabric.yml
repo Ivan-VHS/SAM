@@ -1,0 +1,75 @@
+name: Polyglot Fabric
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    name: Mixed-language runtime conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the consuming repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned Reaper language engine
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: ed3346994e26ad5245f2e18237c214fe4de83f97
+          path: .polyglot-engine
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate repository language inventory
+        env:
+          PROFILE_PATH: POLYGLOT_FABRIC.json
+          EXPECTED_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          profile = json.loads(Path(os.environ["PROFILE_PATH"]).read_text(encoding="utf-8"))
+          if profile.get("schema") != "vhs.polyglot-fabric-repository.v1":
+              raise SystemExit("unsupported profile schema")
+          if profile.get("repository") != os.environ["EXPECTED_REPOSITORY"]:
+              raise SystemExit("profile repository does not match GitHub")
+          languages = profile.get("source_languages")
+          if not isinstance(languages, list) or not languages or len(set(languages)) != len(languages):
+              raise SystemExit("source_languages must be a non-empty unique string list")
+          execution = profile.get("execution", {})
+          if execution.get("source_block_marker") != "%% <registered-frontend-id>" or execution.get("unknown_frontend") != "deny":
+              raise SystemExit("mixed source contract failed")
+          print(f"Validated {len(languages)} language surfaces")
+          PY
+
+      - name: Run mixed-language parallel smoke test
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.polyglot-engine
+        run: |
+          python -m reaper.multisyntax .polyglot-engine/examples/polyglot-fabric/conformance.polyglot --polyglot --parallel --jobs 3 --json > "$RUNNER_TEMP/polyglot-result.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          report = json.loads(Path(os.environ["RUNNER_TEMP"], "polyglot-result.json").read_text(encoding="utf-8"))
+          assert report["execution_performed"] is True
+          assert report["execution_order"] == "source_stable_parallel"
+          assert report["block_count"] == 3
+          assert [block["syntax"] for block in report["blocks"]] == ["python", "forth", "brainfuck"]
+          assert report["output"] == ["python-worker\n", "5 ", "A"]
+          print("Polyglot Fabric parallel conformance passed.")
+          PY

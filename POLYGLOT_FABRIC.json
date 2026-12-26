@@ -1,0 +1,56 @@
+{
+  "schema": "vhs.polyglot-fabric-repository.v1",
+  "repository": "Ivan-VHS/SAM",
+  "contract_version": "2.0.0",
+  "integration_owner": "Ivan-VHS/Reaper",
+  "project_role": "polyglot policy and queue integration with language-specific adapters; remote repository operations remain explicitly authorized",
+  "source_languages": [
+    "C11",
+    "C++",
+    "C#",
+    ".NET",
+    "Go",
+    "JavaScript",
+    "TypeScript",
+    "Rust",
+    "Kotlin",
+    "Swift",
+    "PHP",
+    "SQL",
+    "Bash",
+    "Lua",
+    "Haskell",
+    "Erlang",
+    "Zig",
+    "Reaper"
+  ],
+  "execution_frontends": [
+    "reaper",
+    "python",
+    "pipeline",
+    "lisp",
+    "forth",
+    "brainfuck",
+    "befunge93"
+  ],
+  "execution": {
+    "source_block_marker": "%% <registered-frontend-id>",
+    "independent_blocks": "spawned-process-workers",
+    "result_order": "source-order",
+    "default_mode": "sequential",
+    "parallel_support": true,
+    "parallel_mode": "explicit-opt-in",
+    "global_budget": "partitioned-across-blocks",
+    "unknown_frontend": "deny"
+  },
+  "interoperability": {
+    "module_call_contract": "vhs.module-call.v1",
+    "native_boundary": "versioned-C-ABI",
+    "managed_or_remote_boundary": "versioned-IPC-or-WASM",
+    "unknown_adapter": "deny",
+    "unverified_adapter": "inspect-only",
+    "toolchain_discovery": "read-only",
+    "automatic_install": false
+  },
+  "language_surface_semantics": "source_languages records source surfaces present in the repository; it does not assert that every compiler, interpreter or managed runtime is installed, available or enabled."
+}
