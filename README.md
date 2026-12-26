@@ -31,3 +31,10 @@ make test-ecosystem-audit
 SAM requests GitHub auto-merge; it does not immediately merge pull requests or bypass branch protection, approvals, or required checks. GitHub remains responsible for enforcing repository rules.
 
 **Explore:** [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE)
+## Repository Atlas
+
+A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
+
+Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
+
+The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
