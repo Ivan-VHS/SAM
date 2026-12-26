@@ -242,3 +242,61 @@ func TestNeuroVisionPayloadAdaptersEncodeImageBlocks(t *testing.T) {
 		t.Fatalf("Gemini image adapter encoding failed: %#v", gemini)
 	}
 }
+
+
+func TestDirectoryNeuroArtifactResolverReadsOnlyBoundedLocalImages(t *testing.T) {
+	root := t.TempDir()
+	assetDirectory := root + "/assets"
+	if err := os.Mkdir(assetDirectory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	data := fixturePNG()
+	if err := os.WriteFile(assetDirectory+"/fixture.png", data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	resolver, err := NewDirectoryNeuroArtifactResolver(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, mediaType, err := resolver.ReadLocalImage(context.Background(), "local://assets/fixture.png", maxNeuroImageBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mediaType != "image/png" || string(loaded) != string(data) {
+		t.Fatalf("local image resolver returned unexpected content: %s", mediaType)
+	}
+	if _, _, err := resolver.ReadLocalImage(context.Background(), "https://example.com/image.png", maxNeuroImageBytes); err == nil {
+		t.Fatal("resolver accepted a remote URL")
+	}
+	if _, _, err := resolver.ReadLocalImage(context.Background(), "local://../fixture.png", maxNeuroImageBytes); err == nil {
+		t.Fatal("resolver accepted parent-directory traversal")
+	}
+	if _, _, err := resolver.ReadLocalImage(context.Background(), "local://assets/fixture.png", int64(len(data)-1)); err == nil {
+		t.Fatal("resolver ignored the caller's byte budget")
+	}
+}
+
+func TestDirectoryNeuroArtifactResolverRejectsSymlinkedAssets(t *testing.T) {
+	if os.PathSeparator == '\\\\' {
+		t.Skip("symlink behavior may require elevated Windows privileges")
+	}
+	root := t.TempDir()
+	assetDirectory := root + "/assets"
+	if err := os.Mkdir(assetDirectory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir() + "/outside.png"
+	if err := os.WriteFile(outside, fixturePNG(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, assetDirectory+"/linked.png"); err != nil {
+		t.Fatal(err)
+	}
+	resolver, err := NewDirectoryNeuroArtifactResolver(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := resolver.ReadLocalImage(context.Background(), "local://assets/linked.png", maxNeuroImageBytes); err == nil {
+		t.Fatal("resolver followed a linked image asset")
+	}
+}
