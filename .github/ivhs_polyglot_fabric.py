@@ -17,7 +17,7 @@ EXT = {
     ".ts": "typescript", ".tsx": "typescript",
     ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp",
     ".hh": "cpp", ".hpp": "cpp", ".hxx": "cpp",
-    ".go": "go", ".rs": "rust", ".java": "java", ".cs": "csharp",
+    ".rpr": "reaper", ".go": "go", ".rs": "rust", ".java": "java", ".cs": "csharp",
     ".rb": "ruby", ".php": "php", ".swift": "swift",
     ".sh": "shell", ".bash": "shell",
 }
@@ -28,14 +28,14 @@ MANIFEST = {
     "Package.swift": "swift", "Gemfile": "ruby", "composer.json": "php",
 }
 UNHANDLED_EXT = {
-    ".rpr": "Reaper (.rpr)", ".ka": "KA/Reaper (.ka)", ".kt": "Kotlin (.kt)",
+    ".ka": "KA/Reaper (.ka)", ".kt": "Kotlin (.kt)",
     ".kts": "Kotlin DSL (.kts)", ".ps1": "PowerShell (.ps1)", ".lua": "Lua (.lua)",
     ".pl": "Perl (.pl)", ".r": "R (.r)", ".dart": "Dart (.dart)",
     ".ex": "Elixir (.ex)", ".exs": "Elixir (.exs)", ".erl": "Erlang (.erl)",
     ".hs": "Haskell (.hs)", ".ml": "OCaml (.ml)", ".zig": "Zig (.zig)",
     ".jl": "Julia (.jl)", ".asm": "Assembly (.asm)", ".s": "Assembly (.s)",
 }
-RUNNER = {"swift": "macos-latest"}
+RUNNER = {"swift": "macos-latest", "reaper": "ubuntu-latest"}
 
 
 def discover():
@@ -72,7 +72,14 @@ def smoke(language):
     marker = "IVHS_POLYGLOT_RUNTIME_OK:" + language
     with tempfile.TemporaryDirectory(prefix="ivhs-polyglot-") as folder:
         work = Path(folder)
-        if language == "python":
+        if language == "reaper":
+            runtime_root = ROOT if (ROOT / "vhs" / "tests" / "language_capabilities.rpr").is_file() else ROOT / "_deps" / "Reaper"
+            fixture = Path("vhs") / "tests" / "language_capabilities.rpr"
+            if not (runtime_root / fixture).is_file():
+                raise RuntimeError("Reaper smoke fixture was not found: " + str(runtime_root / fixture))
+            run([sys.executable, "-m", "reaper", "--check", str(fixture)], runtime_root)
+            run([sys.executable, "-m", "reaper", str(fixture)], runtime_root, "VHS_LANGUAGE_CAPABILITY_FABRIC_OK")
+        elif language == "python":
             (work / "main.py").write_text('print("' + marker + '")\n')
             run([sys.executable, "main.py"], work, marker)
         elif language == "javascript":
