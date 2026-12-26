@@ -523,7 +523,7 @@ func (runtime *LocalInferenceRuntime) Infer(ctx context.Context, modelID, versio
 			return LocalInferenceResult{}, fmt.Errorf("CPU fallback returned invalid output: %w", err)
 		}
 		return LocalInferenceResult{
-			ModelID: modelID, ModelVersion: version, ArtifactSHA256: model.Digest,
+			ModelID: modelID, ModelVersion: version, ManifestSHA256: model.ManifestSHA256, ArtifactSHA256: model.Digest,
 			Backend: cpu.Name(), DeviceReason: reason + "; CPU fallback selected",
 			Output: append([]float64(nil), output...), Duration: time.Since(started),
 		}, nil
@@ -538,7 +538,7 @@ func (runtime *LocalInferenceRuntime) Infer(ctx context.Context, modelID, versio
 		return LocalInferenceResult{}, err
 	}
 	return LocalInferenceResult{
-		ModelID: modelID, ModelVersion: version, ArtifactSHA256: model.Digest,
+		ModelID: modelID, ModelVersion: version, ManifestSHA256: model.ManifestSHA256, ArtifactSHA256: model.Digest,
 		Backend: cpu.Name(), DeviceReason: "CPU backend selected", Output: output,
 		Duration: time.Since(started),
 	}, nil
