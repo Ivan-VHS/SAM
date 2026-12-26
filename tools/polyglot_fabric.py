@@ -3,7 +3,7 @@
 
 The coordinator probes executable paths only. It does not invoke compilers,
 interpreters, package managers, language servers or project code. Actual builds
-and conformance tests remain in their language-specific CI workflows.
+and conformance tests remain in the language-specific CI workflows.
 """
 from __future__ import annotations
 
@@ -27,7 +27,9 @@ TOOLCHAINS: dict[str, tuple[str, ...]] = {
     "cpp": ("clang++", "g++", "c++"),
     "cmake": ("cmake",),
     "python": ("python3", "python"),
-    "reaper-cli": ("reaper", "reaper-cli"),
+    # Avoid "reaper": on desktop systems it may resolve to the REAPER DAW,
+    # which is not the Reaper language runtime or compiler.
+    "reaper-cli": ("reaper-cli", "reaper-lang"),
     "rustc": ("rustc",),
     "cargo": ("cargo",),
     "go": ("go",),
