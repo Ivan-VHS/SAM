@@ -35,6 +35,7 @@ type NeuroRequest struct {
 	InputTokens   int
 	OutputTokens  int
 	Privacy       string
+	RemoteTransferApproval string
 	RequestedTools []string
 	ArtifactRefs  []string
 	Stream        bool
