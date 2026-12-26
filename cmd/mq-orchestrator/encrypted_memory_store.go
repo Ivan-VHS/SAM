@@ -18,7 +18,7 @@ import (
 
 const (
 	encryptedMemoryMagic = "SAMMEM01"
-	defaultMemoryPayloadBytes int64 = 4 << 20
+	defaultMemoryPayloadBytes int64 = 16 << 20
 )
 
 var memoryObjectIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$`)
