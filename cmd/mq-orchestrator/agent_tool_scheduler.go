@@ -87,9 +87,10 @@ type AgentToolReceipt struct {
 }
 
 type agentToolFlight struct {
-	done    chan struct{}
+	fingerprint string
+	done chan struct{}
 	receipt AgentToolReceipt
-	err     error
+	err error
 }
 
 type AgentToolScheduler struct {
@@ -469,6 +470,10 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 
 	scheduler.mu.Lock()
 	if flight, exists := scheduler.flights[cacheKey]; exists {
+		if flight.fingerprint != fingerprint {
+			scheduler.mu.Unlock()
+			return AgentToolReceipt{}, errors.New("in-flight idempotency key was reused with different tool arguments")
+		}
 		scheduler.mu.Unlock()
 		select {
 		case <-ctx.Done():
@@ -496,7 +501,7 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 		scheduler.mu.Unlock()
 		return AgentToolReceipt{}, errors.New("agent tool receipt capacity reached")
 	}
-	flight := &agentToolFlight{done: make(chan struct{})}
+	flight := &agentToolFlight{fingerprint: fingerprint, done: make(chan struct{})}
 	scheduler.flights[cacheKey] = flight
 	scheduler.mu.Unlock()
 
