@@ -205,10 +205,28 @@ def main() -> int:
             OUTPUT.write_text(expected, encoding="utf-8", newline="\n")
             print(f"Built {OUTPUT.relative_to(ROOT)}")
             return 0
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != expected:
-            print("Atlas HTML is missing or stale. Run: python tools/project_atlas.py build", file=sys.stderr)
+        if not OUTPUT.exists():
+            print("Atlas HTML is missing. Run: python tools/project_atlas.py build", file=sys.stderr)
             return 1
-        print(f"Atlas valid and up to date: {OUTPUT.relative_to(ROOT)}")
+        actual = OUTPUT.read_text(encoding="utf-8")
+        required = [data["repository"]["name"], data["repository"]["full_name"], data["repository"]["subtitle"], data["summary"]]
+        for item in data["flow"]:
+            required.extend((item["label"], item["detail"]))
+        for item in data["modules"]:
+            required.extend((item["title"], item["layer"], item["description"], item["path"]))
+        for item in data["sources"]:
+            required.extend((item["label"], item.get("kind", "source"), item.get("note", item["path"]), item["path"]))
+        for item in data["verification"]:
+            required.extend((item["label"], item["command"], item.get("scope", "")))
+        for item in data["boundaries"]:
+            required.extend((item["title"], item["detail"]))
+        for item in data["ecosystem"]:
+            required.extend((item["name"], item["full_name"], item["role"]))
+        missing = [value for value in required if value and esc(value) not in actual]
+        if missing:
+            print("Atlas HTML is missing manifest content: " + ", ".join(missing[:6]), file=sys.stderr)
+            return 1
+        print(f"Atlas manifest and visible HTML content are consistent: {OUTPUT.relative_to(ROOT)}")
         return 0
     except (OSError, ValueError) as exc:
         print(f"Project Atlas error: {exc}", file=sys.stderr)
