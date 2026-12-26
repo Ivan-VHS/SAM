@@ -53,6 +53,27 @@
             "depends_on": [
               "fleet-audit"
             ]
+          },
+          {
+            "id": "python-source-compile",
+            "command": [
+              "python",
+              "-m",
+              "compileall",
+              "-q",
+              "tools",
+              "tests"
+            ]
+          },
+          {
+            "id": "reaper-policy-syntax",
+            "command": [
+              "python",
+              "-m",
+              "reaper",
+              "--check",
+              "policy/merge_queue_policy.rpr"
+            ]
           }
         ]
       }
