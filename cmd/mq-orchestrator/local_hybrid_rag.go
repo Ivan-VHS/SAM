@@ -580,6 +580,32 @@ func (rag *HybridRAG) Search(ctx context.Context, query string, limit int) ([]RA
 	return results, nil
 }
 
+// Expire removes every document whose approved retention window has elapsed.
+ // This is invoked by the host's scheduled maintenance worker; the RAG package
+ // itself does not create a hidden background goroutine.
+ func (rag *HybridRAG) Expire(now time.Time) ([]string, error) {
+	if rag == nil || now.IsZero() {
+		return nil, errors.New("hybrid RAG and an expiry timestamp are required")
+	}
+	rag.mu.RLock()
+	ids := make([]string, 0)
+	for id, document := range rag.documents {
+		if !document.Record.ExpiresAt.After(now) {
+			ids = append(ids, id)
+		}
+	}
+	rag.mu.RUnlock()
+	sort.Strings(ids)
+	expired := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if err := rag.Delete(id, "retention-policy", "approved retention period expired", now); err != nil {
+			return expired, fmt.Errorf("expire RAG memory %q: %w", id, err)
+		}
+		expired = append(expired, id)
+	}
+	return expired, nil
+}
+
 func (rag *HybridRAG) SaveSnapshot() error {
 	if rag == nil {
 		return errors.New("hybrid RAG is not configured")
