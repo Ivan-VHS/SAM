@@ -554,3 +554,18 @@ func (scheduler *AgentToolScheduler) Receipt(requestID, idempotencyKey string) (
 	receipt, ok := scheduler.receipts[requestID+":"+idempotencyKey]
 	return receipt, ok
 }
+
+
+// Policy returns a defensive copy of a host-registered tool policy.
+func (scheduler *AgentToolScheduler) Policy(name string) (AgentToolPolicy, bool) {
+	if scheduler == nil {
+		return AgentToolPolicy{}, false
+	}
+	policy, ok := scheduler.policies[name]
+	if !ok {
+		return AgentToolPolicy{}, false
+	}
+	policy.ParameterSchema = append(json.RawMessage(nil), policy.ParameterSchema...)
+	policy.FilesystemScopes = append([]string(nil), policy.FilesystemScopes...)
+	return policy, true
+}
