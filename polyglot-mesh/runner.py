@@ -253,9 +253,11 @@ def run_task(task: dict, root: Path, session: Path) -> dict:
                 return {"id":task["id"],"language_id":lang,"status":"failed","exit_code":result.returncode,"stage":index,"stdout":"".join(stdout),"stderr":"".join(stderr),"duration_ms":round((time.monotonic()-start)*1000)}
         return {"id":task["id"],"language_id":lang,"status":"passed","exit_code":0,"stdout":"".join(stdout),"stderr":"".join(stderr),"duration_ms":round((time.monotonic()-start)*1000)}
     except FileNotFoundError as e:
-        status="unavailable" if "no toolchain" in str(e) else "failed"
+        return {"id":task["id"],"language_id":lang,"status":"unavailable","exit_code":None,"stdout":"","stderr":str(e),"duration_ms":round((time.monotonic()-start)*1000)}
+    except MeshError as e:
+        status="unavailable" if "toolchain not installed" in str(e) else "failed"
         return {"id":task["id"],"language_id":lang,"status":status,"exit_code":None,"stdout":"","stderr":str(e),"duration_ms":round((time.monotonic()-start)*1000)}
-    except (OSError,subprocess.TimeoutExpired,MeshError) as e:
+    except (OSError,subprocess.TimeoutExpired) as e:
         return {"id":task["id"],"language_id":lang,"status":"failed","exit_code":None,"stdout":"","stderr":str(e),"duration_ms":round((time.monotonic()-start)*1000)}
 
 def schedule(tasks: list[dict],root: Path,parallelism: int=0) -> dict:
@@ -339,7 +341,16 @@ def main() -> int:
         else:
             root,tasks,configured=load_manifest(args.path); workers=args.parallelism or configured
         report=schedule(tasks,root,workers)
-        print(json.dumps(report,ensure_ascii=False,indent=2) if args.json else f"OmniLang Mesh: {report['status']} ({report['parallelism']} workers)\n"+"\n".join(f"{r['status']:<11} {r['id']:<20} {r['language_id']:<12} {r['duration_ms']} ms" for r in report["results"]))
+        if args.json:
+            print(json.dumps(report,ensure_ascii=False,indent=2))
+        else:
+            print(f"OmniLang Mesh: {report['status']} ({report['parallelism']} workers)")
+            for result in report["results"]:
+                print(f"{result['status']:<11} {result['id']:<20} {result['language_id']:<12} {result['duration_ms']} ms")
+                if result["stdout"]:
+                    print(result["stdout"],end="" if result["stdout"].endswith("\\n") else "\\n")
+                if result["stderr"]:
+                    print(result["stderr"],file=sys.stderr,end="" if result["stderr"].endswith("\\n") else "\\n")
         return 0 if report["status"] in {"passed","empty"} else 1
     except (MeshError,OSError,UnicodeError,ValueError) as e:
         print(f"omnilang-mesh: {e}",file=sys.stderr); return 2
