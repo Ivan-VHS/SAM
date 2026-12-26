@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -57,7 +58,7 @@ func neuroImageSignatureMatches(data []byte, mediaType string) bool {
 	switch strings.ToLower(mediaType) {
 	case "image/png":
 		return len(data) >= 24 &&
-			string(data[:8]) == "\\x89PNG\\r\\n\\x1a\\n" &&
+			bytes.Equal(data[:8], []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}) &&
 			string(data[12:16]) == "IHDR"
 	case "image/jpeg":
 		return len(data) >= 4 && data[0] == 0xff && data[1] == 0xd8 &&
