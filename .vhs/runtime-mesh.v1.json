@@ -1,0 +1,42 @@
+{
+  "schema": "vhs.runtime-mesh-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "project_role": "github_delivery_control_plane",
+  "adoption_status": "profile_only",
+  "policy_owner": "Ivan-VHS/Reaper",
+  "host_owner": "Ivan-VHS/Pytyliki",
+  "host_contract": "vhs.language-host.v1",
+  "batch_api": "pl_vlf_mesh_execute_parallel",
+  "profile_limits": {
+    "recommended_parallel_workers": 4,
+    "host_parallel_workers_max": 16,
+    "max_batch_requests": 64
+  },
+  "discovery": {
+    "mode": "repository-profile-driven",
+    "extensions_are_inventory_only": true,
+    "catalogue_is_not_availability_proof": true
+  },
+  "launch_policy": {
+    "default_mode": "inspect",
+    "autostart": false,
+    "auto_install": false,
+    "verified_adapter_required": true,
+    "local_toolchain_required": true,
+    "explicit_consent_per_worker": true,
+    "unique_sandbox_per_worker": true,
+    "preflight_all_before_launch": true
+  },
+  "always_online_policy": {
+    "coordinator": "managed_by_native_host_or_os_service_manager",
+    "worker": "only_explicitly_declared_long_running_services",
+    "health_and_restart": "disabled_until_service_descriptor_and_health_contract_are_verified"
+  },
+  "verified_services": [],
+  "notes": [
+    "PR eligibility, queue planning and audited GitHub delivery; repository mutations require the existing explicit action and policy gates.",
+    "This file registers the shared mesh contract only; it does not assert that a language runtime is installed or that an always-on worker is active.",
+    "The bounded batch API is finite job dispatch, not streaming IPC, automatic restart or a persistent daemon."
+  ]
+}
