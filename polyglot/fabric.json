@@ -1,0 +1,22 @@
+{
+  "schema": "vhs.polyglot-fabric.v1",
+  "version": 1,
+  "max_parallel": 0,
+  "modules": [
+    {
+      "id": "native_math",
+      "language": "c11",
+      "source": "polyglot/mixed_application.poly#native_math",
+      "output": "build/polyglot/artifacts/libvhs_polyglot_math.so",
+      "build": [["cc", "-std=c11", "-O2", "-fPIC", "-shared", "-Wall", "-Wextra", "-Werror", "{source}", "-o", "{output}"]]
+    },
+    {
+      "id": "python_host",
+      "language": "python",
+      "source": "polyglot/mixed_application.poly#python_host",
+      "build": [["python", "-m", "py_compile", "{source}"]],
+      "run_depends_on": ["native_math"],
+      "run": [["python", "{source}"]]
+    }
+  ]
+}
