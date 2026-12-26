@@ -19,8 +19,8 @@ Every language still uses its own compiler or runtime. "Available" means a comma
 python polyglot-mesh/runner.py doctor
 python polyglot-mesh/runner.py self-test
 python polyglot-mesh/runner.py check polyglot-mesh/project.v1.json
-python polyglot-mesh/runner.py check examples/all-languages.poly
-python polyglot-mesh/runner.py run examples/all-languages.poly --execute --consent
+python polyglot-mesh/runner.py check polyglot-mesh/examples/parallel.poly
+python polyglot-mesh/runner.py run polyglot-mesh/examples/parallel.poly --execute --consent
 ~~~
 
 The final command executes project code. Only run trusted source and commands. The runner is NOT a sandbox: child processes run as the current user and may access files or network resources allowed by the operating system. Use a disposable container, VM, or OS sandbox for untrusted code.
