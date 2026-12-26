@@ -82,6 +82,7 @@ type AgentToolReceipt struct {
 	StartedAt       time.Time
 	CompletedAt     time.Time
 	ErrorCode       string
+	Output           []byte // Untrusted sandbox output; validate before feeding it back to a model.
 }
 
 type agentToolFlight struct {
@@ -457,7 +458,7 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 		}
 	}
 	argumentsDigest := sha256.Sum256(proposal.Arguments)
-	fingerprint := hex.EncodeToString(argumentsDigest[:]) + ":" + proposal.Name + ":" + proposal.Capability + ":" + proposal.ApprovalRef
+	fingerprint := hex.EncodeToString(argumentsDigest[:]) + ":" + proposal.Name + ":" + proposal.Capability + ":" + proposal.ApprovalRef + ":" + proposal.CallID
 	cacheKey := proposal.RequestID + ":" + proposal.IdempotencyKey
 
 	scheduler.mu.Lock()
@@ -540,6 +541,7 @@ func (scheduler *AgentToolScheduler) Execute(ctx context.Context, proposal Agent
 	receipt.Status = "completed"
 	receipt.OutputSHA256 = hex.EncodeToString(digest[:])
 	receipt.OutputBytes = int64(len(output))
+	receipt.Output = append([]byte(nil), output...)
 	return finish(receipt, nil)
 }
 
