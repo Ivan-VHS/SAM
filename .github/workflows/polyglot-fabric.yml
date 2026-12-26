@@ -17,9 +17,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Validate Polyglot Fabric manifest
         run: python .polyglot-fabric/runner.py check
       - name: Inventory source languages
         run: python .polyglot-fabric/runner.py scan --json
+      - name: Verify mixed-language parallel execution
+        run: |
+          cat > "$RUNNER_TEMP/polyglot-smoke.poly" <<'POLY'
+          %% python name=python_worker
+          print("python worker ready")
+          %% end
+          %% javascript name=javascript_worker
+          console.log("javascript worker ready")
+          %% end
+          POLY
+          python .polyglot-fabric/runner.py poly "$RUNNER_TEMP/polyglot-smoke.poly" --workers 2
       - name: Validate supervisor syntax
         run: python -m py_compile .polyglot-fabric/runner.py
