@@ -1,0 +1,26 @@
+name: Polyglot Fabric
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "POLYGLOT_FABRIC.json"
+      - "**/*.polyglot"
+      - ".github/workflows/polyglot-fabric.yml"
+  pull_request:
+    paths:
+      - "POLYGLOT_FABRIC.json"
+      - "**/*.polyglot"
+      - ".github/workflows/polyglot-fabric.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    uses: Ivan-VHS/Reaper/.github/workflows/reusable-polyglot-fabric.yml@ed3346994e26ad5245f2e18237c214fe4de83f97
+    with:
+      engine_ref: ed3346994e26ad5245f2e18237c214fe4de83f97
+      expected_repository: ${{ github.repository }}
+      profile_path: POLYGLOT_FABRIC.json
