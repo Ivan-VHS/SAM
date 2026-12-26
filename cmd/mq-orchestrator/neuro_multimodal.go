@@ -71,7 +71,8 @@ type NeuroArtifactResolver interface {
 		return nil, "", errors.New("image resolver, context and bounded byte limit are required")
 	}
 	if !strings.HasPrefix(reference, "local://") || len(reference) > 512 ||
-		strings.ContainsAny(reference, "\\t\\r\\n\\x00") || strings.Contains(reference, "\\\\") {
+		strings.IndexByte(reference, 92) >= 0 ||
+		strings.IndexFunc(reference, func(char rune) bool { return char < 0x20 || char == 0x7f }) >= 0 {
 		return nil, "", errors.New("image asset reference must be a bounded local:// handle")
 	}
 	relative := strings.TrimPrefix(reference, "local://")
