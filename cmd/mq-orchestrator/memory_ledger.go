@@ -279,7 +279,7 @@ func (ledger *MemoryLedger) Snapshot() (MemoryLedgerSnapshot, error) {
 // consent verifier used at admission. Revocation tombstones remain terminal.
 func (ledger *MemoryLedger) Restore(snapshot MemoryLedgerSnapshot, verifier MemoryConsentVerifier) error {
 	if ledger == nil || verifier == nil || snapshot.Schema != memoryLedgerSnapshotSchema ||
-		len(snapshot.Records) > maxMemoryRecords || len(snapshot.Tombstones) > maxMemoryRecords {
+		len(snapshot.Records)+len(snapshot.Tombstones) > maxMemoryRecords {
 		return errors.New("memory snapshot, ledger or trusted consent verifier is invalid")
 	}
 	candidate := NewMemoryLedger()
