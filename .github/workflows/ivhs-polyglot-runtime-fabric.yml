@@ -76,8 +76,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/checkout@v7
+        if: matrix.language == 'reaper' && github.repository != 'Ivan-VHS/Reaper'
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: _deps/Reaper
+          persist-credentials: false
+
       - uses: actions/setup-python@v7
-        if: matrix.language == 'python'
+        if: matrix.language == 'python' || matrix.language == 'reaper'
         with:
           python-version: "3.12"
 
