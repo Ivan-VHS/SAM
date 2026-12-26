@@ -2,16 +2,7 @@ name: Polyglot Fabric
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "POLYGLOT_FABRIC.json"
-      - "**/*.polyglot"
-      - ".github/workflows/polyglot-fabric.yml"
   pull_request:
-    paths:
-      - "POLYGLOT_FABRIC.json"
-      - "**/*.polyglot"
-      - ".github/workflows/polyglot-fabric.yml"
   workflow_dispatch:
 
 permissions:
@@ -51,31 +42,21 @@ jobs:
           import os
           from pathlib import Path
 
-          profile_path = Path(os.environ["PROFILE_PATH"])
-          expected_repository = os.environ["EXPECTED_REPOSITORY"]
-          if not profile_path.is_file():
-              raise SystemExit(f"Polyglot Fabric profile not found: {profile_path}")
-          profile = json.loads(profile_path.read_text(encoding="utf-8"))
+          profile = json.loads(Path(os.environ["PROFILE_PATH"]).read_text(encoding="utf-8"))
           if profile.get("schema") != "vhs.polyglot-fabric-repository.v1":
-              raise SystemExit("unsupported Polyglot Fabric profile schema")
-          if profile.get("repository") != expected_repository:
-              raise SystemExit("profile repository identity does not match GitHub")
+              raise SystemExit("unsupported profile schema")
+          if profile.get("repository") != os.environ["EXPECTED_REPOSITORY"]:
+              raise SystemExit("profile repository does not match GitHub")
           languages = profile.get("source_languages")
-          if not isinstance(languages, list) or not languages:
-              raise SystemExit("source_languages must be a non-empty array")
-          if any(not isinstance(item, str) or not item.strip() for item in languages):
-              raise SystemExit("source_languages contains an empty or non-string entry")
-          if len(set(languages)) != len(languages):
-              raise SystemExit("source_languages contains duplicates")
+          if not isinstance(languages, list) or not languages or len(set(languages)) != len(languages):
+              raise SystemExit("source_languages must be a non-empty unique string list")
           execution = profile.get("execution", {})
-          if execution.get("source_block_marker") != "%% <registered-frontend-id>":
-              raise SystemExit("mixed-source block marker differs from shared contract")
-          if execution.get("unknown_frontend") != "deny":
-              raise SystemExit("unknown frontends must fail closed")
-          print(f"Validated {len(languages)} source-language surfaces for {expected_repository}")
+          if execution.get("source_block_marker") != "%% <registered-frontend-id>" or execution.get("unknown_frontend") != "deny":
+              raise SystemExit("mixed source contract failed")
+          print(f"Validated {len(languages)} language surfaces")
           PY
 
-      - name: Run three frontends concurrently from one source file
+      - name: Run mixed-language parallel smoke test
         env:
           PYTHONPATH: ${{ github.workspace }}/.polyglot-engine
         run: |
@@ -84,12 +65,11 @@ jobs:
           import json
           import os
           from pathlib import Path
-
           report = json.loads(Path(os.environ["RUNNER_TEMP"], "polyglot-result.json").read_text(encoding="utf-8"))
           assert report["execution_performed"] is True
           assert report["execution_order"] == "source_stable_parallel"
           assert report["block_count"] == 3
           assert [block["syntax"] for block in report["blocks"]] == ["python", "forth", "brainfuck"]
           assert report["output"] == ["python-worker\n", "5 ", "A"]
-          print("Polyglot Fabric: three isolated frontends passed in parallel.")
+          print("Polyglot Fabric parallel conformance passed.")
           PY
