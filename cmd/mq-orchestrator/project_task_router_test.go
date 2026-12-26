@@ -180,3 +180,32 @@ func TestProjectTaskRouterRejectsUntrustedResultReferences(t *testing.T) {
 		t.Fatal("remote result reference was accepted")
 	}
 }
+
+
+func TestDefaultEcosystemHandoffCatalogCoversSpecialistsWithoutGrantingPrivateData(t *testing.T) {
+	policies := DefaultEcosystemHandoffPolicies()
+	if len(policies) < 10 {
+		t.Fatalf("specialist route catalog is incomplete: got %d routes", len(policies))
+	}
+	seen := make(map[string]struct{}, len(policies))
+	targets := make(map[string]struct{})
+	for _, policy := range policies {
+		key := handoffPolicyKey(policy.SourceProject, policy.TargetProject, policy.Capability)
+		if _, exists := seen[key]; exists {
+			t.Fatalf("duplicate specialist route %q", key)
+		}
+		seen[key] = struct{}{}
+		targets[policy.TargetProject] = struct{}{}
+		if policy.AllowPrivate {
+			t.Fatalf("default route %q unexpectedly grants private data", key)
+		}
+		if len(policy.Tasks) == 0 || len(policy.Modalities) == 0 {
+			t.Fatalf("route %q is missing task or modality constraints", key)
+		}
+	}
+	for _, target := range []string{"dak", "reaper", "pytyliki", "ventusample", "dind", "oplague", "kaskad", "kungen", "potreby"} {
+		if _, ok := targets[target]; !ok {
+			t.Fatalf("specialist %q is missing from the handoff catalog", target)
+		}
+	}
+}
