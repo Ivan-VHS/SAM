@@ -301,3 +301,48 @@ func TestDirectoryNeuroArtifactResolverRejectsSymlinkedAssets(t *testing.T) {
 		t.Fatal("resolver followed a linked image asset")
 	}
 }
+
+
+func TestNeuroLocalVisionDoesNotRequireRemoteTransferApproval(t *testing.T) {
+	data := fixturePNG()
+	provider := fixtureLocalVisionProvider()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Fatal(err)
+		}
+		messages := payload["messages"].([]any)
+		message := messages[len(messages)-1].(map[string]any)
+		parts := message["content"].([]any)
+		foundImage := false
+		for _, raw := range parts {
+			part := raw.(map[string]any)
+			if part["type"] == "image_url" {
+				foundImage = true
+			}
+		}
+		if !foundImage {
+			t.Fatal("local vision provider did not receive an image block")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"model":"local-vision-test","choices":[{"message":{"content":"Local image accepted."}}],"usage":{"prompt_tokens":10,"completion_tokens":4}}`))
+	}))
+	defer server.Close()
+	runtime := testRuntime(provider, server.URL+"/v1/chat/completions", server.Client())
+	runtime.ArtifactResolver = &fixtureNeuroArtifactResolver{
+		assets: map[string][]byte{"local://assets/fixture.png": data},
+		mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
+	}
+	// Deliberately leave the remote transfer verifier unset. Local inference
+	// must not trigger a remote transfer consent path.
+	request := fixtureImageRequest(data)
+	request.Route.Privacy = "local_only"
+	request.Route.RemoteTransferApproval = ""
+	result, err := runtime.Complete(context.Background(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Text != "Local image accepted." {
+		t.Fatalf("local image inference returned an unexpected result: %+v", result)
+	}
+}
