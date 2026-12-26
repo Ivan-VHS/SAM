@@ -1,0 +1,24 @@
+%%polyglot 1
+
+%%module id=native_math language=c11 path=native/math.c
+#include <stdint.h>
+
+int32_t vhs_polyglot_add(int32_t left, int32_t right) {
+    return left + right;
+}
+%%endmodule
+
+%%module id=python_host language=python path=host/app.py
+import ctypes
+import os
+
+native = ctypes.CDLL(os.environ["POLYGLOT_DEP_NATIVE_MATH_OUTPUT"])
+native.vhs_polyglot_add.argtypes = [ctypes.c_int32, ctypes.c_int32]
+native.vhs_polyglot_add.restype = ctypes.c_int32
+
+result = native.vhs_polyglot_add(20, 22)
+if result != 42:
+    raise SystemExit(f"unexpected native result: {result}")
+
+print("VHS_POLYGLOT_MIXED_APPLICATION:PASS (20 + 22 = 42)")
+%%endmodule
