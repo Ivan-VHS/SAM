@@ -38,5 +38,6 @@
     "PR eligibility, queue planning and audited GitHub delivery; repository mutations require the existing explicit action and policy gates.",
     "This file registers the shared mesh contract only; it does not assert that a language runtime is installed or that an always-on worker is active.",
     "The bounded batch API is finite job dispatch, not streaming IPC, automatic restart or a persistent daemon."
-  ]
+  ],
+  "profile_schema": "https://github.com/Ivan-VHS/Reaper/blob/main/schemas/runtime-mesh-profile.v1.schema.json"
 }
