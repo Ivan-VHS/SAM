@@ -1,0 +1,8 @@
+%% python id=python-worker
+print("python worker ready")
+
+%% javascript id=javascript-worker
+console.log("javascript worker ready")
+
+%% python id=join after=python-worker,javascript-worker
+print("both language workers completed")
