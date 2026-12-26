@@ -235,6 +235,12 @@ func (rag *HybridRAG) AddDocument(ctx context.Context, input RAGDocumentInput) e
 	}
 	rag.mu.Lock()
 	defer rag.mu.Unlock()
+	if ctx == nil {
+		return errors.New("RAG document context is required")
+	}
+	if len(rag.documents) >= maxRAGDocuments {
+		return errors.New("RAG document capacity reached")
+	}
 	if !input.ExpiresAt.After(time.Now().UTC()) || input.CreatedAt.After(time.Now().UTC().Add(5*time.Minute)) {
 		return errors.New("RAG document creation or expiry time is outside the current retention window")
 	}
