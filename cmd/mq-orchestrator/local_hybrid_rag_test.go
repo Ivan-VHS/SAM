@@ -359,7 +359,7 @@ func TestModelTextEmbedderUsesPinnedLocalEmbeddingRuntimeDeterministically(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(first) != 1 || len(second) != 1 || first[0] != second[0] {
+	if len(first) != 2 || len(second) != 2 || first[0] != second[0] || first[1] != second[1] {
 		t.Fatalf("local embedding adapter was not deterministic: first=%v second=%v", first, second)
 	}
 	if _, ok := normalizeEmbedding(first); !ok {
