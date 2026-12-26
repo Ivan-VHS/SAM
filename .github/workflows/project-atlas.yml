@@ -6,12 +6,14 @@ on:
       - 'project-atlas/**'
       - 'tools/project_atlas.py'
       - 'PROJECT_ATLAS.html'
+      - 'README.md'
       - '.github/workflows/project-atlas.yml'
   pull_request:
     paths:
       - 'project-atlas/**'
       - 'tools/project_atlas.py'
       - 'PROJECT_ATLAS.html'
+      - 'README.md'
       - '.github/workflows/project-atlas.yml'
   workflow_dispatch:
 
