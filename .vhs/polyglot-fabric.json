@@ -1,0 +1,264 @@
+{
+  "schema": "vhs.polyglot-fabric.v1",
+  "id": "SAM",
+  "name": "SAM · Multi-language Delivery Fabric",
+  "lanes": [
+    {
+      "id": "python-tests",
+      "language": "Python",
+      "argv": [
+        "{python}",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "optional": false,
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "native-c-configure",
+      "language": "C/C++",
+      "argv": [
+        "cmake",
+        "-S",
+        "modules/polyglot-native",
+        "-B",
+        "{build_dir}",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+      ],
+      "build_key": "native-c",
+      "requires": [
+        "cmake"
+      ],
+      "optional": true,
+      "timeout_seconds": 600
+    },
+    {
+      "id": "native-c-build",
+      "language": "C/C++",
+      "argv": [
+        "cmake",
+        "--build",
+        "{build_dir}",
+        "--config",
+        "Release",
+        "--parallel",
+        "2"
+      ],
+      "build_key": "native-c",
+      "depends_on": [
+        "native-c-configure"
+      ],
+      "requires": [
+        "cmake"
+      ],
+      "optional": true,
+      "timeout_seconds": 900
+    },
+    {
+      "id": "go-tests",
+      "language": "Go",
+      "argv": [
+        "go",
+        "test",
+        "./..."
+      ],
+      "cwd": "cmd/mq-orchestrator",
+      "requires": [
+        "go"
+      ],
+      "optional": true,
+      "env": {
+        "GOPROXY": "off",
+        "GOSUMDB": "off"
+      },
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "rust-tests",
+      "language": "Rust",
+      "argv": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "src/rust/Cargo.toml",
+        "--offline"
+      ],
+      "requires": [
+        "cargo"
+      ],
+      "optional": true,
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "typescript-contract-tests",
+      "language": "TypeScript / Node.js",
+      "argv": [
+        "npm",
+        "test"
+      ],
+      "cwd": "src/ts",
+      "requires": [
+        "npm",
+        "src/ts/node_modules/typescript/bin/tsc"
+      ],
+      "optional": true,
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "csharp-policy-tests",
+      "language": "C#",
+      "argv": [
+        "dotnet",
+        "run",
+        "--project",
+        "src/csharp/Sam.Policy.csproj",
+        "--configuration",
+        "Release",
+        "--no-restore"
+      ],
+      "requires": [
+        "dotnet",
+        "src/csharp/obj/project.assets.json"
+      ],
+      "optional": true,
+      "timeout_seconds": 900
+    },
+    {
+      "id": "kotlin-build",
+      "language": "Kotlin",
+      "argv": [
+        "gradle",
+        "--offline",
+        "--no-daemon",
+        "-p",
+        "src/kotlin",
+        "build"
+      ],
+      "requires": [
+        "gradle"
+      ],
+      "optional": true,
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "swift-contract-compile",
+      "language": "Swift",
+      "argv": [
+        "swiftc",
+        "-parse-as-library",
+        "-D",
+        "SAM_CONTRACT_TESTS",
+        "src/swift/RiskAndPolicyEvaluator.swift",
+        "-o",
+        "{build_dir}/sam-swift-contracts"
+      ],
+      "build_key": "swift",
+      "requires": [
+        "swiftc"
+      ],
+      "optional": true,
+      "timeout_seconds": 900
+    },
+    {
+      "id": "swift-contract-run",
+      "language": "Swift",
+      "argv": [
+        "{build_dir}/sam-swift-contracts"
+      ],
+      "build_key": "swift",
+      "depends_on": [
+        "swift-contract-compile"
+      ],
+      "optional": true,
+      "timeout_seconds": 300
+    },
+    {
+      "id": "php-syntax",
+      "language": "PHP",
+      "argv": [
+        "php",
+        "-l",
+        "src/php/WebhookArbiter.php"
+      ],
+      "requires": [
+        "php"
+      ],
+      "optional": true,
+      "timeout_seconds": 300
+    },
+    {
+      "id": "php-contract-tests",
+      "language": "PHP",
+      "argv": [
+        "php",
+        "src/php/contract_test.php"
+      ],
+      "requires": [
+        "php"
+      ],
+      "optional": true,
+      "timeout_seconds": 300
+    },
+    {
+      "id": "bash-syntax",
+      "language": "Bash",
+      "argv": [
+        "bash",
+        "-n",
+        "scripts/fleet_automerge.sh"
+      ],
+      "requires": [
+        "bash"
+      ],
+      "optional": true,
+      "timeout_seconds": 180
+    },
+    {
+      "id": "lua-tests",
+      "language": "Lua",
+      "argv": [
+        "lua",
+        "queue_rate_limiter_test.lua"
+      ],
+      "cwd": "lua",
+      "requires": [
+        "lua"
+      ],
+      "optional": true,
+      "timeout_seconds": 300
+    },
+    {
+      "id": "zig-tests",
+      "language": "Zig",
+      "argv": [
+        "zig",
+        "test",
+        "src/zig/ring_slot_scheduler.zig"
+      ],
+      "requires": [
+        "zig"
+      ],
+      "optional": true,
+      "timeout_seconds": 600
+    },
+    {
+      "id": "haskell-smoke",
+      "language": "Haskell",
+      "argv": [
+        "runghc",
+        "-isrc/haskell",
+        "src/haskell/Main.hs"
+      ],
+      "requires": [
+        "runghc"
+      ],
+      "optional": true,
+      "timeout_seconds": 600
+    }
+  ]
+}
