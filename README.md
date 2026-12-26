@@ -6,6 +6,10 @@
 <p align="center"><img src="docs/uiux/hero.svg" alt="SAM visual identity and control-plane preview" width="100%"></p>
 <p align="center"><sub>Visual concept preview, not a live operational dashboard.</sub></p>
 
+## Project Atlas
+
+[Open the interactive project map](PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
+
 ## Overview
 
 SAM evaluates pull-request eligibility, plans merge queues, records idempotent decisions, and reconciles host results. Reaper remains the canonical owner of readable merge policy.
