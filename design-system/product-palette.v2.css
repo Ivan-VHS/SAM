@@ -38,7 +38,8 @@
 :focus-visible{outline:2px solid var(--ivhs-focus);outline-offset:2px}::selection{background:var(--ivhs-selection);color:var(--ivhs-text)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-@layer ivhs-product-theme {
+/* Unlayered last-mile GUI bindings intentionally outrank legacy unlayered product styles. */
+
  html,body{background-color:var(--ivhs-page);color:var(--ivhs-text)} body{accent-color:var(--ivhs-accent)}
  .topbar,.site-header,.top,.sidebar,.bar,.md-header,.md-tabs{background:var(--ivhs-surface)!important;color:var(--ivhs-text);border-color:var(--ivhs-border)!important}
  .card,.panel,.surface,.stat,.metric-card,.window,.workbench,.hero-figure{background:var(--ivhs-elevated)!important;color:var(--ivhs-text);border-color:var(--ivhs-border)!important}
@@ -46,4 +47,3 @@
  .eyebrow,.section-kicker,.brand-mark,.brand-accent{color:var(--ivhs-accent)}
  input,select,textarea,.editor,.terminal{background:var(--ivhs-surface);color:var(--ivhs-text);border-color:var(--ivhs-border)}
  :focus-visible{outline:2px solid var(--ivhs-focus);outline-offset:2px}
-}
