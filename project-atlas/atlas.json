@@ -1,0 +1,158 @@
+{
+  "schema": "project-atlas.v1",
+  "version": 1,
+  "repository": {
+    "name": "SAM",
+    "full_name": "Ivan-VHS/SAM",
+    "kind": "Safe auto-merge control plane",
+    "subtitle": "Observe · Gate · Queue · Request · Reconcile"
+  },
+  "summary": "SAM provides one policy-first control plane for GitHub pull-request auto-merge. It turns repository evidence into reproducible eligibility decisions, auditable queue plans and a guarded host auto-merge request.",
+  "flow": [
+    {
+      "label": "Observe",
+      "detail": "Capture the PR, branch, review, required-check and rules snapshot."
+    },
+    {
+      "label": "Normalize",
+      "detail": "Create a bounded, versioned evidence record."
+    },
+    {
+      "label": "Evaluate",
+      "detail": "Run the pure merge gate and emit stable reason codes."
+    },
+    {
+      "label": "Plan",
+      "detail": "Build an ordered queue with dependency and conflict awareness."
+    },
+    {
+      "label": "Request",
+      "detail": "Use the sole production GitHub actuator to request auto-merge."
+    },
+    {
+      "label": "Reconcile",
+      "detail": "Read the host result and persist a decision receipt."
+    }
+  ],
+  "modules": [
+    {
+      "id": "intake",
+      "title": "PR intake",
+      "layer": "Evidence",
+      "description": "Normalize PR, branch, reviews, checks and repository rules.",
+      "path": "ARCHITECTURE.md"
+    },
+    {
+      "id": "gate",
+      "title": "Merge Gate",
+      "layer": "Policy core",
+      "description": "Pure eligibility decision over a captured evidence snapshot.",
+      "path": "contracts/merge_gate.v1.json"
+    },
+    {
+      "id": "change",
+      "title": "Change Graph",
+      "layer": "Impact model",
+      "description": "Describe dependencies, affected components and impact.",
+      "path": "ARCHITECTURE.md"
+    },
+    {
+      "id": "queue",
+      "title": "Queue Planner",
+      "layer": "Delivery planning",
+      "description": "Order eligible work and plan bounded tests/conflict mitigation.",
+      "path": "ARCHITECTURE.md"
+    },
+    {
+      "id": "actuator",
+      "title": "GitHub Actuator",
+      "layer": "Side-effect boundary",
+      "description": "One production path that requests auto-merge without bypassing GitHub rules.",
+      "path": "ARCHITECTURE.md"
+    },
+    {
+      "id": "receipt",
+      "title": "Decision Receipt",
+      "layer": "Audit",
+      "description": "Retain policy version, evidence, requested action and observed host result.",
+      "path": "ARCHITECTURE.md"
+    },
+    {
+      "id": "forge",
+      "title": "Capability Forge",
+      "layer": "Operator surface",
+      "description": "Addressable Reaper productivity actions with guarded operations.",
+      "path": "docs/CAPABILITY_FORGE_6448.md"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Product overview",
+      "path": "README.md",
+      "kind": "overview",
+      "note": "Operating model, safety boundary and documented operator commands."
+    },
+    {
+      "label": "Architecture",
+      "path": "ARCHITECTURE.md",
+      "kind": "architecture",
+      "note": "One policy owner, queue model and host reconciliation."
+    },
+    {
+      "label": "Merge gate contract",
+      "path": "contracts/merge_gate.v1.json",
+      "kind": "contract",
+      "note": "Normative versioned eligibility contract."
+    },
+    {
+      "label": "Productivity actions",
+      "path": "docs/SAM_PRODUCTIVITY_ACTIONS_133.md",
+      "kind": "catalog",
+      "note": "The documented 133-action operator surface."
+    },
+    {
+      "label": "Capability Forge",
+      "path": "docs/CAPABILITY_FORGE_6448.md",
+      "kind": "catalog",
+      "note": "The documented 6,448 addressable actions and control domains."
+    }
+  ],
+  "verification": [
+    {
+      "label": "Fleet audit",
+      "command": "make fleet-audit",
+      "scope": "Runs the documented repository fleet audit."
+    },
+    {
+      "label": "Ecosystem audit tests",
+      "command": "make test-ecosystem-audit",
+      "scope": "Runs the documented ecosystem-audit test target."
+    }
+  ],
+  "boundaries": [
+    {
+      "title": "Fail closed on unknown evidence",
+      "detail": "Missing, stale or ambiguous checks and reviews produce an ineligible decision with an explicit reason."
+    },
+    {
+      "title": "Request is not merge",
+      "detail": "SAM requests GitHub auto-merge; GitHub remains responsible for approvals, required checks, branch protection and final merge."
+    },
+    {
+      "title": "One production actuator",
+      "detail": "Only one production GitHub actuator may request auto-merge; retries are idempotent and auditable."
+    }
+  ],
+  "ecosystem": [
+    {
+      "name": "Reaper",
+      "full_name": "Ivan-VHS/Reaper",
+      "role": "Owns language semantics and can provide the readable policy authoring/validation surface."
+    },
+    {
+      "name": "DAK",
+      "full_name": "Ivan-VHS/DAK",
+      "role": "Includes SAM in its source portfolio; repository governance remains owned here."
+    }
+  ]
+}
