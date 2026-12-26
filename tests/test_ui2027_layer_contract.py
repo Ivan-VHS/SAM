@@ -11,7 +11,8 @@ def test_control_center_uses_one_scoped_2027_layer_last():
     assert re.search(r"<body\b[^>]*data-ui-2027=\"shell\"", HTML, re.IGNORECASE)
     links = re.findall(r"""<link[^>]+rel=["']stylesheet["'][^>]*>""", HTML, re.IGNORECASE)
     assert links, "Control Center must declare its stylesheets"
-    assert "utka-ui-2027-layer.css" in links[-1], "The scoped 2027 layer must load last"
+    assert "utka-ui-2027-layer.css" in links[:-1], "The scoped 2027 layer must remain enabled"
+    assert "product-palette.v2.css" in links[-1], "Product palette must load last"
 
 
 def test_legacy_design_system_has_no_appended_duplicate_override():
