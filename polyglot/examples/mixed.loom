@@ -1,0 +1,8 @@
+# One source file, separate language blocks, concurrent execution.
+%%module id=python-worker language=python file=src/python_worker.py run="python {file}"
+print("hello from Python")
+%%end
+
+%%module id=node-worker language=javascript file=src/node_worker.mjs run="node {file}"
+console.log("hello from JavaScript")
+%%end

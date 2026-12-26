@@ -1,0 +1,10 @@
+{
+  "schema": "vhs.polyglot-loom.v1",
+  "version": "1.0.0",
+  "project": "repository-workspace",
+  "root": "..",
+  "output_dir": "build/polyglot",
+  "max_parallel": 0,
+  "fail_fast": true,
+  "tasks": []
+}

@@ -1,0 +1,26 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://ivan-vhs.github.io/schemas/vhs.polyglot-loom.v1.schema.json",
+  "title":"Polyglot Loom task manifest",
+  "type":"object",
+  "required":["schema","version","tasks"],
+  "properties":{
+    "schema":{"const":"vhs.polyglot-loom.v1"},
+    "version":{"type":"string"},
+    "project":{"type":"string"},
+    "root":{"type":"string","default":"."},
+    "output_dir":{"type":"string","default":"build/polyglot"},
+    "max_parallel":{"type":"integer","minimum":0,"default":0},
+    "fail_fast":{"type":"boolean","default":true},
+    "modules":{"type":"array"},
+    "tasks":{"type":"array","items":{"type":"object","required":["id","command"],"properties":{
+      "id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$"},
+      "language":{"type":"string"},"phase":{"enum":["build","run","test"]},
+      "mode":{"enum":["task","service"]},"command":{"type":"array","minItems":1,"items":{"type":"string"}},
+      "cwd":{"type":"string"},"depends_on":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+      "env":{"type":"object"},"timeout_seconds":{"type":"number","exclusiveMinimum":0},
+      "restart":{"enum":["never","on-failure","always"]},"max_restarts":{"type":"integer","minimum":0},
+      "restart_delay_seconds":{"type":"number","minimum":0}
+    }}}
+  }
+}

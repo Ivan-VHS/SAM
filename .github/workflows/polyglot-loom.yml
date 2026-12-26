@@ -1,0 +1,33 @@
+name: Polyglot Loom
+
+on:
+  push:
+    paths:
+      - 'polyglot/**'
+      - '.github/workflows/polyglot-loom.yml'
+  pull_request:
+    paths:
+      - 'polyglot/**'
+      - '.github/workflows/polyglot-loom.yml'
+  workflow_dispatch:
+
+jobs:
+  loom:
+    name: Polyglot Loom conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: python -m unittest discover -s polyglot/tests -v
+      - name: Extract mixed-language source
+        run: python polyglot/loom.py split polyglot/examples/mixed.loom --out build/polyglot/generated
+      - name: Validate dependency graph
+        run: python polyglot/loom.py validate build/polyglot/generated/loom.json
+      - name: Execute independent language tasks
+        run: python polyglot/loom.py run build/polyglot/generated/loom.json --jobs 2
