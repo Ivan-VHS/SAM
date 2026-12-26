@@ -1,0 +1,33 @@
+name: Repository Atlas
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render repository map
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Generate HTML and Markdown maps
+        run: python tools/repository_atlas.py --output-dir dist/repository-atlas
+      - name: Validate architecture JSON
+        run: python tools/repository_atlas.py --check
+      - name: Publish Atlas snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-atlas-${{ github.sha }}
+          path: dist/repository-atlas/
+          if-no-files-found: error
+          retention-days: 30
