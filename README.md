@@ -1,5 +1,8 @@
 # SAM — Safe Auto-Merge
 
+> **Project Atlas:** [Merge-control architecture and module map](PROJECT_ATLAS.md) · [Interactive Control Center](control-center/index.html)
+
+
 <p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 
