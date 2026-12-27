@@ -27,6 +27,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Test 200-point engineering/release standard
+        run: python -m unittest discover -s tests -p "test_engineering_release_200.py" -v
+      - name: Validate 200-point engineering/release standard
+        run: python scripts/validate_engineering_release_200.py --check --json-out /tmp/engineering-release-200-audit.json
+      - name: Upload 200-point standard audit receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-release-200-audit
+          path: /tmp/engineering-release-200-audit.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Test architecture gate
         run: python -m unittest discover -s tests -p "test_ivhs_architecture_execution_gate.py" -v
       - name: Validate repository architecture
