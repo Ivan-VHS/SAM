@@ -22,7 +22,7 @@
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero" id="mobile-overview">
       <p class="eyebrow">● PROJECT OPERATING SURFACE <span id="repoName"></span></p>
       <div class="heroGrid">
         <div>
@@ -73,7 +73,7 @@
       <div class="integrationBoundaries" id="integrationBoundaries"></div>
     </section>
 
-    <section class="catalogue">
+    <section class="catalogue" id="mobile-library">
       <div class="sectionHead">
         <div><p class="yellow">SYSTEM MAP / LIVE INDEX</p><h2>Слои и компоненты</h2></div>
         <p class="desc note">Поиск по приложениям, системам, подсистемам, фреймворкам, графике и инженерным слоям. Наличие пути не означает production-readiness.</p>
@@ -87,7 +87,7 @@
       <p id="empty" hidden>Ничего не найдено.</p>
     </section>
 
-    <section class="quick">
+    <section class="quick" id="mobile-actions">
       <div><p class="yellow">ENGINEERING DESK</p><h2>Быстрые действия</h2><p>Документация, безопасность, исходный код и релизы.</p></div>
       <div id="quickLinks"></div>
     </section>
@@ -98,5 +98,5 @@
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
-</body>
+<nav class="mobile-tabbar" aria-label="Основные разделы"><a href="#mobile-overview"><span aria-hidden="true">⌂</span><span>Обзор</span></a><a href="#mobile-library"><span aria-hidden="true">▦</span><span>Каталог</span></a><a href="#mobile-actions"><span aria-hidden="true">↗</span><span>Действия</span></a></nav></body>
 </html>
