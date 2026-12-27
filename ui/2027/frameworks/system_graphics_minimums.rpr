@@ -1,0 +1,324 @@
+# Reaper System Graphics Minimums v1.
+# System-level widgets composed from portable Graphics Minimums nodes.
+# A successful descriptor is not a native window creation or a rendered pixel surface.
+import "graphics_minimums.rpr" as graphics
+
+export make SYSTEM_GRAPHICS_SCHEMA := "reaper.system-graphics-minimums.v1"
+export make SYSTEM_GRAPHICS_VERSION := 1
+export make SYSTEM_GRAPHICS_MAX_CHILDREN := 64
+
+export craft sgm_text_valid(value) {
+    yield graphics["gm_text_valid"](value)
+}
+export craft sgm_number_between(value, minimum, maximum) {
+    yield graphics["gm_number_between"](value, minimum, maximum)
+}
+export craft sgm_boolean(value) {
+    yield kind(value) == "boolean"
+}
+export craft sgm_children_valid(children) {
+    yield graphics["gm_children_valid"](children)
+}
+export craft sgm_node(id, kind_name, role, frame, style, payload, children, accessibility, constraints, host) {
+    yield graphics["gm_blueprint"](id, kind_name, role, frame, style, payload, children, accessibility, constraints, host)
+}
+export craft sgm_report() {
+    yield [SYSTEM_GRAPHICS_SCHEMA, SYSTEM_GRAPHICS_VERSION, size(sgm_catalog()), "semantic_system_widgets", "native_host_required", "no_implicit_side_effects"]
+}
+
+# The window contract requires a title-bar node as its first child.
+# Payload: [title, state, active, resizable, minimizable, maximizable, closable, min_width, min_height, max_width, max_height].
+export craft sgm_window(id, title, x, y, width, height, minimum_width, minimum_height, maximum_width, maximum_height, state, active, resizable, minimizable, maximizable, closable, children) {
+    when not sgm_text_valid(id) or not sgm_text_valid(title) { yield ["ERR", "SGM001 window identity and title are required"] }
+    when not sgm_number_between(x, -1000000, 1000000) or not sgm_number_between(y, -1000000, 1000000) { yield ["ERR", "SGM002 window position is out of bounds"] }
+    when not sgm_number_between(minimum_width, 64, 1000000) or not sgm_number_between(minimum_height, 48, 1000000) { yield ["ERR", "SGM003 window minimum extent is invalid"] }
+    when not sgm_number_between(maximum_width, minimum_width, 1000000) or not sgm_number_between(maximum_height, minimum_height, 1000000) { yield ["ERR", "SGM004 window maximum extent is invalid"] }
+    when not sgm_number_between(width, minimum_width, maximum_width) or not sgm_number_between(height, minimum_height, maximum_height) { yield ["ERR", "SGM005 window extent violates declared bounds"] }
+    when not contains(["normal", "minimized", "maximized", "fullscreen"], state) { yield ["ERR", "SGM006 unsupported window state"] }
+    when not sgm_boolean(active) or not sgm_boolean(resizable) or not sgm_boolean(minimizable) or not sgm_boolean(maximizable) or not sgm_boolean(closable) { yield ["ERR", "SGM007 window flags must be boolean"] }
+    when kind(children) != "list" or size(children) < 2 or size(children) > SYSTEM_GRAPHICS_MAX_CHILDREN { yield ["ERR", "SGM008 window requires title bar and content children"] }
+    when not sgm_children_valid(children) { yield ["ERR", "SGM010 window child tree is invalid"] }
+    when children[0][3] != "title_bar" { yield ["ERR", "SGM009 first window child must be title_bar"] }
+    yield sgm_node(id, "system_window", "surface", [x,y,width,height], ["surface","text","border",1,12,1,0],
+        [title,state,active,resizable,minimizable,maximizable,closable,minimum_width,minimum_height,maximum_width,maximum_height],
+        children, ["window",title,true,true],
+        ["native_window_lifecycle","explicit_state","bounded_extent","host_owns_focus_and_z_order"],
+        "system.window.native_host")
+}
+
+export craft sgm_title_bar(id, label, x, y, width, height, title, icon_key, active, controls) {
+    when not sgm_text_valid(title) or not sgm_boolean(active) { yield ["ERR", "SGM011 invalid title bar data"] }
+    when not sgm_number_between(width,200,1000000) or not sgm_number_between(height,28,512) { yield ["ERR", "SGM011 title bar extent is too small"] }
+    when kind(icon_key) != "text" { yield ["ERR", "SGM011 icon key must be text"] }
+    when kind(controls) != "list" or size(controls) > 3 or not sgm_children_valid(controls) { yield ["ERR", "SGM012 invalid title bar controls"] }
+    vary children := []
+    when kind(icon_key) == "text" and size(trim(icon_key)) > 0 {
+        make icon := graphics["gm_icon"](id ++ ".icon", "Window icon", x + 12, y + 8, 20, icon_key, "secondary")
+        when icon[0] != "OK" { yield icon }
+        change children := push(children, icon[1])
+    }
+    make title_node := graphics["gm_text"](id ++ ".caption", "Window title", x + 44, y + 8, width - 180, height - 12, title, "text")
+    when title_node[0] != "OK" { yield title_node }
+    change children := push(children, title_node[1])
+    each control in controls { change children := push(children, control) }
+    yield sgm_node(id, "title_bar", "surface", [x,y,width,height],
+        ["elevated","text","border",1,8,1,0], [title,active],
+        children, ["toolbar",label,true,true],
+        ["native_caption_region","drag_policy_host_owned","caption_buttons_are_children"],
+        "system.window.title_bar_host")
+}
+
+export craft sgm_window_controls(id, label, x, y, width, height, can_minimize, can_maximize, can_close, enabled) {
+    when not sgm_boolean(can_minimize) or not sgm_boolean(can_maximize) or not sgm_boolean(can_close) or not sgm_boolean(enabled) { yield ["ERR", "SGM013 invalid window control flags"] }
+    when not sgm_number_between(width,40,1000000) or not sgm_number_between(height,32,512) { yield ["ERR", "SGM013 window control extent is invalid"] }
+    vary children := []
+    vary offset := 0
+    when can_minimize {
+        make minimize_item := sgm_button(id ++ ".minimize", "Minimize window", x + offset, y, 40, height, "window.minimize", "secondary", enabled, false, false)
+        when minimize_item[0] != "OK" { yield minimize_item }
+        change children := push(children, minimize_item[1])
+        change offset := offset + 44
+    }
+    when can_maximize {
+        make maximize_item := sgm_button(id ++ ".maximize", "Maximize window", x + offset, y, 40, height, "window.maximize", "secondary", enabled, false, false)
+        when maximize_item[0] != "OK" { yield maximize_item }
+        change children := push(children, maximize_item[1])
+        change offset := offset + 44
+    }
+    when can_close {
+        make close_item := sgm_button(id ++ ".close", "Close window", x + offset, y, 40, height, "window.close", "destructive", enabled, false, false)
+        when close_item[0] != "OK" { yield close_item }
+        change children := push(children, close_item[1])
+    }
+    when offset + 40 > width and can_close { yield ["ERR", "SGM013 window control buttons exceed declared width"] }
+    when offset > width { yield ["ERR", "SGM013 window control buttons exceed declared width"] }
+    yield sgm_node(id, "window_controls", "toolbar", [x,y,width,height],
+        ["transparent","text","none",0,0,1,0], [can_minimize,can_maximize,can_close],
+        children, ["toolbar",label,true,enabled],
+        ["system_command_keys_only","host_dispatch_only","no_window_side_effect_during_build"],
+        "system.window.controls_host")
+}
+
+# Row and column are layout primitives for menus, toolbars, shelves and system lists.
+export craft sgm_row(id, label, x, y, width, height, gap, align, justify, wrap, children) {
+    when not sgm_number_between(gap,0,256) or not contains(["start","center","end","stretch"],align) or not contains(["start","center","end","space_between"],justify) or not sgm_boolean(wrap) { yield ["ERR", "SGM014 invalid row layout policy"] }
+    when not sgm_children_valid(children) { yield ["ERR", "SGM015 invalid row children"] }
+    yield sgm_node(id, "system_row", "surface", [x,y,width,height],
+        ["transparent","text","none",0,0,1,0], ["horizontal",gap,align,justify,wrap],
+        children, ["group",label,false,true],
+        ["horizontal_flow","stable_order","host_measures_children"],
+        "system.layout.row_host")
+}
+export craft sgm_column(id, label, x, y, width, height, gap, align, children) {
+    when not sgm_number_between(gap,0,256) or not contains(["start","center","end","stretch"],align) { yield ["ERR", "SGM016 invalid column layout policy"] }
+    when not sgm_children_valid(children) { yield ["ERR", "SGM017 invalid column children"] }
+    yield sgm_node(id, "system_column", "surface", [x,y,width,height],
+        ["transparent","text","none",0,0,1,0], ["vertical",gap,align],
+        children, ["group",label,false,true],
+        ["vertical_flow","stable_order","host_measures_children"],
+        "system.layout.column_host")
+}
+
+# Text line is a single readable line/block; row is a separate horizontal layout node.
+export craft sgm_text_line(id, label, x, y, width, height, value, tone, weight, truncate) {
+    when not sgm_text_valid(value) or not contains(["primary","secondary","muted","success","warning","error","info"],tone) { yield ["ERR", "SGM018 invalid text-line content or tone"] }
+    when not contains(["regular","medium","semibold","bold","mono"],weight) or not sgm_boolean(truncate) { yield ["ERR", "SGM019 invalid text-line typography"] }
+    vary ink := "text"
+    when tone == "secondary" { change ink := "secondary" }
+    when tone == "muted" { change ink := "muted" }
+    when tone == "success" { change ink := "success" }
+    when tone == "warning" { change ink := "warning" }
+    when tone == "error" { change ink := "error" }
+    when tone == "info" { change ink := "info" }
+    yield sgm_node(id, "text_line", "text", [x,y,width,height],
+        ["transparent",ink,"none",0,0,1,0], [value,tone,weight,truncate],
+        [], ["text",label,false,true],
+        ["utf8","theme_font","host_text_measurement","explicit_truncation"],
+        "system.text_line.host")
+}
+
+export craft sgm_button(id, label, x, y, width, height, command_key, variant, enabled, busy, selected) {
+    when not sgm_text_valid(command_key) or not contains(["primary","secondary","ghost","destructive"],variant) { yield ["ERR", "SGM020 invalid button command or variant"] }
+    when not sgm_boolean(enabled) or not sgm_boolean(busy) or not sgm_boolean(selected) { yield ["ERR", "SGM021 button state must be boolean"] }
+    when not sgm_number_between(width,32,1000000) or not sgm_number_between(height,32,1000000) { yield ["ERR", "SGM022 button hit target is too small or invalid"] }
+    vary fill := "brand"
+    vary ink := "onBrand"
+    when variant == "secondary" { change fill := "elevated"; change ink := "text" }
+    when variant == "ghost" { change fill := "transparent"; change ink := "text" }
+    when variant == "destructive" { change fill := "error"; change ink := "onBrand" }
+    yield sgm_node(id, "system_button", "brand", [x,y,width,height],
+        [fill,ink,"border",1,8,1,0], [command_key,variant,enabled,busy,selected],
+        [], ["button",label,true,enabled],
+        ["keyboard_activation","host_dispatch_only","busy_is_not_success","minimum_target_32"],
+        "system.input.button_host")
+}
+
+export craft sgm_input_line(id, label, x, y, width, height, value, placeholder, input_kind, enabled) {
+    when kind(value) != "text" or kind(placeholder) != "text" or not sgm_boolean(enabled) { yield ["ERR", "SGM023 invalid input-line data"] }
+    when not contains(["text","search","path","number"],input_kind) { yield ["ERR", "SGM024 unsupported input-line kind"] }
+    vary role := "textbox"
+    when input_kind == "search" { change role := "searchbox" }
+    yield sgm_node(id, "input_line", "surface", [x,y,width,height],
+        ["surface","text","border",1,8,1,0], [value,placeholder,input_kind,enabled],
+        [], [role,label,true,enabled],
+        ["controlled_value","keyboard_editable","host_owns_input_method"],
+        "system.input.text_host")
+}
+export craft sgm_switch(id, label, x, y, width, height, checked, enabled) {
+    when not sgm_boolean(checked) or not sgm_boolean(enabled) { yield ["ERR", "SGM025 invalid switch state"] }
+    yield sgm_node(id, "system_switch", "selection", [x,y,width,height],
+        ["selection","onBrand","border",1,16,1,0], [checked,enabled],
+        [], ["switch",label,true,enabled],
+        ["controlled_boolean","keyboard_toggle","host_dispatch_only"],
+        "system.input.switch_host")
+}
+
+export craft sgm_toolbar(id, label, x, y, width, height, gap, children) {
+    when not sgm_number_between(gap,0,128) or not sgm_children_valid(children) { yield ["ERR", "SGM026 invalid toolbar"] }
+    yield sgm_node(id, "toolbar", "surface", [x,y,width,height],
+        ["elevated","text","border",1,8,1,0], [gap],
+        children, ["toolbar",label,true,true],
+        ["horizontal_command_group","stable_order","keyboard_reachable"],
+        "system.toolbar.host")
+}
+export craft sgm_status_bar(id, label, x, y, width, height, children) {
+    when not sgm_children_valid(children) { yield ["ERR", "SGM027 invalid status bar children"] }
+    yield sgm_node(id, "status_bar", "surface", [x,y,width,height],
+        ["surface","secondary","border",1,4,1,0], [],
+        children, ["status",label,false,true],
+        ["status_text_and_icon","no_color_only_status"],
+        "system.status_bar.host")
+}
+export craft sgm_panel(id, label, x, y, width, height, panel_role, children) {
+    when not contains(["surface","elevated","page"],panel_role) or not sgm_children_valid(children) { yield ["ERR", "SGM028 invalid system panel"] }
+    yield sgm_node(id, "system_panel", panel_role, [x,y,width,height],
+        [panel_role,"text","border",1,8,1,0], [],
+        children, ["region",label,false,true],
+        ["opaque_fallback","host_owns_material","stable_children"],
+        "system.surface.panel_host")
+}
+export craft sgm_list_row(id, label, x, y, width, height, selected, disabled, children) {
+    when not sgm_boolean(selected) or not sgm_boolean(disabled) or not sgm_children_valid(children) { yield ["ERR", "SGM029 invalid system list row"] }
+    vary fill := "transparent"
+    when selected { change fill := "selection" }
+    yield sgm_node(id, "list_row", "surface", [x,y,width,height],
+        [fill,"text","border",0,4,1,0], [selected,disabled],
+        children, ["listitem",label,true,not disabled],
+        ["stable_item_identity","selection_is_explicit","disabled_not_focusable"],
+        "system.navigation.list_row_host")
+}
+export craft sgm_menu_item(id, label, x, y, width, height, command_key, selected, enabled, shortcut_text) {
+    when not sgm_text_valid(command_key) or kind(shortcut_text) != "text" or not sgm_boolean(selected) or not sgm_boolean(enabled) { yield ["ERR", "SGM030 invalid system menu item"] }
+    vary fill := "transparent"
+    when selected { change fill := "selection" }
+    yield sgm_node(id, "system_menu_item", "surface", [x,y,width,height],
+        [fill,"text","none",0,4,1,0], [command_key,selected,shortcut_text],
+        [], ["menuitem",label,true,enabled],
+        ["command_key_only","shortcut_is_display_only","host_dispatch_only"],
+        "system.menu.item_host")
+}
+export craft sgm_menu(id, label, x, y, width, height, orientation, children) {
+    when not contains(["vertical","horizontal"],orientation) or not sgm_children_valid(children) { yield ["ERR", "SGM031 invalid system menu"] }
+    yield sgm_node(id, "system_menu", "surface", [x,y,width,height],
+        ["elevated","text","border",1,8,1,0], [orientation],
+        children, ["menu",label,true,true],
+        ["ordered_items","keyboard_navigation","host_owns_popup_placement"],
+        "system.menu.host")
+}
+
+export craft sgm_dialog(id, label, x, y, width, height, modal, dismissible, children) {
+    when not sgm_boolean(modal) or not sgm_boolean(dismissible) or not sgm_children_valid(children) { yield ["ERR", "SGM032 invalid dialog contract"] }
+    when size(children) < 2 { yield ["ERR", "SGM033 dialog needs title and content nodes"] }
+    when children[0][3] != "text_line" { yield ["ERR", "SGM033 first dialog child must be a title text line"] }
+    vary dialog_role := "region"
+    when modal { change dialog_role := "dialog" }
+    yield sgm_node(id, "system_dialog", "elevated", [x,y,width,height],
+        ["elevated","text","border",1,12,1,1], [modal,dismissible],
+        children, [dialog_role,label,true,true],
+        ["focus_trap_host_owned","escape_policy_host_owned","explicit_modality"],
+        "system.dialog.native_host")
+}
+export craft sgm_notification(id, label, x, y, width, height, severity, dismissible, children) {
+    when not contains(["info","success","warning","error"],severity) or not sgm_boolean(dismissible) or not sgm_children_valid(children) { yield ["ERR", "SGM034 invalid notification descriptor"] }
+    yield sgm_node(id, "notification", severity, [x,y,width,height],
+        [severity,"text","border",1,8,1,0], [severity,dismissible],
+        children, ["status",label,false,true],
+        ["textual_severity","color_not_only_signal","dismiss_action_host_owned"],
+        "system.notification.host")
+}
+export craft sgm_progress_line(id, label, x, y, width, height, completed, total) {
+    when not graphics["gm_integer_between"](completed,0,1000000) or not graphics["gm_integer_between"](total,1,1000000) or completed > total { yield ["ERR", "SGM035 invalid progress counters"] }
+    yield sgm_node(id, "system_progress", "success", [x,y,width,height],
+        ["success","text","border",1,4,1,0], [completed,total,completed / total * 100],
+        [], ["progressbar",label,false,true],
+        ["determinate_only","host_announces_value","measured_counters_only"],
+        "system.progress.host")
+}
+export craft sgm_tab(id, label, x, y, width, height, selected, enabled) {
+    when not sgm_boolean(selected) or not sgm_boolean(enabled) { yield ["ERR", "SGM036 invalid tab state"] }
+    vary fill := "transparent"
+    when selected { change fill := "selection" }
+    yield sgm_node(id, "system_tab", "surface", [x,y,width,height],
+        [fill,"text","border",1,4,1,0], [selected,enabled],
+        [], ["tab",label,true,enabled],
+        ["controlled_selection","keyboard_navigation","host_dispatch_only"],
+        "system.navigation.tab_host")
+}
+export craft sgm_tab_strip(id, label, x, y, width, height, orientation, children) {
+    when not contains(["horizontal","vertical"],orientation) or not sgm_children_valid(children) { yield ["ERR", "SGM036 invalid tab strip"] }
+    yield sgm_node(id, "tab_strip", "surface", [x,y,width,height],
+        ["transparent","text","border",1,0,1,0], [orientation],
+        children, ["tablist",label,true,true],
+        ["one_selected_tab_host_policy","keyboard_arrow_navigation"],
+        "system.navigation.tabs_host")
+}
+export craft sgm_navigation_rail(id, label, x, y, width, height, children) {
+    when not sgm_children_valid(children) { yield ["ERR", "SGM037 invalid navigation rail"] }
+    yield sgm_node(id, "navigation_rail", "surface", [x,y,width,height],
+        ["surface","text","border",1,8,1,0], [],
+        children, ["navigation",label,true,true],
+        ["stable_navigation_order","all_items_accessible"],
+        "system.navigation.rail_host")
+}
+export craft sgm_separator(id, label, x, y, width, height, orientation) {
+    when not contains(["horizontal","vertical"],orientation) { yield ["ERR", "SGM038 invalid separator orientation"] }
+    when not sgm_number_between(width,1,1000000) or not sgm_number_between(height,1,64) { yield ["ERR", "SGM038 separator needs a positive bounded frame"] }
+    yield sgm_node(id, "system_separator", "border", [x,y,width,height],
+        ["transparent","text","border",1,0,1,0], [orientation],
+        [], ["separator",label,false,true],
+        ["decorative_or_semantic_host_choice"],
+        "system.separator.host")
+}
+
+export craft sgm_scene(id, label, width, height, theme_id, windows_or_surfaces) {
+    when not sgm_children_valid(windows_or_surfaces) { yield ["ERR", "SGM039 invalid system scene children"] }
+    yield graphics["gm_scene"](id,label,width,height,theme_id,windows_or_surfaces)
+}
+export craft sgm_scene_packet(scene_result) {
+    yield graphics["gm_scene_packet"](scene_result)
+}
+
+export craft sgm_catalog() {
+    yield [
+        ["window","sgm_window"],["title_bar","sgm_title_bar"],["window_controls","sgm_window_controls"],
+        ["row","sgm_row"],["column","sgm_column"],["text_line","sgm_text_line"],["button","sgm_button"],
+        ["input_line","sgm_input_line"],["switch","sgm_switch"],["toolbar","sgm_toolbar"],["status_bar","sgm_status_bar"],
+        ["panel","sgm_panel"],["list_row","sgm_list_row"],["menu_item","sgm_menu_item"],["menu","sgm_menu"],
+        ["dialog","sgm_dialog"],["notification","sgm_notification"],["progress_line","sgm_progress_line"],
+        ["tab","sgm_tab"],["tab_strip","sgm_tab_strip"],["navigation_rail","sgm_navigation_rail"],["separator","sgm_separator"],
+        ["scene","sgm_scene"],["scene_packet","sgm_scene_packet"]
+    ]
+}
+export craft sgm_contract_valid() {
+    when SYSTEM_GRAPHICS_VERSION != 1 { yield false }
+    make items := sgm_catalog()
+    when size(items) != 24 { yield false }
+    vary names := []
+    vary calls := []
+    each item in items {
+        when kind(item) != "list" or size(item) != 2 { yield false }
+        change names := push(names,item[0])
+        change calls := push(calls,item[1])
+    }
+    yield graphics["gm_unique"](names) and graphics["gm_unique"](calls)
+}
