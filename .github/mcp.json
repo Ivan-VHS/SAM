@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "github-sam": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "tools": [
+        "get_file_contents",
+        "get_commit",
+        "list_branches",
+        "list_commits",
+        "search_code",
+        "list_pull_requests",
+        "pull_request_read",
+        "actions_list",
+        "actions_get"
+      ],
+      "headers": {
+        "Authorization": "Bearer ${COPILOT_MCP_GITHUB_TOKEN}",
+        "X-MCP-Tools": "get_file_contents,get_commit,list_branches,list_commits,search_code,list_pull_requests,pull_request_read,actions_list,actions_get",
+        "X-MCP-Readonly": "true"
+      }
+    }
+  }
+}
