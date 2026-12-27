@@ -82,7 +82,7 @@ jobs:
                 try {
                   JSON.parse(fs.readFileSync(path, "utf8"));
                 } catch (error) {
-                  console.error(`Invalid JSON in ${path}: ${error.message}`);
+                  console.error("Invalid JSON in " + path + ": " + error.message);
                   process.exit(1);
                 }
               ' "${path}"
