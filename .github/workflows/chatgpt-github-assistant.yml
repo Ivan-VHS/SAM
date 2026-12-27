@@ -304,8 +304,9 @@ jobs:
           CHATGPT_TOOLS_FILE: .chatgpt-core/integrations/chatgpt/agent/tools.v1.json
           CHATGPT_GUARD_BIN: .chatgpt-core/.assistant-build/assistant_guard
         run: |
-          export CHATGPT_EVENT_CONTEXT="$(cat .chatgpt-event.txt)"
-          export CHATGPT_POLICY_CONTEXT="$(cat .chatgpt-policy.txt)"
+          CHATGPT_EVENT_CONTEXT="$(cat .chatgpt-event.txt)"
+          CHATGPT_POLICY_CONTEXT="$(cat .chatgpt-policy.txt)"
+          export CHATGPT_EVENT_CONTEXT CHATGPT_POLICY_CONTEXT
           .chatgpt-core/integrations/chatgpt/agent/run_agent.sh
 
       - name: Publish final agent report
