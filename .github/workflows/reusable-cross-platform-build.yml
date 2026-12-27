@@ -60,6 +60,16 @@ on:
         required: false
         default: "stable"
         type: string
+      cargo_format_scope:
+        description: "workspace or changed-files; changed-files checks only Rust files in the caller diff"
+        required: false
+        default: "workspace"
+        type: string
+      cargo_format_base_sha:
+        description: "Base revision used for the changed-files Rust formatting scope"
+        required: false
+        default: ""
+        type: string
       qt_version:
         required: false
         default: "6.8.3"
@@ -169,7 +179,23 @@ jobs:
       - name: Check Rust formatting
         if: inputs.project_kind == 'cargo'
         working-directory: ${{ inputs.working_directory }}
-        run: cargo fmt --all -- --check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ inputs.cargo_format_scope }}" == "changed-files" && -n "${{ inputs.cargo_format_base_sha }}" && ! "${{ inputs.cargo_format_base_sha }}" =~ ^0+$ ]]; then
+            base_sha="${{ inputs.cargo_format_base_sha }}"
+            git fetch --no-tags --depth=1 origin "$base_sha"
+            mapfile -d '' -t rust_files < <(
+              git diff --name-only --diff-filter=ACMR -z "$base_sha" HEAD -- '*.rs'
+            )
+            if (("${#rust_files[@]}" == 0)); then
+              echo "No Rust source files changed; scoped formatting check passed."
+            else
+              rustfmt --edition 2024 --config skip_children=true --check "${rust_files[@]}"
+            fi
+          else
+            cargo fmt --all -- --check
+          fi
 
       - name: Test Rust workspace
         if: inputs.project_kind == 'cargo'
