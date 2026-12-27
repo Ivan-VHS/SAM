@@ -3,15 +3,97 @@
   "merge_method": "squash",
   "automerge_label": "automerge",
   "repositories": [
-    { "repo": "Ivan-VHS/Pytyliki", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/Reaper", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/OPlague", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/VentuSample", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/DAK", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/Kaskad", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/Ynifed", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/MEMENTO", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/SAM", "enabled": true, "base_branches": ["main"] },
-    { "repo": "Ivan-VHS/Kungen", "enabled": true, "base_branches": ["main"] }
+    {
+      "repo": "Ivan-VHS/Pytyliki",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/Reaper",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/OPlague",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/VentuSample",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/DAK",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/Kaskad",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/Ynifed",
+      "enabled": false,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "UNAVAILABLE",
+      "observed_at": "2026-12-25",
+      "reason": "GitHub API returned 404; keep this reference but disable fleet automation until access is restored and verified."
+    },
+    {
+      "repo": "Ivan-VHS/MEMENTO",
+      "enabled": false,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "UNAVAILABLE",
+      "observed_at": "2026-12-25",
+      "reason": "GitHub API returned 404; keep this reference but disable fleet automation until access is restored and verified."
+    },
+    {
+      "repo": "Ivan-VHS/SAM",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    },
+    {
+      "repo": "Ivan-VHS/Kungen",
+      "enabled": true,
+      "base_branches": [
+        "main"
+      ],
+      "availability": "AVAILABLE",
+      "observed_at": "2026-12-25"
+    }
   ]
 }

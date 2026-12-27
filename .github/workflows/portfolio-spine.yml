@@ -22,6 +22,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Python for portfolio contract checks
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Validate portfolio JSON Schema syntax
+        run: python -m json.tool .architecture/ecosystem-portfolio.v2.schema.json > /dev/null
+      - name: Validate portfolio, identities, contracts and producer-consumer graph
+        run: python tools/validate_ecosystem_portfolio.py
+      - name: Run portfolio regression tests
+        run: python -m unittest discover -s tests -p 'test_ecosystem_portfolio.py' -v
       - name: Run shared portfolio spine action
         uses: Ivan-VHS/DAK/.github/actions/portfolio-spine@a3ce929afd1af43da2cfb7f55b40ec8ee8ce8647
         with:

@@ -1,0 +1,29 @@
+{
+  "schema_version": "ivan-vhs.ecosystem-component.v1",
+  "component_id": "sam.merge-control-plane",
+  "repository": "Ivan-VHS/SAM",
+  "component_version": "1.0.0",
+  "contract": "ivan-vhs.ecosystem-portfolio/v2",
+  "compatibility_profile": "ivan-vhs.ecosystem-portfolio/v2",
+  "runtime": {
+    "repository": "Ivan-VHS/SAM",
+    "ref": "self"
+  },
+  "requires": [
+    {
+      "component_id": "reaper.control-plane",
+      "version": "1.0.0",
+      "mode": "ci_conformance_only"
+    }
+  ],
+  "contract_file": ".architecture/ecosystem-portfolio.v2.json",
+  "test_file": "tests/test_ecosystem_portfolio.py",
+  "workflow_file": ".github/workflows/portfolio-spine.yml",
+  "release_channel": "active",
+  "capabilities": [
+    "portfolio-registry",
+    "producer-consumer-map",
+    "contract-version-pinning",
+    "integration-evidence-validation"
+  ]
+}
