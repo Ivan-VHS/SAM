@@ -17,3 +17,7 @@ Reaper is the canonical readable policy and language-semantics owner. SAM consum
 ## Cross-repository code standard
 
 Follow the [Reaper Ecosystem Repository Integration v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/ECOSYSTEM_REPOSITORY_INTEGRATION_V1.md) and [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md). Preserve each language's idioms, APIs, serialization and tests. Do not mass-format, mass-rename or add production language controllers solely for uniformity.
+
+## Continuity doctrine (mandatory)
+
+The [Continuity Doctrine v1](docs/CONTINUITY_DOCTRINE_V1.md) is normative for this repository. **C001–C100 are mandatory**: every control must be classified truthfully in the evidence ledger, with executable verification assigned before a control is claimed as partial or implemented. A planned control is not evidence of implementation; do not promote its status without a passing check and traceable evidence.
