@@ -55,7 +55,7 @@ int main()
     pr.approvals = 0;
     check(!evaluate_can_queue(pr).allowed, "approval floor remains at least one");
 
-    auto pr = eligible();
+    pr = eligible();
     pr.ci_green = false;
     check(!evaluate_can_queue(pr).allowed, "red CI rejects queue admission");
 
