@@ -1,0 +1,96 @@
+/* SAM Control Room · 2027 visual system
+ * Evidence remains primary: this layer changes presentation only.
+ * Fixture data stays explicitly labelled; no GitHub operations are implied.
+ */
+:root {
+  color-scheme: dark;
+  --canvas: #080808;
+  --surface: #141414;
+  --raised: #202020;
+  --glass: #171717;
+  --line: #4B4B4B;
+  --text: #FFFFFF;
+  --secondary: #E9E9E9;
+  --muted: #C5C5C5;
+  --accent: #FFD600;
+  --accent-hover: #FFE66E;
+  --good: #91C99D;
+  --bad: #E08A82;
+  --info: #B5C8D8;
+  --sam-edge: rgba(255,255,255,.16);
+}
+html, body { background: var(--canvas); color: var(--text); }
+body {
+  background:
+    linear-gradient(135deg, rgba(255,214,0,.035), transparent 36rem),
+    var(--canvas);
+}
+.shell {
+  width: min(1760px, calc(100vw - 24px));
+  min-height: min(100vh, 1080px);
+  margin-inline: auto;
+  border-inline: 1px solid rgba(255,214,0,.16);
+}
+.sidebar {
+  background: #101010;
+  border-right: 1px solid var(--line);
+}
+.brand-mark { border-radius: 9px; background: var(--accent); color: #080808; }
+.nav { min-height: 42px; border: 1px solid transparent; }
+.nav:hover, .nav.active {
+  background: rgba(255,214,0,.10);
+  border-color: rgba(255,214,0,.30);
+  color: #FFFFFF;
+}
+.nav.active { box-shadow: inset 3px 0 0 var(--accent); }
+.topbar {
+  background: rgba(8,8,8,.96);
+  border-bottom: 1px solid rgba(255,214,0,.22);
+  backdrop-filter: blur(12px);
+}
+.page { width: min(100%, 1660px); padding: clamp(20px, 2.5vw, 38px); }
+.hero { align-items: flex-end; gap: 24px; }
+.hero h1 { font-size: clamp(2.3rem, 4.8vw, 4.2rem); letter-spacing: -.055em; }
+.metric, .card, .audit-card {
+  border: 1px solid var(--sam-edge);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1A1A1A, #101010);
+  box-shadow: 0 14px 34px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.035);
+}
+.metric { padding: 17px 18px; }
+.metric strong { letter-spacing: -.04em; }
+.work-grid { align-items: start; gap: 14px; }
+.card { padding: 18px; }
+.table-wrap { border: 1px solid var(--sam-edge); border-radius: 12px; }
+th { color: #D4D4D4; background: #191919; }
+td { border-bottom-color: rgba(255,255,255,.09); }
+tbody tr:hover { background: rgba(255,214,0,.055); }
+.gate {
+  border: 1px solid rgba(255,255,255,.14);
+  background: #191919;
+  border-radius: 11px;
+}
+.status, .pill, .mode { border-radius: 999px; }
+.button, .icon-btn, .profile {
+  min-height: 38px;
+  border-color: rgba(255,255,255,.2);
+}
+.button.primary {
+  color: #080808;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.button.primary:hover { background: var(--accent-hover); }
+.fail-closed { border-color: rgba(255,214,0,.48); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .shell { width: 100%; border: 0; }
+  .page { padding: 18px 14px 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
