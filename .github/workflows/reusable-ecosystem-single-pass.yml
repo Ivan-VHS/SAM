@@ -4,9 +4,26 @@ on:
   workflow_call:
     inputs:
       control-plane-ref:
-        description: Immutable SAM commit containing the shared contracts and build policy.
+        description: Expected immutable SAM control-plane commit SHA-256.
         required: true
         type: string
+      caller-repository:
+        description: Repository that invoked this reusable workflow.
+        required: true
+        type: string
+      caller-ref:
+        description: Branch or pull-request head ref to check out.
+        required: true
+        type: string
+      caller-sha:
+        description: Expected commit of the invoking repository.
+        required: true
+        type: string
+      caller-object-format:
+        description: Git object format used by the invoking repository.
+        required: false
+        type: string
+        default: sha1
 
 permissions:
   contents: read
@@ -21,34 +38,52 @@ jobs:
       matrix:
         rid: [win-x64, linux-x64]
     steps:
+      - name: Configure Git object format for the caller
+        run: git config --global init.defaultObjectFormat "${{ inputs.caller-object-format }}"
+
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ inputs.caller-repository }}
+          ref: ${{ inputs.caller-ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Verify the triggering pull request revision
-        if: github.event_name == 'pull_request'
+      - name: Verify the exact calling repository revision
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_SHA: ${{ inputs.caller-sha }}
         run: |
           set -euo pipefail
           actual_sha="$(git rev-parse HEAD)"
           if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            printf 'Expected caller commit %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
             exit 1
           fi
+
+      - name: Configure Git object format for the SAM control plane
+        run: git config --global init.defaultObjectFormat sha256
 
       - name: Check out the pinned SAM control plane
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: ${{ inputs.control-plane-ref }}
+          ref: main
           path: .ecosystem-control-plane
           persist-credentials: false
+
+      - name: Verify the immutable SAM control-plane commit
+        working-directory: .ecosystem-control-plane
+        shell: bash
+        env:
+          EXPECTED_CONTROL_PLANE_SHA: ${{ inputs.control-plane-ref }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_CONTROL_PLANE_SHA" ]]; then
+            printf 'Expected SAM control-plane commit %s, checked out %s\n' "$EXPECTED_CONTROL_PLANE_SHA" "$actual_sha" >&2
+            exit 1
+          fi
 
       - name: Set up .NET 10 LTS
         uses: actions/setup-dotnet@v4
@@ -122,34 +157,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
+      - name: Configure Git object format for the caller
+        run: git config --global init.defaultObjectFormat "${{ inputs.caller-object-format }}"
+
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ inputs.caller-repository }}
+          ref: ${{ inputs.caller-ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Verify the triggering pull request revision
-        if: github.event_name == 'pull_request'
+      - name: Verify the exact calling repository revision
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_SHA: ${{ inputs.caller-sha }}
         run: |
           set -euo pipefail
           actual_sha="$(git rev-parse HEAD)"
           if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            printf 'Expected caller commit %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
             exit 1
           fi
+
+      - name: Configure Git object format for the SAM control plane
+        run: git config --global init.defaultObjectFormat sha256
 
       - name: Check out the pinned SAM control plane
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: ${{ inputs.control-plane-ref }}
+          ref: main
           path: .ecosystem-control-plane
           persist-credentials: false
+
+      - name: Verify the immutable SAM control-plane commit
+        working-directory: .ecosystem-control-plane
+        shell: bash
+        env:
+          EXPECTED_CONTROL_PLANE_SHA: ${{ inputs.control-plane-ref }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_CONTROL_PLANE_SHA" ]]; then
+            printf 'Expected SAM control-plane commit %s, checked out %s\n' "$EXPECTED_CONTROL_PLANE_SHA" "$actual_sha" >&2
+            exit 1
+          fi
 
       - name: Install native build tools
         run: |
