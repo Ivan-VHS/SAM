@@ -3,7 +3,7 @@
 **Version:** 1.0  
 **Status:** target architecture / migration blueprint  
 **Target public domain operations:** **12** (within the portfolio standard of 4–40)  
-**Primary implementation:** undefined
+**Primary implementation:** Go 1.22 merge orchestrator with Reaper workflow adapters
 
 ## 1. Objective and scope
 
@@ -142,6 +142,8 @@ Rules:
 | 3 — facade routing | Implement the 12-operation API and route CLI/GUI/API through it. Keep compatibility wrappers. | Every legacy entry point maps to exactly one core operation. |
 | 4 — verification | Add unit, contract, integration, property/fuzz, security and reproducible-build checks. | Relevant CI matrix is green on the exact PR head SHA. |
 | 5 — deprecation | Mark wrappers deprecated only after downstream callers move; remove them only in a separately reviewed breaking release. | Deprecation telemetry or repository-wide search confirms no supported consumers remain. |
+
+**Inventory status:** the source-file groupings above are an initial ownership map, not a completed exported-symbol/call-site census. Before declaring compression complete, Wave 0 must enumerate actual exported functions, command handlers, GUI callbacks, scripts and workflow entry points and record each mapping in the symbol-level ledger. Do not infer that every helper in a listed file is already routed through the facade.
 
 ## 8. Traceability and acceptance
 
