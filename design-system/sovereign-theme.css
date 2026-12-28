@@ -1,0 +1,62 @@
+/* Sovereign Interface System 1.0.0 — web-surface adapter.
+   Native applications map the same semantic tokens to native controls. */
+:root {
+  color-scheme: dark;
+  --sv-canvas: #0A0A0A;
+  --sv-surface: #1A1A1A;
+  --sv-surface-raised: #2A2A2A;
+  --sv-border: #383838;
+  --sv-text: #FFFFFF;
+  --sv-text-secondary: #8A8A8A;
+  --sv-accent: #D4AF37;
+  --sv-accent-creative: #6B46C1;
+  --sv-success: #16A34A;
+  --sv-warning: #F97316;
+  --sv-error: #DC2626;
+  --sv-info: #3B82F6;
+  --sv-font-ui: Inter, "Segoe UI", "SF Pro", "Noto Sans", sans-serif;
+  --sv-font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  --sv-space-1: 8px;
+  --sv-space-2: 16px;
+  --sv-space-3: 24px;
+  --sv-space-4: 32px;
+  --sv-radius: 4px;
+  --sv-header-height: 56px;
+  --sv-sidebar-width: 240px;
+  --sv-sidebar-compact: 48px;
+  --sv-motion-fast: 150ms;
+  --sv-motion-panel: 300ms;
+}
+.sv-app { min-height: 100%; background: var(--sv-canvas); color: var(--sv-text); font: 400 16px/1.5 var(--sv-font-ui); }
+.sv-app :where(button, input, select, textarea) { font: inherit; }
+.sv-app :where(code, pre, .sv-mono) { font-family: var(--sv-font-mono); }
+.sv-shell { display: grid; grid-template-columns: var(--sv-sidebar-width) minmax(0, 1fr); min-height: 100vh; }
+.sv-sidebar { background: var(--sv-surface); border-right: 1px solid var(--sv-border); min-width: 0; }
+.sv-header { min-height: var(--sv-header-height); display: flex; align-items: center; gap: var(--sv-space-2); padding: 0 var(--sv-space-2); background: var(--sv-surface); border-bottom: 1px solid var(--sv-border); }
+.sv-main { min-width: 0; padding: var(--sv-space-3); }
+.sv-panel, .sv-card { background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: var(--sv-space-2); }
+.sv-button { min-height: 36px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 7px 12px; background: var(--sv-surface-raised); color: var(--sv-text); cursor: pointer; transition: background var(--sv-motion-fast) ease-out, border-color var(--sv-motion-fast) ease-out, transform var(--sv-motion-fast) ease-out; }
+.sv-button:hover { border-color: var(--sv-accent); }
+.sv-button:active { transform: translateY(1px); }
+.sv-button--primary { background: var(--sv-accent); border-color: var(--sv-accent); color: #0A0A0A; font-weight: 600; }
+.sv-button--secondary { background: transparent; }
+.sv-button--danger { background: var(--sv-error); border-color: var(--sv-error); color: #FFFFFF; }
+.sv-button:disabled, .sv-button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; }
+.sv-input { width: 100%; min-height: 36px; box-sizing: border-box; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 7px 10px; background: var(--sv-canvas); color: var(--sv-text); }
+.sv-input::placeholder { color: var(--sv-text-secondary); }
+.sv-tab[aria-selected="true"], .sv-nav-item[aria-current="page"] { color: var(--sv-text); box-shadow: inset 0 -2px 0 var(--sv-accent); }
+.sv-muted { color: var(--sv-text-secondary); }
+.sv-status--success { color: var(--sv-success); }
+.sv-status--warning { color: var(--sv-warning); }
+.sv-status--error { color: var(--sv-error); }
+.sv-status--info { color: var(--sv-info); }
+.sv-app :where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--sv-accent); outline-offset: 2px; }
+@media (max-width: 1024px) { .sv-shell { grid-template-columns: var(--sv-sidebar-compact) minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .sv-shell { display: block; }
+  .sv-sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: min(84vw, 280px); }
+  .sv-main { padding: var(--sv-space-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-app *, .sv-app *::before, .sv-app *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
