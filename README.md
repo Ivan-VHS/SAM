@@ -1,73 +1,95 @@
-# SAM — Safe Auto-Merge
+# SAM — SAFE AUTO-MERGE
 
-<p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
-<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)</p>
+<p align="center"><strong>POLICY-FIRST GITHUB DELIVERY / GUARDED ACTUATION</strong></p>
+<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
+<p align="center"><sub>SOVEREIGN EDITION 2027 · POLICY-FIRST DELIVERY CONTROL</sub></p>
 
-<p align="center"><img src="docs/uiux/hero.svg" alt="SAM visual identity and control-plane preview" width="100%"></p>
-<p align="center"><sub>Concept preview, not a live operational dashboard.</sub></p>
+## 1. 🜏 ONTOLOGICAL CONTRACT
 
-[Project Atlas](https://cdn.jsdelivr.net/gh/Ivan-VHS/SAM@main/PROJECT_ATLAS.html) · [Manifest](project-atlas/atlas.json) · [Atlas builder](tools/project_atlas.py)
+SAM is a guarded GitHub delivery control plane: it evaluates pull-request eligibility, plans merge queues, records decisions, and reconciles remote merge state without taking authority away from GitHub branch protection.
 
-## Overview
+## 2. ⚔️ SOVEREIGNTY DECLARATION
 
-SAM evaluates pull-request eligibility, plans merge queues, records idempotent decisions, and reconciles GitHub-side merge state. It is designed as a controlled automation layer: policy evaluation is explicit, rejected transitions remain auditable, and GitHub remains the system that enforces repository protections. Reaper remains the canonical owner of readable merge policy, while SAM provides the operational control plane and guarded actuator path.
+The policy engine and queue logic are locally inspectable, but real pull-request actuation depends on GitHub API access and repository permissions. The project does not provide an offline merge service or bypass GitHub review, checks, branch protection, or account authorization.
 
-## Capabilities
+## 3. 🩸 BLOOD PACT SPEC
 
-- Fail-closed eligibility checks for required reviews and status checks.
-- Merge-queue planning with conflict awareness and auditable decision receipts.
-- Reconciliation of GitHub-side auto-merge and pull-request state.
-- A single production GitHub actuator with least-privilege permissions.
-- 133 Reaper productivity actions across repository, PR, policy, CI, review, queue, audit, and delivery workflows.
-- Reaper Capability Forge with 6,448 addressable actions across 64 operational domains, bounded pagination, and one guarded auto-merge request path.
+- Fail closed when required review/check evidence is missing or stale.
+- Never treat a request-accepted response as a completed merge.
+- Keep an idempotency boundary around side-effecting GitHub operations.
+- Preserve decision receipts and reconciliation evidence.
+- GitHub branch protection remains authoritative.
 
-## Decision lifecycle
+## 4. 🔮 STAGE Ω ROADMAP
 
-A pull request enters the process with its base/head identity and available review and CI evidence. SAM evaluates all configured requirements, records why a candidate is eligible or blocked, and places only eligible work into the queue. Before requesting auto-merge, the actuator checks the authorization boundary and sends the request through the configured GitHub integration. Reconciliation then reads the host state; a request is not reported as a completed merge until GitHub confirms that state.
+Current: policy gate, merge queue planning, one guarded GitHub actuator, and remote-state reconciliation. Next: stronger decision receipts, cross-repository policy visibility, and queue observability. Ω: a verifiable delivery ledger from policy evaluation to confirmed host state; no bypass lane and no silent merge.
 
-1. Identify the exact pull request revision and target branch.
-2. Load required review and CI evidence; reject missing or stale evidence.
-3. Evaluate the versioned policy and persist an auditable decision.
-4. Submit one authorized, idempotent GitHub auto-merge request.
-5. Reconcile the remote state and report only what GitHub confirms.
+## 5. ⚙️ BOOTSTRAP CHAIN
 
-A merge queue should be observable and explainable. For each candidate, operators need to see the revision being evaluated, outstanding requirements, blockers, queue position, authorization result, GitHub request state, and final host state. These records let a maintainer distinguish a blocked pull request from a failed API request or a request that GitHub accepted but has not yet completed.
-
-## Architecture and trust boundaries
-
-SAM separates policy inputs, eligibility evaluation, queue planning, action authorization, GitHub requests, and result reconciliation. The merge gate is fail-closed: missing or inconclusive evidence does not become approval. Reaper owns the human-readable policy and change-impact analysis; SAM translates approved decisions into bounded GitHub operations. GitHub remains authoritative for branch protection, review requirements, status checks, and the final merge state.
-
-## Audit and reconciliation
-
-Keep every decision traceable to the exact pull-request revision, base branch, required checks, review state, and policy revision. Treat missing permissions, unavailable API data, stale status, and conflicting evidence as blockers rather than inferred approval. Preserve idempotency keys and action receipts so retries do not duplicate a side effect. Check the final GitHub pull-request state after every request; never infer success from an accepted API call alone.
-
-Use a dedicated GitHub installation with only the permissions required by the actuator. Test policy decisions with fixtures and negative cases before enabling writes. A dry-run or mock test does not establish that the production token, installation, or repository rules are correctly configured.
-
-## Quick checks
+SAM consumes Reaper policy/impact contracts and calls the configured GitHub integration. The documented audit route is Make-based; no self-hosting compiler or dependency-free binary is claimed.
 
 ~~~sh
 make fleet-audit
 make test-ecosystem-audit
 ~~~
 
-## Safety and limitations
+## 6. 🛡️ THREAT MODEL MATRIX
 
-SAM requests GitHub auto-merge; it does not immediately merge pull requests or bypass branch protection, approvals, or required checks. GitHub enforces repository rules and may leave a request pending until requirements are satisfied. Queue planning is not a guarantee that future merge conflicts will not arise. The counts of actions describe addressable capabilities, not a promise that every action is enabled for every repository or account.
+| Threat surface | Control / response | Limit |
+|---|---|---|
+Missing/stale review or CI evidence,Fail closed; record the exact blocker.,Never infer approval from missing data.,Duplicate delivery / retry,Use idempotency keys and action receipts.,Exactly-once remote semantics cannot be assumed without host confirmation.,Merge request accepted but pending,Reconcile pull-request state from GitHub.,Accepted API request is not a completed merge.,Privilege or branch-rule bypass,Use least privilege; GitHub protections remain enabled.,SAM does not bypass required approvals or checks.
 
-Do not place production credentials in test fixtures or documentation. Use the least-privilege GitHub installation and review repository settings separately from application policy.
+## 7. 📐 CONFORMANCE VECTORS
 
-## Engineering quality
+Run the documented fleet audit and ecosystem tests, then verify the matching CI run. Test allow/deny conditions and reconciliation with fixtures before authorizing writes.
 
-Tests should cover eligible and ineligible pull requests, missing reviews, failed or stale checks, stale head commits, permission denial, API timeouts, duplicate delivery, and reconciliation after a pending request. The decision receipt should make the reason for each allow or deny result inspectable.
+~~~sh
+make fleet-audit
+make test-ecosystem-audit
+~~~
 
-## Contributing
+The commands define a verification route, not a universal pass-rate promise. Check CI for the exact commit.
 
-Changes to merge policy must update the canonical Reaper contract and SAM's corresponding validation tests. Changes to the GitHub actuator must preserve least privilege, explicit authorization, idempotency, and result reconciliation. Add negative tests for missing reviews, failed checks, stale revisions, permission errors, and repeated requests. Never add a credential to source control. Describe whether a test used fixtures, a mock API, or a real GitHub repository.
+## 8. 🗣️ ERROR DIALECT
 
-## Documentation
+Preserve policy decision, PR number/revision, base/head, check and review evidence, GitHub API response, and reconciliation result. Use stable codes only where implementation defines them; no synthetic global error dialect is imposed.
 
-[133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Reaper change-impact integration](reaper-ops/change_impact.rpr) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
+Preserve policy result, pull-request revision, check/review evidence, GitHub response, and reconciliation state. Distinguish blocked, pending, rejected, and merged outcomes.
+
+## 9. 🧬 ABI / TYPE ALGEBRA
+
+`contracts/merge_gate.v1.json` defines the merge-gate contract. Reaper owns the human-readable policy and change-impact layer; SAM owns guarded actuation and queue/reconciliation. GitHub remains the authority for branch rules and final merge state.
+
+## 10. ⏳ TEMPORAL ANCHOR
+
+- Anchor date: **2026-12-28**
+- Baseline commit: `292b83dc0822d9a6777327855a698127624fe8cb6303e8b40b0a4eb1e4cb3fff`
+- Git tree object: `6cc48bb08b37a43d0c6adcbf677a809ad1e4f79ffe9ae06c68827036ead186cc`
+
+Commit and Git tree IDs identify the exact baseline snapshot; they are native Git object IDs, not a fabricated SHA-3 digest or signed-release claim.
+
+## 11. 🎭 AESTHETIC ARCHETYPE
+
+Dark Architect / Command Rail: black-on-graphite control surface, severe status typography, narrow signal colours, evidence-first tables, and clear separation between planned, requested, pending, blocked, and merged states.
+
+## 12. 🔄 ECOSYSTEM SYMBIOSIS
+
+Reaper supplies policy and impact intelligence. SAM turns authorized decisions into GitHub requests. The ecosystem contract does not transfer repository ownership or override GitHub protection rules.
+
+## 13. 🪦 ANTI-PATTERNS GRAVEYARD
+
+No direct merge bypass. No fabricated approvals. No treating HTTP success as merge completion. No hidden credentials in source. No retry without idempotency. No claiming every catalogued action is enabled for every repository.
+
+## 14. 📜 LICENSE AS COVENANT
+
+Apache License 2.0. Preserve LICENSE, NOTICE, and third-party notices. The README does not add restrictions beyond the actual license.
+
+## 15. ✍️ AUTHORIAL SIGNATURE
+
+Repository owner / maintainer handle: `Ivan-VHS`. No personal GPG fingerprint is asserted; verify signed commits through GitHub metadata.
+
+**Maintainer seal:** Ivan-VHS · SAM · Sovereign Edition 2027
 
 ---
 
-<p align="center"><sub>SAM · Safe Auto-Merge · Policy-first delivery automation · Four languages</sub></p>
+<p align="center"><sub>Fail closed. Act once. Reconcile before claiming success.</sub></p>
