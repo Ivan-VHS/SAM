@@ -32,8 +32,8 @@ DEFAULT_POLICY = ROOT / ".github" / "auto-merge-omega-policy.v1.json"
 def load_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise ValueError(f"cannot read {path}: {exc}") from exc
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"cannot read valid UTF-8 JSON from {path}: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON in {path}:{exc.lineno}:{exc.colno}: {exc.msg}") from exc
 
@@ -49,8 +49,8 @@ def load_yaml(path: Path) -> Any:
 
     try:
         return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    except (OSError, yaml.YAMLError) as exc:
-        raise ValueError(f"invalid workflow YAML in {path}: {exc}") from exc
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        raise ValueError(f"invalid UTF-8 workflow YAML in {path}: {exc}") from exc
 
 
 def inspect_repository(repo: Path) -> dict[str, Any]:
