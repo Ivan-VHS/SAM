@@ -1,0 +1,96 @@
+{
+  "name": "Sovereign Interface System",
+  "id": "sis-ui-001",
+  "version": "1.0.0",
+  "status": "normative",
+  "theme": "dark-default",
+  "color": {
+    "canvas": "#0A0A0A",
+    "surface": "#1A1A1A",
+    "surfaceRaised": "#2A2A2A",
+    "border": "#383838",
+    "textPrimary": "#FFFFFF",
+    "textSecondary": "#8A8A8A",
+    "accentPrimary": "#D4AF37",
+    "accentCreative": "#6B46C1",
+    "success": "#16A34A",
+    "warning": "#F97316",
+    "error": "#DC2626",
+    "info": "#3B82F6"
+  },
+  "typography": {
+    "ui": [
+      "Inter",
+      "Segoe UI",
+      "SF Pro",
+      "Noto Sans",
+      "sans-serif"
+    ],
+    "technical": [
+      "JetBrains Mono",
+      "Fira Code",
+      "Cascadia Code",
+      "Consolas",
+      "monospace"
+    ],
+    "sizePx": {
+      "display": 32,
+      "section": 24,
+      "body": 16,
+      "secondary": 14,
+      "metadata": 12
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600
+    }
+  },
+  "spacingPx": {
+    "base": 8,
+    "small": 8,
+    "medium": 16,
+    "large": 24,
+    "xlarge": 32,
+    "xxlarge": 48
+  },
+  "radiusPx": {
+    "standard": 4,
+    "control": 4,
+    "panel": 4
+  },
+  "layoutPx": {
+    "sidebarExpanded": 240,
+    "sidebarCompact": 48,
+    "headerHeight": 56,
+    "minimumEssentialText": 12
+  },
+  "iconPx": {
+    "dense": 16,
+    "default": 24,
+    "feature": 32,
+    "stroke": 1.5
+  },
+  "motionMs": {
+    "micro": 150,
+    "panel": 300,
+    "workspaceMaximum": 500
+  },
+  "breakpointsPx": {
+    "mobileMax": 767,
+    "tabletMax": 1024,
+    "wideMin": 1440
+  },
+  "interaction": {
+    "commandPalette": "Ctrl+K",
+    "sidebarToggle": "Ctrl+B",
+    "dismiss": "Escape",
+    "uiTelemetryMaxFps": 60
+  },
+  "accessibility": {
+    "target": "WCAG 2.2 AA",
+    "colorAloneForStatus": false,
+    "keyboardRequired": true,
+    "reducedMotionRequired": true
+  }
+}
