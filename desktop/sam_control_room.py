@@ -28,15 +28,22 @@ def conventional_title(title: object) -> bool:
 def eligibility(pr: object) -> tuple[bool, str]:
     if not isinstance(pr, dict):
         return False, "Invalid record"
+    raw_labels = pr.get("labels", [])
+    labels = raw_labels if isinstance(raw_labels, list) else []
+    try:
+        approvals = int(pr.get("approvals", 0) or 0)
+        required_approvals = max(1, int(pr.get("requiredApprovals", 0) or 0))
+    except (TypeError, ValueError, OverflowError):
+        return False, "Invalid approval count"
     gates = (
         (bool(pr.get("open")), "PR is not open"),
         (not bool(pr.get("draft")), "Draft PR"),
         (bool(pr.get("checksPresent")), "Required checks are missing"),
         (bool(pr.get("ciGreen")), "CI is not green"),
         (bool(pr.get("threadsResolved")), "Review threads remain unresolved"),
-        (int(pr.get("approvals", 0) or 0) >= max(1, int(pr.get("requiredApprovals", 0) or 0)), "Approval threshold not met"),
+        (approvals >= required_approvals, "Approval threshold not met"),
         (bool(pr.get("autoMergeIntent")), "Auto-merge intent is missing"),
-        (not any(str(label).lower() in BLOCKING_LABELS for label in pr.get("labels", []) if isinstance(pr.get("labels", []), list)), "Blocking label is present"),
+        (not any(str(label).lower() in BLOCKING_LABELS for label in labels), "Blocking label is present"),
         (conventional_title(pr.get("title")), "Title is not conventional"),
     )
     for passed, reason in gates:
