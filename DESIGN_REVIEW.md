@@ -116,3 +116,10 @@ Blockers:
 Decision: APPROVE / REQUEST CHANGES
 Reviewer:
 ```
+
+
+## 6. UI non-regression firewall
+
+The detailed mandatory standard is [UI_NON_REGRESSION_POLICY_V1.md](docs/UI_NON_REGRESSION_POLICY_V1.md). For every visible UI addition or modification, attach a screenshot of the running application for the changed screen/state and complete DR-01…DR-08. A static concept image is not implementation evidence. A screenshot is not required for deletion-only cleanup or non-visual documentation/policy edits.
+
+The `design-review-gate` runs `.github/scripts/ui_quality_gate.py`. It rejects retired Pytyliki workstation source paths and screen fingerprints, requires review attestations and live screenshot evidence for visible UI changes, and runs a self-test on every PR.
