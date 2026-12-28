@@ -26,10 +26,16 @@ Current: policy gate, merge queue planning, one guarded GitHub actuator, and rem
 
 ## 5. ⚙️ BOOTSTRAP CHAIN
 
-SAM consumes Reaper policy/impact contracts and calls the configured GitHub integration. The documented audit route is Make-based; no self-hosting compiler or dependency-free binary is claimed.
+SAM is launched as one application: `python -m sam` opens the local Control Center, while the same entry point routes read-only policy, diagnostics and fleet-inspection commands to the canonical `samctl` implementation. The GitHub auto-merge request path remains guarded and is not exposed as an implicit UI action.
 
 ~~~sh
-make fleet-audit
+python -m sam                       # one local Control Center
+python -m sam verify                # workflow-contract verification
+python -m sam audit                 # alias for workflow-contract verification
+python -m sam doctor                # local tooling diagnostics
+python -m sam fleet-list            # configured repository list
+python -m sam fleet-audit           # local fleet hygiene audit
+python -m sam fleet-dry-run         # safe auto-merge eligibility preview
 make test-ecosystem-audit
 ~~~
 
