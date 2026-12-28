@@ -141,7 +141,7 @@ bool can_use_repository_permissions(
     const RepositoryPermissionPolicy& policy,
     const std::string& merge_method)
 {
-    return policy.auto_merge_enabled &&
+    return policy.auto_merge_enabled && !policy.force_push_enabled &&
         std::any_of(
             policy.allowed_merge_methods.begin(),
             policy.allowed_merge_methods.end(),
