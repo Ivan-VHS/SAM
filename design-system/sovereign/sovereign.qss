@@ -1,0 +1,16 @@
+/* Sovereign Qt Widgets theme; load via QApplication::setStyleSheet(). */
+QWidget{color:#F5F6F4;background:#08090B;font-family:"Segoe UI";font-size:10pt}
+QMainWindow,QDialog{background:#08090B}
+QFrame,QGroupBox,QTabWidget::pane{background:#111417;border:1px solid #343A40;border-radius:10px}
+QLabel{color:#F5F6F4;background:transparent}
+QPushButton,QToolButton{min-height:34px;padding:5px 13px;color:#F5F6F4;background:#171B1F;border:1px solid #343A40;border-radius:6px}
+QPushButton:hover,QToolButton:hover{border-color:#F4D34E;background:#20252A}
+QPushButton[primary="true"]{color:#101113;background:#F4D34E;border-color:#F4D34E;font-weight:700}
+QLineEdit,QTextEdit,QPlainTextEdit,QComboBox,QSpinBox,QDoubleSpinBox{min-height:30px;padding:5px 8px;color:#F5F6F4;background:#111417;border:1px solid #343A40;border-radius:6px;selection-background-color:#665A25}
+QTreeView,QTableView,QListView{color:#F5F6F4;background:#111417;alternate-background-color:#171B1F;border:1px solid #343A40;selection-background-color:#3B3520}
+QHeaderView::section{padding:7px 10px;color:#A4ACB0;background:#171B1F;border:0;border-bottom:1px solid #343A40;font-weight:700}
+QTabBar::tab{min-height:28px;padding:5px 13px;color:#A4ACB0;background:#111417;border:1px solid #343A40}
+QTabBar::tab:selected{color:#F4D34E;background:#171B1F;border-bottom:2px solid #F4D34E}
+QProgressBar{color:#F5F6F4;background:#20252A;border:1px solid #343A40;border-radius:5px;text-align:center}
+QProgressBar::chunk{background:#F4D34E;border-radius:4px}
+QScrollBar:vertical{width:10px;background:#08090B} QScrollBar::handle:vertical{min-height:24px;background:#343A40;border-radius:5px}
