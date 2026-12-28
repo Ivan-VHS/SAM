@@ -17,7 +17,10 @@ type PR struct {
 	Title string
 }
 
+const maxEvaluateRequestBytes int64 = 1 << 20
+
 type evaluateRequest struct {
+	RequestID         string   `json:"request_id"`
 	Repo              string   `json:"repo"`
 	ID                string   `json:"id"`
 	Title             string   `json:"title"`
@@ -34,7 +37,8 @@ type evaluateRequest struct {
 
 type commandResult struct {
 	Schema   string                `json:"schema"`
-	OK       bool                  `json:"ok"`
+	OK        bool                  `json:"ok"`
+	RequestID string                `json:"request_id,omitempty"`
 	Decision *mergegate.GateDecision `json:"decision,omitempty"`
 	Error    *string               `json:"error,omitempty"`
 }
@@ -43,22 +47,34 @@ type commandResult struct {
 // Invalid input and denied requests both return exit code 2; only an eligible request
 // returns zero. The JSON response distinguishes malformed input from a policy denial.
 func evaluateCommand(input io.Reader, output io.Writer) int {
-	decoder := json.NewDecoder(input)
+	if input == nil || output == nil {
+		return 2
+	}
+	limited := &io.LimitedReader{R: input, N: maxEvaluateRequestBytes + 1}
+	decoder := json.NewDecoder(limited)
 	decoder.DisallowUnknownFields()
 
 	var request evaluateRequest
 	if err := decoder.Decode(&request); err != nil {
-		return writeCommandError(output, fmt.Sprintf("invalid request: %v", err))
+		return writeCommandError(output, "", fmt.Sprintf("invalid request: %v", err))
 	}
 
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
 		if err == nil {
-			return writeCommandError(output, "request must contain exactly one JSON object")
+			return writeCommandError(output, request.RequestID, "request must contain exactly one JSON object")
 		}
-		return writeCommandError(output, fmt.Sprintf("invalid trailing data: %v", err))
+		return writeCommandError(output, request.RequestID, fmt.Sprintf("invalid trailing data: %v", err))
 	}
 
+	if limited.N == 0 {
+		return writeCommandError(output, request.RequestID, "request exceeds the 1 MiB limit")
+	}
+	if len(request.RequestID) > 128 || strings.IndexFunc(request.RequestID, func(r rune) bool {
+		return r < 0x20 || r == 0x7f
+	}) >= 0 {
+		return writeCommandError(output, "", "request_id must contain at most 128 printable bytes")
+	}
 	if strings.TrimSpace(request.Repo) == "" ||
 		strings.TrimSpace(request.ID) == "" ||
 		strings.TrimSpace(request.Title) == "" {
@@ -81,8 +97,9 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	})
 
 	result := commandResult{
-		Schema:   "sam.merge-decision.v1",
-		OK:       true,
+		Schema:    "sam.merge-decision.v1",
+		OK:        true,
+		RequestID: request.RequestID,
 		Decision: &decision,
 	}
 	if err := json.NewEncoder(output).Encode(result); err != nil {
@@ -94,10 +111,11 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	return 0
 }
 
-func writeCommandError(output io.Writer, message string) int {
+func writeCommandError(output io.Writer, requestID, message string) int {
 	result := commandResult{
-		Schema: "sam.merge-decision.v1",
-		OK:     false,
+		Schema:    "sam.merge-decision.v1",
+		OK:        false,
+		RequestID: requestID,
 		Error:  &message,
 	}
 	if err := json.NewEncoder(output).Encode(result); err != nil {
@@ -111,6 +129,9 @@ func writeCommandError(output io.Writer, message string) int {
 func BisectBatch(prs []PR, testFn func(batch []PR) bool) (*PR, int, error) {
 	if testFn == nil {
 		return nil, 0, errors.New("test function is required")
+	}
+	if len(prs) > 4096 {
+		return nil, 0, errors.New("bisection batch exceeds the 4096-PR limit")
 	}
 	if len(prs) == 0 {
 		return nil, 0, nil
