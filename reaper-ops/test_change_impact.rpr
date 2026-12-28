@@ -1,0 +1,31 @@
+import "change_impact.rpr" as impact
+
+make modules := [
+    ["compiler", ["reaper/parser.py", "reaper/typecheck.py"], "critical"],
+    ["studio", ["reaper/desktop.py"], "normal"]
+]
+make report := impact["analyze_change_impact"](
+    ["reaper/parser.py", "README.md"],
+    modules
+)
+assert(size(report["impacted_modules"]) == 1, "changed source maps to owning module")
+assert(size(report["unmapped_paths"]) == 1, "unmapped paths remain visible")
+assert(report["eligibility_decision"] == "not_evaluated", "impact report is not the merge gate")
+
+make waves := impact["plan_queue_waves"]([
+    ["PR-1", ["compiler"]],
+    ["PR-2", ["compiler"]],
+    ["PR-3", ["studio"]]
+])
+assert(size(waves["conflict_pairs"]) > 0, "overlapping change sets are serialized")
+assert(waves["queue_mutation"] == false, "queue planning has no actuator")
+
+make receipt := impact["validate_decision_receipt"]({
+    "decision_id": "decision-1",
+    "policy_version": "merge_gate.v1",
+    "idempotency_key": "repo/pr/head",
+    "snapshot_digest": "sha256:snapshot",
+    "host_status": "unknown",
+    "action_status": "merged"
+})
+assert(receipt[0] == "error", "unknown host state cannot be called merged")
