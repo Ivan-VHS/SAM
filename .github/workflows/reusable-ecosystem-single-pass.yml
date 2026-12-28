@@ -68,7 +68,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: main
+          ref: ${{ inputs.control-plane-ref }}
           path: .ecosystem-control-plane
           persist-credentials: false
 
