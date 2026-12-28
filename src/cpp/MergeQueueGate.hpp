@@ -33,6 +33,7 @@ struct PullRequestContext {
     bool has_auto_merge_intent{false};
     std::vector<std::string> labels;
     std::vector<std::string> changed_paths;
+    std::string head_sha;
 };
 
 struct RepositoryPermissionPolicy {
