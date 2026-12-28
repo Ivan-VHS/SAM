@@ -6,7 +6,7 @@
 
 ## 1. 🜏 ONTOLOGICAL CONTRACT
 
-SAM is a guarded GitHub delivery control plane: it evaluates pull-request eligibility, plans merge queues, records decisions, and reconciles remote merge state without taking authority away from GitHub branch protection.
+SAM is one guarded GitHub delivery control application: the local Control Center and the CLI share the same policy, queue-planning, audit and reconciliation core. It evaluates pull-request eligibility, records decisions, and reconciles remote merge state without taking authority away from GitHub branch protection.
 
 ## 2. ⚔️ SOVEREIGNTY DECLARATION
 
@@ -25,6 +25,9 @@ The policy engine and queue logic are locally inspectable, but real pull-request
 Current: policy gate, merge queue planning, one guarded GitHub actuator, and remote-state reconciliation. Next: stronger decision receipts, cross-repository policy visibility, and queue observability. Ω: a verifiable delivery ledger from policy evaluation to confirmed host state; no bypass lane and no silent merge.
 
 ## 5. ⚙️ BOOTSTRAP CHAIN
+
+Run `python sam.py` to open the local Control Center. Use `python sam.py --help` for the control-plane CLI, or `python sam.py cli verify --repo .` to run a CLI command through the same application entry point. The legacy `sam_app.py` and `tools/samctl.py` modules remain implementation modules, not separate products.
+
 
 SAM consumes Reaper policy/impact contracts and calls the configured GitHub integration. The documented audit route is Make-based; no self-hosting compiler or dependency-free binary is claimed.
 
