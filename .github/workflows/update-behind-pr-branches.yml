@@ -39,6 +39,7 @@ jobs:
           PR_DRAFT: ${{ github.event.pull_request.draft }}
         shell: bash
         run: |
+          # shellcheck disable=SC2016
           set -euo pipefail
 
           dispatch_required_workflows() {
