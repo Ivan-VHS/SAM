@@ -110,13 +110,16 @@ int main()
     check(!has_conventional_title("feat: "), "empty title summary is rejected");
 
     const RepositoryPermissionPolicy permissions{
-        true, true, {"squash", "merge", "rebase"}
+        true, false, {"squash", "merge", "rebase"}
     };
     check(can_use_repository_permissions(permissions, "SQUASH"),
           "merge-method lookup is case-insensitive");
     check(!can_use_repository_permissions(
               RepositoryPermissionPolicy{false, true, {"squash"}}, "squash"),
           "disabled auto-merge rejects repository-method use");
+    check(!can_use_repository_permissions(
+              RepositoryPermissionPolicy{true, true, {"squash"}}, "squash"),
+          "force-push enabled policy is rejected for safe auto-merge");
 
     if (failures != 0) {
         std::cerr << failures << " C++ policy test(s) failed\n";
