@@ -26,7 +26,8 @@ export craft merge_intent_permitted(branch_protection_enabled, required_reviews_
 }
 
 export craft delivery_health_gate(change_failure_bp, maximum_failure_bp, pending_incidents, rollback_ready, audit_receipt_valid) {
-    yield change_failure_bp >= 0 and change_failure_bp <= maximum_failure_bp and
+    yield maximum_failure_bp >= 0 and maximum_failure_bp <= 10000 and
+        change_failure_bp >= 0 and change_failure_bp <= maximum_failure_bp and
         pending_incidents == 0 and rollback_ready == true and
         audit_receipt_valid == true
 }
