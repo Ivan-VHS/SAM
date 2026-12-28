@@ -30,7 +30,8 @@ sam::policy::PullRequestContext eligible()
         true,
         true,
         {},
-        {"src/queue.cpp"}
+        {"src/queue.cpp"},
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     };
 }
 
@@ -43,6 +44,22 @@ int main()
     const auto accepted = evaluate_can_queue(eligible());
     check(accepted.allowed, "eligible pull request is admitted");
     check(accepted.risk == RiskTier::Tier1LowRisk, "source change is low risk");
+
+    auto pr = eligible();
+    pr.id.clear();
+    check(!evaluate_can_queue(pr).allowed, "missing pull request identity fails closed");
+
+    pr = eligible();
+    pr.head_sha = "main";
+    check(!evaluate_can_queue(pr).allowed, "branch names are not acceptable head identities");
+
+    pr = eligible();
+    pr.head_sha = std::string(64, 'b');
+    check(evaluate_can_queue(pr).allowed, "full SHA-256 head identity is accepted");
+
+    pr = eligible();
+    pr.head_sha = std::string(40, 'G');
+    check(!evaluate_can_queue(pr).allowed, "non-hexadecimal head identities fail closed");
 
     auto pr = eligible();
     pr.state = PrState::Draft;
