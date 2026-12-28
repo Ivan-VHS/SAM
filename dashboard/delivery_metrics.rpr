@@ -1,0 +1,40 @@
+# SAM aggregate delivery metrics and safe merge eligibility v1.
+# Metrics are batch-level; this policy never merges or bypasses GitHub protections.
+
+craft change_failure_basis_points(failed_changes, completed_changes) {
+    when completed_changes <= 0 or failed_changes < 0 or failed_changes > completed_changes {
+        yield -1
+    }
+    yield (failed_changes * 10000 + completed_changes // 2) // completed_changes
+}
+
+craft queue_pressure_basis_points(queue_depth, queue_capacity) {
+    when queue_capacity <= 0 or queue_depth < 0 {
+        yield -1
+    }
+    when queue_depth >= queue_capacity {
+        yield 10000
+    }
+    yield (queue_depth * 10000 + queue_capacity // 2) // queue_capacity
+}
+
+craft merge_intent_permitted(branch_protection_enabled, required_reviews_satisfied, required_checks_passed, pending_checks, failed_checks, merge_conflicts, draft, independent_human_approval) {
+    yield branch_protection_enabled == true and
+        required_reviews_satisfied == true and required_checks_passed == true and
+        pending_checks == 0 and failed_checks == 0 and merge_conflicts == false and
+        draft == false and independent_human_approval == true
+}
+
+craft delivery_health_gate(change_failure_bp, maximum_failure_bp, pending_incidents, rollback_ready, audit_receipt_valid) {
+    yield change_failure_bp >= 0 and change_failure_bp <= maximum_failure_bp and
+        pending_incidents == 0 and rollback_ready == true and
+        audit_receipt_valid == true
+}
+
+craft release_candidate_permitted(build_passed, test_passed, artifact_verified, digest_verified, provenance_valid, release_approved) {
+    yield build_passed == true and test_passed == true and
+        artifact_verified == true and digest_verified == true and
+        provenance_valid == true and release_approved == true
+}
+
+emit "SAM_DELIVERY_METRICS_V1:READY"
