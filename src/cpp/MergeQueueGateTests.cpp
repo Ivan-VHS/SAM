@@ -61,7 +61,7 @@ int main()
     pr.head_sha = std::string(40, 'G');
     check(!evaluate_can_queue(pr).allowed, "non-hexadecimal head identities fail closed");
 
-    auto pr = eligible();
+    pr = eligible();
     pr.state = PrState::Draft;
     check(!evaluate_can_queue(pr).allowed, "draft pull requests are rejected");
     pr = eligible();
