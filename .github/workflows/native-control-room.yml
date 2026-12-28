@@ -1,0 +1,30 @@
+name: SAM Native Control Room
+
+on:
+  pull_request:
+    paths:
+      - "src/winforms/**"
+      - "src/csharp/MergeQueueGate.cs"
+      - ".github/workflows/native-control-room.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/winforms/**"
+      - "src/csharp/MergeQueueGate.cs"
+      - ".github/workflows/native-control-room.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build native control room
+        run: dotnet build src/winforms/Sam.ControlRoom.csproj --configuration Release
+      - name: Run existing policy contract
+        run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
