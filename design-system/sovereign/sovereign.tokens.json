@@ -1,0 +1,63 @@
+{
+  "schema": "sovereign.design.tokens.v1",
+  "name": "Sovereign",
+  "version": "1.0.0",
+  "appearance": "noir-signal",
+  "colors": {
+    "canvas": "#08090B",
+    "surface": "#111417",
+    "surfaceRaised": "#171B1F",
+    "surfaceElevated": "#20252A",
+    "border": "#343A40",
+    "text": "#F5F6F4",
+    "textSecondary": "#D5D9D8",
+    "muted": "#A4ACB0",
+    "accent": "#F4D34E",
+    "accentHover": "#FFE27A",
+    "accentInk": "#101113",
+    "success": "#85C99A",
+    "warning": "#E6B968",
+    "danger": "#E17D75",
+    "info": "#8DBBD2"
+  },
+  "typography": {
+    "sans": [
+      "Segoe UI",
+      "Inter",
+      "system-ui",
+      "sans-serif"
+    ],
+    "mono": [
+      "Cascadia Code",
+      "JetBrains Mono",
+      "Consolas",
+      "monospace"
+    ],
+    "basePx": 14
+  },
+  "geometry": {
+    "spacingPx": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
+    "radiusPx": [
+      6,
+      10,
+      14
+    ],
+    "sidebarPx": 236,
+    "titlebarPx": 64,
+    "controlPx": 40,
+    "minTargetPx": 44,
+    "focusRingPx": 2
+  },
+  "motion": {
+    "fastMs": 120,
+    "normalMs": 180,
+    "reducedMotion": "respect prefers-reduced-motion"
+  }
+}
