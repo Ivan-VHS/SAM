@@ -209,6 +209,31 @@ def has_screenshot_evidence(body: str, changes: list[dict[str, str]]) -> bool:
     )
 
 
+def has_approved_review(reviews_path: Path | None, event: dict) -> bool:
+    """Require approval from a non-author reviewer on the exact PR head commit."""
+    if reviews_path is None or not reviews_path.is_file():
+        return False
+    try:
+        reviews = json.loads(reviews_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    pull_request = event.get("pull_request", {})
+    head_sha = pull_request.get("head", {}).get("sha")
+    author = pull_request.get("user", {}).get("login")
+    if not head_sha or not author or not isinstance(reviews, list):
+        return False
+    for review in reviews:
+        reviewer = review.get("user", {}).get("login")
+        if (
+            review.get("state") == "APPROVED"
+            and review.get("commit_id") == head_sha
+            and reviewer
+            and reviewer != author
+        ):
+            return True
+    return False
+
+
 def self_test() -> None:
     assert is_ui_path("desktop/workbench.py")
     assert is_ui_path("src/mainwindow.cpp")
@@ -233,6 +258,22 @@ def self_test() -> None:
     )
     assert not has_screenshot_evidence(without_image, sample_changes)
     assert missing_review_ids(body.replace("- [x] **DR-04**", "- [ ] **DR-04**"))
+    event = {"pull_request": {"head": {"sha": "abc123"}, "user": {"login": "author"}}}
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        reviews_path = Path(directory) / "reviews.json"
+        reviews_path.write_text(json.dumps([
+            {"state": "APPROVED", "commit_id": "abc123", "user": {"login": "reviewer"}}
+        ]), encoding="utf-8")
+        assert has_approved_review(reviews_path, event)
+        reviews_path.write_text(json.dumps([
+            {"state": "APPROVED", "commit_id": "oldsha", "user": {"login": "reviewer"}}
+        ]), encoding="utf-8")
+        assert not has_approved_review(reviews_path, event)
+        reviews_path.write_text(json.dumps([
+            {"state": "APPROVED", "commit_id": "abc123", "user": {"login": "author"}}
+        ]), encoding="utf-8")
+        assert not has_approved_review(reviews_path, event)
     print("ui-quality-gate self-test: PASS")
 
 
@@ -241,6 +282,7 @@ def main() -> int:
     parser.add_argument("--event", type=Path)
     parser.add_argument("--files", type=Path)
     parser.add_argument("--metadata", type=Path)
+    parser.add_argument("--reviews", type=Path)
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -292,6 +334,10 @@ def main() -> int:
                 "UI change has no screenshot evidence. Attach a screenshot of the "
                 "running application for the changed screen/state, or add it under "
                 "a screenshots/ directory."
+            )
+        if not has_approved_review(args.reviews, event):
+            violations.append(
+                "UI change has no approval from a non-author reviewer on the current PR head commit."
             )
 
     if violations:
