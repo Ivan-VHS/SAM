@@ -56,6 +56,9 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 
 	var request evaluateRequest
 	if err := decoder.Decode(&request); err != nil {
+		if limited.N == 0 {
+			return writeCommandError(output, "", "request exceeds the 1 MiB limit")
+		}
 		return writeCommandError(output, "", fmt.Sprintf("invalid request: %v", err))
 	}
 
@@ -78,7 +81,7 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	if strings.TrimSpace(request.Repo) == "" ||
 		strings.TrimSpace(request.ID) == "" ||
 		strings.TrimSpace(request.Title) == "" {
-		return writeCommandError(output, "repo, id and title are required")
+		return writeCommandError(output, request.RequestID, "repo, id and title are required")
 	}
 
 	decision := mergegate.EvaluateCanQueue(mergegate.PullRequest{
