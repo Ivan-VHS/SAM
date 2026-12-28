@@ -1,0 +1,118 @@
+{
+  "schema": "sovereign.appearance.v2",
+  "name": "Sovereign Depth Edition",
+  "version": "2.0.0",
+  "foundation": {
+    "canvas": "#07090D",
+    "surface": "#10141B",
+    "surface_raised": "#171D27",
+    "surface_elevated": "#202A36",
+    "text": "#F5F7FA",
+    "muted": "#A4AFBC",
+    "subtle": "#778392",
+    "border": "#34404D"
+  },
+  "geometry": {
+    "spacing_unit_px": 4,
+    "radii": {
+      "small": 9,
+      "medium": 14,
+      "large": 20,
+      "xlarge": 26
+    },
+    "minimum_target_px": 44,
+    "focus_ring_px": 2
+  },
+  "elevation": {
+    "level_1": "0 5px 14px rgba(0,0,0,.24)",
+    "level_2": "0 14px 36px rgba(0,0,0,.34)",
+    "level_3": "0 28px 76px rgba(0,0,0,.48)",
+    "highlight": "inset 0 1px rgba(255,255,255,.075)"
+  },
+  "motion": {
+    "fast_ms": 140,
+    "medium_ms": 220,
+    "slow_ms": 360,
+    "easing": "cubic-bezier(.2,.75,.25,1)",
+    "reduced_motion": "disable_nonessential"
+  },
+  "typography": {
+    "ui": "Inter, Segoe UI Variable, Segoe UI, sans-serif",
+    "display": "Manrope, Inter, Segoe UI, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Code, Consolas, monospace"
+  },
+  "products": {
+    "pytyliki": {
+      "repository": "Pytyliki",
+      "accent": "#D7B65A",
+      "accent_secondary": "#78C8B8"
+    },
+    "reaper": {
+      "repository": "Reaper",
+      "accent": "#A78BFA",
+      "accent_secondary": "#72D4FF"
+    },
+    "oplague": {
+      "repository": "OPlague",
+      "accent": "#72D5A6",
+      "accent_secondary": "#FFD16F"
+    },
+    "ventusample": {
+      "repository": "VentuSample",
+      "accent": "#ECA75C",
+      "accent_secondary": "#A895FF"
+    },
+    "dak": {
+      "repository": "DAK",
+      "accent": "#FFD84D",
+      "accent_secondary": "#78BAF3"
+    },
+    "kaskad": {
+      "repository": "Kaskad",
+      "accent": "#72C9BE",
+      "accent_secondary": "#DDA875"
+    },
+    "sam": {
+      "repository": "SAM",
+      "accent": "#E4C45D",
+      "accent_secondary": "#6FD1A5"
+    },
+    "kungen": {
+      "repository": "Kungen",
+      "accent": "#B89AF6",
+      "accent_secondary": "#78B8F2"
+    },
+    "potreby": {
+      "repository": "Potreby",
+      "accent": "#FF925B",
+      "accent_secondary": "#F4D15E"
+    },
+    "dind": {
+      "repository": "DIND",
+      "accent": "#FF6E8B",
+      "accent_secondary": "#AB8BFF"
+    },
+    "noi": {
+      "repository": "Noi",
+      "accent": "#8CBDEB",
+      "accent_secondary": "#B2A0FF"
+    },
+    "builder-upt": {
+      "repository": "Builder-UPT",
+      "accent": "#71A8F8",
+      "accent_secondary": "#F0C56D"
+    }
+  },
+  "states": {
+    "success": "#71D3A0",
+    "warning": "#F0C56D",
+    "danger": "#FF7D82",
+    "info": "#7BB8ED"
+  },
+  "rules": {
+    "telemetry_must_be_real": true,
+    "status_colors_are_semantic": true,
+    "preserve_product_information_architecture": true,
+    "animations_respect_reduced_motion": true
+  }
+}
