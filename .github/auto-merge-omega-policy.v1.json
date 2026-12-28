@@ -4,7 +4,7 @@
   "merge_method": "squash",
   "require_explicit_opt_in": false,
   "require_human_approval": false,
-  "require_copilot_approval": false,
+  "require_copilot_approval": true,
   "require_current_head_approval": true,
   "require_resolved_review_threads": true,
   "require_all_checks_successful": true,
