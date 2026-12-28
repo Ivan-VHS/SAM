@@ -1,28 +1,85 @@
 package main
 
 import (
-	"io"
+	"bytes"
+	"errors"
+	"strings"
 	"time"
 
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
 )
 
-// EvaluatePR runs the one canonical merge-eligibility policy.
-func EvaluatePR(snapshot mergegate.PullRequest) mergegate.GateDecision {
-	return mergegate.EvaluateCanQueue(snapshot)
+// FacadeOperation selects one operation from the unified orchestration surface.
+type FacadeOperation string
+
+const (
+	FacadeEvaluatePR  FacadeOperation = "evaluate_pr"
+	FacadeEvaluateJSON FacadeOperation = "evaluate_json"
+	FacadeBisectBatch FacadeOperation = "bisect_batch"
+	FacadePlanRetry   FacadeOperation = "plan_retry"
+)
+
+// FacadeRequest contains the typed inputs for one orchestration command.
+type FacadeRequest struct {
+	Operation       FacadeOperation
+	Snapshot        mergegate.PullRequest
+	JSONInput       string
+	PullRequests    []PR
+	TestBatch       func(batch []PR) bool
+	RetryPolicy     RetryPolicy
+	Attempt         int
+	ServerRetryAfter time.Duration
 }
 
-// EvaluateJSON routes the CLI/API JSON contract through its shared validator.
-func EvaluateJSON(input io.Reader, output io.Writer) int {
-	return evaluateCommand(input, output)
+// FacadeResponse returns the result belonging to the selected command.
+type FacadeResponse struct {
+	Decision       *mergegate.GateDecision
+	JSONOutput     string
+	ExitCode       int
+	FailingPR      *PR
+	BisectionSteps int
+	Retry          *RetryDecision
 }
 
-// IsolateFailingPR delegates bounded queue-prefix bisection to the canonical helper.
-func IsolateFailingPR(prs []PR, testFn func(batch []PR) bool) (*PR, int, error) {
-	return BisectBatch(prs, testFn)
-}
+// ExecuteFacade is the one public command boundary for merge-gate,
+// JSON validation, failure isolation and bounded retry planning.
+func ExecuteFacade(request FacadeRequest) (FacadeResponse, error) {
+	switch request.Operation {
+	case FacadeEvaluatePR:
+		decision := mergegate.EvaluateCanQueue(request.Snapshot)
+		return FacadeResponse{Decision: &decision}, nil
 
-// PlanRetry delegates bounded retry scheduling to the shared RetryPolicy.
-func PlanRetry(policy RetryPolicy, attempt int, retryAfter time.Duration) (RetryDecision, error) {
-	return policy.Decide(attempt, retryAfter)
+	case FacadeEvaluateJSON:
+		var output bytes.Buffer
+		code := evaluateCommand(strings.NewReader(request.JSONInput), &output)
+		return FacadeResponse{
+			JSONOutput: output.String(),
+			ExitCode:   code,
+		}, nil
+
+	case FacadeBisectBatch:
+		if request.TestBatch == nil {
+			return FacadeResponse{}, errors.New("bisect_batch requires a test callback")
+		}
+		failing, steps, err := BisectBatch(request.PullRequests, request.TestBatch)
+		if err != nil {
+			return FacadeResponse{BisectionSteps: steps}, err
+		}
+		return FacadeResponse{
+			FailingPR:      failing,
+			BisectionSteps: steps,
+		}, nil
+
+	case FacadePlanRetry:
+		decision, err := request.RetryPolicy.Decide(
+			request.Attempt, request.ServerRetryAfter,
+		)
+		if err != nil {
+			return FacadeResponse{}, err
+		}
+		return FacadeResponse{Retry: &decision}, nil
+
+	default:
+		return FacadeResponse{}, errors.New("unsupported SAM facade operation")
+	}
 }
