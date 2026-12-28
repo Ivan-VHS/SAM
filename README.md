@@ -38,7 +38,7 @@ make test-ecosystem-audit
 
 SAM requests GitHub auto-merge; it does not immediately merge pull requests or bypass branch protection, approvals, or required checks. GitHub remains responsible for enforcing repository rules.
 
-**Explore:** [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
+**Explore:** [Merge Control Room Experience v1](docs/MERGE_CONTROL_ROOM_EXPERIENCE_V1.md) · [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
 
 ## Reaper change-impact integration
 
