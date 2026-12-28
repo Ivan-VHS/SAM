@@ -23,6 +23,7 @@ assert(delivery["delivery_health_gate"](100, 200, 0, true, true), "healthy deliv
 assert(not delivery["delivery_health_gate"](300, 200, 0, true, true), "failure rate above budget blocks delivery")
 assert(not delivery["delivery_health_gate"](100, 200, 1, true, true), "open incident blocks delivery")
 assert(not delivery["delivery_health_gate"](100, 200, 0, false, true), "rollback plan is required")
+assert(not delivery["delivery_health_gate"](0, 10001, 0, true, true), "invalid failure budget must fail")
 
 assert(delivery["release_candidate_permitted"](true, true, true, true, true, true), "verified release candidate may pass")
 assert(not delivery["release_candidate_permitted"](true, true, true, false, true, true), "digest failure blocks release")
