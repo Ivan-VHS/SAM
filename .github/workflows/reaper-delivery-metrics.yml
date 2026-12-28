@@ -1,0 +1,43 @@
+name: Reaper delivery metrics
+
+on:
+  pull_request:
+    paths:
+      - "dashboard/delivery_metrics*.rpr"
+      - ".github/workflows/reaper-delivery-metrics.yml"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "dashboard/delivery_metrics*.rpr"
+      - ".github/workflows/reaper-delivery-metrics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 18b8842ba64c38d5d6dc529ddf3ca9b9a297a76f
+          path: _deps/Reaper
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check and execute delivery policies on both Reaper engines
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check dashboard/delivery_metrics.rpr
+          python -m reaper --check dashboard/delivery_metrics_tests.rpr
+          python -m reaper dashboard/delivery_metrics_tests.rpr | tee delivery-reference.txt
+          grep -qx "SAM_DELIVERY_METRICS_V1:PASS" delivery-reference.txt
+          python -m reaper --engine vm dashboard/delivery_metrics_tests.rpr | tee delivery-vm.txt
+          grep -qx "SAM_DELIVERY_METRICS_V1:PASS" delivery-vm.txt
