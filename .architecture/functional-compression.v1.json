@@ -1,0 +1,101 @@
+{
+  "schema": "ivhs.functional-compression.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "status": "target-contract-added; source-refactor-pending-callgraph-and-parity-audit",
+  "goal": "Expose exactly four orchestration mechanisms while preserving specialized leaf handlers and all current behavior.",
+  "api_contract": {
+    "resolve": "resolve(input, context) -> ResolvedInput | Diagnostic",
+    "plan": "plan(resolved, operation, budget) -> ExecutionPlan | Diagnostic",
+    "execute": "execute(plan, backend) -> ExecutionResult | Diagnostic",
+    "commit": "commit(result, target, telemetry) -> CommitReceipt | Diagnostic"
+  },
+  "mechanisms": [
+    {
+      "id": "resolve",
+      "api": "resolve(input, context)",
+      "responsibility": "Снять неизменяемый PR snapshot по точному head SHA: repository, branch rules, checks, reviews, labels, threads и timestamps.",
+      "absorbs": [
+        "PR intake",
+        "SHA validation",
+        "check/review normalization",
+        "repository policy snapshot",
+        "evidence freshness"
+      ],
+      "owner_paths": [
+        "contracts/merge_gate.v1.json",
+        "tools/samctl.py",
+        "cmd/mq-orchestrator/",
+        "src/ts/"
+      ]
+    },
+    {
+      "id": "plan",
+      "api": "plan(input, context)",
+      "responsibility": "Построить dependency/impact graph и допустимый порядок queue; не выполнять GitHub mutations.",
+      "absorbs": [
+        "affected-component graph",
+        "queue ordering",
+        "dependency scheduling",
+        "blocker aggregation"
+      ],
+      "owner_paths": [
+        "src/rust/",
+        "src/ts/",
+        "cmd/mq-orchestrator/",
+        "policy/"
+      ]
+    },
+    {
+      "id": "execute",
+      "api": "execute(input, context)",
+      "responsibility": "Детерминированно вычислить merge eligibility и reason codes по canonical policy; fail closed на missing/stale/ambiguous evidence.",
+      "absorbs": [
+        "merge gate evaluation",
+        "queue admission",
+        "compatibility/conformance decisions"
+      ],
+      "owner_paths": [
+        "src/ts/merge-gate.ts",
+        "policy/merge_queue_policy.rpr",
+        "cmd/mq-orchestrator/internal/mergegate/"
+      ]
+    },
+    {
+      "id": "commit",
+      "api": "commit(input, context)",
+      "responsibility": "Записать decision receipt и при явном разрешённом intent запросить GitHub auto-merge через единственный allow-listed actuator.",
+      "absorbs": [
+        "receipt emission",
+        "audit log",
+        "allow-listed auto-merge request",
+        "observed-result capture"
+      ],
+      "owner_paths": [
+        "scripts/fleet_automerge.sh",
+        "contracts/",
+        "cmd/mq-orchestrator/"
+      ]
+    }
+  ],
+  "guards": [
+    "No direct/instant merge and no branch-protection bypass; actuator may request auto-merge only.",
+    "Planning and gate evaluation are side-effect-free; commit is idempotent and auditable.",
+    "Every snapshot and receipt is bound to exact PR head SHA and policy version.",
+    "Missing, stale, pending or ambiguous evidence blocks queue admission."
+  ],
+  "migration_sequence": [
+    "Inventory exported functions and actual callers; classify wrappers, configuration data and leaf algorithms.",
+    "Move repeated formats, presets, thresholds, units and profiles into typed declarative registries.",
+    "Route public operations through the four orchestration mechanisms; retain domain-specific handlers behind them.",
+    "Add old/new parity tests for success, boundary, failure, determinism and compatibility cases.",
+    "Remove duplicate public implementations only after zero-caller proof and passing CI."
+  ],
+  "acceptance": [
+    "There are four public orchestration entry points; internal leaf handlers may be numerous and specialized.",
+    "No mode-flag mega-function, 300-line branch or generic untyped argument bag is introduced.",
+    "Existing API/ABI, serialized forms, identifiers and user-visible behavior are preserved.",
+    "Planning is deterministic and side-effect-free unless the domain explicitly defines a later commit stage.",
+    "Tests and CI validate each stage independently."
+  ]
+}
