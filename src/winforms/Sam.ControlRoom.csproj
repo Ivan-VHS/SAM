@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>Sam.ControlRoom</AssemblyName>
+    <RootNamespace>Sam.ControlRoom</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../csharp/MergeQueueGate.cs" Link="Policy/MergeQueueGate.cs" />
+  </ItemGroup>
+</Project>
