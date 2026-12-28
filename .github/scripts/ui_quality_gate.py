@@ -223,10 +223,12 @@ def has_approved_review(reviews_path: Path | None, event: dict) -> bool:
     if not head_sha or not author or not isinstance(reviews, list):
         return False
     for review in reviews:
-        reviewer = review.get("user", {}).get("login")
+        reviewer_info = review.get("user") or {}
+        reviewer = reviewer_info.get("login")
         if (
             review.get("state") == "APPROVED"
             and review.get("commit_id") == head_sha
+            and reviewer_info.get("type") == "User"
             and reviewer
             and reviewer != author
         ):
@@ -263,15 +265,15 @@ def self_test() -> None:
     with tempfile.TemporaryDirectory() as directory:
         reviews_path = Path(directory) / "reviews.json"
         reviews_path.write_text(json.dumps([
-            {"state": "APPROVED", "commit_id": "abc123", "user": {"login": "reviewer"}}
+            {"state": "APPROVED", "commit_id": "abc123", "user": {"login": "reviewer", "type": "User"}}
         ]), encoding="utf-8")
         assert has_approved_review(reviews_path, event)
         reviews_path.write_text(json.dumps([
-            {"state": "APPROVED", "commit_id": "oldsha", "user": {"login": "reviewer"}}
+            {"state": "APPROVED", "commit_id": "oldsha", "user": {"login": "reviewer", "type": "User"}}
         ]), encoding="utf-8")
         assert not has_approved_review(reviews_path, event)
         reviews_path.write_text(json.dumps([
-            {"state": "APPROVED", "commit_id": "abc123", "user": {"login": "author"}}
+            {"state": "APPROVED", "commit_id": "abc123", "user": {"login": "author", "type": "User"}}
         ]), encoding="utf-8")
         assert not has_approved_review(reviews_path, event)
     print("ui-quality-gate self-test: PASS")
