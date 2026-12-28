@@ -1,0 +1,170 @@
+{
+  "schema": "ecosystem-foundation.profile.v1",
+  "version": 1,
+  "repository": {
+    "name": "SAM",
+    "full_name": "Ivan-VHS/SAM",
+    "kind": "Safe Auto-Merge policy and repository delivery control plane",
+    "subtitle": "Observe · Gate · Queue · Request · Reconcile"
+  },
+  "ownership": {
+    "primary_owner": "SAM",
+    "rule": "One canonical owner per subsystem; consumers use versioned adapters."
+  },
+  "media": {
+    "role": "artifact_provenance_and_ci_consumer",
+    "ownership": [
+      "Validate manifests, generated-media checksums and artifact provenance in CI",
+      "Detect changed media/code surfaces and select bounded validation suites",
+      "Record release/build decision receipts with artifact hashes"
+    ],
+    "consumes": [
+      "Media evidence, artifacts and adapter manifests from domain owners"
+    ],
+    "built_in_foundation_capabilities": [
+      "media-header-probe",
+      "integer-pcm-wav-decode",
+      "pcm16-wav-encode",
+      "bounded-linear-resampling",
+      "packet-timestamp-model",
+      "playback-transport-state-core"
+    ],
+    "host_required": [
+      "Codec implementation or playback",
+      "Automatically merging solely because an artifact exists",
+      "Unreviewed generated source rewrites",
+      "Network telemetry from project files"
+    ],
+    "honesty_rule": "PCM WAV is the only built-in codec path; other codecs, containers, muxing and physical output require installed, conformance-tested host adapters."
+  },
+  "cross_platform": {
+    "foundation_targets": [
+      "Windows",
+      "Linux",
+      "macOS"
+    ],
+    "product_targets": {
+      "GitHub": "hosted policy and delivery workflow",
+      "Windows": "local operator tooling",
+      "Linux": "CI runner and local audit",
+      "macOS": "local operator tooling"
+    }
+  },
+  "subsystems": [
+    {
+      "id": "intake",
+      "title": "PR intake",
+      "domain": "delivery"
+    },
+    {
+      "id": "gate",
+      "title": "Merge Gate",
+      "domain": "security"
+    },
+    {
+      "id": "change",
+      "title": "Change Graph",
+      "domain": "analysis"
+    },
+    {
+      "id": "queue",
+      "title": "Queue Planner",
+      "domain": "delivery"
+    },
+    {
+      "id": "artifact_audit",
+      "title": "Artifact provenance",
+      "domain": "media"
+    },
+    {
+      "id": "actuator",
+      "title": "GitHub Actuator",
+      "domain": "delivery"
+    },
+    {
+      "id": "receipt",
+      "title": "Decision Receipt",
+      "domain": "telemetry"
+    }
+  ],
+  "main_functions": [
+    {
+      "id": "analyze_change",
+      "action": "Analyze repository change",
+      "status": "declared-contract"
+    },
+    {
+      "id": "validate_artifact",
+      "action": "Validate generated artifacts",
+      "status": "declared-contract"
+    },
+    {
+      "id": "gate_merge",
+      "action": "Evaluate merge eligibility",
+      "status": "declared-contract"
+    },
+    {
+      "id": "plan_queue",
+      "action": "Plan merge queue",
+      "status": "declared-contract"
+    },
+    {
+      "id": "request_merge",
+      "action": "Request host auto-merge",
+      "status": "declared-contract"
+    },
+    {
+      "id": "reconcile",
+      "action": "Reconcile host results",
+      "status": "declared-contract"
+    }
+  ],
+  "integrations": [
+    "Reaper owns policy authoring/validation; SAM owns execution gate and GitHub actuator.",
+    "VentuSample, DIND, Duck and Noi own media runtime; SAM validates manifests and CI evidence only.",
+    "Unknown or stale evidence keeps merge gate closed."
+  ],
+  "verification": {
+    "build_or_check": [
+      "make fleet-audit",
+      "make test-ecosystem-audit"
+    ],
+    "foundation_tests": "python -m unittest discover -s ecosystem-foundation/tests -v"
+  },
+  "observability": {
+    "enabled": false,
+    "mode": "local",
+    "file": ".ecosystem-foundation/events.jsonl",
+    "collect_source_contents": false,
+    "network_export": false
+  },
+  "analysis": {
+    "exclude_dirs": [
+      "source-portfolio",
+      "vendor",
+      "generated",
+      "artifacts",
+      "coverage",
+      "CMakeFiles"
+    ],
+    "max_files": 30000,
+    "max_file_bytes": 8388608
+  },
+  "improvement_policy": {
+    "default": "preview-only",
+    "apply_requires_explicit_flag": true,
+    "backup_directory": ".ecosystem-foundation/backups",
+    "safe_extensions": [
+      ".json",
+      ".md",
+      ".txt",
+      ".toml",
+      ".yaml",
+      ".yml",
+      ".ini",
+      ".cfg"
+    ],
+    "source_code_rewrite": "disabled-without-native-parser-and-formatter",
+    "automatic_merge": "forbidden"
+  }
+}

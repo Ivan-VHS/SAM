@@ -1,0 +1,88 @@
+# SAM change-impact analysis for the merge control plane.
+# This module is advisory: SAM's canonical merge gate and GitHub actuator remain authoritative.
+
+craft contains(values, wanted) {
+    each value in values {
+        when value == wanted { yield true }
+    }
+    yield false
+}
+
+export craft analyze_change_impact(changed_paths, modules) {
+    vary impacted := []
+    vary unmatched_paths := []
+    each path in changed_paths {
+        vary matched := false
+        each module in modules {
+            when contains(module[1], path) {
+                change matched := true
+                change impacted := push(impacted, [module[0], module[2]])
+            }
+        }
+        when not matched {
+            change unmatched_paths := push(unmatched_paths, path)
+        }
+    }
+
+    vary unique_impacted := []
+    each item in impacted {
+        when not contains(unique_impacted, item[0]) {
+            change unique_impacted := push(unique_impacted, item)
+        }
+    }
+    yield {
+        "schema": "sam.change-impact.v1",
+        "impacted_modules": unique_impacted,
+        "unmapped_paths": unmatched_paths,
+        "unmapped_path_policy": "require_review",
+        "eligibility_decision": "not_evaluated"
+    }
+}
+
+export craft plan_queue_waves(change_requests) {
+    vary conflicts := []
+    vary parallel_candidates := []
+    vary index := 0
+    each request in change_requests {
+        vary later := false
+        each other in change_requests {
+            when request[0] != other[0] {
+                vary overlap := false
+                each component in request[1] {
+                    when contains(other[1], component) {
+                        change overlap := true
+                    }
+                }
+                when overlap {
+                    change conflicts := push(conflicts, [request[0], other[0], "shared_component"])
+                } otherwise {
+                    when not contains(parallel_candidates, [request[0], other[0]]) {
+                        change parallel_candidates := push(parallel_candidates, [request[0], other[0]])
+                    }
+                }
+            }
+        }
+        change index := index + 1
+    }
+    yield {
+        "schema": "sam.advisory-queue-plan.v1",
+        "conflict_pairs": conflicts,
+        "parallel_candidates": parallel_candidates,
+        "queue_mutation": false,
+        "merge_authority": "GitHub"
+    }
+}
+
+export craft validate_decision_receipt(receipt) {
+    when receipt["decision_id"] == "" { yield ["error", "SAM-RECEIPT-001 decision_id required"] }
+    when receipt["policy_version"] == "" { yield ["error", "SAM-RECEIPT-002 policy_version required"] }
+    when receipt["idempotency_key"] == "" { yield ["error", "SAM-RECEIPT-003 idempotency_key required"] }
+    when receipt["snapshot_digest"] == "" { yield ["error", "SAM-RECEIPT-004 snapshot_digest required"] }
+    when receipt["host_status"] == "unknown" and receipt["action_status"] == "merged" {
+        yield ["error", "SAM-RECEIPT-005 unknown host state cannot be reported as merged"]
+    }
+    when receipt["action_status"] == "merged" and receipt["host_status"] != "completed" {
+        yield ["error", "SAM-RECEIPT-006 merged result requires completed host evidence"]
+    }
+    yield ["ok", "decision receipt is structurally consistent"]
+}
