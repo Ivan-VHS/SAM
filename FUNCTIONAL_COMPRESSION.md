@@ -1,6 +1,6 @@
 # Functional Compression Contract — SAM
 
-**Target:** SAM merge automation and queue control plane  
+**Target:** SAM merge automation and queue control plane
 **Status:** Target architecture added; source-code migration remains gated on caller/dependency audit and parity tests.
 
 Свести merge orchestration к четырём вызовам с единой fail-closed policy; планирование остаётся без побочных эффектов, единственный GitHub actuator находится в commit.
