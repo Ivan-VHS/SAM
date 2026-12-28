@@ -9,7 +9,8 @@ on:
   workflow_run:
     branches-ignore: [main]
     workflows:
-      - "Orchestration Contract"
+      - "SAM Ecosystem Gate"
+      - "SAM Polyglot Contracts"
     types: [completed]
   push:
     branches: [main]
