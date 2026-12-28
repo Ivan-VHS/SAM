@@ -276,7 +276,10 @@ runResourceSafetyProbe = do
   let missingCall = callDynamic registry authority "math.increment" "v1(int)->int"
         [toDyn (4 :: Int)] [] 10
   missing <- missingCall
-  if missing /= Left MissingGrant then fail "dynamic effect bypass accepted" else pure ()
+  case missing of
+    Left MissingGrant -> pure ()
+    Left other -> fail ("dynamic effect returned the wrong error: " ++ show other)
+    Right _ -> fail "dynamic effect bypass accepted"
   let allowedCall = callDynamic registry authority "math.increment" "v1(int)->int"
         [toDyn (4 :: Int)] [(token, request)] 10
   result <- allowedCall
