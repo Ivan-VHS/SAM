@@ -1,0 +1,33 @@
+/* Sovereign UI System v1.0 — opt in with data-sovereign on the app shell. */
+:root{color-scheme:dark;--sv-canvas:#08090B;--sv-surface:#111417;--sv-raised:#171B1F;--sv-elevated:#20252A;--sv-border:#343A40;--sv-ink:#F5F6F4;--sv-secondary:#D5D9D8;--sv-muted:#A4ACB0;--sv-accent:#F4D34E;--sv-accent-hover:#FFE27A;--sv-accent-soft:rgba(244,211,78,.12);--sv-accent-ink:#101113;--sv-success:#85C99A;--sv-warning:#E6B968;--sv-danger:#E17D75;--sv-info:#8DBBD2;--sv-radius-sm:6px;--sv-radius-md:10px;--sv-radius-lg:14px;--sv-space-1:4px;--sv-space-2:8px;--sv-space-3:12px;--sv-space-4:16px;--sv-space-5:24px;--sv-space-6:32px;--sv-sidebar-width:236px;--sv-titlebar-height:64px;--sv-control-height:40px;--sv-target-min:44px;--sv-font-sans:"Segoe UI",Inter,system-ui,sans-serif;--sv-font-mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;--sv-shadow:0 16px 48px rgba(0,0,0,.28)}
+[data-sovereign]{color-scheme:dark;color:var(--sv-ink);font-family:var(--sv-font-sans);--bg:var(--sv-canvas);--bg-deep:var(--sv-canvas);--canvas:var(--sv-canvas);--page:var(--sv-canvas);--surface:var(--sv-surface);--surface-strong:var(--sv-raised);--surface-soft:var(--sv-surface);--panel:var(--sv-surface);--panel2:var(--sv-raised);--raised:var(--sv-elevated);--elevated:var(--sv-elevated);--line:var(--sv-border);--line2:var(--sv-border);--border:var(--sv-border);--text:var(--sv-ink);--ink:var(--sv-ink);--fg:var(--sv-ink);--secondary:var(--sv-secondary);--muted:var(--sv-muted);--accent:var(--sv-accent);--accent-hover:var(--sv-accent-hover);--cyan:var(--sv-accent);--blue:var(--sv-accent);--green:var(--sv-success);--good:var(--sv-success);--warn:var(--sv-warning);--warning:var(--sv-warning);--danger:var(--sv-danger);--red:var(--sv-danger);--shadow:var(--sv-shadow);--sans:var(--sv-font-sans);--mono:var(--sv-font-mono)}
+[data-sovereign] :where(button,input,select,textarea){font:inherit}
+[data-sovereign] :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--sv-accent);outline-offset:3px}
+[data-sovereign] :where(input,select,textarea){color:var(--sv-ink);background:var(--sv-surface);border:1px solid var(--sv-border);border-radius:var(--sv-radius-sm);min-height:40px}
+[data-sovereign] :where(button,.button,.btn){border-radius:var(--sv-radius-sm);transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+[data-sovereign] :where(.sidebar,.side-panel,.navigation-rail,.topbar,.toolbar,.app-header){background:var(--sv-surface);border-color:var(--sv-border)}
+[data-sovereign] :where(.card,.panel,.metric,.metric-card,.workspace-card){border-color:var(--sv-border)}
+[data-sovereign] :where(.brand-mark,.app-mark,.mark){background:var(--sv-accent);color:var(--sv-accent-ink)}
+[data-sovereign] :where(.nav.active,.nav[aria-current=page],.is-active){color:var(--sv-accent);background:var(--sv-accent-soft);box-shadow:inset 2px 0 0 var(--sv-accent)}
+[data-sovereign] :where(.button.primary,.btn.primary,button[data-variant=primary],.sv-button--primary){color:var(--sv-accent-ink);background:var(--sv-accent);border-color:var(--sv-accent);font-weight:750}
+[data-sovereign] :where(.button.primary,.btn.primary,button[data-variant=primary],.sv-button--primary):hover{background:var(--sv-accent-hover);border-color:var(--sv-accent-hover)}
+[data-sovereign] .sv-app{min-height:100%;display:grid;grid-template-columns:var(--sv-sidebar-width) minmax(0,1fr);grid-template-rows:var(--sv-titlebar-height) minmax(0,1fr);color:var(--sv-ink);background:var(--sv-canvas)}
+[data-sovereign] .sv-topbar{grid-column:1/-1;display:flex;align-items:center;gap:16px;min-height:var(--sv-titlebar-height);padding-inline:24px;background:var(--sv-surface);border-bottom:1px solid var(--sv-border)}
+[data-sovereign] .sv-sidebar{padding:16px 12px;background:var(--sv-surface);border-right:1px solid var(--sv-border)}
+[data-sovereign] .sv-content{min-width:0;min-height:0;padding:clamp(16px,2vw,32px);overflow:auto}
+[data-sovereign] .sv-card{padding:16px;background:var(--sv-surface);border:1px solid var(--sv-border);border-radius:var(--sv-radius-md);box-shadow:var(--sv-shadow)}
+[data-sovereign] .sv-eyebrow{color:var(--sv-accent);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+[data-sovereign] .sv-heading{margin:0;color:var(--sv-ink);font-size:clamp(22px,2.4vw,32px);font-weight:750;letter-spacing:-.035em}
+[data-sovereign] .sv-muted{color:var(--sv-muted)}
+[data-sovereign] .sv-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--sv-target-min);padding:0 14px;color:var(--sv-ink);background:var(--sv-raised);border:1px solid var(--sv-border);border-radius:var(--sv-radius-sm);cursor:pointer}
+[data-sovereign] .sv-button:hover{border-color:var(--sv-accent)}
+[data-sovereign] .sv-button--primary{color:var(--sv-accent-ink);background:var(--sv-accent);border-color:var(--sv-accent);font-weight:750}
+[data-sovereign] .sv-chip{display:inline-flex;align-items:center;min-height:26px;padding:3px 9px;border:1px solid var(--sv-border);border-radius:999px;color:var(--sv-secondary);background:var(--sv-raised);font-size:11px;font-weight:650}
+[data-sovereign] .sv-chip--accent{color:var(--sv-accent);border-color:#78692f;background:var(--sv-accent-soft)}
+[data-sovereign] .sv-status{display:inline-flex;align-items:center;gap:7px}
+[data-sovereign] .sv-status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+[data-sovereign] .sv-status--good{color:var(--sv-success)}[data-sovereign] .sv-status--warning{color:var(--sv-warning)}[data-sovereign] .sv-status--danger{color:var(--sv-danger)}
+[data-sovereign] .sv-table{width:100%;border-collapse:collapse}[data-sovereign] .sv-table th{color:var(--sv-muted);background:var(--sv-raised);font-size:10px;letter-spacing:.1em;text-align:left;text-transform:uppercase}[data-sovereign] .sv-table :where(th,td){padding:11px 13px;border-bottom:1px solid var(--sv-border)}
+[data-sovereign] .sv-metric-value{color:var(--sv-ink);font-size:clamp(22px,2.5vw,34px);font-weight:780;font-variant-numeric:tabular-nums}
+@media(max-width:820px){[data-sovereign] .sv-app{grid-template-columns:64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){[data-sovereign] *,[data-sovereign] *:before,[data-sovereign] *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
