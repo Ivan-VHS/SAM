@@ -1,6 +1,7 @@
 # SAM Reaper semantic view model for the safe auto-merge control plane.
 # The view may inspect and plan; the GitHub adapter remains the only network-side-effect boundary.
 
+import "merge_queue_governor.rpr" as governor
 export make SAM_WORKSPACE_VIEW_SCHEMA := "reaper.sam-merge-queue-view.v1"
 
 export craft navigation_catalog() {
@@ -67,4 +68,24 @@ export craft queue_projection_valid(pr_open, is_draft, checks_green, approval_co
     }
     when approval_count < 0 or approval_count > 100 or approval_count % 1 != 0 { yield false }
     yield pr_open and not is_draft and checks_green and approval_count >= 1 and threads_resolved and automerge_intent and not blocking_label
+}
+
+
+# Runtime queue policy is still subordinate to queue_projection_valid and the
+# explicit GitHub adapter gate. These helpers only rank candidates and advise.
+export craft runtime_candidate_selection(candidates, now_ms, available_cost) {
+    yield governor["sam_select_candidate"](candidates, now_ms, available_cost)
+}
+
+export craft runtime_merge_retry_advice(operation, remote_state_uncertain,
+                                        idempotency_key, attempt, max_attempts,
+                                        status) {
+    yield governor["sam_merge_retry_disposition"](
+        operation, remote_state_uncertain, idempotency_key,
+        attempt, max_attempts, status
+    )
+}
+
+export craft runtime_queue_pulse_ms() {
+    yield governor["sam_worker_pulse_ms"]()
 }
