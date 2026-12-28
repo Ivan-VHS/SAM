@@ -44,7 +44,8 @@ For every added or modified visible UI source, theme/token file or visual asset,
 - all eight DR-01…DR-08 checklist items checked in the marked review block;
 - at least one screenshot of the **running application** showing the changed screen/state, attached to the PR or committed under a screenshots/ directory;
 - the exact relevant UI, native build, accessibility or visual-regression test result;
-- the affected screen(s), supported window/viewport and design reference.
+- the affected screen(s), supported window/viewport and design reference;
+- at least one `APPROVED` review from a non-author reviewer whose `commit_id` matches the current PR head. An approval on an earlier commit does not satisfy the gate.
 
 A static mockup or SVG concept does not prove that the native application renders correctly. UI-only deletions and non-visual policy/documentation changes do not need a new screenshot.
 
@@ -64,4 +65,4 @@ Do not weaken, skip or rename this check to get a visual change merged. Update t
 
 Repository administrators must configure the `design-review-gate` status check as **required** for the protected default branch, alongside the relevant build/test checks, and require at least one human review for UI changes. A workflow that runs but is not a required branch-protection check is advisory, not a merge blocker.
 
-The gate is a practical enforcement layer, not a mathematical guarantee. Protected-branch settings remain the final authority for preventing a bypass.
+The gate is a practical enforcement layer, not a mathematical guarantee. Protected-branch settings remain the final authority for preventing a bypass. The `design-review-gate` status must be configured as required on the protected default branch, with at least one human approval required.
