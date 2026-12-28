@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Windows.Forms;
 using Sam.Policy;
 
 namespace Sam.ControlRoom;
@@ -134,8 +135,7 @@ internal sealed class MainForm : Form
         _filter.Items.AddRange(["All records", "Eligible", "Blocked"]);
         _filter.SelectedIndex = 0;
         _filter.Width = 150;
-        _filter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _filter.Location = new Point(queue.Width - _filter.Width - 8, 5);
+        _filter.Dock = DockStyle.Right;
         _filter.SelectedIndexChanged += (_, _) => RenderGrid();
         queueHeader.Controls.Add(_filter);
         queue.Controls.Add(queueHeader);
@@ -295,7 +295,8 @@ internal sealed class MainForm : Form
                 throw new InvalidDataException("Import must contain between 1 and 1000 records.");
             if (imported.Any(record => string.IsNullOrWhiteSpace(record.Id) ||
                                        string.IsNullOrWhiteSpace(record.Repository) ||
-                                       string.IsNullOrWhiteSpace(record.Title)))
+                                       string.IsNullOrWhiteSpace(record.Title) ||
+                                       record.Labels is null || record.ChangedPaths is null))
                 throw new InvalidDataException("Each record needs an id, repository and title.");
 
             _records = imported;
@@ -428,6 +429,8 @@ internal sealed class MainForm : Form
 
     private sealed class QueueRecord
     {
+        public QueueRecord() { }
+
         public string Id { get; set; } = "";
         public string Repository { get; set; } = "";
         public int Number { get; set; }
