@@ -150,3 +150,82 @@ body[data-sovereign-product] .sv-live { animation: sovereign-glow 3.6s ease-in-o
     transition-duration:.01ms !important; scroll-behavior:auto !important;
   }
 }
+
+/* Sovereign UX refinement — SAM queue and policy control room */
+body[data-sovereign-product="sam"] .shell {
+  border:1px solid rgba(228,196,93,.22);
+  background:linear-gradient(145deg,rgba(255,255,255,.045),transparent 40%),#0B1015;
+  box-shadow:0 34px 100px rgba(0,0,0,.56),inset 0 1px rgba(255,255,255,.075);
+}
+body[data-sovereign-product="sam"] .sidebar {
+  background:linear-gradient(180deg,#151D25,#10161D);
+  border-right:1px solid rgba(210,224,240,.13);
+}
+body[data-sovereign-product="sam"] .brand-mark {
+  border-radius:11px;
+  box-shadow:0 8px 24px rgba(228,196,93,.22),inset 0 1px rgba(255,255,255,.4);
+}
+body[data-sovereign-product="sam"] .nav {
+  min-height:44px;
+  border:1px solid transparent;
+  transition:background 160ms,border-color 160ms,transform 160ms;
+}
+body[data-sovereign-product="sam"] .nav:hover {transform:translateX(2px);border-color:rgba(228,196,93,.16)}
+body[data-sovereign-product="sam"] .nav.active {
+  background:linear-gradient(100deg,rgba(228,196,93,.18),rgba(111,209,165,.05));
+  box-shadow:inset 3px 0 var(--sv-accent),0 8px 20px rgba(0,0,0,.16);
+}
+body[data-sovereign-product="sam"] .page {padding-top:clamp(22px,3vw,40px)}
+body[data-sovereign-product="sam"] .hero {
+  display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+  padding:22px 24px;margin-bottom:22px;border:1px solid rgba(228,196,93,.18);
+  border-radius:18px;background:radial-gradient(ellipse at 90% 0,rgba(111,209,165,.1),transparent 40%),linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.01));
+  box-shadow:0 18px 48px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.075);
+}
+body[data-sovereign-product="sam"] .metrics {gap:12px;margin-bottom:18px}
+body[data-sovereign-product="sam"] .metric {
+  position:relative;overflow:hidden;border-radius:15px;padding:18px 20px;
+  background:linear-gradient(145deg,rgba(255,255,255,.06),transparent 52%),linear-gradient(160deg,#1F2933,#131B23);
+  box-shadow:0 14px 34px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.08);
+}
+body[data-sovereign-product="sam"] .metric:after {
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,var(--sv-accent),var(--sv-accent-2),transparent 78%);opacity:.72;
+}
+body[data-sovereign-product="sam"] .metric strong {font-variant-numeric:tabular-nums;font-size:clamp(24px,2.3vw,34px)}
+body[data-sovereign-product="sam"] .work-grid {gap:16px;align-items:start}
+body[data-sovereign-product="sam"] .card {
+  border-radius:16px;padding:19px 20px;background:linear-gradient(145deg,rgba(255,255,255,.055),transparent 48%),#151E28;
+  box-shadow:0 18px 44px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.07);
+}
+body[data-sovereign-product="sam"] .card-head {gap:14px;flex-wrap:wrap}
+body[data-sovereign-product="sam"] .filters {flex-wrap:wrap}
+body[data-sovereign-product="sam"] .filter {min-height:34px;padding:7px 12px;border:1px solid rgba(210,224,240,.12);border-radius:9px}
+body[data-sovereign-product="sam"] .filter.active {background:rgba(228,196,93,.15);border-color:rgba(228,196,93,.4);color:#F4D987}
+body[data-sovereign-product="sam"] .table-wrap {overflow:auto;border:1px solid rgba(210,224,240,.11);border-radius:12px}
+body[data-sovereign-product="sam"] table {min-width:640px;border-collapse:separate;border-spacing:0}
+body[data-sovereign-product="sam"] thead {position:sticky;top:0;z-index:2;background:#1D2935}
+body[data-sovereign-product="sam"] th {padding:12px 13px;background:#1D2935}
+body[data-sovereign-product="sam"] td {padding:12px 13px}
+body[data-sovereign-product="sam"] tbody tr {transition:background 140ms}
+body[data-sovereign-product="sam"] tbody tr:hover {background:rgba(255,255,255,.035)}
+body[data-sovereign-product="sam"] .gate {padding:10px 8px;border-radius:10px;transition:background 160ms}
+body[data-sovereign-product="sam"] .gate:hover {background:rgba(255,255,255,.035)}
+body[data-sovereign-product="sam"] .gate i {width:30px;height:30px;display:grid;place-items:center}
+body[data-sovereign-product="sam"] .safety-note {box-shadow:0 10px 28px rgba(240,197,109,.06),inset 0 1px rgba(255,255,255,.06)}
+body[data-sovereign-product="sam"] .audit-line {display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:14px 16px}
+body[data-sovereign-product="sam"] .pill {border-radius:999px;padding:5px 9px}
+@media(max-width:900px){
+ body[data-sovereign-product="sam"] .hero {align-items:flex-start;flex-direction:column}
+ body[data-sovereign-product="sam"] .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-sovereign-product="sam"] .work-grid {grid-template-columns:minmax(0,1fr)}
+ body[data-sovereign-product="sam"] .audit-line {grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+ body[data-sovereign-product="sam"] .page {padding:16px 12px 24px}
+ body[data-sovereign-product="sam"] .hero {padding:17px}
+ body[data-sovereign-product="sam"] .metrics {gap:8px}
+ body[data-sovereign-product="sam"] .metric {padding:13px}
+ body[data-sovereign-product="sam"] .card {padding:13px}
+ body[data-sovereign-product="sam"] .audit-line {grid-template-columns:1fr}
+}
