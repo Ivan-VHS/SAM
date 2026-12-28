@@ -67,3 +67,30 @@ func TestUnifiedFacadeRejectsUnknownCommandAndMissingCallback(t *testing.T) {
 		t.Fatal("missing bisection callback must fail")
 	}
 }
+
+func TestUnifiedFacadeEchoesRequestIDAndRejectsOversizedJSON(t *testing.T) {
+	input := strings.NewReader("{\"request_id\":\"req-abc-17\",\"repo\":\"org/repo\",\"id\":\"7\",\"title\":\"fix\",\"open\":true}")
+	var output bytes.Buffer
+	code := EvaluateJSON(input, &output)
+	if code != 2 {
+		t.Fatalf("expected policy denial, got %d", code)
+	}
+	if !strings.Contains(output.String(), "\"request_id\":\"req-abc-17\"") {
+		t.Fatalf("request identifier was not preserved: %s", output.String())
+	}
+
+	oversized := strings.NewReader("{\"repo\":\"org/repo\",\"id\":\"7\",\"title\":\"" +
+		strings.Repeat("x", (1<<20)+16) + "\",\"open\":true}")
+	output.Reset()
+	code = EvaluateJSON(oversized, &output)
+	if code != 2 || !strings.Contains(output.String(), "1 MiB limit") {
+		t.Fatalf("oversized request was not rejected: code=%d output=%s", code, output.String())
+	}
+}
+
+func TestUnifiedFacadeRejectsOversizedBisectionBatch(t *testing.T) {
+	prs := make([]PR, 4097)
+	if _, _, err := BisectBatch(prs, func(batch []PR) bool { return true }); err == nil {
+		t.Fatal("oversized batch must be rejected before invoking the oracle")
+	}
+}
