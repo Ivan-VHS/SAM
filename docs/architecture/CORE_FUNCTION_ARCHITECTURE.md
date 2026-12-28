@@ -1,8 +1,8 @@
 # SAM: core function compression architecture
 
-**Version:** 1.0  
-**Status:** target architecture / migration blueprint  
-**Target public domain operations:** **12** (within the portfolio standard of 4–40)  
+**Version:** 1.0
+**Status:** target architecture / migration blueprint
+**Target public domain operations:** **12** (within the portfolio standard of 4–40)
 **Primary implementation:** Go 1.22 merge orchestrator with Reaper workflow adapters
 
 ## 1. Objective and scope
