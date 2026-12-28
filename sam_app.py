@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import socket
+import subprocess
+import sys
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -57,15 +59,58 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run SAM's local Control Center and bundled browser workbenches."
     )
+    parser.add_argument(
+        "command",
+        nargs="?",
+        default="ui",
+        choices=("ui", "verify", "audit", "doctor", "fleet-list", "fleet-audit", "fleet-dry-run"),
+        help="desktop Control Center or a read-only SAM control-plane command",
+    )
     parser.add_argument("--host", default="127.0.0.1", help="loopback host only (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=4170, help="local HTTP port (default: 4170)")
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
     return parser
 
 
+def _run_control_command(command: str, forwarded_args: list[str]) -> int:
+    """Route safe local operations through SAM's canonical samctl command set."""
+    command_map = {
+        "verify": ["verify"],
+        "audit": ["audit"],
+        "doctor": ["doctor"],
+        "fleet-list": ["fleet", "list"],
+        "fleet-audit": ["fleet", "audit"],
+        "fleet-dry-run": ["fleet", "dry-run"],
+    }
+    if command not in command_map:
+        raise ValueError(f"unsupported SAM command: {command}")
+
+    executable = ROOT / "tools" / "samctl.py"
+    if not executable.is_file():
+        print(f"SAM CLI entrypoint is missing: {executable}")
+        return 2
+
+    try:
+        return subprocess.run(
+            [sys.executable, str(executable), *command_map[command], *forwarded_args],
+            cwd=ROOT,
+            check=False,
+        ).returncode
+    except OSError as exc:
+        print(f"Cannot start SAM control command: {exc}")
+        return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args, forwarded_args = parser.parse_known_args(argv)
+    if args.command != "ui":
+        if args.host != "127.0.0.1" or args.port != 4170 or args.no_browser:
+            parser.error("UI options cannot be combined with a SAM control command")
+        return _run_control_command(args.command, forwarded_args)
+    if forwarded_args:
+        parser.error("unexpected arguments for the UI command")
+
     try:
         host = validate_loopback_host(args.host)
     except ValueError as exc:
