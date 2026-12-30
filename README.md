@@ -200,7 +200,16 @@ The full matrix also runs C11, Go, Rust, TypeScript, SQL, Kontexa cognition/docu
 SAM does not contain trained RVoid weights, a tokenizer, an executable Transformer tensor runtime, GPU backend, multimodal foundation model or secure federated weight-aggregation transport. Pytyliki's C11 code is a bounded dense-network runtime, not a Transformer. SELITOL validates peer metadata only; Ghostery is a policy gate, not an OS sandbox. Kaskad's cognitive terms describe computational operations over typed data and evidence, not human consciousness. Tool calls remain proposals and require a separately granted trusted-host adapter. Remote inference, telemetry, memory persistence and training remain disabled unless an explicit versioned contract and trusted adapter permit them.
 
 
-Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overview, the relevant visual reference or screenshot, a workflow diagram, first steps, and troubleshooting links.
+
+## Documentation and governance
+
+- [Documentation index](docs/README.md) — canonical map of policy, contracts and verification.
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md) — shared editorial and semantic rules.
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md) — SAM-specific gates and source ownership.
+- [Repository Office & Financial Operations 2027](docs/REPOSITORY_OFFICE_FINANCE_OPERATIONS_2027.md) — records control, operational accounting, FinOps, role separation and audit evidence.
+- [Compression and integrity standard](docs/DOCUMENTATION_COMPRESSION_STANDARD.md) — shared lossless consolidation rules.
+
+## New contributor resources
 
 - [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
