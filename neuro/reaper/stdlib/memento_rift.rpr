@@ -1,0 +1,46 @@
+# MEMENTO RIFT local record/workspace contracts.
+
+export craft valid_rift_record(record) {
+    when kind(record) != "list" or size(record) != 5 {
+        yield false
+    }
+    when kind(record[0]) != "text" or kind(record[1]) != "text" or kind(record[2]) != "text" or kind(record[3]) != "number" {
+        yield false
+    }
+    yield size(trim(record[0])) > 0
+        and contains(["note", "task", "alert", "snapshot", "decision"], record[1])
+        and contains(["draft", "active", "paused", "archived"], record[2])
+        and record[3] >= 0 and record[3] % 1 == 0
+        and kind(record[4]) == "list"
+}
+
+export craft rift_transition_allowed(current_state, next_state) {
+    when not contains(["draft", "active", "paused", "archived"], current_state)
+        or not contains(["draft", "active", "paused", "archived"], next_state) {
+        yield false
+    }
+    when current_state == next_state {
+        yield true
+    }
+    when current_state == "draft" {
+        yield contains(["active", "archived"], next_state)
+    }
+    when current_state == "active" {
+        yield contains(["paused", "archived"], next_state)
+    }
+    when current_state == "paused" {
+        yield contains(["active", "archived"], next_state)
+    }
+    yield false
+}
+
+export craft valid_workspace_snapshot(snapshot) {
+    when kind(snapshot) != "list" or size(snapshot) != 3 {
+        yield false
+    }
+    when kind(snapshot[0]) != "text" or kind(snapshot[1]) != "number" or kind(snapshot[2]) != "list" {
+        yield false
+    }
+    yield size(trim(snapshot[0])) > 0 and snapshot[1] >= 0
+        and snapshot[1] % 1 == 0 and size(unique(snapshot[2])) == size(snapshot[2])
+}

@@ -6,7 +6,6 @@ on:
     workflows:
       - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
-      - "Orchestration Contract"
     types: [completed]
   workflow_dispatch:
 

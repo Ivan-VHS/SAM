@@ -1,0 +1,38 @@
+# Ynifed repository graph and temporal-state contracts.
+
+export craft valid_repository_node(node) {
+    when kind(node) != "list" or size(node) != 4 {
+        yield false
+    }
+    when kind(node[0]) != "text" or kind(node[1]) != "text" or kind(node[2]) != "number" or kind(node[3]) != "text" {
+        yield false
+    }
+    yield size(trim(node[0])) > 0
+        and contains(["active", "archived", "frozen", "deleted"], node[1])
+        and node[2] >= 0 and node[2] % 1 == 0
+        and size(trim(node[3])) > 0
+}
+
+export craft valid_repository_edge(edge, node_ids) {
+    when kind(edge) != "list" or size(edge) != 3 or kind(node_ids) != "list" {
+        yield false
+    }
+    when kind(edge[0]) != "text" or kind(edge[1]) != "text" or kind(edge[2]) != "text" {
+        yield false
+    }
+    yield contains(node_ids, edge[0]) and contains(node_ids, edge[1])
+        and edge[0] != edge[1]
+        and contains(["depends_on", "relates_to", "supersedes", "blocks", "derived_from"], edge[2])
+}
+
+export craft valid_decision_record(record) {
+    when kind(record) != "list" or size(record) != 5 {
+        yield false
+    }
+    when kind(record[0]) != "text" or kind(record[1]) != "text" or kind(record[2]) != "text" or kind(record[3]) != "number" or kind(record[4]) != "list" {
+        yield false
+    }
+    yield size(trim(record[0])) > 0 and size(trim(record[1])) > 0
+        and contains(["proposed", "accepted", "rejected", "superseded"], record[2])
+        and record[3] >= 0 and record[3] % 1 == 0
+}

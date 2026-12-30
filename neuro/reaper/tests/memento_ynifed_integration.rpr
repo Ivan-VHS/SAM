@@ -1,0 +1,47 @@
+# SAM integration conformance for MEMENTO RIFT and Ynifed adapters.
+import "../stdlib/memento_peer.rpr" as memento
+import "../stdlib/memento_rift.rpr" as rift
+import "../stdlib/memento_policy.rpr" as attention
+import "../stdlib/ynifed_peer.rpr" as ynifed
+import "../stdlib/ynifed_repository.rpr" as ynifed_repository
+
+make sticker := ["stk-1", "task", "Release review", "Review the release checklist", 5, 100, 150, 150, ["release"], "active", 1]
+
+assert(size(memento["systems"]()) == 86, "MEMENTO system catalog is complete")
+assert(memento["sticker_valid"](sticker)[0], "valid RIFT sticker is accepted")
+assert(not memento["sticker_valid"](["stk-1"])[0], "malformed RIFT sticker is rejected")
+assert(memento["transition_allowed"]("active", "archived"), "active sticker may be archived")
+assert(memento["transition_allowed"]("archived", "crystallized"), "archived sticker may be crystallized")
+assert(not memento["transition_allowed"]("crystallized", "active"), "terminal crystallized state cannot be reopened")
+assert(memento["notification_projection"]([sticker], 100, 100)[0], "notification projection accepts explicit time")
+assert(size(memento["notification_projection"]([sticker], 100, 100)[1][1]) == 1, "due sticker is projected exactly once")
+assert(memento["workspace_valid"](["memento.rift.state.v2", [sticker], [], [], 1, []])[0], "valid local workspace is accepted")
+assert(not memento["workspace_valid"](["memento.rift.state.v2", [sticker, sticker], [], [], 1, []])[0], "duplicate sticker IDs are rejected")
+assert(rift["valid_rift_record"](["note-1", "note", "active", 1, []]), "RIFT record contract is accepted")
+assert(rift["rift_transition_allowed"]("active", "paused"), "RIFT pause transition is accepted")
+assert(not rift["rift_transition_allowed"]("archived", "draft"), "RIFT cannot silently restore an archived record to draft")
+assert(rift["valid_workspace_snapshot"](["workspace-1", 1, ["note-1"]]), "RIFT snapshot shape is accepted")
+assert(attention["evaluate_memento"](["active", 8, 65, 0, true, false]) == ["imminent", "gentle_nudge", 90], "attention policy matches canonical near-due vector")
+assert(attention["evaluate_memento"](["active", -5, 75, 3, false, false]) == ["friction", "replan", 0], "friction policy takes precedence over push consent")
+assert(attention["evaluate_memento"](["waiting", 1, 90, 0, true, false]) == ["waiting", "dependency_hold", 0], "external wait is held until its checkpoint")
+assert(memento["restore_guard"](4, 4, 2)[0], "fresh restore snapshot is accepted")
+assert(not memento["restore_guard"](4, 3, 2)[0], "stale restore is rejected")
+
+assert(size(ynifed["systems"]()) == 86, "Ynifed system catalog is complete")
+assert(ynifed["decision_record_valid"](["ynifed.decision.v1", "decision-1", "Queue ordering decision", "accepted", ["stable-order"], ["human-review"], 1])[0], "versioned Ynifed decision is accepted")
+assert(not ynifed["decision_record_valid"](["wrong-schema"])[0], "malformed Ynifed decision is rejected")
+assert(ynifed["yni_graph_valid"](["repo-a", "repo-b"], [["repo-a", "repo-b", "depends_on"]])[0], "typed YNI graph is accepted")
+assert(not ynifed["yni_graph_valid"](["repo-a"], [["repo-a", "repo-a", "depends_on"]])[0], "YNI self-edge is rejected")
+assert(ynifed["nql_plan_valid"](["ynifed.nql-plan.v1", "plan-1", "Read repository nodes", "select", ["node.id"], 100])[0], "bounded read-only NQL plan is accepted")
+assert(not ynifed["nql_plan_valid"](["ynifed.nql-plan.v1", "plan-1", "Mutate repository", "delete", ["node.id"], 100])[0], "NQL mutation operation is rejected")
+assert(ynifed["ynq_record_valid"]([["id", "text", true], ["revision", "number", true]], [["id", "repo-a"], ["revision", 2]])[0], "typed YNQ record matches its schema")
+assert(not ynifed["ynq_record_valid"]([["id", "text", true]], [])[0], "required YNQ field cannot be omitted")
+assert(ynifed["proof_admit"](["ynifed.proof-result.v1", "PROVEN", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1])[0], "strict proof gate admits PROVEN evidence")
+assert(not ynifed["proof_admit"](["ynifed.proof-result.v1", "UNKNOWN", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1])[0], "strict proof gate rejects UNKNOWN evidence")
+
+assert(ynifed_repository["valid_repository_node"](["repo-a", "active", 1, "github://Ivan-VHS/SAM"]), "Ynifed repository node is accepted")
+assert(ynifed_repository["valid_repository_edge"](["repo-a", "repo-b", "depends_on"], ["repo-a", "repo-b"]), "Ynifed repository relation is accepted")
+assert(not ynifed_repository["valid_repository_edge"](["repo-a", "missing", "depends_on"], ["repo-a", "repo-b"]), "dangling repository relation is rejected")
+assert(ynifed_repository["valid_decision_record"](["decision-1", "Queue policy", "accepted", 1, ["evidence:commit"]]), "Ynifed repository decision record is accepted")
+
+emit "SAM_MEMENTO_YNIFED:PASS"

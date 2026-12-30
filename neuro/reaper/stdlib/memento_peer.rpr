@@ -1,0 +1,558 @@
+# MEMENTO adapter: local-first RIFT task, memo and alert records.
+# Time is injected by the host; this module never reads a wall clock or sends alerts.
+
+export make REPOSITORY_ID := "memento"
+export make REPOSITORY_SCHEMA := "reaper.peer.memento.v2"
+export make SYSTEMS := [
+    ["MEM-01", "RIFT sticker validator", "Validate typed task, memo and alert records", "memento.rift.sticker.v1", "sticker_valid", "reference_runtime_contract"],
+    ["MEM-02", "Lifecycle gate", "Enforce the four supported RIFT state transitions", "memento.rift.lifecycle.v1", "transition_allowed", "reference_runtime_contract"],
+    ["MEM-03", "Notification projection", "Project due records from explicit time and horizon inputs", "rift.notification.v1", "notification_projection", "reference_runtime_contract"],
+    ["MEM-04", "Workspace validator", "Validate bounded stickers, links, outbox and history", "memento.rift.state.v2", "workspace_valid", "reference_runtime_contract"],
+    ["MEM-05", "Restore guard", "Reject stale undo/restore requests by revision comparison", "memento.rift.restore-guard.v1", "restore_guard", "reference_runtime_contract"],
+    ["MEM-006", "Sticker Identity", "Validate the versioned Sticker / Sticker Identity handoff record; peer execution remains authoritative.", "memento.system.006.v2", "system_006_sticker_identity", "reference_runtime_contract"],
+    ["MEM-007", "Sticker Type", "Validate the versioned Sticker / Sticker Type handoff record; peer execution remains authoritative.", "memento.system.007.v2", "system_007_sticker_type", "reference_runtime_contract"],
+    ["MEM-008", "Sticker Priority", "Validate the versioned Sticker / Sticker Priority handoff record; peer execution remains authoritative.", "memento.system.008.v2", "system_008_sticker_priority", "reference_runtime_contract"],
+    ["MEM-009", "Sticker Tag", "Validate the versioned Sticker / Sticker Tag handoff record; peer execution remains authoritative.", "memento.system.009.v2", "system_009_sticker_tag", "reference_runtime_contract"],
+    ["MEM-010", "Sticker Due", "Validate the versioned Sticker / Sticker Due handoff record; peer execution remains authoritative.", "memento.system.010.v2", "system_010_sticker_due", "reference_runtime_contract"],
+    ["MEM-011", "Sticker Revision", "Validate the versioned Sticker / Sticker Revision handoff record; peer execution remains authoritative.", "memento.system.011.v2", "system_011_sticker_revision", "reference_runtime_contract"],
+    ["MEM-012", "Sticker Relation", "Validate the versioned Sticker / Sticker Relation handoff record; peer execution remains authoritative.", "memento.system.012.v2", "system_012_sticker_relation", "reference_runtime_contract"],
+    ["MEM-013", "Sticker Projection", "Validate the versioned Sticker / Sticker Projection handoff record; peer execution remains authoritative.", "memento.system.013.v2", "system_013_sticker_projection", "reference_runtime_contract"],
+    ["MEM-014", "Sticker Export", "Validate the versioned Sticker / Sticker Export handoff record; peer execution remains authoritative.", "memento.system.014.v2", "system_014_sticker_export", "reference_runtime_contract"],
+    ["MEM-015", "Task Identity", "Validate the versioned Task / Task Identity handoff record; peer execution remains authoritative.", "memento.system.015.v2", "system_015_task_identity", "reference_runtime_contract"],
+    ["MEM-016", "Task State", "Validate the versioned Task / Task State handoff record; peer execution remains authoritative.", "memento.system.016.v2", "system_016_task_state", "reference_runtime_contract"],
+    ["MEM-017", "Task Dependency", "Validate the versioned Task / Task Dependency handoff record; peer execution remains authoritative.", "memento.system.017.v2", "system_017_task_dependency", "reference_runtime_contract"],
+    ["MEM-018", "Task Due", "Validate the versioned Task / Task Due handoff record; peer execution remains authoritative.", "memento.system.018.v2", "system_018_task_due", "reference_runtime_contract"],
+    ["MEM-019", "Task Priority", "Validate the versioned Task / Task Priority handoff record; peer execution remains authoritative.", "memento.system.019.v2", "system_019_task_priority", "reference_runtime_contract"],
+    ["MEM-020", "Task Transition", "Validate the versioned Task / Task Transition handoff record; peer execution remains authoritative.", "memento.system.020.v2", "system_020_task_transition", "reference_runtime_contract"],
+    ["MEM-021", "Task Completion", "Validate the versioned Task / Task Completion handoff record; peer execution remains authoritative.", "memento.system.021.v2", "system_021_task_completion", "reference_runtime_contract"],
+    ["MEM-022", "Task Archive", "Validate the versioned Task / Task Archive handoff record; peer execution remains authoritative.", "memento.system.022.v2", "system_022_task_archive", "reference_runtime_contract"],
+    ["MEM-023", "Task Report", "Validate the versioned Task / Task Report handoff record; peer execution remains authoritative.", "memento.system.023.v2", "system_023_task_report", "reference_runtime_contract"],
+    ["MEM-024", "Memo Identity", "Validate the versioned Memo / Memo Identity handoff record; peer execution remains authoritative.", "memento.system.024.v2", "system_024_memo_identity", "reference_runtime_contract"],
+    ["MEM-025", "Memo Content", "Validate the versioned Memo / Memo Content handoff record; peer execution remains authoritative.", "memento.system.025.v2", "system_025_memo_content", "reference_runtime_contract"],
+    ["MEM-026", "Memo Tag", "Validate the versioned Memo / Memo Tag handoff record; peer execution remains authoritative.", "memento.system.026.v2", "system_026_memo_tag", "reference_runtime_contract"],
+    ["MEM-027", "Memo Revision", "Validate the versioned Memo / Memo Revision handoff record; peer execution remains authoritative.", "memento.system.027.v2", "system_027_memo_revision", "reference_runtime_contract"],
+    ["MEM-028", "Memo Link", "Validate the versioned Memo / Memo Link handoff record; peer execution remains authoritative.", "memento.system.028.v2", "system_028_memo_link", "reference_runtime_contract"],
+    ["MEM-029", "Memo Search", "Validate the versioned Memo / Memo Search handoff record; peer execution remains authoritative.", "memento.system.029.v2", "system_029_memo_search", "reference_runtime_contract"],
+    ["MEM-030", "Memo Projection", "Validate the versioned Memo / Memo Projection handoff record; peer execution remains authoritative.", "memento.system.030.v2", "system_030_memo_projection", "reference_runtime_contract"],
+    ["MEM-031", "Memo Archive", "Validate the versioned Memo / Memo Archive handoff record; peer execution remains authoritative.", "memento.system.031.v2", "system_031_memo_archive", "reference_runtime_contract"],
+    ["MEM-032", "Memo Export", "Validate the versioned Memo / Memo Export handoff record; peer execution remains authoritative.", "memento.system.032.v2", "system_032_memo_export", "reference_runtime_contract"],
+    ["MEM-033", "Alert Identity", "Validate the versioned Alert / Alert Identity handoff record; peer execution remains authoritative.", "memento.system.033.v2", "system_033_alert_identity", "reference_runtime_contract"],
+    ["MEM-034", "Alert Condition", "Validate the versioned Alert / Alert Condition handoff record; peer execution remains authoritative.", "memento.system.034.v2", "system_034_alert_condition", "reference_runtime_contract"],
+    ["MEM-035", "Alert Schedule", "Validate the versioned Alert / Alert Schedule handoff record; peer execution remains authoritative.", "memento.system.035.v2", "system_035_alert_schedule", "reference_runtime_contract"],
+    ["MEM-036", "Alert Window", "Validate the versioned Alert / Alert Window handoff record; peer execution remains authoritative.", "memento.system.036.v2", "system_036_alert_window", "reference_runtime_contract"],
+    ["MEM-037", "Alert Deduplication", "Validate the versioned Alert / Alert Deduplication handoff record; peer execution remains authoritative.", "memento.system.037.v2", "system_037_alert_deduplication", "reference_runtime_contract"],
+    ["MEM-038", "Alert Projection", "Validate the versioned Alert / Alert Projection handoff record; peer execution remains authoritative.", "memento.system.038.v2", "system_038_alert_projection", "reference_runtime_contract"],
+    ["MEM-039", "Alert Acknowledgement", "Validate the versioned Alert / Alert Acknowledgement handoff record; peer execution remains authoritative.", "memento.system.039.v2", "system_039_alert_acknowledgement", "reference_runtime_contract"],
+    ["MEM-040", "Alert Expiry", "Validate the versioned Alert / Alert Expiry handoff record; peer execution remains authoritative.", "memento.system.040.v2", "system_040_alert_expiry", "reference_runtime_contract"],
+    ["MEM-041", "Alert Report", "Validate the versioned Alert / Alert Report handoff record; peer execution remains authoritative.", "memento.system.041.v2", "system_041_alert_report", "reference_runtime_contract"],
+    ["MEM-042", "Lifecycle State", "Validate the versioned Lifecycle / Lifecycle State handoff record; peer execution remains authoritative.", "memento.system.042.v2", "system_042_lifecycle_state", "reference_runtime_contract"],
+    ["MEM-043", "Lifecycle Transition", "Validate the versioned Lifecycle / Lifecycle Transition handoff record; peer execution remains authoritative.", "memento.system.043.v2", "system_043_lifecycle_transition", "reference_runtime_contract"],
+    ["MEM-044", "Lifecycle History", "Validate the versioned Lifecycle / Lifecycle History handoff record; peer execution remains authoritative.", "memento.system.044.v2", "system_044_lifecycle_history", "reference_runtime_contract"],
+    ["MEM-045", "Lifecycle Terminal", "Validate the versioned Lifecycle / Lifecycle Terminal handoff record; peer execution remains authoritative.", "memento.system.045.v2", "system_045_lifecycle_terminal", "reference_runtime_contract"],
+    ["MEM-046", "Lifecycle Undo", "Validate the versioned Lifecycle / Lifecycle Undo handoff record; peer execution remains authoritative.", "memento.system.046.v2", "system_046_lifecycle_undo", "reference_runtime_contract"],
+    ["MEM-047", "Lifecycle Redo", "Validate the versioned Lifecycle / Lifecycle Redo handoff record; peer execution remains authoritative.", "memento.system.047.v2", "system_047_lifecycle_redo", "reference_runtime_contract"],
+    ["MEM-048", "Lifecycle Revision", "Validate the versioned Lifecycle / Lifecycle Revision handoff record; peer execution remains authoritative.", "memento.system.048.v2", "system_048_lifecycle_revision", "reference_runtime_contract"],
+    ["MEM-049", "Lifecycle Recovery", "Validate the versioned Lifecycle / Lifecycle Recovery handoff record; peer execution remains authoritative.", "memento.system.049.v2", "system_049_lifecycle_recovery", "reference_runtime_contract"],
+    ["MEM-050", "Lifecycle Report", "Validate the versioned Lifecycle / Lifecycle Report handoff record; peer execution remains authoritative.", "memento.system.050.v2", "system_050_lifecycle_report", "reference_runtime_contract"],
+    ["MEM-051", "Graph Node", "Validate the versioned Graph / Graph Node handoff record; peer execution remains authoritative.", "memento.system.051.v2", "system_051_graph_node", "reference_runtime_contract"],
+    ["MEM-052", "Graph Edge", "Validate the versioned Graph / Graph Edge handoff record; peer execution remains authoritative.", "memento.system.052.v2", "system_052_graph_edge", "reference_runtime_contract"],
+    ["MEM-053", "Graph Parent", "Validate the versioned Graph / Graph Parent handoff record; peer execution remains authoritative.", "memento.system.053.v2", "system_053_graph_parent", "reference_runtime_contract"],
+    ["MEM-054", "Graph Child", "Validate the versioned Graph / Graph Child handoff record; peer execution remains authoritative.", "memento.system.054.v2", "system_054_graph_child", "reference_runtime_contract"],
+    ["MEM-055", "Graph Cycle", "Validate the versioned Graph / Graph Cycle handoff record; peer execution remains authoritative.", "memento.system.055.v2", "system_055_graph_cycle", "reference_runtime_contract"],
+    ["MEM-056", "Graph Reachability", "Validate the versioned Graph / Graph Reachability handoff record; peer execution remains authoritative.", "memento.system.056.v2", "system_056_graph_reachability", "reference_runtime_contract"],
+    ["MEM-057", "Graph Projection", "Validate the versioned Graph / Graph Projection handoff record; peer execution remains authoritative.", "memento.system.057.v2", "system_057_graph_projection", "reference_runtime_contract"],
+    ["MEM-058", "Graph Diff", "Validate the versioned Graph / Graph Diff handoff record; peer execution remains authoritative.", "memento.system.058.v2", "system_058_graph_diff", "reference_runtime_contract"],
+    ["MEM-059", "Graph Integrity", "Validate the versioned Graph / Graph Integrity handoff record; peer execution remains authoritative.", "memento.system.059.v2", "system_059_graph_integrity", "reference_runtime_contract"],
+    ["MEM-060", "Workspace Identity", "Validate the versioned Workspace / Workspace Identity handoff record; peer execution remains authoritative.", "memento.system.060.v2", "system_060_workspace_identity", "reference_runtime_contract"],
+    ["MEM-061", "Workspace State", "Validate the versioned Workspace / Workspace State handoff record; peer execution remains authoritative.", "memento.system.061.v2", "system_061_workspace_state", "reference_runtime_contract"],
+    ["MEM-062", "Workspace Revision", "Validate the versioned Workspace / Workspace Revision handoff record; peer execution remains authoritative.", "memento.system.062.v2", "system_062_workspace_revision", "reference_runtime_contract"],
+    ["MEM-063", "Workspace Layout", "Validate the versioned Workspace / Workspace Layout handoff record; peer execution remains authoritative.", "memento.system.063.v2", "system_063_workspace_layout", "reference_runtime_contract"],
+    ["MEM-064", "Workspace Filter", "Validate the versioned Workspace / Workspace Filter handoff record; peer execution remains authoritative.", "memento.system.064.v2", "system_064_workspace_filter", "reference_runtime_contract"],
+    ["MEM-065", "Workspace Query", "Validate the versioned Workspace / Workspace Query handoff record; peer execution remains authoritative.", "memento.system.065.v2", "system_065_workspace_query", "reference_runtime_contract"],
+    ["MEM-066", "Workspace History", "Validate the versioned Workspace / Workspace History handoff record; peer execution remains authoritative.", "memento.system.066.v2", "system_066_workspace_history", "reference_runtime_contract"],
+    ["MEM-067", "Workspace Outbox", "Validate the versioned Workspace / Workspace Outbox handoff record; peer execution remains authoritative.", "memento.system.067.v2", "system_067_workspace_outbox", "reference_runtime_contract"],
+    ["MEM-068", "Workspace Validation", "Validate the versioned Workspace / Workspace Validation handoff record; peer execution remains authoritative.", "memento.system.068.v2", "system_068_workspace_validation", "reference_runtime_contract"],
+    ["MEM-069", "Capsule Identity", "Validate the versioned Capsule / Capsule Identity handoff record; peer execution remains authoritative.", "memento.system.069.v2", "system_069_capsule_identity", "reference_runtime_contract"],
+    ["MEM-070", "Capsule Snapshot", "Validate the versioned Capsule / Capsule Snapshot handoff record; peer execution remains authoritative.", "memento.system.070.v2", "system_070_capsule_snapshot", "reference_runtime_contract"],
+    ["MEM-071", "Capsule Generation", "Validate the versioned Capsule / Capsule Generation handoff record; peer execution remains authoritative.", "memento.system.071.v2", "system_071_capsule_generation", "reference_runtime_contract"],
+    ["MEM-072", "Capsule Digest", "Validate the versioned Capsule / Capsule Digest handoff record; peer execution remains authoritative.", "memento.system.072.v2", "system_072_capsule_digest", "reference_runtime_contract"],
+    ["MEM-073", "Capsule Parent", "Validate the versioned Capsule / Capsule Parent handoff record; peer execution remains authoritative.", "memento.system.073.v2", "system_073_capsule_parent", "reference_runtime_contract"],
+    ["MEM-074", "Capsule Seal", "Validate the versioned Capsule / Capsule Seal handoff record; peer execution remains authoritative.", "memento.system.074.v2", "system_074_capsule_seal", "reference_runtime_contract"],
+    ["MEM-075", "Capsule Restore", "Validate the versioned Capsule / Capsule Restore handoff record; peer execution remains authoritative.", "memento.system.075.v2", "system_075_capsule_restore", "reference_runtime_contract"],
+    ["MEM-076", "Capsule Retention", "Validate the versioned Capsule / Capsule Retention handoff record; peer execution remains authoritative.", "memento.system.076.v2", "system_076_capsule_retention", "reference_runtime_contract"],
+    ["MEM-077", "Capsule Integrity", "Validate the versioned Capsule / Capsule Integrity handoff record; peer execution remains authoritative.", "memento.system.077.v2", "system_077_capsule_integrity", "reference_runtime_contract"],
+    ["MEM-078", "Outbox Identity", "Validate the versioned Outbox / Outbox Identity handoff record; peer execution remains authoritative.", "memento.system.078.v2", "system_078_outbox_identity", "reference_runtime_contract"],
+    ["MEM-079", "Outbox Entry", "Validate the versioned Outbox / Outbox Entry handoff record; peer execution remains authoritative.", "memento.system.079.v2", "system_079_outbox_entry", "reference_runtime_contract"],
+    ["MEM-080", "Outbox Capacity", "Validate the versioned Outbox / Outbox Capacity handoff record; peer execution remains authoritative.", "memento.system.080.v2", "system_080_outbox_capacity", "reference_runtime_contract"],
+    ["MEM-081", "Outbox Idempotency", "Validate the versioned Outbox / Outbox Idempotency handoff record; peer execution remains authoritative.", "memento.system.081.v2", "system_081_outbox_idempotency", "reference_runtime_contract"],
+    ["MEM-082", "Outbox Delivery State", "Validate the versioned Outbox / Outbox Delivery State handoff record; peer execution remains authoritative.", "memento.system.082.v2", "system_082_outbox_delivery_state", "reference_runtime_contract"],
+    ["MEM-083", "Outbox Retry", "Validate the versioned Outbox / Outbox Retry handoff record; peer execution remains authoritative.", "memento.system.083.v2", "system_083_outbox_retry", "reference_runtime_contract"],
+    ["MEM-084", "Outbox Expiry", "Validate the versioned Outbox / Outbox Expiry handoff record; peer execution remains authoritative.", "memento.system.084.v2", "system_084_outbox_expiry", "reference_runtime_contract"],
+    ["MEM-085", "Outbox Tombstone", "Validate the versioned Outbox / Outbox Tombstone handoff record; peer execution remains authoritative.", "memento.system.085.v2", "system_085_outbox_tombstone", "reference_runtime_contract"],
+    ["MEM-086", "Outbox Report", "Validate the versioned Outbox / Outbox Report handoff record; peer execution remains authoritative.", "memento.system.086.v2", "system_086_outbox_report", "reference_runtime_contract"]
+]
+
+export craft systems() {
+    yield SYSTEMS
+}
+
+export craft sticker_valid(sticker) {
+    when kind(sticker) != "list" or size(sticker) != 11 {
+        yield [false, "MEM-E1001"]
+    }
+    when kind(sticker[0]) != "text" or size(sticker[0]) == 0 {
+        yield [false, "MEM-E1002"]
+    }
+    when not contains(["task", "memo", "alert"], sticker[1]) {
+        yield [false, "MEM-E1003"]
+    }
+    when kind(sticker[2]) != "text" or size(sticker[2]) == 0 or kind(sticker[3]) != "text" {
+        yield [false, "MEM-E1004"]
+    }
+    when kind(sticker[4]) != "number" or sticker[4] < 0 or sticker[4] > 10 or sticker[4] % 1 != 0 {
+        yield [false, "MEM-E1005"]
+    }
+    when kind(sticker[5]) != "number" or sticker[5] < 0 or kind(sticker[6]) != "number" or sticker[6] < sticker[5] {
+        yield [false, "MEM-E1006"]
+    }
+    when kind(sticker[7]) != "number" or sticker[7] < 0 {
+        yield [false, "MEM-E1007"]
+    }
+    when kind(sticker[8]) != "list" or size(sticker[8]) > 32 or size(sticker[8]) != size(unique(sticker[8])) {
+        yield [false, "MEM-E1008"]
+    }
+    when not contains(["active", "archived", "crystallized"], sticker[9]) {
+        yield [false, "MEM-E1009"]
+    }
+    when kind(sticker[10]) != "number" or sticker[10] < 1 or sticker[10] % 1 != 0 {
+        yield [false, "MEM-E1010"]
+    }
+    yield [true, "RIFT sticker v1"]
+}
+
+export craft transition_allowed(from_state, to_state) {
+    when from_state == "active" and to_state == "archived" {
+        yield true
+    }
+    when from_state == "archived" and to_state == "active" {
+        yield true
+    }
+    when from_state == "active" and to_state == "crystallized" {
+        yield true
+    }
+    when from_state == "archived" and to_state == "crystallized" {
+        yield true
+    }
+    yield false
+}
+
+export craft notification_projection(stickers, now_ms, horizon_ms) {
+    when kind(stickers) != "list" or kind(now_ms) != "number" or now_ms < 0 or kind(horizon_ms) != "number" or horizon_ms < 0 {
+        yield [false, []]
+    }
+    vary due_ids := []
+    each sticker in stickers {
+        make checked := sticker_valid(sticker)
+        when not checked[0] {
+            yield [false, []]
+        }
+        when sticker[9] == "active" and sticker[7] > 0 and sticker[7] >= now_ms and sticker[7] <= now_ms + horizon_ms {
+            change due_ids := push(due_ids, sticker[0])
+        }
+    }
+    yield [true, ["rift.notification.v1", due_ids, now_ms, horizon_ms]]
+}
+
+export craft workspace_valid(workspace) {
+    when kind(workspace) != "list" or size(workspace) != 6 or workspace[0] != "memento.rift.state.v2" {
+        yield [false, "MEM-E1201"]
+    }
+    when kind(workspace[1]) != "list" or kind(workspace[2]) != "list" or kind(workspace[3]) != "list" {
+        yield [false, "MEM-E1202"]
+    }
+    when kind(workspace[4]) != "number" or workspace[4] < 1 or kind(workspace[5]) != "list" or size(workspace[5]) > 32 {
+        yield [false, "MEM-E1203"]
+    }
+    vary sticker_ids := []
+    each sticker in workspace[1] {
+        make checked := sticker_valid(sticker)
+        when not checked[0] {
+            yield [false, "MEM-E1204"]
+        }
+        change sticker_ids := push(sticker_ids, sticker[0])
+    }
+    when size(sticker_ids) != size(unique(sticker_ids)) {
+        yield [false, "MEM-E1205"]
+    }
+    each link in workspace[2] {
+        when kind(link) != "list" or size(link) != 2 or not contains(sticker_ids, link[0]) or not contains(sticker_ids, link[1]) {
+            yield [false, "MEM-E1206"]
+        }
+    }
+    yield [true, "bounded local workspace"]
+}
+
+export craft restore_guard(current_revision, expected_revision, snapshot_revision) {
+    when kind(current_revision) != "number" or kind(expected_revision) != "number" or kind(snapshot_revision) != "number" {
+        yield [false, "MEM-E1301"]
+    }
+    when current_revision != expected_revision {
+        yield [false, "stale workspace revision"]
+    }
+    when snapshot_revision < 1 or snapshot_revision > current_revision {
+        yield [false, "invalid snapshot ancestry"]
+    }
+    yield [true, current_revision + 1]
+}
+
+
+# Every additional federation entry has its own versioned record contract.
+# This bounded envelope validator is intentionally separate from peer execution.
+craft system_record_valid(record, expected_schema, error_code) {
+    when kind(record) != "list" {
+        yield [false, error_code]
+    }
+    when size(record) != 5 {
+        yield [false, error_code]
+    }
+    when record[0] != expected_schema {
+        yield [false, error_code]
+    }
+    when record[1] != REPOSITORY_ID {
+        yield [false, error_code]
+    }
+    when kind(record[2]) != "number" or record[2] < 1 or record[2] % 1 != 0 {
+        yield [false, error_code]
+    }
+    when kind(record[3]) != "list" or size(record[3]) > 10000 {
+        yield [false, error_code]
+    }
+    when kind(record[4]) != "text" or size(record[4]) == 0 {
+        yield [false, error_code]
+    }
+    yield [true, expected_schema]
+}
+
+export craft system_006_sticker_identity(record) {
+    yield system_record_valid(record, "memento.system.006.v2", "MEM-E0006")
+}
+
+export craft system_007_sticker_type(record) {
+    yield system_record_valid(record, "memento.system.007.v2", "MEM-E0007")
+}
+
+export craft system_008_sticker_priority(record) {
+    yield system_record_valid(record, "memento.system.008.v2", "MEM-E0008")
+}
+
+export craft system_009_sticker_tag(record) {
+    yield system_record_valid(record, "memento.system.009.v2", "MEM-E0009")
+}
+
+export craft system_010_sticker_due(record) {
+    yield system_record_valid(record, "memento.system.010.v2", "MEM-E0010")
+}
+
+export craft system_011_sticker_revision(record) {
+    yield system_record_valid(record, "memento.system.011.v2", "MEM-E0011")
+}
+
+export craft system_012_sticker_relation(record) {
+    yield system_record_valid(record, "memento.system.012.v2", "MEM-E0012")
+}
+
+export craft system_013_sticker_projection(record) {
+    yield system_record_valid(record, "memento.system.013.v2", "MEM-E0013")
+}
+
+export craft system_014_sticker_export(record) {
+    yield system_record_valid(record, "memento.system.014.v2", "MEM-E0014")
+}
+
+export craft system_015_task_identity(record) {
+    yield system_record_valid(record, "memento.system.015.v2", "MEM-E0015")
+}
+
+export craft system_016_task_state(record) {
+    yield system_record_valid(record, "memento.system.016.v2", "MEM-E0016")
+}
+
+export craft system_017_task_dependency(record) {
+    yield system_record_valid(record, "memento.system.017.v2", "MEM-E0017")
+}
+
+export craft system_018_task_due(record) {
+    yield system_record_valid(record, "memento.system.018.v2", "MEM-E0018")
+}
+
+export craft system_019_task_priority(record) {
+    yield system_record_valid(record, "memento.system.019.v2", "MEM-E0019")
+}
+
+export craft system_020_task_transition(record) {
+    yield system_record_valid(record, "memento.system.020.v2", "MEM-E0020")
+}
+
+export craft system_021_task_completion(record) {
+    yield system_record_valid(record, "memento.system.021.v2", "MEM-E0021")
+}
+
+export craft system_022_task_archive(record) {
+    yield system_record_valid(record, "memento.system.022.v2", "MEM-E0022")
+}
+
+export craft system_023_task_report(record) {
+    yield system_record_valid(record, "memento.system.023.v2", "MEM-E0023")
+}
+
+export craft system_024_memo_identity(record) {
+    yield system_record_valid(record, "memento.system.024.v2", "MEM-E0024")
+}
+
+export craft system_025_memo_content(record) {
+    yield system_record_valid(record, "memento.system.025.v2", "MEM-E0025")
+}
+
+export craft system_026_memo_tag(record) {
+    yield system_record_valid(record, "memento.system.026.v2", "MEM-E0026")
+}
+
+export craft system_027_memo_revision(record) {
+    yield system_record_valid(record, "memento.system.027.v2", "MEM-E0027")
+}
+
+export craft system_028_memo_link(record) {
+    yield system_record_valid(record, "memento.system.028.v2", "MEM-E0028")
+}
+
+export craft system_029_memo_search(record) {
+    yield system_record_valid(record, "memento.system.029.v2", "MEM-E0029")
+}
+
+export craft system_030_memo_projection(record) {
+    yield system_record_valid(record, "memento.system.030.v2", "MEM-E0030")
+}
+
+export craft system_031_memo_archive(record) {
+    yield system_record_valid(record, "memento.system.031.v2", "MEM-E0031")
+}
+
+export craft system_032_memo_export(record) {
+    yield system_record_valid(record, "memento.system.032.v2", "MEM-E0032")
+}
+
+export craft system_033_alert_identity(record) {
+    yield system_record_valid(record, "memento.system.033.v2", "MEM-E0033")
+}
+
+export craft system_034_alert_condition(record) {
+    yield system_record_valid(record, "memento.system.034.v2", "MEM-E0034")
+}
+
+export craft system_035_alert_schedule(record) {
+    yield system_record_valid(record, "memento.system.035.v2", "MEM-E0035")
+}
+
+export craft system_036_alert_window(record) {
+    yield system_record_valid(record, "memento.system.036.v2", "MEM-E0036")
+}
+
+export craft system_037_alert_deduplication(record) {
+    yield system_record_valid(record, "memento.system.037.v2", "MEM-E0037")
+}
+
+export craft system_038_alert_projection(record) {
+    yield system_record_valid(record, "memento.system.038.v2", "MEM-E0038")
+}
+
+export craft system_039_alert_acknowledgement(record) {
+    yield system_record_valid(record, "memento.system.039.v2", "MEM-E0039")
+}
+
+export craft system_040_alert_expiry(record) {
+    yield system_record_valid(record, "memento.system.040.v2", "MEM-E0040")
+}
+
+export craft system_041_alert_report(record) {
+    yield system_record_valid(record, "memento.system.041.v2", "MEM-E0041")
+}
+
+export craft system_042_lifecycle_state(record) {
+    yield system_record_valid(record, "memento.system.042.v2", "MEM-E0042")
+}
+
+export craft system_043_lifecycle_transition(record) {
+    yield system_record_valid(record, "memento.system.043.v2", "MEM-E0043")
+}
+
+export craft system_044_lifecycle_history(record) {
+    yield system_record_valid(record, "memento.system.044.v2", "MEM-E0044")
+}
+
+export craft system_045_lifecycle_terminal(record) {
+    yield system_record_valid(record, "memento.system.045.v2", "MEM-E0045")
+}
+
+export craft system_046_lifecycle_undo(record) {
+    yield system_record_valid(record, "memento.system.046.v2", "MEM-E0046")
+}
+
+export craft system_047_lifecycle_redo(record) {
+    yield system_record_valid(record, "memento.system.047.v2", "MEM-E0047")
+}
+
+export craft system_048_lifecycle_revision(record) {
+    yield system_record_valid(record, "memento.system.048.v2", "MEM-E0048")
+}
+
+export craft system_049_lifecycle_recovery(record) {
+    yield system_record_valid(record, "memento.system.049.v2", "MEM-E0049")
+}
+
+export craft system_050_lifecycle_report(record) {
+    yield system_record_valid(record, "memento.system.050.v2", "MEM-E0050")
+}
+
+export craft system_051_graph_node(record) {
+    yield system_record_valid(record, "memento.system.051.v2", "MEM-E0051")
+}
+
+export craft system_052_graph_edge(record) {
+    yield system_record_valid(record, "memento.system.052.v2", "MEM-E0052")
+}
+
+export craft system_053_graph_parent(record) {
+    yield system_record_valid(record, "memento.system.053.v2", "MEM-E0053")
+}
+
+export craft system_054_graph_child(record) {
+    yield system_record_valid(record, "memento.system.054.v2", "MEM-E0054")
+}
+
+export craft system_055_graph_cycle(record) {
+    yield system_record_valid(record, "memento.system.055.v2", "MEM-E0055")
+}
+
+export craft system_056_graph_reachability(record) {
+    yield system_record_valid(record, "memento.system.056.v2", "MEM-E0056")
+}
+
+export craft system_057_graph_projection(record) {
+    yield system_record_valid(record, "memento.system.057.v2", "MEM-E0057")
+}
+
+export craft system_058_graph_diff(record) {
+    yield system_record_valid(record, "memento.system.058.v2", "MEM-E0058")
+}
+
+export craft system_059_graph_integrity(record) {
+    yield system_record_valid(record, "memento.system.059.v2", "MEM-E0059")
+}
+
+export craft system_060_workspace_identity(record) {
+    yield system_record_valid(record, "memento.system.060.v2", "MEM-E0060")
+}
+
+export craft system_061_workspace_state(record) {
+    yield system_record_valid(record, "memento.system.061.v2", "MEM-E0061")
+}
+
+export craft system_062_workspace_revision(record) {
+    yield system_record_valid(record, "memento.system.062.v2", "MEM-E0062")
+}
+
+export craft system_063_workspace_layout(record) {
+    yield system_record_valid(record, "memento.system.063.v2", "MEM-E0063")
+}
+
+export craft system_064_workspace_filter(record) {
+    yield system_record_valid(record, "memento.system.064.v2", "MEM-E0064")
+}
+
+export craft system_065_workspace_query(record) {
+    yield system_record_valid(record, "memento.system.065.v2", "MEM-E0065")
+}
+
+export craft system_066_workspace_history(record) {
+    yield system_record_valid(record, "memento.system.066.v2", "MEM-E0066")
+}
+
+export craft system_067_workspace_outbox(record) {
+    yield system_record_valid(record, "memento.system.067.v2", "MEM-E0067")
+}
+
+export craft system_068_workspace_validation(record) {
+    yield system_record_valid(record, "memento.system.068.v2", "MEM-E0068")
+}
+
+export craft system_069_capsule_identity(record) {
+    yield system_record_valid(record, "memento.system.069.v2", "MEM-E0069")
+}
+
+export craft system_070_capsule_snapshot(record) {
+    yield system_record_valid(record, "memento.system.070.v2", "MEM-E0070")
+}
+
+export craft system_071_capsule_generation(record) {
+    yield system_record_valid(record, "memento.system.071.v2", "MEM-E0071")
+}
+
+export craft system_072_capsule_digest(record) {
+    yield system_record_valid(record, "memento.system.072.v2", "MEM-E0072")
+}
+
+export craft system_073_capsule_parent(record) {
+    yield system_record_valid(record, "memento.system.073.v2", "MEM-E0073")
+}
+
+export craft system_074_capsule_seal(record) {
+    yield system_record_valid(record, "memento.system.074.v2", "MEM-E0074")
+}
+
+export craft system_075_capsule_restore(record) {
+    yield system_record_valid(record, "memento.system.075.v2", "MEM-E0075")
+}
+
+export craft system_076_capsule_retention(record) {
+    yield system_record_valid(record, "memento.system.076.v2", "MEM-E0076")
+}
+
+export craft system_077_capsule_integrity(record) {
+    yield system_record_valid(record, "memento.system.077.v2", "MEM-E0077")
+}
+
+export craft system_078_outbox_identity(record) {
+    yield system_record_valid(record, "memento.system.078.v2", "MEM-E0078")
+}
+
+export craft system_079_outbox_entry(record) {
+    yield system_record_valid(record, "memento.system.079.v2", "MEM-E0079")
+}
+
+export craft system_080_outbox_capacity(record) {
+    yield system_record_valid(record, "memento.system.080.v2", "MEM-E0080")
+}
+
+export craft system_081_outbox_idempotency(record) {
+    yield system_record_valid(record, "memento.system.081.v2", "MEM-E0081")
+}
+
+export craft system_082_outbox_delivery_state(record) {
+    yield system_record_valid(record, "memento.system.082.v2", "MEM-E0082")
+}
+
+export craft system_083_outbox_retry(record) {
+    yield system_record_valid(record, "memento.system.083.v2", "MEM-E0083")
+}
+
+export craft system_084_outbox_expiry(record) {
+    yield system_record_valid(record, "memento.system.084.v2", "MEM-E0084")
+}
+
+export craft system_085_outbox_tombstone(record) {
+    yield system_record_valid(record, "memento.system.085.v2", "MEM-E0085")
+}
+
+export craft system_086_outbox_report(record) {
+    yield system_record_valid(record, "memento.system.086.v2", "MEM-E0086")
+}

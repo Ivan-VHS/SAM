@@ -1,0 +1,68 @@
+{
+  "schema": "sam.memento-ynifed-adoption.v1",
+  "version": 1,
+  "target_repository": "Ivan-VHS/SAM",
+  "source_repository": "Ivan-VHS/Reaper",
+  "source_commit": "1e39880d97eefcb239cc1b9b585470e68a5d2a12",
+  "status": "contract-adopted",
+  "systems": [
+    {
+      "id": "MEMENTO",
+      "contract": "reaper.peer.memento.v2",
+      "catalog_entries": 86,
+      "source_blobs": {
+        "peer": "ef73a4a47f62a8fe53b9ec13e350793d59eb376d",
+        "rift": "d52cd26c88809ddd7e79fb297cfef839040c47eb",
+        "attention_policy": "bb0a21de71be066534a74cd4196aee1c05605bac",
+        "policy_vectors": "cb6bb37683e57306eaa959d8670c2e0052f52a1b"
+      },
+      "target_paths": [
+        "neuro/reaper/stdlib/memento_peer.rpr",
+        "neuro/reaper/stdlib/memento_rift.rpr",
+        "neuro/reaper/stdlib/memento_policy.rpr",
+        "neuro/contracts/memento-policy-vectors.v1.json"
+      ],
+      "adopted_capabilities": [
+        "RIFT sticker, task, memo and alert validation",
+        "Lifecycle and notification projections with explicit time input",
+        "Workspace validation, restore revision guards and attention policy",
+        "Shared local-first metadata ledger remains in cmd/mq-orchestrator/memory_ledger.go"
+      ],
+      "not_claimed": [
+        "The MEMENTO browser PWA UI and browser localStorage are not moved into the SAM control-plane repository",
+        "No background scheduler, push transport, cloud sync or cross-device replication is introduced"
+      ]
+    },
+    {
+      "id": "Ynifed",
+      "contract": "reaper.peer.ynifed.v2",
+      "catalog_entries": 86,
+      "source_blobs": {
+        "peer": "6824cd465d0b305d551ab5521d5c6c76ba9c54b7",
+        "repository": "c43a0aa557a8453f54a96ffe0ba60153e282f3fe"
+      },
+      "target_paths": [
+        "neuro/reaper/stdlib/ynifed_peer.rpr",
+        "neuro/reaper/stdlib/ynifed_repository.rpr"
+      ],
+      "adopted_capabilities": [
+        "Versioned decision-record validation",
+        "YNI graph-shape and relationship validation",
+        "Bounded read-oriented NQL plan validation",
+        "YNQ schema/record validation",
+        "Strict PROVEN-only proof admission",
+        "Repository node, edge and temporal decision-record contracts"
+      ],
+      "not_claimed": [
+        "SQLite/filesystem/Git storage adapters or an executing NQL engine are not provided by these contracts",
+        "No proof is admitted merely because a record has a PROVEN label; source/config digests and external evidence remain required"
+      ]
+    }
+  ],
+  "verification": {
+    "test": "neuro/reaper/tests/memento_ynifed_integration.rpr",
+    "workflow": ".github/workflows/reaper-adoption.yml",
+    "runtime_repository": "Ivan-VHS/Reaper",
+    "runtime_commit": "1e39880d97eefcb239cc1b9b585470e68a5d2a12"
+  }
+}

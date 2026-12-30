@@ -24,7 +24,9 @@ SAM is the policy and orchestration control plane for the neural work already pr
 | DAK / GUI neuro profile | Observe → measure → diagnose → propose → sandbox → validate → feature branch → human review | `neuro/contracts/dak-gui-neuro-profile.v1.json` | Supervised automation policy; does not invoke an LLM |
 | VentuSample | Deterministic offline neural audio processing, worker-thread only, no audio callback or upload | `neuro/reaper/examples/ventusample_neural_audio.rpr` | Executable admission fixture |
 | OPlague | Local device/driver evidence, unsigned/anomalous quarantine, human review; approved Windows lifecycle requests delegated to the OPlague operation boundary | `neuro/reaper/examples/oplague_neural_device.rpr` | Executable neural evidence/admission fixture; it does not execute host operations |
-| MEMENTO | Local-first persistence, deterministic state, undo/recovery and outbox boundaries | `cmd/mq-orchestrator/memory_ledger.go`, `sql/neuro_memory_schema.sql` | Local-first metadata ledger and revocation receipt |
+| MEMENTO | RIFT sticker/task/memo/alert contracts, lifecycle, explicit-time notification projection, workspace validation, restore guards and local-first memory lifecycle | `neuro/reaper/stdlib/memento_peer.rpr`, `memento_rift.rpr`, `memento_policy.rpr`, policy vectors, `cmd/mq-orchestrator/memory_ledger.go` | 86-entry Reaper peer catalog + RIFT/policy conformance and local metadata ledger; PWA shell and background delivery are not claimed |
+
+| Ynifed | Decision records, YNI graph validation, bounded read-oriented NQL plans, typed YNQ records, proof admission and repository temporal-state contracts | `neuro/reaper/stdlib/ynifed_peer.rpr`, `ynifed_repository.rpr` | 86-entry Reaper peer catalog and repository contract checks; NQL execution and SQLite/filesystem/Git persistence adapters are not claimed |
 
 ## Runtime layers
 
