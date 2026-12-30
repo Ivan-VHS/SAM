@@ -1,6 +1,8 @@
 # SAM: Local Ecosystem Control Center
 
-> A local-first control center and command-line interface for inspecting repository workflows, applying delivery policies and coordinating a configured repository fleet.
+> **Product experience:** [IVHS Modern Product System 2027](docs/IVHS_MODERN_PRODUCT_SYSTEM_2027.md)
+
+> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
 
 **English** · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
