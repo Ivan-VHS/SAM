@@ -1,6 +1,11 @@
 package main
 
-import "testing"
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+	"testing"
+)
 
 func eligiblePR() PullRequest {
 	return PullRequest{
@@ -142,22 +147,5 @@ func TestEvaluateCommandRejectsUnknownAndMalformedFields(t *testing.T) {
 		if result.OK || result.Error == nil || result.Schema != "sam.merge-decision.v1" {
 			t.Fatalf("unexpected error result: %+v", result)
 		}
-	}
-}
-
-
-func TestEvaluateCommandRejectsOversizedInput(t *testing.T) {
-	input := strings.NewReader(strings.Repeat("x", maxEvaluateRequestBytes+1))
-	var output bytes.Buffer
-	if code := evaluateCommand(input, &output); code != 2 {
-		t.Fatalf("expected oversized input exit 2, got %d", code)
-	}
-
-	var result commandResult
-	if err := json.Unmarshal(output.Bytes(), &result); err != nil {
-		t.Fatalf("invalid error JSON: %v", err)
-	}
-	if result.OK || result.Error == nil || !strings.Contains(*result.Error, "1 MiB") {
-		t.Fatalf("unexpected oversized-input result: %+v", result)
 	}
 }

@@ -182,6 +182,7 @@ Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overvie
 
 ## Human Agency
 
-## Local merge control room
+## Application consolidation
 
-A read-only browser workbench for evaluating local eligibility fixtures is available in [`ui/`](ui/README.md). It does not connect to GitHub or perform merge actions. Run it with `python -m http.server 4173 --directory ui` and open `http://127.0.0.1:4173`.
+- [Application consolidation contract](docs/APP_CONSOLIDATION_V1.md)
+- [Machine-readable application manifest](docs/application-consolidation.v1.json)
