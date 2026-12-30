@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "endpoint": "https://api.githubcopilot.com/mcp/",
+  "read_only": true,
+  "auth": "fine-grained PAT restricted to this repository; Contents: read; Metadata: read; add Pull requests: read and Actions: read only when those tools are enabled",
+  "tools": [
+    "get_file_contents",
+    "get_commit",
+    "list_branches",
+    "list_commits",
+    "search_code",
+    "list_pull_requests",
+    "pull_request_read",
+    "actions_list",
+    "actions_get"
+  ],
+  "health_check": "initialize",
+  "smoke_call": "get_file_contents:README.md"
+}

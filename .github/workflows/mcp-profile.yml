@@ -1,0 +1,35 @@
+name: MCP profile CI
+
+on:
+  push:
+    paths:
+      - ".github/mcp.json"
+      - ".github/mcp-profile.json"
+      - ".github/workflows/mcp-profile.yml"
+      - "tools/check_mcp_profile.py"
+  pull_request:
+    paths:
+      - ".github/mcp.json"
+      - ".github/mcp-profile.json"
+      - ".github/workflows/mcp-profile.yml"
+      - "tools/check_mcp_profile.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-mcp-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate MCP profile and run live protocol smoke test when configured
+        env:
+          MCP_EXPECTED_REPOSITORY: "Ivan-VHS/SAM"
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+        run: python tools/check_mcp_profile.py
