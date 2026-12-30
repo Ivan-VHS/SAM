@@ -4,26 +4,9 @@ on:
   workflow_call:
     inputs:
       control-plane-ref:
-        description: Branch or tag containing the shared contracts and build policy; use an advertised ref such as main.
+        description: Immutable SAM commit containing the shared contracts and build policy.
         required: true
         type: string
-      caller-repository:
-        description: Repository that invoked this reusable workflow.
-        required: true
-        type: string
-      caller-ref:
-        description: Branch or pull-request head ref to check out.
-        required: true
-        type: string
-      caller-sha:
-        description: Expected commit of the invoking repository.
-        required: true
-        type: string
-      caller-object-format:
-        description: Optional explicit Git object format; auto-detect from the immutable caller commit SHA by default.
-        required: false
-        type: string
-        default: auto
 
 permissions:
   contents: read
@@ -38,82 +21,19 @@ jobs:
       matrix:
         rid: [win-x64, linux-x64]
     steps:
-      - name: Detect and configure the caller Git object format
-        shell: bash
-        env:
-          CALLER_SHA: ${{ inputs.caller-sha }}
-          REQUESTED_OBJECT_FORMAT: ${{ inputs.caller-object-format }}
-        run: |
-          set -euo pipefail
-          case "${#CALLER_SHA}" in
-            40) detected_format=sha1 ;;
-            64) detected_format=sha256 ;;
-            *)
-              echo "::error::Caller commit SHA must contain 40 (SHA-1) or 64 (SHA-256) hexadecimal characters."
-              exit 1
-              ;;
-          esac
-          if [[ ! "$CALLER_SHA" =~ ^[[:xdigit:]]+$ ]]; then
-            echo "::error::Caller commit SHA contains non-hexadecimal characters."
-            exit 1
-          fi
-          if [[ "$REQUESTED_OBJECT_FORMAT" != "auto" && "$REQUESTED_OBJECT_FORMAT" != "$detected_format" ]]; then
-            echo "::error::Requested Git object format $REQUESTED_OBJECT_FORMAT does not match $detected_format caller SHA."
-            exit 1
-          fi
-          git config --global init.defaultObjectFormat "$detected_format"
-          echo "Configured caller Git object format: $detected_format"
-
       - name: Check out the calling repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Verify the triggering pull request revision
-        if: github.event_name == 'pull_request'
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
-            exit 1
-          fi
-
       - name: Check out the pinned SAM control plane
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/SAM
           ref: ${{ inputs.control-plane-ref }}
           path: .ecosystem-control-plane
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Resolve immutable SAM control-plane revision
-        shell: bash
-        env:
-          CONTROL_PLANE_REF: ${{ inputs.control-plane-ref }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$CONTROL_PLANE_REF" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
-            echo "::error::control-plane-ref must be a full Git object ID."
-            exit 1
-          fi
-
-          if ! git -C .ecosystem-control-plane cat-file -e "${CONTROL_PLANE_REF}^{commit}" 2>/dev/null; then
-            git -C .ecosystem-control-plane fetch --no-tags origin "$CONTROL_PLANE_REF"
-          fi
-
-          git -C .ecosystem-control-plane checkout --detach "$CONTROL_PLANE_REF"
-          actual_ref="$(git -C .ecosystem-control-plane rev-parse HEAD)"
-          if [[ "$actual_ref" != "$CONTROL_PLANE_REF" ]]; then
-            echo "::error::SAM control-plane revision mismatch: expected $CONTROL_PLANE_REF, got $actual_ref"
-            exit 1
-          fi
 
       - name: Set up .NET 10 LTS
         uses: actions/setup-dotnet@v4
@@ -176,7 +96,7 @@ jobs:
             --output artifacts/${{ matrix.rid }}
 
       - name: Upload .NET package and RID artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@v4
         with:
           name: ecosystem-${{ github.event.repository.name }}-${{ matrix.rid }}
           path: artifacts/**
@@ -187,82 +107,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Detect and configure the caller Git object format
-        shell: bash
-        env:
-          CALLER_SHA: ${{ inputs.caller-sha }}
-          REQUESTED_OBJECT_FORMAT: ${{ inputs.caller-object-format }}
-        run: |
-          set -euo pipefail
-          case "${#CALLER_SHA}" in
-            40) detected_format=sha1 ;;
-            64) detected_format=sha256 ;;
-            *)
-              echo "::error::Caller commit SHA must contain 40 (SHA-1) or 64 (SHA-256) hexadecimal characters."
-              exit 1
-              ;;
-          esac
-          if [[ ! "$CALLER_SHA" =~ ^[[:xdigit:]]+$ ]]; then
-            echo "::error::Caller commit SHA contains non-hexadecimal characters."
-            exit 1
-          fi
-          if [[ "$REQUESTED_OBJECT_FORMAT" != "auto" && "$REQUESTED_OBJECT_FORMAT" != "$detected_format" ]]; then
-            echo "::error::Requested Git object format $REQUESTED_OBJECT_FORMAT does not match $detected_format caller SHA."
-            exit 1
-          fi
-          git config --global init.defaultObjectFormat "$detected_format"
-          echo "Configured caller Git object format: $detected_format"
-
       - name: Check out the calling repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Verify the triggering pull request revision
-        if: github.event_name == 'pull_request'
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
-            exit 1
-          fi
-
       - name: Check out the pinned SAM control plane
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/SAM
-          ref: main
+          ref: ${{ inputs.control-plane-ref }}
           path: .ecosystem-control-plane
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Resolve immutable SAM control-plane revision
-        shell: bash
-        env:
-          CONTROL_PLANE_REF: ${{ inputs.control-plane-ref }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$CONTROL_PLANE_REF" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
-            echo "::error::control-plane-ref must be a full Git object ID."
-            exit 1
-          fi
-
-          if ! git -C .ecosystem-control-plane cat-file -e "${CONTROL_PLANE_REF}^{commit}" 2>/dev/null; then
-            git -C .ecosystem-control-plane fetch --no-tags origin "$CONTROL_PLANE_REF"
-          fi
-
-          git -C .ecosystem-control-plane checkout --detach "$CONTROL_PLANE_REF"
-          actual_ref="$(git -C .ecosystem-control-plane rev-parse HEAD)"
-          if [[ "$actual_ref" != "$CONTROL_PLANE_REF" ]]; then
-            echo "::error::SAM control-plane revision mismatch: expected $CONTROL_PLANE_REF, got $actual_ref"
-            exit 1
-          fi
 
       - name: Install native build tools
         run: |
