@@ -1,49 +1,39 @@
-# Local environment and secrets
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.pem
-*.p12
-*.pfx
+# Build and test output
+/build/
+/dist/
+**/build/
+**/dist/
+**/target/
+coverage/
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+*.test
+*.out
 
-# Dependencies and language caches
-node_modules/
-.venv/
-venv/
+# Python tooling
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.cache/
+.coverage
+htmlcov/
 
-# Build and test outputs
-build/
-cmake-build-*/
-out/
-dist/
-target/
-coverage/
-CMakeFiles/
-*.o
-*.obj
-*.a
-*.lib
-*.so
-*.dylib
-*.dll
-*.exe
+# JavaScript tooling
+**/node_modules/
+.npm/
+.turbo/
 
-# Logs and temporary files
+# Local databases and transient state
+*.sqlite
+*.sqlite3
+*.db-journal
 *.log
 *.tmp
-*.bak
 *.swp
-*.swo
 
-# Local IDE and OS state
-.idea/
-.vs/
+# Operating systems
 .DS_Store
 Thumbs.db

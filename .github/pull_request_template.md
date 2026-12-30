@@ -1,24 +1,22 @@
 ## Summary
-<!-- What changed and why? Keep this PR focused. -->
 
-## Linked issue
-<!-- Use: Closes #123 -->
+<!-- Describe the user-visible or engineering outcome. -->
 
-## Implementation
-- 
+## Scope and compatibility
+
+- [ ] Change is limited to the intended subsystem.
+- [ ] Existing public interfaces and persisted formats remain compatible, or migration is documented.
+- [ ] No generated binaries, build output, credentials, or unrelated files are included.
 
 ## Verification
-- [ ] Relevant unit or contract tests pass
-- [ ] Lint, formatting and type checks pass
-- [ ] Documentation and examples are updated
-- [ ] No secrets, local environment files or generated build artifacts are included
 
-## Risk and compatibility
-- [ ] No migration or compatibility impact
-- [ ] Migration / rollback / compatibility notes are included below
+Commands and results:
 
-## Evidence
-<!-- Add logs, screenshots, benchmark results or API examples when relevant. -->
+- [ ] Focused tests passed.
+- [ ] Relevant build / CI checks passed.
+- [ ] Documentation and changelog updated when applicable.
 
-## Review notes
-<!-- Call out non-obvious decisions and explicitly identify any blocking concerns. -->
+## Risk and rollback
+
+- Risk: <!-- low / medium / high, with a short explanation -->
+- Rollback: <!-- revert commit / restore previous release / migration note -->

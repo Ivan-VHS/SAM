@@ -1,67 +1,26 @@
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: ci(deps-actions)
-
   - package-ecosystem: gomod
     directory: /cmd/mq-orchestrator
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
+      day: monday
     open-pull-requests-limit: 5
-    commit-message:
-      prefix: build(deps-go)
-
   - package-ecosystem: cargo
     directory: /src/rust
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
+      day: monday
     open-pull-requests-limit: 5
-    commit-message:
-      prefix: build(deps-rust)
-
   - package-ecosystem: npm
     directory: /src/ts
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
+      day: monday
     open-pull-requests-limit: 5
-    commit-message:
-      prefix: build(deps-typescript)
-
-  - package-ecosystem: gradle
-    directory: /src/kotlin
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
+      day: monday
     open-pull-requests-limit: 5
-    commit-message:
-      prefix: build(deps-kotlin)
-
-  - package-ecosystem: nuget
-    directory: /src/csharp
-    schedule:
-      interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: build(deps-dotnet)

@@ -1,32 +1,22 @@
 # Contributing to SAM
 
-Keep contributions small, reviewable and consistent with the repository's policy and adapter boundaries.
+## Change boundaries
 
-## Before changing files
+Reaper remains the canonical readable merge policy. Only the GitHub adapter performs network-side effects, and it requests auto-merge rather than performing an immediate merge. Keep language adapters behaviorally equivalent and fail closed when required review or check evidence is missing or ambiguous.
 
-1. Read [README](README.md), [documentation index](docs/README.md) and [repository structure profile](docs/REPOSITORY_STRUCTURE_PROFILE.md).
-2. Locate the canonical Reaper policy and machine-readable merge contract before adding or changing an adapter.
-3. Identify affected Makefile targets, conformance tests, schemas, workflows and downstream consumers.
-4. Keep generated files, local configuration and secrets out of commits.
+## Local verification
 
-## Branches and pull requests
+Use the Make targets for the implementation surfaces you change:
 
-Use a short-lived branch such as feature/..., fix/..., docs/..., refactor/... or chore/.... Open a pull request against main. Describe scope, paths, compatibility impact and verification. Keep policy changes separate from adapter refactors.
+```sh
+make sam-verify
+make test-go
+make test-rust
+make test-ts
+```
 
-## Moving files
+The full `make test-all` target requires the optional language toolchains and, for database tests, a configured `SAM_DATABASE_URL`. Consult the polyglot CI workflow before adding another required toolchain.
 
-Use git mv. Update imports, Makefile targets, tests, contract references, docs and GitHub Actions paths in the same reviewed migration. Never create a second remote-effect adapter as a convenience copy.
+## Pull requests
 
-## Verification
-
-Run the relevant local checks from the README and the repository's conformance workflows. For structure changes run:
-
-~~~sh
-bash tools/verify_repository_structure.sh
-~~~
-
-A clean clone must have all required tracked inputs. Do not claim parity without tests for the affected language adapters.
-
-## Commit messages
-
-Use Conventional Commit prefixes where practical: feat, fix, docs, refactor, test, build, ci and chore.
+Document policy changes, adapter parity, idempotency, permissions and rollback. Add deterministic tests. Do not include credentials, generated binaries, local databases, package caches or unrelated changes.
