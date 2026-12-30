@@ -168,6 +168,8 @@ type RAGSearchResult struct {
 }
 
 type HybridRAG struct {
+	mu sync.RWMutex
+
 	ledger *MemoryLedger
 	payloads *EncryptedMemoryStore
 	embedder TextEmbeddingProvider
