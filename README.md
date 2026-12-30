@@ -36,10 +36,20 @@ SAM coordinates pull-request eligibility, speculative queue planning and reposit
 
 ![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
-**IVAN-VHS / IMPERIAL NOIR & GLASS.** This repository is part of an evidence-led engineering portfolio. The shared parent layer unifies contrast and typography; SAM's explicit merge policy, approval gates and repository-safety boundaries remain authoritative. [Portfolio brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+The current GitHub API inspection for `Ivan-VHS/SAM` reports:
 
+| Setting | Observed value |
+|---|---|
+| GitHub auto-merge | Enabled |
+| `main` branch metadata | `protected: true` |
+| Required status-check enforcement | Off; no required contexts/checks listed in branch metadata |
+| Active repository ruleset | `SAM`, targeting all branches (including the default branch) |
+| Rules in the inspected ruleset | One `deletion` rule |
+| Ruleset bypass actors | None |
+| `non_fast_forward` rule | Not present in the inspected ruleset |
+| Classic branch-protection details | Not accessible to the current GitHub integration (HTTP 403) |
 
-![SAM — visual concept board](docs/uiux/concept-board.svg)
+This is a deliberately narrow statement of observed API data, not a full security certification. The active ruleset does contain a deletion rule; it is not an empty ruleset. Because required status-check enforcement is reported as off and the classic protection details could not be read, do not assume that fresh CI checks are enforced on `main`. Review branch protection and required checks in GitHub repository settings before relying on auto-merge for delivery safety.
 
 > **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) — concept reference, not a live build screenshot.
 
@@ -125,6 +135,13 @@ python tools/samctl.py admin validate
 python tools/samctl.py admin checks list
 python tools/samctl.py admin cli list
 python tools/samctl.py admin cleanup
+```
+
+Run the read-only local repository hygiene audit (see [the compaction guide](docs/ECOSYSTEM_COMPACTION.md) for clone layout and measurements):
+
+```sh
+make fleet-audit
+make test-ecosystem-audit
 ```
 
 Run Reaper policy validation after installing the Reaper package:
