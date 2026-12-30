@@ -1,0 +1,52 @@
+{
+  "schema": "reaper.ecosystem.integration.v1",
+  "version": "1.0.0",
+  "updated_at": "2026-12-30",
+  "toolchain": {
+    "repository": "Ivan-VHS/Reaper",
+    "checkout_path": "ecosystem/Reaper",
+    "pinned_commit": "feb5293fcedcd3c987ce2ec32b7ffb8259902f6e",
+    "source_extension": ".rpr",
+    "flow_operator": "::",
+    "minimum_python": "3.10",
+    "install": "python -m pip install --no-deps -e ecosystem/Reaper",
+    "check": "python -m reaper --check ecosystem/Reaper/tests/repository_fabric_v1.rpr",
+    "conformance": "python -m reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr",
+    "checkout_mode": "separate-pinned-checkout-for-cross-object-format-compatibility"
+  },
+  "integration_model": "canonical-reaper-source-with-versioned-domain-adapters",
+  "project": {
+    "id": "sam",
+    "role": "Fail-closed pull-request merge eligibility, queue mediation and bounded neural contracts",
+    "namespaces": [
+      "std.merge_queue",
+      "std.neuro"
+    ],
+    "adapter_state": "partial",
+    "native_boundaries": [
+      "Git hosting provider APIs, authentication and CI status collection",
+      "queue persistence and event delivery adapters"
+    ],
+    "reaper_targets": [
+      "canonical merge admission and stable reason codes",
+      "deterministic dependency-aware queue planning",
+      "bounded neural event and memory-record validation"
+    ],
+    "constraints": [
+      "unknown or missing required evidence fails closed",
+      "provider-side merge is a separate explicit and authorized effect",
+      "Reaper policy evaluation never grants repository permissions",
+      "neural contract validation does not imply training, inference or autonomous decision authority"
+    ]
+  },
+  "migration": {
+    "target": "repository-owned policy, queue orchestration, validators, tests, CLI and automation logic authored in Reaper .rpr",
+    "method": "vertical slices with deterministic queue fixtures, malformed provider events, fail-closed negative tests and adapter differential checks",
+    "legacy_retirement": "blocked until all evidence gates pass",
+    "third_party": "retain third-party code and licenses; do not copy or rewrite it"
+  },
+  "effects": {
+    "default": "pure",
+    "provider_mutation": "separately gated host capability requiring explicit authorization"
+  }
+}

@@ -1,0 +1,34 @@
+name: Reaper toolchain conformance
+
+on:
+  push:
+    branches: [main]
+    paths: ["reaper-ecosystem.integration.v1.json", "ecosystem/Reaper/**", "**/*.rpr", ".github/workflows/reaper-toolchain-conformance.yml"]
+  pull_request:
+    paths: ["reaper-ecosystem.integration.v1.json", "ecosystem/Reaper/**", "**/*.rpr", ".github/workflows/reaper-toolchain-conformance.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reference-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: feb5293fcedcd3c987ce2ec32b7ffb8259902f6e
+          path: ecosystem/Reaper
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Reaper reference toolchain
+        run: python -m pip install --no-deps -e ecosystem/Reaper
+      - name: Check canonical Reaper example
+        run: python -m reaper --check ecosystem/Reaper/examples/flow.rpr
+      - name: Check Repository Fabric
+        run: python -m reaper --check ecosystem/Reaper/tests/repository_fabric_v1.rpr
+      - name: Execute Repository Fabric conformance
+        run: python -m reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr
