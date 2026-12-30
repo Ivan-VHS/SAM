@@ -132,7 +132,7 @@ public static class ManagedAssemblyArtifacts
         };
         if (pe32Plus && value == "x86")
             throw new InvalidDataException("SAM DLL machine and PE32+ bitness do not match.");
-        if (!pe32Plus && value is "x86_64" or "aarch64")
+        if (!pe32Plus && (value == "x86_64" || value == "aarch64"))
             throw new InvalidDataException("SAM DLL machine and PE32 bitness do not match.");
         return value;
     }
