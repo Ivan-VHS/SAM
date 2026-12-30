@@ -1,0 +1,82 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Ivan-VHS/Builder-UPT/main/schemas/ivan-vhs-velocity-profile.v1.schema.json",
+  "schema": "ivan-vhs.velocity-profile.v1",
+  "version": 1,
+  "project": {
+    "id": "sam",
+    "repository": "Ivan-VHS/SAM",
+    "role": "Local-first repository fleet control center, diagnostics, audit and delivery coordination.",
+    "primary_lane": "Portfolio Operations & Delivery"
+  },
+  "style": {
+    "signature": "Ivan-VHS / VHS Signal Architect",
+    "operating_mode": [
+      "high-agency",
+      "builder-first",
+      "low-ceremony",
+      "evidence-led",
+      "reversible-by-default"
+    ],
+    "code": "Human-written, direct, cohesive functions, explicit errors and no ornamental abstractions.",
+    "visual": "Black/graphite, white and signal-yellow; restrained VHS texture, crisp hierarchy and low visual noise.",
+    "interaction": "Keyboard-first, immediate feedback, one clear next action and user-directed control."
+  },
+  "autonomy": {
+    "default_required_approvals_for_routine_changes": 0,
+    "do_not_forge_github_reviews": true,
+    "fast_lane": {
+      "enabled": true,
+      "opt_in_marker": "[VHS-FASTLANE]",
+      "label": "vhs:auto-merge",
+      "merge_method": "squash",
+      "requires_same_repository_branch": true,
+      "requires_all_workflows_success": true,
+      "requires_all_check_runs_success": true,
+      "docs_only": true,
+      "allowed_prefixes": [
+        "docs/"
+      ],
+      "allowed_root_files": [
+        "README.md",
+        "README.ru.md",
+        "README.uk.md",
+        "README.zh-CN.md",
+        "CHANGELOG.md"
+      ],
+      "blocked_prefixes": [
+        ".github/",
+        "sam/",
+        "src/",
+        "tools/",
+        "control-center/",
+        "automation/",
+        "security/",
+        "policy/",
+        "contracts/",
+        "tests/",
+        "scripts/"
+      ],
+      "max_changed_files": 25,
+      "max_changed_lines": 500
+    },
+    "human_review_required_for": [
+      "GitHub write operations, workflow dispatch and branch/ruleset policy changes.",
+      "Credential, token and permission handling.",
+      "Fleet mutations affecting more than one repository."
+    ]
+  },
+  "delivery": {
+    "build_orchestrator": "Builder-UPT",
+    "manifest": "builder-upt.json",
+    "fast_feedback": [
+      "python sam_app.py verify",
+      "python -m pytest -q",
+      "python sam_app.py doctor"
+    ],
+    "verification_status": "partial-unverified-on-this-run"
+  },
+  "boundaries": [
+    "Fleet audit is not permission to mutate every repository.",
+    "Do not synthesize approval events; distinguish reports, policy decisions and GitHub reviews."
+  ]
+}

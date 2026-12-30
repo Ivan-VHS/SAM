@@ -1,0 +1,146 @@
+name: VHS Fast Lane
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled]
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  fast-lane:
+    name: VHS Fast Lane
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate eligible documentation pull requests
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const marker = "[VHS-FASTLANE]";
+            const policyWorkflows = new Set([
+              "Merge Conveyor",
+              "Verified Mainline Auto-Merge"
+            ]);
+            let candidates = [];
+
+            if (context.eventName === "pull_request_target") {
+              const incoming = context.payload.pull_request;
+              if (incoming?.number) candidates = [incoming.number];
+            } else {
+              const openPulls = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: "open", base: "main", per_page: 100
+              });
+              candidates = openPulls
+                .filter((item) => !item.draft && (item.body || "").includes(marker))
+                .map((item) => item.number);
+            }
+
+            for (const pullNumber of candidates) {
+              const { data: pr } = await github.rest.pulls.get({
+                owner, repo, pull_number: pullNumber
+              });
+
+              if (pr.state !== "open" || pr.draft || pr.base.ref !== "main") continue;
+              if (pr.head.repo?.full_name !== owner + "/" + repo) continue;
+              if (!(pr.body || "").includes(marker)) continue;
+
+              const { data: profileFile } = await github.rest.repos.getContent({
+                owner, repo, path: ".github/ivan-vhs-velocity.v1.json", ref: "main"
+              });
+              if (Array.isArray(profileFile) || !profileFile.content) {
+                core.warning("Velocity profile missing; leaving Auto-Merge disabled.");
+                continue;
+              }
+
+              let profile;
+              try {
+                profile = JSON.parse(Buffer.from(profileFile.content, "base64").toString("utf8"));
+              } catch (error) {
+                core.warning("Velocity profile is invalid: " + error.message);
+                continue;
+              }
+
+              const fastLane = profile.autonomy?.fast_lane;
+              if (!fastLane?.enabled || !fastLane.docs_only) continue;
+
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner, repo, pull_number: pullNumber, per_page: 100
+              });
+              if (!files.length || files.length > (fastLane.max_changed_files || 25)) continue;
+              if (files.some((file) => !["added", "modified"].includes(file.status))) continue;
+
+              const allowedRootFiles = new Set(fastLane.allowed_root_files || []);
+              const allowedPrefixes = fastLane.allowed_prefixes || [];
+              const blockedPrefixes = fastLane.blocked_prefixes || [];
+              const markdownPath = /\.(md|mdx|rst|txt)$/i;
+
+              const isAllowed = (path) => {
+                if (blockedPrefixes.some((prefix) => path.startsWith(prefix))) return false;
+                if (allowedRootFiles.has(path)) return true;
+                return markdownPath.test(path) &&
+                  allowedPrefixes.some((prefix) => path.startsWith(prefix));
+              };
+              if (!files.every((file) => isAllowed(file.filename))) continue;
+
+              const changedLines = files.reduce(
+                (sum, file) => sum + (file.additions || 0) + (file.deletions || 0), 0
+              );
+              if (changedLines > (fastLane.max_changed_lines || 500)) continue;
+
+              const workflowRuns = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
+                owner, repo, head_sha: pr.head.sha, per_page: 100
+              });
+              // These two workflows only orchestrate legacy review/merge policy.
+              // Product workflow and individual check-run evidence remains mandatory.
+              const relatedRuns = workflowRuns.filter((run) =>
+                !policyWorkflows.has(run.name) &&
+                run.name !== "VHS Fast Lane" &&
+                (run.pull_requests || []).some((item) => item.number === pullNumber)
+              );
+              if (!relatedRuns.length) continue;
+              if (relatedRuns.some((run) => run.status !== "completed")) continue;
+              if (relatedRuns.some((run) =>
+                !["success", "neutral", "skipped"].includes(run.conclusion)
+              )) continue;
+
+              const checkRuns = await github.paginate(github.rest.checks.listForRef, {
+                owner, repo, ref: pr.head.sha, per_page: 100
+              });
+              const relevantChecks = checkRuns.filter((check) => check.name !== "VHS Fast Lane");
+              if (!relevantChecks.length) continue;
+              if (relevantChecks.some((check) => check.status !== "completed")) continue;
+              if (relevantChecks.some((check) =>
+                !["success", "neutral", "skipped"].includes(check.conclusion)
+              )) continue;
+
+              const { data: latestPr } = await github.rest.pulls.get({
+                owner, repo, pull_number: pullNumber
+              });
+              if (latestPr.head.sha !== pr.head.sha || latestPr.mergeable === false) continue;
+
+              await github.graphql(
+                "mutation($id: ID!, $method: PullRequestMergeMethod!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $method }) { pullRequest { autoMergeRequest { enabledAt } } } }",
+                { id: latestPr.node_id, method: "SQUASH" }
+              );
+
+              const labelName = fastLane.label || "vhs:auto-merge";
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: labelName });
+              } catch {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: labelName, color: "f4d03f",
+                  description: "Documentation-only PR passed the Ivan-VHS fast-lane checks."
+                });
+              }
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: pullNumber, labels: [labelName]
+              });
+              core.info("Enabled GitHub Auto-Merge for eligible documentation PR #" + pullNumber + ".");
+            }

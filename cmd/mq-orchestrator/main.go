@@ -111,7 +111,7 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 		OK:        true,
 		RequestID: request.RequestID,
 		Decision: &decision,
-	})
+	}
 	if !decision.Allowed {
 		return 2
 	}

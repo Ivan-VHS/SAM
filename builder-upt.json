@@ -1,0 +1,74 @@
+{
+  "schema": "builder-upt.project.v1",
+  "project_id": "sam",
+  "name": "SAM",
+  "version": "development",
+  "description": "Builder-UPT plan aligned with SAM CI: Python compile check, control-plane verification, unit tests and neuro contract validation. Partial until executed on supported host.",
+  "targets": [
+    {
+      "target_id": "local-control-center",
+      "maturity": "partial",
+      "steps": [
+        {
+          "step_id": "compile-check",
+          "dependencies": [],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "-m",
+            "compileall",
+            "-q",
+            "sam_app.py",
+            "tools",
+            "tests"
+          ],
+          "timeout_seconds": 600
+        },
+        {
+          "step_id": "verify-control-plane",
+          "dependencies": [
+            "compile-check"
+          ],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "tools/samctl.py",
+            "verify",
+            "--repo",
+            "."
+          ],
+          "timeout_seconds": 600
+        },
+        {
+          "step_id": "unit-tests",
+          "dependencies": [
+            "verify-control-plane"
+          ],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-v"
+          ],
+          "timeout_seconds": 1800
+        },
+        {
+          "step_id": "neuro-contracts",
+          "dependencies": [
+            "unit-tests"
+          ],
+          "toolchain": "python",
+          "argv": [
+            "python",
+            "scripts/validate_neuro_contracts.py"
+          ],
+          "timeout_seconds": 600
+        }
+      ]
+    }
+  ]
+}
