@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import ipaddress
 import socket
 import subprocess
@@ -41,7 +42,27 @@ class SamRequestHandler(SimpleHTTPRequestHandler):
         return str(candidate)
 
     def do_GET(self) -> None:
-        if urlsplit(self.path).path == "/":
+        request_path = urlsplit(self.path).path
+        if request_path == "/api/v1/actuator/overview":
+            try:
+                from sam.actuator.service import build_overview
+                payload = build_overview(ROOT)
+                body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                self.send_response(200)
+            except Exception:
+                body = json.dumps({
+                    "schema": "sam.actuator.overview.v1",
+                    "state": "ATTENTION_REQUIRED",
+                    "error": "Actuator overview is unavailable.",
+                }).encode("utf-8")
+                self.send_response(500)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if request_path == "/":
             self.path = "/control-center/"
         super().do_GET()
 
@@ -63,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="ui",
-        choices=("ui", "verify", "audit", "doctor", "fleet-list", "fleet-audit", "fleet-dry-run"),
+        choices=("ui", "verify", "audit", "doctor", "fleet-list", "fleet-audit", "fleet-dry-run", "actuator"),
         help="desktop Control Center or a read-only SAM control-plane command",
     )
     parser.add_argument("--host", default="127.0.0.1", help="loopback host only (default: 127.0.0.1)")
@@ -81,6 +102,7 @@ def _run_control_command(command: str, forwarded_args: list[str]) -> int:
         "fleet-list": ["fleet", "list"],
         "fleet-audit": ["fleet", "audit"],
         "fleet-dry-run": ["fleet", "dry-run"],
+        "actuator": ["actuator"],
     }
     if command not in command_map:
         raise ValueError(f"unsupported SAM command: {command}")

@@ -1,6 +1,15 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133
+.PHONY: actuator-status actuator-verify actuator-test samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133
+
+actuator-status:
+	python -m sam actuator status
+
+actuator-verify:
+	python -m sam actuator verify
+
+actuator-test:
+	python -m unittest discover -s tests -p 'test_actuator_*.py' -v
 
 samctl:
 	python tools/samctl.py --help
