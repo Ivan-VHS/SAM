@@ -132,3 +132,8 @@ See [SAM language and administration contract](docs/SAM_LANGUAGES_AND_ADMIN_V1.m
 ## Visual help and quick reference
 
 Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overview, the relevant visual reference or screenshot, a workflow diagram, first steps, and troubleshooting links.
+
+
+## Search visibility and product growth
+
+See the [SAM growth, SEO, trust, CRM and ROI playbook](docs/GROWTH_VISIBILITY_PLAYBOOK_2026.md), [offline HTML visibility audit](growth/search_visibility_audit.py) and [Google Sheets measurement workbook](growth/google_sheets_dashboard.gs).
