@@ -7,6 +7,11 @@ repositories { mavenCentral() }
 
 kotlin {
     jvmToolchain(17)
+    sourceSets {
+        main {
+            kotlin.srcDir(".")
+        }
+    }
 }
 
 application { mainClass.set("dak.automerge.sam.ContractProbeKt") }

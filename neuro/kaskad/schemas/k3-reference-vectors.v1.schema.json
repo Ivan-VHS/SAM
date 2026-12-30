@@ -91,9 +91,7 @@
           "input_profile": {
             "type": "string",
             "enum": [
-              "K3",
-              "K3-PAD",
-              "K3-RAW"
+              "K3-PAD"
             ]
           }
         },
@@ -162,7 +160,7 @@
           },
           "decimal": {
             "type": "string",
-            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            "pattern": "^(?:0|[1-9][0-9]*)$"
           },
           "separator_count": {
             "type": "integer",
@@ -172,6 +170,7 @@
             "type": "boolean"
           },
           "profile": {
+            "type": "string",
             "enum": [
               "K3",
               "K3-PAD",
@@ -225,9 +224,9 @@
           "minLength": 1
         },
         "mode": {
+          "type": "string",
           "enum": [
             "canonical",
-            "K3",
             "K3-PAD",
             "K3-RAW"
           ]
