@@ -1,0 +1,127 @@
+name: IVHS Polyglot Runtime Fabric
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polyglot-fabric-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  discover:
+    name: Discover repository language lanes
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.scan.outputs.matrix }}
+      has_lanes: ${{ steps.scan.outputs.has_lanes }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - id: scan
+        name: Scan first-party source files
+        shell: bash
+        run: |
+          python .github/ivhs_polyglot_fabric.py discover > "$RUNNER_TEMP/polyglot-discovery.json"
+          python - "$RUNNER_TEMP/polyglot-discovery.json" <<'PY'
+          import json
+          import os
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              data = json.load(source)
+
+          lanes = data["include"]
+          matrix = {"include": lanes or [{"language": "none", "runner": "ubuntu-latest"}]}
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
+              output.write("has_lanes=" + str(bool(lanes)).lower() + "\n")
+
+          summary = [
+              "## IVHS Polyglot Runtime Fabric",
+              "",
+              "Detected first-party language lanes: " + (", ".join(item["language"] for item in lanes) or "none"),
+              "",
+              "Each detected supported language gets its own isolated parallel runtime canary.",
+              "",
+          ]
+          if data["unhandled"]:
+              summary.extend([
+                  "**Detected languages awaiting a dedicated adapter:**",
+                  *["- " + item for item in data["unhandled"]],
+                  "",
+              ])
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as target:
+              target.write("\n".join(summary))
+          PY
+
+  runtime:
+    name: Runtime · ${{ matrix.language }}
+    needs: discover
+    if: needs.discover.outputs.has_lanes == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        if: matrix.language == 'reaper' && github.repository != 'Ivan-VHS/Reaper'
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: _deps/Reaper
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        if: matrix.language == 'python' || matrix.language == 'reaper'
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        if: matrix.language == 'javascript' || matrix.language == 'typescript'
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-go@v7
+        if: matrix.language == 'go'
+        with:
+          go-version: stable
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.language == 'rust'
+
+      - uses: actions/setup-java@v4
+        if: matrix.language == 'java'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-dotnet@v4
+        if: matrix.language == 'csharp'
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: ruby/setup-ruby@v1
+        if: matrix.language == 'ruby'
+        with:
+          ruby-version: "3.4"
+
+      - uses: shivammathur/setup-php@v2
+        if: matrix.language == 'php'
+        with:
+          php-version: "8.4"
+
+      - name: Compile and execute isolated runtime canary
+        run: python3 .github/ivhs_polyglot_fabric.py smoke "${{ matrix.language }}"
