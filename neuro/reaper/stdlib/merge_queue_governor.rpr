@@ -1,0 +1,92 @@
+# SAM Merge Queue Governor v1
+# Local worker pulse is 730 ms; remote GitHub polling has a separate conservative floor.
+# GitHub branch protection remains authoritative. Ambiguous merge writes reconcile first.
+
+export craft sam_worker_pulse_ms() {
+    yield 730
+}
+
+export craft sam_remote_poll_floor_ms() {
+    yield 5000
+}
+
+export craft sam_retry_delay_ms(attempt) {
+    when kind(attempt) != "number" or attempt < 1 or attempt % 1 != 0 { yield 0 }
+    vary delay := 1000
+    vary index := 1
+    loop while index < attempt and delay < 60000 {
+        change delay := delay * 2
+        when delay > 60000 { change delay := 60000 }
+        change index := index + 1
+    }
+    yield delay
+}
+
+# Candidate: [pr_number, priority, estimated_cost, checks_green, retry_after_ms].
+export craft sam_candidate_valid(candidate) {
+    when kind(candidate) != "list" or size(candidate) != 5 { yield false }
+    when kind(candidate[0]) != "number" or candidate[0] < 1 or candidate[0] % 1 != 0 { yield false }
+    when kind(candidate[1]) != "number" or candidate[1] < 0 or candidate[1] > 100 { yield false }
+    when kind(candidate[2]) != "number" or candidate[2] < 1 { yield false }
+    when kind(candidate[3]) != "boolean" or kind(candidate[4]) != "number" or candidate[4] < 0 {
+        yield false
+    }
+    yield true
+}
+
+# Highest priority wins, then lower PR number; caller passes now and available queue budget.
+export craft sam_select_candidate(candidates, now_ms, available_cost) {
+    when kind(candidates) != "list" or kind(now_ms) != "number" or
+         kind(available_cost) != "number" or now_ms < 0 or available_cost < 0 {
+        yield ["invalid", -1]
+    }
+    vary selected_pr := -1
+    vary selected_priority := -1
+    vary index := 0
+    each candidate in candidates {
+        when not sam_candidate_valid(candidate) { yield ["invalid", -1] }
+        when candidate[3] and candidate[4] <= now_ms and candidate[2] <= available_cost {
+            when candidate[1] > selected_priority or
+                 (candidate[1] == selected_priority and
+                  (selected_pr < 0 or candidate[0] < selected_pr)) {
+                change selected_pr := candidate[0]
+                change selected_priority := candidate[1]
+            }
+        }
+        change index := index + 1
+    }
+    when selected_pr < 0 { yield ["backpressure", -1] }
+    yield ["eligible-for-policy-gate", selected_pr]
+}
+
+# Merge is a side effect. If remote completion is uncertain, reconcile before any retry.
+export craft sam_merge_retry_disposition(operation, remote_state_uncertain,
+                                         idempotency_key, attempt, max_attempts,
+                                         status) {
+    when kind(operation) != "text" or kind(remote_state_uncertain) != "boolean" or
+         kind(idempotency_key) != "text" or kind(attempt) != "number" or
+         kind(max_attempts) != "number" or kind(status) != "number" or
+         attempt < 1 or max_attempts < 1 {
+        yield "deny-invalid-retry-descriptor"
+    }
+    when remote_state_uncertain { yield "reconcile-remote-state-first" }
+    when operation == "merge" { yield "reconcile-remote-state-first" }
+    when attempt >= max_attempts { yield "stop-attempt-budget" }
+    when status == 408 or status == 429 or status >= 500 {
+        when operation == "read-only-status" { yield "retry-read-only-status" }
+    }
+    yield "stop-or-require-policy-review"
+}
+
+assert(sam_worker_pulse_ms() == 730, "local queue pulse")
+assert(sam_remote_poll_floor_ms() == 5000, "remote polling floor protects API quota")
+assert(sam_retry_delay_ms(6) == 32000, "bounded retry backoff")
+assert(sam_select_candidate([
+    [22, 50, 2, true, 0],
+    [17, 50, 2, true, 0],
+    [9, 90, 5, true, 0]
+], 100, 3) == ["eligible-for-policy-gate", 17], "priority then stable PR ordering")
+assert(sam_merge_retry_disposition("merge", true, "", 1, 5, 503) ==
+       "reconcile-remote-state-first", "ambiguous merge always reconciles")
+assert(sam_merge_retry_disposition("read-only-status", false, "", 1, 5, 503) ==
+       "retry-read-only-status", "safe status query can retry")
