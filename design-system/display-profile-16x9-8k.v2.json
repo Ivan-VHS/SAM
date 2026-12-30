@@ -1,0 +1,117 @@
+{
+  "schema": "ivhs.display-profile.v2",
+  "profile": "16:9 8K Ultra HD",
+  "canonical_canvas": {
+    "width_px": 7680,
+    "height_px": 4320,
+    "aspect_ratio": "16:9",
+    "orientation": "landscape"
+  },
+  "reference_canvases": [
+    {
+      "width_px": 7680,
+      "height_px": 4320,
+      "purpose": "8K visual regression"
+    },
+    {
+      "width_px": 3840,
+      "height_px": 2160,
+      "purpose": "4K desktop acceptance"
+    },
+    {
+      "width_px": 1920,
+      "height_px": 1080,
+      "purpose": "1080p baseline acceptance"
+    }
+  ],
+  "desktop_window": {
+    "preferred_aspect_ratio": "16:9",
+    "reference_size_px": {
+      "width": 3840,
+      "height": 2160
+    },
+    "maximum_surface_px": {
+      "width": 7680,
+      "height": 4320
+    },
+    "centered_on_available_work_area": true,
+    "respect_taskbar_and_safe_areas": true,
+    "resizable": true,
+    "aspect_ratio_policy": "16:9 when it fits; adaptive reflow before any content or control is clipped"
+  },
+  "scaling": {
+    "windows_dpi_awareness": "per-monitor-v2",
+    "use_system_dpi_scale": true,
+    "force_fixed_1x_scaling": false,
+    "runtime_coordinate_space": "logical-pixels",
+    "device_pixel_ratio": "native per-monitor DPI; follow OS scaling",
+    "typography": "fluid; verify at 100%, 150% and 200% zoom",
+    "layout": "vector-first, resolution-independent and overflow-safe",
+    "asset_export_scales": [
+      1,
+      2,
+      3,
+      4,
+      8
+    ],
+    "vector_first": true,
+    "no_false_detail_upscaling": true
+  },
+  "responsive_fallbacks": [
+    {
+      "min_width_px": 3840,
+      "layout": "wide-8k",
+      "columns": 12,
+      "aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 2560,
+      "layout": "wide-4k",
+      "columns": 12,
+      "aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 1600,
+      "layout": "desktop",
+      "columns": 12,
+      "aspect_ratio": "16:9",
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 1024,
+      "layout": "compact-desktop",
+      "columns": 12,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 768,
+      "layout": "tablet",
+      "columns": 8,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 480,
+      "layout": "large-mobile",
+      "columns": 4,
+      "allow_reflow": true
+    },
+    {
+      "min_width_px": 0,
+      "layout": "stacked",
+      "columns": 4,
+      "allow_reflow": true
+    }
+  ],
+  "implementation_rules": [
+    "Use 7680x4320 as the canonical 8K visual-regression canvas.",
+    "Keep runtime layout coordinates in logical pixels and honor per-monitor DPI scaling.",
+    "Never force fixed 1x scaling or enlarge low-resolution raster assets to imply new detail.",
+    "Prefer 16:9 for desktop application canvases; preserve vertical scrolling for documents.",
+    "Support responsive reflow at 1080p, 4K, 8K, tablet and mobile widths.",
+    "Keep functional controls at least 44 CSS pixels high and text at least 14 CSS pixels where practical.",
+    "Avoid neon bloom, saturated glow and decorative animated light effects.",
+    "Test keyboard focus, reduced motion, long labels, code overflow and 200% zoom."
+  ]
+}

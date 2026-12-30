@@ -1,0 +1,139 @@
+/* IVHS Control Center — 2027 display and visual reliability layer.
+   Desktop surfaces use a centered 16:9 work area up to 8K.
+   Long content scrolls inside the surface; narrow screens reflow naturally. */
+:root {
+  color-scheme: dark;
+  --ui-8k-width: 7680px;
+  --ui-8k-height: 4320px;
+  --ui-accent: #d1bc7c;
+  --ui-text: #f4f3ee;
+  --ui-muted: #c4c2ba;
+  --ui-line: #42423d;
+  --cyan: #b9b9b2;
+  --blue: #a5a59e;
+  --violet: #8e8e87;
+  --magenta: #99958d;
+  --glow: none;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  width: 100%;
+  height: 100%;
+  min-width: 320px;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  background: #050505;
+}
+body {
+  width: min(var(--ui-8k-width), calc(100vw - 24px), calc((100dvh - 24px) * 16 / 9));
+  height: min(var(--ui-8k-height), calc(100dvh - 24px), calc((100vw - 24px) * 9 / 16));
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ui-text);
+  background: #090909;
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
+  font-size: clamp(15px, .22vw, 20px);
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+:where(.app-frame, .app-shell, .control-shell, .control-center, .dashboard-shell, #screen, #root) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+}
+.app-frame { height: 100%; min-height: 0; }
+:where(main, section, article, aside, header, footer, nav, form, .panel, .card, .surface) { min-width: 0; }
+:where(img, svg, video, canvas, picture) { max-width: 100%; }
+:where(pre, code, kbd, samp, .log, .console-output) { max-width: 100%; overflow-wrap: anywhere; }
+:where(pre, .log, .console-output, .table-scroll) { overflow: auto; overscroll-behavior: contain; }
+:where(p, li, label, small, td, th) { overflow-wrap: anywhere; }
+:where(button, input, select, textarea, [role="button"]) { min-height: 44px; font: inherit; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+:where(.live-dot, .status-dot, .online-indicator, .signal, .pulse, .notification-dot) {
+  box-shadow: none !important;
+  filter: none !important;
+}
+:where(.panel, .card, .surface, .metric-card, .app-panel, .embedded-app-surface) {
+  border-color: var(--ui-line);
+  box-shadow: 0 10px 24px rgba(0,0,0,.24);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:where(.neon, .glow, .ambient, .ambient-one, .ambient-two) {
+  text-shadow: none !important;
+  filter: none !important;
+}
+:where(main, .main, .content, .workspace, #screen) { overflow-wrap: anywhere; }
+:where(table) { max-width: 100%; }
+:where(table, pre, .log, .console-output) { scrollbar-width: thin; }
+@media (min-width: 901px) and (min-height: 621px) {
+  body { border-radius: 14px; }
+  :where(main, .main, .content, .workspace) { min-width: 0; }
+}
+@media (min-width: 3840px) {
+  body { font-size: clamp(16px, .22vw, 21px); }
+  :where(main, .main, .content) {
+    width: min(100% - clamp(48px, 3vw, 220px), 4600px);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 900px) {
+  html {
+    height: auto;
+    min-height: 100%;
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  body {
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  :where(.app-frame, .app-shell, .control-shell, .control-center, .dashboard-shell, #screen, #root) {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100dvh;
+  }
+  :where(main, .main, .content, .workspace) {
+    width: min(100% - 32px, 1280px);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  :where(button, input, select, textarea, [role="button"]) { min-height: 44px; }
+  :where(main, .main, .content, .workspace) { width: min(100% - 24px, 100%); }
+}
+@media (prefers-contrast: more) {
+  :where(button, input, select, textarea, .panel, .card, .surface, table) {
+    border: 2px solid currentColor;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
