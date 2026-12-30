@@ -9,5 +9,5 @@ permissions:
 
 jobs:
   polyglot-contracts:
-    name: SAM policy and adapter conformance
+    name: SAM polyglot policy and adapter conformance
     uses: ./.github/workflows/polyglot-contracts.yml
