@@ -41,6 +41,17 @@ namespace {
            equals_ignore_case(value.substr(0, prefix.size()), prefix);
 }
 
+[[nodiscard]] bool has_full_commit_sha(std::string_view value)
+{
+    if (value.size() != 40u && value.size() != 64u) {
+        return false;
+    }
+    return std::all_of(value.begin(), value.end(), [](char character) {
+        return (character >= '0' && character <= '9') ||
+               (character >= 'a' && character <= 'f');
+    });
+}
+
 [[nodiscard]] bool has_blocking_label(const std::vector<std::string>& labels)
 {
     return std::any_of(labels.begin(), labels.end(), [](const std::string& label) {
@@ -105,6 +116,8 @@ GateDecision evaluate_can_queue(const PullRequestContext& pr)
         return GateDecision{false, std::move(reason), risk};
     };
 
+    if (pr.id.empty()) return denied("Missing pull request identity");
+    if (!has_full_commit_sha(pr.head_sha)) return denied("Missing or invalid full pull request head SHA");
     if (pr.state != PrState::OpenReview) return denied("Invalid PR state");
     if (!pr.checks_present) return denied("Required checks are missing");
     if (!pr.ci_green) return denied("Required CI checks are not green");
@@ -128,7 +141,7 @@ bool can_use_repository_permissions(
     const RepositoryPermissionPolicy& policy,
     const std::string& merge_method)
 {
-    return policy.auto_merge_enabled &&
+    return policy.auto_merge_enabled && !policy.force_push_enabled &&
         std::any_of(
             policy.allowed_merge_methods.begin(),
             policy.allowed_merge_methods.end(),

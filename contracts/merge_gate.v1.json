@@ -3,8 +3,12 @@
   "version": 1,
   "repository_permissions": {
     "auto_merge_enabled": true,
-    "force_push_enabled": true,
-    "merge_methods": ["squash", "merge", "rebase"]
+    "force_push_enabled": false,
+    "merge_methods": [
+      "squash",
+      "merge",
+      "rebase"
+    ]
   },
   "queue_requirements": {
     "open": true,
@@ -24,9 +28,9 @@
     "fail_closed_on_missing_evidence": true
   },
   "force_push": {
-    "permitted": true,
+    "permitted": false,
     "performed_by_sam": false,
-    "note": "Permission is repository configuration; the SAM automation never rewrites refs."
+    "note": "Force-push is disabled for this repository policy. SAM never rewrites Git refs; it requests GitHub auto-merge only."
   },
   "malbolge": {
     "role": "sentinel-source-artifact",
