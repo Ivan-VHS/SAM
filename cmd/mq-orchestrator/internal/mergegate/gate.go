@@ -1,9 +1,6 @@
 package mergegate
 
-import (
-	"strings"
-	"unicode"
-)
+import "strings"
 
 // PullRequest is the immutable eligibility snapshot consumed by the pure gate.
 type PullRequest struct {
@@ -49,8 +46,7 @@ func EvaluateCanQueue(pr PullRequest) GateDecision {
 		return GateDecision{Reason: "auto-merge intent is missing"}
 	}
 	for _, label := range pr.Labels {
-		normalized := strings.ToLower(strings.TrimSpace(label))
-		if _, blocked := blockingLabels[normalized]; blocked {
+		if _, blocked := blockingLabels[strings.ToLower(label)]; blocked {
 			return GateDecision{Reason: "blocked by label: " + label}
 		}
 	}
@@ -61,45 +57,24 @@ func EvaluateCanQueue(pr PullRequest) GateDecision {
 }
 
 func isConventionalTitle(title string) bool {
-	if title == "" || strings.TrimSpace(title) != title || strings.ContainsAny(title, "\r\n") {
+	if strings.TrimSpace(title) != title || title == "" {
 		return false
 	}
-	separator := strings.Index(title, ": ")
-	if separator < 1 || separator+2 >= len(title) {
+	colon := strings.Index(title, ":")
+	if colon < 1 || colon == len(title)-1 {
 		return false
 	}
-
-	header := title[:separator]
-	subject := title[separator+2:]
-	if subject == "" || strings.TrimSpace(subject) != subject {
-		return false
-	}
-
-	// Conventional Commit scopes are optional but, when present, must be a
-	// single balanced pair with a non-empty, whitespace-free value.
+	header := title[:colon]
 	if strings.HasSuffix(header, "!") {
 		header = strings.TrimSuffix(header, "!")
 	}
-	typeName := header
 	if open := strings.IndexByte(header, '('); open >= 0 {
-		if !strings.HasSuffix(header, ")") || open == 0 {
+		if !strings.HasSuffix(header, ")") || open == 0 || open == len(header)-2 {
 			return false
 		}
-		scope := header[open+1 : len(header)-1]
-		if scope == "" || strings.ContainsAny(scope, "()!:") {
-			return false
-		}
-		for _, character := range scope {
-			if unicode.IsSpace(character) || unicode.IsControl(character) {
-				return false
-			}
-		}
-		typeName = header[:open]
-	} else if strings.ContainsAny(header, ")!:") {
-		return false
+		header = header[:open]
 	}
-
-	switch typeName {
+	switch header {
 	case "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert":
 		return true
 	default:
