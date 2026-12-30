@@ -38,19 +38,9 @@ Production readiness requires authenticated adapters, evidence freshness, persis
 - Unknown evidence fails closed.
 - Requests and completed merges are distinct states.
 - Every side effect has an idempotency key and receipt.
-- Decisions are reproducible from snapshot plus policy version.
-- Repository protection is never bypassed.
+- Policy decisions are reproducible from their input snapshot and policy version.
 
 
-## Modular-monolith realization contract
+## Ivan-VHS portfolio architecture
 
-SAM is one policy-first merge control plane with one authoritative eligibility decision and one production GitHub auto-merge actuator. Intake, normalization, policy evaluation, queue planning, decision receipts and host reconciliation are cohesive modules of the same control product.
-
-- Keep contracts/merge_gate.v1.json and the canonical Reaper policy semantics as the single normative eligibility contract; adapters and language implementations are conformance clients, not competing policy owners.
-- Keep the Merge Gate pure and deterministic over a captured evidence snapshot. Queue state, leases, idempotency keys and decision receipts have one authoritative owner.
-- Keep exactly one production GitHub actuator. It may request host auto-merge only; GitHub retains final merge authority and branch protection, approvals and required checks are never bypassed.
-- CLI, services, queue adapters and language conformance implementations use the same contract and reason codes. They must not fork policy or persist shadow eligibility state.
-- Compose the control plane through the existing product build and release paths. Reusable workflows are infrastructure adapters; keep their ownership explicit and avoid copying policy logic into each caller repository.
-- Remove duplicate implementations only after cross-language conformance vectors, fail-closed tests, idempotent retry tests and host-reconciliation receipts pass.
-
-A monolithization change is complete only when every adapter yields the same decision for the same snapshot and every external side effect is auditable, idempotent and reconciled with GitHub.
+This repository follows the [Ivan-VHS System Architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md). Its local layer and ownership map is recorded in [docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md](docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md), with the machine-readable profile at [.vhs/repository-architecture.v1.json](.vhs/repository-architecture.v1.json). These are architecture and path maps, not claims that every planned capability is already implemented.
