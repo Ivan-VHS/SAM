@@ -12,7 +12,7 @@ on:
       - "Orchestration Contract"
     types: [completed]
   schedule:
-    - cron: "55 */6 * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -65,10 +65,9 @@ jobs:
             .schema_version == 1 and
             .base_branch == "main" and
             .merge_method == "squash" and
-            .require_human_approval == false and
-            .require_copilot_approval == true and
             .require_branch_protection == true and
             .allow_branch_protection_bypass == false and
+            (.require_human_approval == true or .require_copilot_approval == true) and
             .require_current_head_approval == true and
             .require_resolved_review_threads == true and
             (.required_workflows | type == "array" and length > 0)

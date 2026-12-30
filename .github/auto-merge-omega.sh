@@ -142,6 +142,19 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
+  branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    block_pr "base branch protection state could not be read; refusing auto-merge"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  }
+  if [[ "$branch_protected" != "true" ]]; then
+    block_pr "base branch is not protected; automatic merge is disabled"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
   runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
     [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
@@ -334,11 +347,11 @@ while IFS= read -r encoded_pr; do
     continue
   }
   if [[ "$final_branch_protected" != "true" ]]; then
-    block_pr "base branch is not protected; automatic merge is disabled"
+    block_pr "base branch is no longer protected; automatic merge is disabled"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
-  }
+  fi
 
   echo "All current-head gates passed; requesting an exact-head squash merge."
   if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
