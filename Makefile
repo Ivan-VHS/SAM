@@ -12,25 +12,25 @@ actuator-test:
 	python -m unittest discover -s tests -p 'test_actuator_*.py' -v
 
 samctl:
-	python tools/samctl.py --help
+	python -m sam --help
 
 sam-verify:
-	python tools/samctl.py verify --repo .
+	python -m sam verify --repo .
 
 sam-audit:
-	python tools/samctl.py audit --repo .
+	python -m sam audit --repo .
 
 fleet-list:
-	python tools/samctl.py fleet list
+	python -m sam fleet-list
 
 fleet-dry:
-	python tools/samctl.py fleet dry-run
+	python -m sam fleet-dry-run
 
 fleet-request:
 	python tools/samctl.py fleet request --confirm
 
 fleet-audit:
-	python tools/samctl.py fleet audit
+	python -m sam fleet-audit
 
 test-ecosystem-audit:
 	python -m unittest discover -s tests -p 'test_ecosystem_audit.py' -v
