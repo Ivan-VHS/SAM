@@ -179,7 +179,9 @@ SAM does not contain trained RVoid weights, a tokenizer, an executable Transform
 
 Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overview, the relevant visual reference or screenshot, a workflow diagram, first steps, and troubleshooting links.
 
+- [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
+- [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
-## Search visibility and product growth
+## Human Agency
 
-See the [SAM growth, SEO, trust, CRM and ROI playbook](docs/GROWTH_VISIBILITY_PLAYBOOK_2026.md), [offline HTML visibility audit](growth/search_visibility_audit.py) and [Google Sheets measurement workbook](growth/google_sheets_dashboard.gs).
+[Human Agency implementation and verification](docs/HUMAN_AGENCY_V1.md)
