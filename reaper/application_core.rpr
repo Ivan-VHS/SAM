@@ -1,0 +1,64 @@
+# SAM Gatehouse Reaper application policy core.
+# The Go service and canonical merge_gate.v1.json remain the sole production executor.
+import "../reaper-ops/change_impact.rpr" as impact
+
+export craft application_identity() {
+    yield {
+        "schema": "sam.application-core.v1",
+        "application": "sam.gatehouse",
+        "policy_source": "Reaper reference policy",
+        "production_executor": "Go merge worker",
+        "github_actuator_owner": "SAM",
+        "direct_github_mutation": false
+    }
+}
+
+export craft startup_decision(configuration_valid, snapshot_provider_ready, policy_contract_valid) {
+    when kind(configuration_valid) != "boolean" or kind(snapshot_provider_ready) != "boolean" or kind(policy_contract_valid) != "boolean" {
+        yield "deny-invalid-startup-state"
+    }
+    when not configuration_valid { yield "deny-invalid-configuration" }
+    when not policy_contract_valid { yield "deny-invalid-merge-contract" }
+    when not snapshot_provider_ready { yield "degraded-offline-inspection-only" }
+    yield "allow-gatehouse-session"
+}
+
+# All evidence flags are required booleans; missing or ambiguous evidence fails closed.
+# The result requests GitHub auto-merge through the canonical Go worker; it never merges.
+export craft merge_gate_decision(snapshot_valid, evidence_fresh, reviews_complete,
+                                 approvals_satisfied, checks_passed, head_sha_matches,
+                                 branch_protection_intact) {
+    when kind(snapshot_valid) != "boolean" or kind(evidence_fresh) != "boolean" or
+         kind(reviews_complete) != "boolean" or kind(approvals_satisfied) != "boolean" or
+         kind(checks_passed) != "boolean" or kind(head_sha_matches) != "boolean" or
+         kind(branch_protection_intact) != "boolean" {
+        yield "deny-invalid-or-ambiguous-evidence"
+    }
+    when not snapshot_valid { yield "deny-invalid-snapshot" }
+    when not evidence_fresh { yield "deny-stale-evidence" }
+    when not reviews_complete { yield "deny-incomplete-reviews" }
+    when not approvals_satisfied { yield "deny-required-approvals" }
+    when not checks_passed { yield "deny-required-checks" }
+    when not head_sha_matches { yield "deny-review-head-mismatch" }
+    when not branch_protection_intact { yield "deny-branch-protection-change" }
+    yield "eligible-for-automerge-request-through-sam-go-worker"
+}
+
+export craft impact_report(changed_paths, modules) {
+    yield impact["analyze_change_impact"](changed_paths, modules)
+}
+
+export craft decision_receipt_valid(receipt) {
+    yield impact["validate_decision_receipt"](receipt)
+}
+
+export craft actuator_policy() {
+    yield {
+        "allowed_action": "request_github_automerge",
+        "immediate_merge": false,
+        "force_merge": false,
+        "protection_bypass": false,
+        "direct_reaper_side_effect": false,
+        "idempotency_and_receipt_required": true
+    }
+}
