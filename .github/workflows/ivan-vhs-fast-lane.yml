@@ -24,6 +24,10 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const marker = "[VHS-FASTLANE]";
+            const policyWorkflows = new Set([
+              "Merge Conveyor",
+              "Verified Mainline Auto-Merge"
+            ]);
             let candidates = [];
 
             if (context.eventName === "pull_request_target") {
@@ -93,7 +97,10 @@ jobs:
               const workflowRuns = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {
                 owner, repo, head_sha: pr.head.sha, per_page: 100
               });
+              // These two workflows only orchestrate legacy review/merge policy.
+              // Product workflow and individual check-run evidence remains mandatory.
               const relatedRuns = workflowRuns.filter((run) =>
+                !policyWorkflows.has(run.name) &&
                 run.name !== "VHS Fast Lane" &&
                 (run.pull_requests || []).some((item) => item.number === pullNumber)
               );
