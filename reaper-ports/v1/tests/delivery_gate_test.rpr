@@ -1,0 +1,15 @@
+import "../delivery_gate.rpr" as gate
+
+assert(gate["pull_request_eligible"](4, 4, 1, 1, 0, true, true), "eligible pull request rejected")
+assert(not gate["pull_request_eligible"](4, 3, 1, 1, 0, true, true), "missing check must block eligibility")
+assert(not gate["pull_request_eligible"](4, 4, 1, 1, 1, true, true), "conflict must block eligibility")
+assert(not gate["pull_request_eligible"](4, 4, 1, 1, 0, false, true), "branch protection must be active")
+assert(gate["auto_merge_request_allowed"](true, true, true, true), "authorized request rejected")
+assert(not gate["auto_merge_request_allowed"](true, true, false, true), "automation without human authorization rejected")
+assert(gate["queue_transition_allowed"]("waiting", "eligible"), "valid queue transition rejected")
+assert(not gate["queue_transition_allowed"]("waiting", "merged"), "queue cannot jump straight to merged")
+assert(gate["merge_receipt_valid"]("head-a", "head-b", "merged", "policy-v1"), "valid receipt rejected")
+assert(not gate["merge_receipt_valid"]("head-a", "", "merged", "policy-v1"), "incomplete receipt accepted")
+assert(gate["secret_safe_for_log"]("token", "[redacted]"), "masked secret rejected")
+assert(not gate["secret_safe_for_log"]("token", "token"), "unmasked secret must fail")
+emit "DELIVERY_GATE_V1:PASS"

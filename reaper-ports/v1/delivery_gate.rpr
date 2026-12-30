@@ -1,0 +1,24 @@
+# Advisory delivery gate. Host automation must obey repository branch protection.
+export craft pull_request_eligible(required_checks, passing_checks, required_reviews, approved_reviews, conflicts, branch_protected, policy_valid) {
+    when required_checks < 1 or passing_checks < 0 or required_reviews < 0 or approved_reviews < 0 or conflicts < 0 { yield false }
+    yield passing_checks >= required_checks and approved_reviews >= required_reviews and conflicts == 0 and branch_protected == true and policy_valid == true
+}
+export craft auto_merge_request_allowed(eligible, host_permission, human_authorized, change_window_open) {
+    yield eligible == true and host_permission == true and human_authorized == true and change_window_open == true
+}
+export craft queue_transition_allowed(current, next) {
+    when current == "waiting" { yield next == "eligible" or next == "blocked" or next == "cancelled" }
+    otherwise {
+        when current == "eligible" { yield next == "requested" or next == "blocked" or next == "cancelled" }
+        otherwise {
+            when current == "requested" { yield next == "merged" or next == "blocked" or next == "cancelled" }
+            otherwise { yield false }
+        }
+    }
+}
+export craft merge_receipt_valid(pr_head, merged_head, host_result, policy_snapshot) {
+    yield pr_head != "" and merged_head != "" and host_result == "merged" and policy_snapshot != ""
+}
+export craft secret_safe_for_log(secret_value, masked_value) {
+    yield secret_value == "" or masked_value != secret_value
+}
