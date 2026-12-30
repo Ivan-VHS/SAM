@@ -1,6 +1,8 @@
 # SAM: Local Ecosystem Control Center
 
-> **Project Atlas:** [Architecture map](PROJECT_ATLAS.md) · [Native Control Center guide](control-center/README.md)
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** This repository is part of an evidence-led engineering portfolio. The shared parent layer unifies contrast, typography and a restrained gold signal; the product's own identity, technical scope and maturity remain authoritative. [Portfolio brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
 
 
 <p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
