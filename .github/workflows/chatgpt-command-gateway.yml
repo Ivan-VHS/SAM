@@ -1,4 +1,4 @@
-name: ChatGPT command gateway
+name: VHS Agent command gateway
 
 on:
   issues:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   dispatch:
-    if: github.event.issue.user.login == 'Ivan-VHS' && startsWith(github.event.issue.title, '[chatgpt-run] ')
+    if: github.event.issue.user.login == 'Ivan-VHS' && startsWith(github.event.issue.title, '[vhs-agent-run] ')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -51,7 +51,7 @@ jobs:
             "Ivan-VHS/Kungen:/agent verify") workflow="validate-docs.yml" ;;
             "Ivan-VHS/Kungen:/agent app") workflow="validate-docs.yml" ;;
             *)
-              echo "::error::Unsupported ChatGPT command for ${GITHUB_REPOSITORY}: ${request}"
+              echo "::error::Unsupported VHS Agent command for ${GITHUB_REPOSITORY}: ${request}"
               exit 1
               ;;
           esac
@@ -81,6 +81,6 @@ jobs:
         run: |
           set -euo pipefail
           issue_number="$(jq -r '.issue.number' "$GITHUB_EVENT_PATH")"
-          message="ChatGPT dispatched ${AGENT_WORKFLOW} on main. Track the run: https://github.com/${GITHUB_REPOSITORY}/actions/workflows/${AGENT_WORKFLOW}"
+          message="VHS Agent dispatched ${AGENT_WORKFLOW} on main. Track the run: https://github.com/${GITHUB_REPOSITORY}/actions/workflows/${AGENT_WORKFLOW}"
           gh api --method POST "/repos/${GITHUB_REPOSITORY}/issues/${issue_number}/comments" -f body="$message"
           gh api --method PATCH "/repos/${GITHUB_REPOSITORY}/issues/${issue_number}" -f state=closed
