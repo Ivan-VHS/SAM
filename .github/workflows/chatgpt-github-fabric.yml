@@ -4,10 +4,9 @@ on:
     types: [created]
   workflow_run:
     workflows:
-      - "Fast Feedback Quality Gate"
-      - "Repository Security Assurance"
       - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
+      - "Orchestration Contract"
     types: [completed]
   workflow_dispatch:
 

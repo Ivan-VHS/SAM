@@ -44,44 +44,38 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
-          repository: ${{ inputs.caller-repository }}
-          ref: ${{ inputs.caller-ref }}
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Verify the exact calling repository revision
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ inputs.caller-sha }}
-        run: |
-          set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller commit %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
-            exit 1
-          fi
-
-      - name: Configure Git object format for the SAM control plane
-        run: git config --global init.defaultObjectFormat sha256
-
-      - name: Check out the pinned SAM control plane
+      - name: Check out SAM control-plane repository
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: ${{ inputs.control-plane-ref }}
+          ref: main
           path: .ecosystem-control-plane
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify the immutable SAM control-plane commit
-        working-directory: .ecosystem-control-plane
+      - name: Resolve immutable SAM control-plane revision
         shell: bash
         env:
-          EXPECTED_CONTROL_PLANE_SHA: ${{ inputs.control-plane-ref }}
+          CONTROL_PLANE_REF: ${{ inputs.control-plane-ref }}
         run: |
           set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$EXPECTED_CONTROL_PLANE_SHA" ]]; then
-            printf 'Expected SAM control-plane commit %s, checked out %s\n' "$EXPECTED_CONTROL_PLANE_SHA" "$actual_sha" >&2
+          if [[ ! "$CONTROL_PLANE_REF" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+            echo "::error::control-plane-ref must be a full Git object ID."
+            exit 1
+          fi
+
+          if ! git -C .ecosystem-control-plane cat-file -e "${CONTROL_PLANE_REF}^{commit}" 2>/dev/null; then
+            git -C .ecosystem-control-plane fetch --no-tags origin "$CONTROL_PLANE_REF"
+          fi
+
+          git -C .ecosystem-control-plane checkout --detach "$CONTROL_PLANE_REF"
+          actual_ref="$(git -C .ecosystem-control-plane rev-parse HEAD)"
+          if [[ "$actual_ref" != "$CONTROL_PLANE_REF" ]]; then
+            echo "::error::SAM control-plane revision mismatch: expected $CONTROL_PLANE_REF, got $actual_ref"
             exit 1
           fi
 
@@ -163,44 +157,38 @@ jobs:
       - name: Check out the calling repository
         uses: actions/checkout@v7
         with:
-          repository: ${{ inputs.caller-repository }}
-          ref: ${{ inputs.caller-ref }}
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Verify the exact calling repository revision
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ inputs.caller-sha }}
-        run: |
-          set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
-            printf 'Expected caller commit %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
-            exit 1
-          fi
-
-      - name: Configure Git object format for the SAM control plane
-        run: git config --global init.defaultObjectFormat sha256
-
-      - name: Check out the pinned SAM control plane
+      - name: Check out SAM control-plane repository
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/SAM
-          ref: ${{ inputs.control-plane-ref }}
+          ref: main
           path: .ecosystem-control-plane
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify the immutable SAM control-plane commit
-        working-directory: .ecosystem-control-plane
+      - name: Resolve immutable SAM control-plane revision
         shell: bash
         env:
-          EXPECTED_CONTROL_PLANE_SHA: ${{ inputs.control-plane-ref }}
+          CONTROL_PLANE_REF: ${{ inputs.control-plane-ref }}
         run: |
           set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$EXPECTED_CONTROL_PLANE_SHA" ]]; then
-            printf 'Expected SAM control-plane commit %s, checked out %s\n' "$EXPECTED_CONTROL_PLANE_SHA" "$actual_sha" >&2
+          if [[ ! "$CONTROL_PLANE_REF" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+            echo "::error::control-plane-ref must be a full Git object ID."
+            exit 1
+          fi
+
+          if ! git -C .ecosystem-control-plane cat-file -e "${CONTROL_PLANE_REF}^{commit}" 2>/dev/null; then
+            git -C .ecosystem-control-plane fetch --no-tags origin "$CONTROL_PLANE_REF"
+          fi
+
+          git -C .ecosystem-control-plane checkout --detach "$CONTROL_PLANE_REF"
+          actual_ref="$(git -C .ecosystem-control-plane rev-parse HEAD)"
+          if [[ "$actual_ref" != "$CONTROL_PLANE_REF" ]]; then
+            echo "::error::SAM control-plane revision mismatch: expected $CONTROL_PLANE_REF, got $actual_ref"
             exit 1
           fi
 
