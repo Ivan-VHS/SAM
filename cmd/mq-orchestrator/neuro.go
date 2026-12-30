@@ -81,8 +81,8 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 		request.InputTokens+request.OutputTokens > maxNeuroContext {
 		return deny("token budget is outside the supported envelope")
 	}
-	if request.Privacy != "local_only" && request.Privacy != "remote_allowed" {
-		return deny("privacy mode must be local_only or remote_allowed")
+	if request.Privacy != "local_only" {
+		return deny("strict offline runtime requires local_only privacy mode")
 	}
 	if hasDuplicateOrUnknown(request.RequestedTools, []string{"web_search", "file_search", "read_project", "run_tests", "write_project", "image_generation", "audio_transcription"}, maxNeuroTools) {
 		return deny("requested tools are invalid or duplicated")
@@ -138,17 +138,16 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 			provider.Lifecycle != "bound" && provider.Lifecycle != "disabled" {
 			return deny("provider lifecycle state is invalid")
 		}
-		if provider.Family != "local" && provider.Family != "remote" {
-			return deny("provider family must be local or remote")
+		if provider.Family == "remote" {
+			// Stale remote entries may remain in an imported registry, but are
+			// never eligible for strict offline routing.
+			continue
 		}
-		if provider.Family == "local" && provider.Trust != "local" {
-			return deny("local provider must carry local trust")
-		}
-		if provider.Family == "remote" && provider.Trust != "verified_remote" && provider.Trust != "untrusted_remote" {
-			return deny("remote trust state is invalid")
+		if provider.Family != "local" || provider.Trust != "local" {
+			return deny("strict offline runtime accepts local-trust providers only")
 		}
 		if !adapterMatchesFamily(provider.Adapter, provider.Family) {
-			return deny("provider adapter and family do not match")
+			return deny("provider adapter is not a supported local adapter")
 		}
 
 		if provider.Lifecycle != "bound" || provider.Priority >= bestPriority ||
@@ -156,8 +155,6 @@ func NeuroRouteRequest(providers []NeuroProvider, request NeuroRequest) NeuroRou
 			!containsAll(provider.Modalities, request.Modalities) ||
 			request.InputTokens+request.OutputTokens > provider.MaxContext ||
 			request.OutputTokens > provider.MaxOutput ||
-			(request.Privacy == "local_only" && provider.Family != "local") ||
-			(request.Privacy == "remote_allowed" && provider.Family == "remote" && provider.Trust != "verified_remote") ||
 			(len(request.RequestedTools) > 0 && !containsString(provider.Capabilities, "tool_call")) ||
 			(request.Stream && !containsString(provider.Capabilities, "streaming")) ||
 			(request.InputTokens > 32_768 && !containsString(provider.Capabilities, "long_context")) {
@@ -237,14 +234,10 @@ func taskCapability(task string) string {
 }
 
 func adapterMatchesFamily(adapter, family string) bool {
-	switch adapter {
-	case "ollama", "llama_cpp":
-		return family == "local"
-	case "openai_compatible", "openai_responses", "anthropic_api", "gemini_api", "qwen_api":
-		return family == "remote"
-	default:
+	if family != "local" {
 		return false
 	}
+	return adapter == "ollama" || adapter == "llama_cpp"
 }
 
 func hasDuplicateOrUnknown(values, allowed []string, maximum int) bool {
