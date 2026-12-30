@@ -253,6 +253,19 @@
         "boundary",
         "deterministic_replay"
       ]
+    },
+    {
+      "name": "SAM Integration Language (SIL)",
+      "extensions": [
+        "sil"
+      ],
+      "owner": "Declarative SAM integration metadata; compile to normalized JSON only",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
     }
   ]
 }

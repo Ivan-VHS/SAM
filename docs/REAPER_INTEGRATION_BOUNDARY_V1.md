@@ -16,3 +16,8 @@ SAM installs and invokes the pinned Reaper reference runtime in CI to check and 
 ## Safety and code rules
 
 Follow the shared [Ivan-VHS Code Style](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md), local architecture and merge-gate contract. Unknown, missing or stale review/check evidence fails closed. SAM may request auto-merge only; GitHub remains responsible for the actual merge and its repository rules. Every actuator request is idempotent and produces an auditable receipt.
+
+
+## Declarative integration surface
+
+SAM also ships the **SAM Integration Language (SIL) v1** for integration metadata, separate from Reaper policy semantics. SIL compiles deterministic, contract-hashed JSON and does not execute commands. Reaper remains the sole readable policy authority; SIL describes only adapter boundaries.

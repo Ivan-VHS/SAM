@@ -93,3 +93,27 @@ Apache License 2.0. Сохраняйте LICENSE, NOTICE и сторонние �
 ---
 
 <p align="center"><sub>Fail closed. Act once. Reconcile before claiming success.</sub></p>
+
+
+## 6. 🧩 ЯЗЫКИ И ИНТЕГРАЦИОННЫЙ TOOLCHAIN
+
+SAM использует **Reaper** как канонический язык читаемой политики через закреплённую upstream-версию runtime и включает **SAM Integration Language (SIL) v1** для декларативных интеграций. SIL компилируется в нормализованный JSON, не исполняет shell-команды и не хранит секреты.
+
+```sh
+python tools/samctl.py language info
+python tools/samctl.py language install
+python tools/samctl.py language verify
+python tools/samctl.py integration validate
+python tools/samctl.py integration compile
+```
+
+Администрирование проверяет реестр, показывает управляемые SAM checks/CLI, поддерживает предварительный просмотр вывода из эксплуатации и очищает только разрешённые каталоги generated-файлов.
+
+```sh
+python tools/samctl.py admin validate
+python tools/samctl.py admin checks list
+python tools/samctl.py admin cli list
+python tools/samctl.py admin cleanup
+```
+
+Снятие записи — это изменение локального реестра с audit-записью, а не удаление workflow или реальных GitHub required checks. Очистка по умолчанию работает в режиме dry-run; GitHub branch protection не затрагивается. Подробности: [контракт языков и администрирования](docs/SAM_LANGUAGES_AND_ADMIN_V1.md), [SIL v1](docs/SIL_V1.md), [администрирование v1](docs/SAM_ADMINISTRATION_V1.md).

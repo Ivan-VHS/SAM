@@ -99,3 +99,27 @@ Repository owner / maintainer handle: `Ivan-VHS`. No personal GPG fingerprint is
 ---
 
 <p align="center"><sub>Fail closed. Act once. Reconcile before claiming success.</sub></p>
+
+
+## 6. 🧩 LANGUAGE AND INTEGRATION TOOLCHAIN
+
+SAM uses **Reaper** as its canonical readable policy language through a pinned upstream reference runtime, and ships **SAM Integration Language (SIL) v1** for deterministic, declarative integration manifests. SIL compiles to a normalized JSON registry; it cannot execute shell commands or hold credentials.
+
+```sh
+python tools/samctl.py language info
+python tools/samctl.py language install
+python tools/samctl.py language verify
+python tools/samctl.py integration validate
+python tools/samctl.py integration compile
+```
+
+The local administration CLI validates managed operations, previews retirement of SAM-owned check/CLI registry entries, and cleans only allow-listed generated directories. Retirement is metadata-only; GitHub workflows, branch protection and live required checks are not removed.
+
+```sh
+python tools/samctl.py admin validate
+python tools/samctl.py admin checks list
+python tools/samctl.py admin cli list
+python tools/samctl.py admin cleanup
+```
+
+See [SAM language and administration contract](docs/SAM_LANGUAGES_AND_ADMIN_V1.md), [SIL v1](docs/SIL_V1.md), and [administration v1](docs/SAM_ADMINISTRATION_V1.md).

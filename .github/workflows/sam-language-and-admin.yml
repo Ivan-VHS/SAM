@@ -1,0 +1,60 @@
+name: SAM Languages and Guarded Administration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sam/**"
+      - "integrations/**"
+      - "contracts/managed_ops.v1.json"
+      - "reaper_ecosystem/maintenance_admin_*.rpr"
+      - "tests/test_sil_language.py"
+      - "tests/test_admin.py"
+      - "tests/test_reaper_runtime_adapter.py"
+      - "tools/samctl.py"
+      - ".github/workflows/sam-language-and-admin.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "sam/**"
+      - "integrations/**"
+      - "contracts/managed_ops.v1.json"
+      - "reaper_ecosystem/maintenance_admin_*.rpr"
+      - "tests/test_sil_language.py"
+      - "tests/test_admin.py"
+      - "tests/test_reaper_runtime_adapter.py"
+      - "tools/samctl.py"
+      - ".github/workflows/sam-language-and-admin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-language-admin-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  language-and-admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out SAM
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile and validate SIL integration manifest
+        run: |
+          python tools/samctl.py integration validate
+          python tools/samctl.py integration compile > /tmp/sam-integration-registry.json
+          python -m json.tool /tmp/sam-integration-registry.json > /dev/null
+      - name: Validate managed operations registry
+        run: python tools/samctl.py admin validate --format json
+      - name: Test SIL and administration safety boundaries
+        run: python -m unittest tests.test_sil_language tests.test_admin tests.test_reaper_runtime_adapter -v
+      - name: Preview generated-artifact cleanup without deleting files
+        run: python tools/samctl.py admin cleanup

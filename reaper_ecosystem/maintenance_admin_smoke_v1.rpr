@@ -1,0 +1,12 @@
+import "maintenance_admin_policy_v1.rpr" as admin
+
+make active_sam_entry := ["sam", "active", "legacy-check-name"]
+make external_entry := ["github-actions", "active", "external-check"]
+
+assert(admin["managed_check_retirement_allowed"](active_sam_entry), "active SAM registry entries may be retired administratively")
+assert(not admin["managed_check_retirement_allowed"](external_entry), "external checks must remain outside SAM retirement")
+assert(admin["cleanup_target_allowed"](".sam-cache"), "the cache directory is an allowed cleanup target")
+assert(not admin["cleanup_target_allowed"](".github/workflows"), "workflow definitions must never be cleanup targets")
+assert(not admin["github_protection_mutation_allowed"](), "GitHub branch protection is outside the local admin surface")
+assert(not admin["shell_execution_allowed"](), "Reaper policy must not execute shell commands")
+emit "SAM_MAINTENANCE_ADMIN_V1:PASS"

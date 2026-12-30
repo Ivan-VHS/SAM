@@ -1,0 +1,26 @@
+# SAM maintenance administration policy, Reaper v1.
+# This policy classifies SAM-owned metadata and generated cache cleanup only.
+
+export make SAM_ADMIN_POLICY_VERSION := 1
+
+export craft managed_check_retirement_allowed(resource) {
+    when kind(resource) != "list" or size(resource) != 3 { yield false }
+    when resource[0] != "sam" { yield false }
+    when resource[1] != "active" { yield false }
+    when kind(resource[2]) != "text" or size(resource[2]) < 8 { yield false }
+    yield true
+}
+
+export craft cleanup_target_allowed(path) {
+    when kind(path) != "text" { yield false }
+    when contains([".sam-cache", ".sam-generated", ".sam-logs"], path) { yield true }
+    yield false
+}
+
+export craft github_protection_mutation_allowed() {
+    yield false
+}
+
+export craft shell_execution_allowed() {
+    yield false
+}

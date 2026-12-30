@@ -1,0 +1,59 @@
+{
+  "schema": "sam.managed-operations.v1",
+  "version": 1,
+  "scope": "SAM-owned registry metadata only; never GitHub branch protection or external checks",
+  "checks": [
+    {
+      "id": "sam-ecosystem-gate",
+      "workflow": ".github/workflows/sam-ecosystem.yml",
+      "state": "active",
+      "owner": "sam",
+      "description": "Primary SAM workflow-contract entry point."
+    },
+    {
+      "id": "sam-reaper-adoption",
+      "workflow": ".github/workflows/reaper-adoption.yml",
+      "state": "external",
+      "owner": "github-actions",
+      "description": "Pinned upstream Reaper runtime conformance; not eligible for local retirement."
+    },
+    {
+      "id": "sam-language-admin",
+      "workflow": ".github/workflows/sam-language-and-admin.yml",
+      "state": "active",
+      "owner": "sam",
+      "description": "SIL, Reaper adapter and safe administration contract."
+    }
+  ],
+  "cli_tools": [
+    {
+      "id": "samctl",
+      "entry": "tools/samctl.py",
+      "state": "active",
+      "owner": "sam",
+      "description": "Canonical SAM control-plane CLI."
+    },
+    {
+      "id": "sil-compiler",
+      "entry": "sam/sil.py",
+      "state": "active",
+      "owner": "sam",
+      "description": "SIL 1 parser, validator and deterministic JSON compiler."
+    },
+    {
+      "id": "reaper-adapter",
+      "entry": "sam/reaper.py",
+      "state": "active",
+      "owner": "sam",
+      "description": "Pinned and isolated Reaper runtime installer and conformance runner."
+    },
+    {
+      "id": "github-cli",
+      "entry": "external:gh",
+      "state": "external",
+      "owner": "github-cli",
+      "description": "External GitHub CLI installation; SAM cannot retire it."
+    }
+  ],
+  "audit_log": []
+}

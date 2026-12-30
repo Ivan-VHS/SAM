@@ -96,3 +96,20 @@ Apache License 2.0。保留 LICENSE、NOTICE 和第三方声明。本 README 不
 ---
 
 <p align="center"><sub>Fail closed. Act once. Reconcile before claiming success.</sub></p>
+
+
+## 6. 🧩 语言与集成工具链
+
+SAM 使用 **Reaper** 作为规范化、可读的策略语言，并通过固定版本的上游参考运行时执行一致性测试；同时提供 **SAM Integration Language (SIL) v1**，用于声明式集成清单。SIL 编译为规范 JSON，不执行 shell 命令，也不保存凭据。
+
+```sh
+python tools/samctl.py language info
+python tools/samctl.py language install
+python tools/samctl.py language verify
+python tools/samctl.py integration validate
+python tools/samctl.py integration compile
+```
+
+管理命令可验证注册表、列出 SAM 自有的检查/CLI 条目、预览退役操作，并且只清理明确允许的生成文件目录。退役只更新本地注册表和审计记录，不删除 GitHub workflow、分支保护或真实 required checks。清理默认采用 dry-run。
+
+详见：[语言与管理契约](docs/SAM_LANGUAGES_AND_ADMIN_V1.md)、[SIL v1](docs/SIL_V1.md)、[管理 v1](docs/SAM_ADMINISTRATION_V1.md)。

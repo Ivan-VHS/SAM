@@ -63,7 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="ui",
-        choices=("ui", "verify", "audit", "doctor", "fleet-list", "fleet-audit", "fleet-dry-run"),
+        choices=("ui", "verify", "audit", "doctor", "fleet-list", "fleet-audit", "fleet-dry-run", "language-info", "language-install", "language-verify", "language-uninstall", "integration-validate", "integration-compile", "admin-validate", "checks-list", "cli-list", "cleanup-preview"),
         help="desktop Control Center or a read-only SAM control-plane command",
     )
     parser.add_argument("--host", default="127.0.0.1", help="loopback host only (default: 127.0.0.1)")
@@ -81,6 +81,16 @@ def _run_control_command(command: str, forwarded_args: list[str]) -> int:
         "fleet-list": ["fleet", "list"],
         "fleet-audit": ["fleet", "audit"],
         "fleet-dry-run": ["fleet", "dry-run"],
+        "language-info": ["language", "info"],
+        "language-install": ["language", "install"],
+        "language-verify": ["language", "verify"],
+        "language-uninstall": ["language", "uninstall"],
+        "integration-validate": ["integration", "validate"],
+        "integration-compile": ["integration", "compile"],
+        "admin-validate": ["admin", "validate"],
+        "checks-list": ["admin", "checks", "list"],
+        "cli-list": ["admin", "cli", "list"],
+        "cleanup-preview": ["admin", "cleanup"],
     }
     if command not in command_map:
         raise ValueError(f"unsupported SAM command: {command}")

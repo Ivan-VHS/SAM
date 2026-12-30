@@ -24,7 +24,8 @@ FAMILIES = {
 }
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "build", "dist", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 EXTENSIONS = {
-    ".rpr": "Reaper", ".opl": "OPL", ".ynf": "Ynifed-Core",
+    ".rpr": "Reaper",
+    ".sil": "SAM Integration Language", ".opl": "OPL", ".ynf": "Ynifed-Core",
     ".ynq": "Ynifed Data Language", ".ptl": "Kremniy/PTL",
     ".py": "Python", ".c": "C", ".h": "C/C header",
     ".cpp": "C++", ".hpp": "C++ header", ".rs": "Rust",
@@ -166,6 +167,7 @@ def self_test() -> None:
             else:
                 raise AssertionError(f"unsafe evidence path accepted: {bad!r}")
     assert EXTENSIONS[".rpr"] == "Reaper"
+    assert EXTENSIONS[".sil"] == "SAM Integration Language"
     assert EXTENSIONS[".ynq"] == "Ynifed Data Language"
     assert "formal-ai-governance" in FAMILIES
     print("self-test: PASS (path confinement, language suffix map, feature families)")

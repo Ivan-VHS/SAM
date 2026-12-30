@@ -7,12 +7,18 @@ on:
       - "federation/reaper-adoption.v1.rpr"
       - "neuro/reaper/stdlib/analysis_framework.rpr"
       - "neuro/reaper/tests/analysis_framework.rpr"
+      - "reaper_ecosystem/maintenance_admin_*.rpr"
+      - "sam/reaper.py"
+      - "tests/test_reaper_runtime_adapter.py"
       - ".github/workflows/reaper-adoption.yml"
   pull_request:
     paths:
       - "federation/reaper-adoption.v1.rpr"
       - "neuro/reaper/stdlib/analysis_framework.rpr"
       - "neuro/reaper/tests/analysis_framework.rpr"
+      - "reaper_ecosystem/maintenance_admin_*.rpr"
+      - "sam/reaper.py"
+      - "tests/test_reaper_runtime_adapter.py"
       - ".github/workflows/reaper-adoption.yml"
   workflow_dispatch:
 
@@ -57,3 +63,11 @@ jobs:
         run: |
           python -m reaper neuro/reaper/tests/analysis_framework.rpr | tee analysis-framework.out
           grep -qx "SAM_ANALYSIS_FRAMEWORK_RPR_V1:PASS" analysis-framework.out
+
+      - name: Parse and execute SAM maintenance policy
+        run: |
+          python -m reaper --check reaper_ecosystem/maintenance_admin_smoke_v1.rpr
+          python -m reaper reaper_ecosystem/maintenance_admin_smoke_v1.rpr | tee sam-admin-policy.out
+          grep -qx "SAM_MAINTENANCE_ADMIN_V1:PASS" sam-admin-policy.out
+      - name: Verify SAM Reaper runtime adapter using the pinned CI interpreter
+        run: SAM_REAPER_PYTHON="$(command -v python)" python tools/samctl.py language verify
