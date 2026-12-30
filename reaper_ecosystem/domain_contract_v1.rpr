@@ -18,10 +18,13 @@ export craft merge_candidate_valid(candidate) {
     when kind(candidate) != "list" or size(candidate) != 10 { yield false }
     when kind(candidate[0]) != "number" or candidate[0] % 1 != 0 or candidate[0] <= 0 { yield false }
     when not git_revision_valid(candidate[1]) or not git_revision_valid(candidate[2]) { yield false }
-    when kind(candidate[3]) != "text" { yield false }
+    when not contains(["success", "failure", "pending", "cancelled", "skipped", "unknown"], candidate[3]) { yield false }
     when kind(candidate[4]) != "number" or candidate[4] % 1 != 0 or candidate[4] < 0 { yield false }
     when kind(candidate[5]) != "number" or candidate[5] % 1 != 0 or candidate[5] < 0 { yield false }
     when kind(candidate[6]) != "list" { yield false }
+    each label in candidate[6] {
+        when kind(label) != "text" or size(label) == 0 { yield false }
+    }
     when kind(candidate[7]) != "boolean" or kind(candidate[8]) != "boolean" { yield false }
     when not contains(["squash", "merge", "rebase"], candidate[9]) { yield false }
     yield true
