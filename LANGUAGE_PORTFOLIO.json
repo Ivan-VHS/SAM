@@ -186,8 +186,8 @@
     },
     {
       "id": "polyglot-secondary-adapters",
-      "language": "C# / Rust / Swift / Haskell / Zig",
-      "role": "Secondary typed policy, graph and scheduling adapters",
+      "language": "C# / Rust / Kotlin / Swift / Haskell / Zig",
+      "role": "Secondary typed policy, graph, state-machine and scheduling adapters",
       "maturity": "partial",
       "feature_families": [
         "core-syntax",
@@ -196,12 +196,13 @@
         "compiler-analysis"
       ],
       "capabilities": [
-        "language-specific policy and graph modules",
+        "language-specific policy/queue modules",
         "independent toolchain build targets"
       ],
       "source_evidence": [
         "src/csharp/MergeQueueGate.cs",
         "src/rust/affected_graph.rs",
+        "src/kotlin/PrStateMachine.kt",
         "src/swift/RiskAndPolicyEvaluator.swift",
         "src/haskell/MergeGuards.hs",
         "src/zig/ring_slot_scheduler.zig"
@@ -255,91 +256,6 @@
       "test_evidence": [],
       "limits": [
         "Reaper policy checking is read-only; the configured Bash/GitHub adapter is the only documented network-side-effect boundary."
-      ]
-    },
-    {
-      "id": "sam-integration-language",
-      "language": "SAM Integration Language (SIL)",
-      "role": "Declarative, deterministic integration manifest compiler",
-      "maturity": "implemented",
-      "feature_families": [
-        "core-syntax",
-        "types-contracts",
-        "compiler-analysis",
-        "tooling-ecosystem",
-        "formal-ai-governance"
-      ],
-      "capabilities": [
-        "SIL 1 parser and strict schema validation",
-        "deterministic JSON compilation with SHA-256 provenance",
-        "adapter capability and write-confirmation constraints"
-      ],
-      "source_evidence": [
-        "sam/sil.py",
-        "integrations/sam.sil"
-      ],
-      "test_evidence": [
-        "tests/test_sil_language.py"
-      ],
-      "limits": [
-        "SIL declares integration metadata only; it cannot execute adapters or shell commands."
-      ]
-    },
-    {
-      "id": "sam-managed-administration",
-      "language": "Python",
-      "role": "Guarded maintenance CLI for SAM-owned checks, CLI entries and generated artifacts",
-      "maturity": "implemented",
-      "feature_families": [
-        "types-contracts",
-        "runtime-memory",
-        "standard-library",
-        "tooling-ecosystem",
-        "formal-ai-governance"
-      ],
-      "capabilities": [
-        "audit-logged metadata retirement with exact-id confirmation",
-        "allow-listed generated-file cleanup with dry-run default",
-        "symlink and repository-boundary checks"
-      ],
-      "source_evidence": [
-        "sam/admin.py",
-        "contracts/managed_ops.v1.json",
-        "tools/samctl.py"
-      ],
-      "test_evidence": [
-        "tests/test_admin.py"
-      ],
-      "limits": [
-        "Retirement updates SAM registry metadata only; it does not mutate GitHub branch protection, real required checks or workflow files."
-      ]
-    },
-    {
-      "id": "sam-reaper-runtime-adapter",
-      "language": "Reaper",
-      "role": "Pinned upstream runtime bootstrap and SAM policy conformance adapter",
-      "maturity": "adapter",
-      "feature_families": [
-        "core-syntax",
-        "types-contracts",
-        "tooling-ecosystem",
-        "formal-ai-governance"
-      ],
-      "capabilities": [
-        "immutable upstream commit pin",
-        "isolated virtual-environment installation",
-        "Reaper policy check and smoke execution"
-      ],
-      "source_evidence": [
-        "sam/reaper.py",
-        "reaper_ecosystem/maintenance_admin_policy_v1.rpr"
-      ],
-      "test_evidence": [
-        "tests/test_reaper_runtime_adapter.py",
-        "reaper_ecosystem/maintenance_admin_smoke_v1.rpr"
-      ],
-      "limits": [
-        "SAM consumes the upstream reference runtime; it does not bundle or claim a self-hosted compiler."
       ]
     }
   ]
