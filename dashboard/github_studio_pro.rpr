@@ -9,11 +9,26 @@
 
 import "../policy/reaper_merge_application.rpr" as merge
 import "experience_shell.rpr" as shell
+import "sam_productivity_133.rpr" as productivity
 
 export make GITHUB_STUDIO_SCHEMA := "sam.github-studio-pro.rpr.v1"
 export make GITHUB_STUDIO_SCOPE := "sam_queue_dashboard"
 export make GITHUB_STUDIO_ACTION_COUNT := 34
 export make GITHUB_STUDIO_CATEGORY_COUNT := 7
+
+# Unified Productivity Actions bridge. The imported module returns typed intents only.
+export craft productivity_action_count() {
+    yield productivity["SAM_ACTION_COUNT"]
+}
+
+export craft productivity_action_catalog() {
+    yield productivity["sam_action_catalog"]()
+}
+
+export craft productivity_action_dispatch(action_id, context) {
+    yield productivity["sam_action_dispatch"](action_id, context)
+}
+
 
 export craft category_catalog() {
     yield [
