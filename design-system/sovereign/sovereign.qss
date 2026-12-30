@@ -14,3 +14,60 @@ QTabBar::tab:selected{color:#F4D34E;background:#171B1F;border-bottom:2px solid #
 QProgressBar{color:#F5F6F4;background:#20252A;border:1px solid #343A40;border-radius:5px;text-align:center}
 QProgressBar::chunk{background:#F4D34E;border-radius:4px}
 QScrollBar:vertical{width:10px;background:#08090B} QScrollBar::handle:vertical{min-height:24px;background:#343A40;border-radius:5px}
+
+
+/* Maximalist Art Direction v1 — rich native surfaces, preserved semantic states. */
+QMainWindow, QDialog {
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #090A0C, stop:0.52 #121315, stop:1 #1D1910);
+}
+QFrame, QGroupBox, QTabWidget::pane {
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #1B1D1F, stop:0.55 #141619, stop:1 #202019);
+  border: 1px solid #65552B;
+  border-radius: 12px;
+}
+QGroupBox { margin-top: 14px; padding: 12px 10px 10px 10px; font-weight: 700; }
+QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 8px; color: #FFC928; background: #111417; }
+QLabel { color: #F5F6F4; }
+QPushButton, QToolButton {
+  min-height: 38px; padding: 6px 15px; color: #F5F6F4;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #292B2D, stop:1 #17191B);
+  border: 1px solid #61512B; border-radius: 9px; font-weight: 650;
+}
+QPushButton:hover, QToolButton:hover {
+  color: #FFFFFF; border: 1px solid #FFC928;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #494020, stop:1 #242117);
+}
+QPushButton[primary="true"] {
+  color: #101113;
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #FFE27A, stop:0.55 #F4D34E, stop:1 #D4AF37);
+  border: 1px solid #FFE27A; font-weight: 800;
+}
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+  min-height: 34px; padding: 6px 10px; color: #F5F6F4;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0E1012, stop:1 #181B1E);
+  border: 1px solid #51472F; border-radius: 8px; selection-background-color: #796328;
+}
+QTreeView, QTableView, QListView {
+  color: #F5F6F4; background: #111417; alternate-background-color: #1B1E20;
+  border: 1px solid #5A4C2D; border-radius: 9px; selection-background-color: #4C401F;
+}
+QHeaderView::section {
+  padding: 9px 12px; color: #FFE27A;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #29251A, stop:1 #181A1C);
+  border: 0; border-bottom: 2px solid #D4AF37; font-weight: 800;
+}
+QTabBar::tab {
+  min-height: 32px; padding: 7px 16px; margin: 2px 3px; color: #D5D9D8;
+  background: #171A1D; border: 1px solid #49432F; border-top-left-radius: 8px; border-top-right-radius: 8px;
+}
+QTabBar::tab:selected {
+  color: #FFE27A;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #39301A, stop:1 #1B1C1D);
+  border: 1px solid #D4AF37; border-bottom: 3px solid #FFC928; font-weight: 800;
+}
+QProgressBar { min-height: 14px; color: #FFFFFF; background: #0D0F11; border: 1px solid #65552B; border-radius: 7px; text-align: center; }
+QProgressBar::chunk {
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #D4AF37, stop:0.55 #FFE27A, stop:1 #F4D34E);
+  border-radius: 6px;
+}
+QToolTip { padding: 6px 9px; color: #FFFFFF; background: #262218; border: 1px solid #D4AF37; border-radius: 6px; }
