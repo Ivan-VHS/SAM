@@ -63,3 +63,7 @@ Fleet inspection and dry-run commands report state and proposed work; they do no
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
+
+## ChatGPT and GitHub MCP integration
+
+SAM includes a write-enabled, all-toolsets GitHub MCP profile and a local Git/worktree MCP bridge for ChatGPT desktop and Codex hosts. The Windows installer configures GitHub, SAM local operations and Builder-UPT tools without committing credentials. See [the integration guide](docs/CHATGPT_GITHUB_BRIDGE_V1.md) for authentication, permissions, setup and safety boundaries.
