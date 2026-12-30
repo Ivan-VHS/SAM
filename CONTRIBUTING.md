@@ -20,3 +20,7 @@ The full `make test-all` target requires the optional language toolchains and, f
 ## Pull requests
 
 Document policy changes, adapter parity, idempotency, permissions and rollback. Add deterministic tests. Do not include credentials, generated binaries, local databases, package caches or unrelated changes.
+
+## Shared Ivan-VHS style contract
+
+Apply the shared [Ivan-VHS / Infernal Systems Manifesto](IVAN_VHS_STYLE_MANIFESTO.md) and repository [AI context](SYSTEM_CONTEXT.prompt). This shared layer supplements, and never weakens, this repository's local architecture, safety, security, licensing, API/ABI, source-of-truth and verification requirements. Reuse existing capabilities before introducing new subsystems; keep side effects, resource limits and maturity evidence explicit; update tests and documentation with affected contracts.
