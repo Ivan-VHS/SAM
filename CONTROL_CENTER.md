@@ -2,19 +2,7 @@
 
 Run the unified local application from the SAM repository root:
 
-~~~sh
-gh auth login
-make sam-app
-~~~
+The canonical component map, product boundaries, execution model and verification invariants are maintained in [ARCHITECTURE.md](ARCHITECTURE.md). Keep this file as a short navigation pointer; do not maintain a second component inventory here.
 
-Then open http://127.0.0.1:4173. The full setup, capabilities and security boundary are documented in [control-center/README.md](control-center/README.md).
 
-The Control Center is the single application surface for the configured repository fleet, pull requests, CI / Actions, issues, releases, queue automation, governance and system status. Authenticated GitHub calls stay on the local machine through GitHub CLI; no token is exposed to the browser.
-
-Run the app checks with:
-
-~~~sh
-make test-control-center
-~~~
-
-The canonical architecture and policy ownership boundaries remain in [ARCHITECTURE.md](ARCHITECTURE.md).
+CLI entry points for language and guarded administration are routed through `tools/samctl.py`. Shortcuts include `python -m sam language-info`, `python -m sam integration-validate`, `python -m sam admin-validate`, `python -m sam checks-list`, `python -m sam cli-list` and `python -m sam cleanup-preview`. Destructive local operations remain available only through the canonical samctl command with explicit confirmation.

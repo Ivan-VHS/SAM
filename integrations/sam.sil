@@ -1,0 +1,35 @@
+sil 1
+
+# Declarative integration catalog. SIL never runs commands or stores credentials.
+integration github {
+    adapter = github-cli
+    direction = write
+    contract = "contracts/merge_gate.v1.json"
+    capabilities = ["pull_requests:read", "checks:read", "reviews:read", "auto_merge:request"]
+    idempotency = required
+    timeout_ms = 20000
+    requires_confirmation = true
+    description = "The single guarded GitHub auto-merge request boundary."
+}
+
+integration reaper {
+    adapter = reaper-runtime
+    direction = read
+    contract = "reaper_ecosystem/maintenance_admin_policy_v1.rpr"
+    capabilities = ["policy:check", "policy:execute"]
+    idempotency = not_applicable
+    timeout_ms = 30000
+    requires_confirmation = false
+    description = "Pinned Reaper runtime used for policy conformance; no GitHub mutations."
+}
+
+integration sam-local {
+    adapter = sam-local
+    direction = write
+    contract = "contracts/managed_ops.v1.json"
+    capabilities = ["checks:retire", "cli:retire", "artifacts:cleanup"]
+    idempotency = required
+    timeout_ms = 10000
+    requires_confirmation = true
+    description = "Local SAM registry maintenance and allow-listed generated-artifact cleanup."
+}

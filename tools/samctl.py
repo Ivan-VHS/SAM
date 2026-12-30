@@ -12,8 +12,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def is_full_commit_sha(value: str) -> bool:
@@ -292,19 +294,87 @@ def command_doctor(args: argparse.Namespace) -> int:
     return 0 if all(checks.values()) else 1
 
 
-def command_actuator(args: argparse.Namespace) -> int:
-    executable = ROOT / "tools" / "sam-actuator.py"
-    command = [
-        sys.executable, str(executable), args.actuator_command,
-        "--repo", str(Path(args.repo).resolve()),
-        "--format", args.format,
-        "--limit", str(args.limit),
-    ]
+
+def command_language(args: argparse.Namespace) -> int:
+    from sam import reaper
+    if args.language_action == "info":
+        print(f"Reference runtime: {reaper.REPOSITORY}@{reaper.PIN}")
+        print("Install target: .sam-runtime/reaper (isolated virtual environment)")
+        print("SAM consumes the pinned upstream reference runtime; it does not bundle a self-hosted compiler.")
+        return 0
+    if args.language_action == "install":
+        return reaper.install(ROOT)
+    if args.language_action == "verify":
+        return reaper.verify(ROOT)
+    if args.language_action == "uninstall":
+        return reaper.uninstall(ROOT, getattr(args, "confirm", None))
+    return 2
+
+
+def command_integration(args: argparse.Namespace) -> int:
+    from sam.sil import compile_file
     try:
-        return subprocess.run(command, cwd=ROOT, check=False).returncode
-    except OSError as exc:
-        print(f"ERROR: cannot start SAM Actuator: {exc}", file=sys.stderr)
-        return 2
+        artifact = compile_file(Path(args.source), ROOT)
+    except (OSError, ValueError) as exc:
+        print(f"SIL ERROR: {exc}", file=sys.stderr)
+        return 1
+    if args.integration_action == "validate":
+        print(f"SIL 1 PASS: {len(artifact['integrations'])} integrations; source sha256 {artifact['source_sha256']}")
+        for item in artifact["integrations"]:
+            print(f"{item['id']:12} {item['adapter']:14} {item['direction']:5} timeout={item['timeout_ms']}ms")
+        return 0
+    print(json.dumps(artifact, ensure_ascii=False, indent=2))
+    return 0
+
+
+def command_admin_validate(args: argparse.Namespace) -> int:
+    from sam.admin import validate_registry
+    report = validate_registry(ROOT)
+    if args.format == "json":
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"Managed registry: {'PASS' if report['valid'] else 'FAIL'} | checks={report['checks']} | cli={report['cli_tools']} | audit={report['audit_events']}")
+        for error in report["errors"]:
+            print(f"ERROR {error}")
+    return 0 if report["valid"] else 1
+
+
+def command_admin_list(args: argparse.Namespace) -> int:
+    from sam.admin import list_resources
+    collection = "cli_tools" if args.collection == "cli" else "checks"
+    try:
+        items = list_resources(ROOT, collection)
+    except ValueError as exc:
+        print(f"ADMIN ERROR: {exc}", file=sys.stderr)
+        return 1
+    for item in items:
+        reference = item["workflow" if collection == "checks" else "entry"]
+        print(f"{item['state']:8} {item['id']:24} {reference}")
+    return 0
+
+
+def command_admin_retire(args: argparse.Namespace) -> int:
+    from sam.admin import retire_resource
+    collection = "cli_tools" if args.collection == "cli" else "checks"
+    try:
+        result = retire_resource(ROOT, collection, args.identifier, args.reason,
+                                 apply=args.apply, confirmation=args.confirm)
+    except ValueError as exc:
+        print(f"ADMIN ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+def command_admin_cleanup(args: argparse.Namespace) -> int:
+    from sam.admin import cleanup_generated
+    try:
+        result = cleanup_generated(ROOT, apply=args.apply, confirmation=args.confirm)
+    except ValueError as exc:
+        print(f"ADMIN ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -353,18 +423,42 @@ def build_parser() -> argparse.ArgumentParser:
                           help="required acknowledgement for the request mode")
         item.set_defaults(handler=command_fleet_run, mode=mode)
 
-    actuator = commands.add_parser("actuator", help="inspect the integrated SAM GitHub Actuator")
-    actuator_commands = actuator.add_subparsers(dest="actuator_command", required=True)
-    for name, help_text in (
-        ("status", "show the local Actuator runtime read model"),
-        ("verify", "run the architecture conformance probe"),
-        ("events", "verify and list the local hash-chained event ledger"),
-    ):
-        item = actuator_commands.add_parser(name, help=help_text)
-        item.add_argument("--repo", default=".", help="SAM repository root")
-        item.add_argument("--format", choices=("text", "json"), default="text")
-        item.add_argument("--limit", type=int, default=20)
-        item.set_defaults(handler=command_actuator)
+
+    language = commands.add_parser("language", help="manage the pinned Reaper language runtime")
+    language_commands = language.add_subparsers(dest="language_action", required=True)
+    for action in ("info", "install", "verify", "uninstall"):
+        item = language_commands.add_parser(action)
+        if action == "uninstall":
+            item.add_argument("--confirm")
+        item.set_defaults(handler=command_language)
+
+    integration = commands.add_parser("integration", help="validate or compile SAM Integration Language")
+    integration_commands = integration.add_subparsers(dest="integration_action", required=True)
+    for action in ("validate", "compile"):
+        item = integration_commands.add_parser(action)
+        item.add_argument("--source", default="integrations/sam.sil")
+        item.set_defaults(handler=command_integration)
+
+    admin = commands.add_parser("admin", help="manage SAM-owned registries and generated artifacts")
+    admin_commands = admin.add_subparsers(dest="admin_action", required=True)
+    validate = admin_commands.add_parser("validate")
+    validate.add_argument("--format", choices=("text", "json"), default="text")
+    validate.set_defaults(handler=command_admin_validate)
+    for name in ("checks", "cli"):
+        group = admin_commands.add_parser(name, help=f"inspect and retire SAM-owned {name} registry entries")
+        group_commands = group.add_subparsers(dest="registry_action", required=True)
+        show = group_commands.add_parser("list")
+        show.set_defaults(handler=command_admin_list, collection=name)
+        retire = group_commands.add_parser("retire")
+        retire.add_argument("identifier")
+        retire.add_argument("--reason", required=True)
+        retire.add_argument("--apply", action="store_true", help="write the retirement record; default is dry-run")
+        retire.add_argument("--confirm", help="must exactly match the target entry id")
+        retire.set_defaults(handler=command_admin_retire, collection=name)
+    cleanup = admin_commands.add_parser("cleanup", help="preview or remove allow-listed generated artifacts")
+    cleanup.add_argument("--apply", action="store_true", help="remove files; default is dry-run")
+    cleanup.add_argument("--confirm", help="must be CLEAN-SAM when --apply is used")
+    cleanup.set_defaults(handler=command_admin_cleanup)
 
     doctor = commands.add_parser("doctor", help="check local tooling and repository setup")
     doctor.add_argument("--repo", default=".")

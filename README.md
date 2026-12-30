@@ -59,4 +59,72 @@ A generated map of the product surfaces, module roots, architecture registries, 
 
 Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
-The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
+The commands define a verification route, not a universal pass-rate promise. Check CI for the exact commit.
+
+## 8. 🗣️ ERROR DIALECT
+
+Preserve policy decision, PR number/revision, base/head, check and review evidence, GitHub API response, and reconciliation result. Use stable codes only where implementation defines them; no synthetic global error dialect is imposed.
+
+Preserve policy result, pull-request revision, check/review evidence, GitHub response, and reconciliation state. Distinguish blocked, pending, rejected, and merged outcomes.
+
+## 9. 🧬 ABI / TYPE ALGEBRA
+
+`contracts/merge_gate.v1.json` defines the merge-gate contract. Reaper owns the human-readable policy and change-impact layer; SAM owns guarded actuation and queue/reconciliation. GitHub remains the authority for branch rules and final merge state.
+
+## 10. ⏳ TEMPORAL ANCHOR
+
+- Anchor date: **2026-12-28**
+- Baseline commit: `292b83dc0822d9a6777327855a698127624fe8cb6303e8b40b0a4eb1e4cb3fff`
+- Git tree object: `6cc48bb08b37a43d0c6adcbf677a809ad1e4f79ffe9ae06c68827036ead186cc`
+
+Commit and Git tree IDs identify the exact baseline snapshot; they are native Git object IDs, not a fabricated SHA-3 digest or signed-release claim.
+
+## 11. 🎭 AESTHETIC ARCHETYPE
+
+Dark Architect / Command Rail: black-on-graphite control surface, severe status typography, narrow signal colours, evidence-first tables, and clear separation between planned, requested, pending, blocked, and merged states.
+
+## 12. 🔄 ECOSYSTEM SYMBIOSIS
+
+Reaper supplies policy and impact intelligence. SAM turns authorized decisions into GitHub requests. The ecosystem contract does not transfer repository ownership or override GitHub protection rules.
+
+## 13. 🪦 ANTI-PATTERNS GRAVEYARD
+
+No direct merge bypass. No fabricated approvals. No treating HTTP success as merge completion. No hidden credentials in source. No retry without idempotency. No claiming every catalogued action is enabled for every repository.
+
+## 14. 📜 LICENSE AS COVENANT
+
+Apache License 2.0. Preserve LICENSE, NOTICE, and third-party notices. The README does not add restrictions beyond the actual license.
+
+## 15. ✍️ AUTHORIAL SIGNATURE
+
+Repository owner / maintainer handle: `Ivan-VHS`. No personal GPG fingerprint is asserted; verify signed commits through GitHub metadata.
+
+**Maintainer seal:** Ivan-VHS · SAM · Sovereign Edition 2027
+
+---
+
+<p align="center"><sub>Fail closed. Act once. Reconcile before claiming success.</sub></p>
+
+
+## 6. 🧩 LANGUAGE AND INTEGRATION TOOLCHAIN
+
+SAM uses **Reaper** as its canonical readable policy language through a pinned upstream reference runtime, and ships **SAM Integration Language (SIL) v1** for deterministic, declarative integration manifests. SIL compiles to a normalized JSON registry; it cannot execute shell commands or hold credentials.
+
+```sh
+python tools/samctl.py language info
+python tools/samctl.py language install
+python tools/samctl.py language verify
+python tools/samctl.py integration validate
+python tools/samctl.py integration compile
+```
+
+The local administration CLI validates managed operations, previews retirement of SAM-owned check/CLI registry entries, and cleans only allow-listed generated directories. Retirement is metadata-only; GitHub workflows, branch protection and live required checks are not removed.
+
+```sh
+python tools/samctl.py admin validate
+python tools/samctl.py admin checks list
+python tools/samctl.py admin cli list
+python tools/samctl.py admin cleanup
+```
+
+See [SAM language and administration contract](docs/SAM_LANGUAGES_AND_ADMIN_V1.md), [SIL v1](docs/SIL_V1.md), and [administration v1](docs/SAM_ADMINISTRATION_V1.md).

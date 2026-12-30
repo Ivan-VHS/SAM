@@ -1,15 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: sam-app test-control-center samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
-
-sam-app:
-	python control-center/server.py
-
-test-control-center:
-	python -m py_compile control-center/server.py control-center/test_server.py
-	python -m unittest discover -s control-center -p 'test_server.py' -v
-	node --check control-center/live-app.js
-	python control-center/validate.py
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133 sil-validate admin-validate admin-cleanup-preview reaper-runtime-install reaper-verify test-sam-languages
 
 samctl:
 	python -m sam --help
@@ -38,6 +29,27 @@ fleet-request:
 
 fleet-audit:
 	python -m sam fleet-audit
+
+
+sil-validate:
+	python tools/samctl.py integration validate
+
+admin-validate:
+	python tools/samctl.py admin validate
+
+admin-cleanup-preview:
+	python tools/samctl.py admin cleanup
+
+reaper-runtime-install:
+	python tools/samctl.py language install
+
+reaper-verify:
+	python tools/samctl.py language verify
+
+test-sam-languages:
+	python -m unittest tests.test_sil_language tests.test_admin tests.test_reaper_runtime_adapter -v
+	python tools/samctl.py integration validate
+	python tools/samctl.py admin validate --format json
 
 test-ecosystem-audit:
 	python -m unittest discover -s tests -p 'test_ecosystem_audit.py' -v
@@ -132,8 +144,4 @@ test-reaper:
 	python -m reaper --check tests/github_studio_pro_smoke_v1.rpr
 	python -m reaper tests/github_studio_pro_smoke_v1.rpr
 
-test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
-
-test-github-studio:
-	node --test github-studio/core.test.mjs
-	node github-studio/validate-capabilities.mjs
+test-all: sam-verify test-sam-languages test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
