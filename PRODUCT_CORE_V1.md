@@ -1,48 +1,37 @@
-# SAM — Policy-First Merge Control Plane
+# SAM — Gatehouse Policy-First Merge Control
 
-**Document type:** Product Core contract v1  
-**Status:** Architecture target and consolidation guide. GitHub remains the authority for branch protection, required reviews and required status checks.
+**Signature feature:** one guarded, evidence-driven pull-request flow that decides eligibility, plans queue progression, requests GitHub auto-merge through a single actuator and reconciles the host's actual state.
 
-## Signature feature
+## The recognizable delivery flow
 
-SAM's defining feature is a **guarded, evidence-driven pull-request merge pipeline**. It decides whether a PR is eligible, plans queue order, requests GitHub auto-merge through one controlled actuator and reconciles the actual remote result.
+**Observe → Normalize → Evaluate → Explain → Queue → Request Auto-Merge → Reconcile Host Result.**
 
-## Canonical product flow
+SAM is not a generic GitHub dashboard or an immediate merge bot. It owns the policy decision and request path; GitHub remains the authority that enforces branch protection and completes the merge.
 
-1. Read PR metadata, review state and required-check evidence from GitHub.
-2. Evaluate one canonical fail-closed merge policy.
-3. Produce an explainable eligibility decision with missing, stale or rejected evidence.
-4. Plan a deterministic queue and assign idempotency keys to side-effecting operations.
-5. Request GitHub auto-merge through the single guarded actuator.
-6. Re-read the remote PR state and reconcile accepted, pending, merged, blocked or failed outcomes.
-7. Store the decision receipt and reconciliation evidence.
+## The product's defining modules
 
-## One delivery core
+- **Intake:** normalized PR, branch, checks, reviews and rules snapshot.
+- **Merge Gate:** pure eligibility decision with stable reason codes.
+- **Change Graph:** dependencies, affected components and impact.
+- **Queue Planner:** deterministic ordering, conflicts and test planning.
+- **GitHub Actuator:** sole production adapter permitted to request auto-merge.
+- **Decision Receipt:** policy, evidence, requested action and observed result.
+- **Conformance Corpus:** shared vectors for retained language adapters.
 
-- **Policy core:** owns eligibility and decision semantics. Reaper remains the canonical owner of readable merge-policy definitions and versioned policy contracts.
-- **Queue planner:** owns ordering, dependency and retry planning without bypassing eligibility.
-- **GitHub actuator:** is the only owner of side-effecting merge requests and uses least-privilege permissions.
-- **Reconciler and audit ledger:** own remote-state confirmation, idempotency records and decision receipts.
-- **CLI and Control Center:** are adapters over the same decision, queue, actuator and reconciliation services.
+## Canonical implementation authority
 
-## Integration rules
+- [System architecture](ARCHITECTURE.md) — control graph, policy and state semantics.
+- [Merge gate contract](contracts/merge_gate.v1.json) — versioned eligibility policy.
+- [Productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) and [Capability Forge](docs/CAPABILITY_FORGE_6448.md) — registered operator surfaces.
 
-- Fail closed when required review/check evidence is missing, stale or ambiguous.
-- An accepted API request is not a completed merge; only a confirmed remote state can close the workflow.
-- Never bypass GitHub branch protection, approvals or required checks.
-- Keep one actuator path for side effects; avoid parallel CLI, GUI or automation implementations.
-- Use bounded pagination, explicit retry budgets and idempotency around all repeatable writes.
-- Preserve the distinction between policy evaluation, action request and reconciliation.
+## Non-negotiable boundaries
 
-## Acceptance gates
+- Missing, stale or ambiguous required review/check evidence fails closed.
+- An accepted API request is not a completed merge.
+- GitHub branch protection and required checks are never bypassed.
+- One actuator owns side effects; CLI, Control Center and automation reuse it.
+- Every repeatable write is idempotent and every decision has a receipt.
 
-- Missing or stale evidence never yields an eligible decision.
-- Replaying the same request does not duplicate side effects.
-- Queue planning is deterministic for the same evidence snapshot.
-- A successful actuator response is followed by remote-state reconciliation.
-- Every decision can be explained from its policy version and evidence receipt.
-- CLI and Control Center produce equivalent decisions from the same fixtures.
+## Verification
 
-## Product boundary
-
-SAM requests GitHub's auto-merge mechanism; it does not merge around repository rules or declare a PR merged merely because a request was accepted. The remote host remains authoritative.
+Use `make fleet-audit` and `make test-ecosystem-audit`, plus the repository's current CI. Reconcile all state from GitHub; never infer success from a request response alone.
