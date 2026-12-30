@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
 )
+
+const maxEvaluateRequestBytes = 1 << 20
 
 type PR struct {
 	Repo  string
@@ -43,7 +46,15 @@ type commandResult struct {
 // Invalid input and denied requests both return exit code 2; only an eligible request
 // returns zero. The JSON response distinguishes malformed input from a policy denial.
 func evaluateCommand(input io.Reader, output io.Writer) int {
-	decoder := json.NewDecoder(input)
+	raw, err := io.ReadAll(io.LimitReader(input, maxEvaluateRequestBytes+1))
+	if err != nil {
+		return writeCommandError(output, fmt.Sprintf("read request: %v", err))
+	}
+	if len(raw) > maxEvaluateRequestBytes {
+		return writeCommandError(output, "request exceeds the 1 MiB input limit")
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 
 	var request evaluateRequest
