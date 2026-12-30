@@ -1,0 +1,61 @@
+import "../../neuro/reaper/stdlib/samctl_workflow_contract.rpr" as sam
+
+make pinned := "0123456789abcdef0123456789abcdef01234567"
+make workflow := {
+    "name": "SAM validation",
+    "on": {"pull_request": {}},
+    "permissions": {"contents": "read"},
+    "concurrency": {"group": "sam-ci", "cancel-in-progress": true},
+    "jobs": {
+        "validate": {
+            "runs-on": "ubuntu-latest",
+            "timeout-minutes": "10",
+            "steps": [
+                {"uses": "actions/checkout@" ++ pinned},
+                {"uses": "./.github/actions/local-check"}
+            ]
+        }
+    }
+}
+make valid := sam.sam_validate_workflow_document(workflow, ".github/workflows/sam.yml")
+assert(valid.schema == "sam.workflow-contract.v1" and valid.error_count == 0,
+    "SAM-WORKFLOW-T001: valid workflow contract")
+assert(valid.warning_count == 0,
+    "SAM-WORKFLOW-T002: explicit permissions, concurrency, timeout and pinned actions")
+
+assert(sam.sam_is_full_commit_sha(pinned),
+    "SAM-WORKFLOW-T003: full SHA-1 revision")
+assert(sam.sam_is_full_commit_sha(repeat("a", 64)),
+    "SAM-WORKFLOW-T004: full SHA-256 revision")
+assert(not sam.sam_is_full_commit_sha("abcdef1234"),
+    "SAM-WORKFLOW-T005: short revision")
+assert(not sam.sam_is_full_commit_sha("0123456789ABCDEF0123456789ABCDEF01234567"),
+    "SAM-WORKFLOW-T006: uppercase hex is not canonical")
+
+make invalid := sam.sam_validate_workflow_document({
+    "jobs": {
+        "broken": {
+            "steps": [{"uses": "actions/checkout@v4"}]
+        }
+    }
+}, ".github/workflows/broken.yml")
+assert(invalid.error_count >= 3,
+    "SAM-WORKFLOW-T007: missing name, trigger and runner are errors")
+assert(invalid.warning_count >= 3,
+    "SAM-WORKFLOW-T008: missing permissions, concurrency, timeout and SHA pin are warnings")
+
+make recursive_uses := sam.sam_collect_workflow_uses({
+    "jobs": {
+        "build": {
+            "steps": [
+                {"uses": "actions/checkout@v4"},
+                {"uses": "docker://alpine:3.20"},
+                {"uses": "./.github/actions/local"}
+            ]
+        }
+    }
+})
+assert(size(recursive_uses) == 3,
+    "SAM-WORKFLOW-T009: recursively discover action and local container uses")
+
+emit "SAM_WORKFLOW_CONTRACT_REAPER_CORE:PASS"
