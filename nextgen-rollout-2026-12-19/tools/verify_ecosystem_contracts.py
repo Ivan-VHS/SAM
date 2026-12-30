@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -18,15 +19,69 @@ REGISTRY = ROOT / "ecosystem" / "registry.v1.json"
 CONTRACT_RE = re.compile(r"^org\.ivanvhs\.[a-z0-9.-]+/[0-9]+\.[0-9]+$")
 ARTIFACT_RE = re.compile(r"^[a-z][a-z0-9.-]*\.v1$")
 ARTIFACT_ID_RE = re.compile(r"^urn:ivanvhs:[a-z0-9-]+:[a-z0-9._-]+$")
+MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 
 class ContractError(ValueError):
     """Raised when a contract or artifact violates the exchange policy."""
 
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ContractError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+def _finite_float(token):
+    value = float(token)
+    if not math.isfinite(value):
+        raise ContractError(f"non-finite JSON number: {token}")
+    return value
+
+def _reject_constant(token):
+    raise ContractError(f"non-standard JSON number: {token}")
+
+def parse_document(raw, source_name="<memory>"):
+    if len(raw) > MAX_DOCUMENT_BYTES:
+        raise ContractError(
+            f"{source_name}: document exceeds the {MAX_DOCUMENT_BYTES}-byte limit"
+        )
+    try:
+        decoded = raw.decode("utf-8")
+        document = json.loads(
+            decoded,
+            object_pairs_hook=_unique_object,
+            parse_constant=_reject_constant,
+            parse_float=_finite_float,
+        )
+    except ContractError as exc:
+        raise ContractError(f"{source_name}: {exc}") from exc
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
+        raise ContractError(f"{source_name}: invalid JSON: {exc}") from exc
+    if not isinstance(document, dict):
+        raise ContractError(f"{source_name}: top-level JSON value must be an object")
+    return document
+
 def load(path):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        with path.open("rb") as source:
+            raw = source.read(MAX_DOCUMENT_BYTES + 1)
+    except OSError as exc:
         raise ContractError(f"{path.name}: {exc}") from exc
+    return parse_document(raw, path.name)
+
+def canonical_payload_bytes(payload):
+    try:
+        canonical = json.dumps(
+            payload,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise ContractError("payload is not finite canonical JSON") from exc
+    return canonical.encode("utf-8")
 
 def validate_manifest(manifest):
     allowed = {"schemaVersion", "project", "releaseTrain", "contracts",
@@ -214,9 +269,7 @@ def validate_receipt(receipt, manifest, registry):
             or integrity["algorithm"] != "sha256"
             or not re.fullmatch(r"[a-f0-9]{64}", str(integrity["digest"]))):
         raise ContractError("invalid SHA-256 integrity field")
-    canonical = json.dumps(
-        receipt["payload"], sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
+    canonical = canonical_payload_bytes(receipt["payload"])
     if hashlib.sha256(canonical).hexdigest() != integrity["digest"]:
         raise ContractError("payload integrity mismatch")
     provenance = receipt["provenance"]
@@ -230,10 +283,16 @@ def validate_receipt(receipt, manifest, registry):
         raise ContractError("incomplete provenance")
     return receipt
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--self-test", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="json_output",
+        help="emit a machine-readable validation report",
+    )
+    args = parser.parse_args(argv)
     try:
         manifest = validate_manifest(load(MANIFEST))
         registry = validate_registry(load(REGISTRY), manifest)
@@ -265,14 +324,70 @@ def main():
                 pass
             else:
                 raise ContractError("registry without a peer provider was accepted")
-        suffix = " and negative fixtures" if args.self_test else ""
-        print(
-            f"OK {manifest['project']['repository']}: manifest, schema, receipt, "
-            f"SHA-256, ten-project peer graph{suffix}"
-        )
+
+            parser_fixtures = (
+                ("duplicate keys", b'{"status":"old","status":"new"}'),
+                ("NaN", b'{"value":NaN}'),
+                ("Infinity", b'{"value":Infinity}'),
+                ("overflowing float", b'{"value":1e9999}'),
+                ("non-object document", b"[]"),
+                ("invalid UTF-8", b"\xff"),
+            )
+            for label, raw in parser_fixtures:
+                try:
+                    parse_document(raw, label)
+                except ContractError:
+                    continue
+                raise ContractError(f"negative JSON fixture accepted: {label}")
+
+            try:
+                parse_document(b" " * (MAX_DOCUMENT_BYTES + 1), "oversized fixture")
+            except ContractError:
+                pass
+            else:
+                raise ContractError("oversized JSON fixture was accepted")
+
+            try:
+                canonical_payload_bytes({"value": float("nan")})
+            except ContractError:
+                pass
+            else:
+                raise ContractError("non-finite payload was accepted")
+
+        report = {
+            "status": "ok",
+            "project": {
+                "id": manifest["project"]["id"],
+                "name": manifest["project"]["name"],
+                "repository": manifest["project"]["repository"],
+            },
+            "releaseTrain": manifest["releaseTrain"],
+            "checks": [
+                "bounded-json-input",
+                "duplicate-key-rejection",
+                "finite-json-numbers",
+                "manifest-identity",
+                "schema-contract",
+                "provider-consumer-graph",
+                "receipt-provenance",
+                "sha256-payload-integrity",
+            ],
+            "selfTest": bool(args.self_test),
+        }
+        if args.json_output:
+            print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+        else:
+            suffix = " and negative fixtures" if args.self_test else ""
+            print(
+                f"OK {manifest['project']['repository']}: manifest, schema, receipt, "
+                f"SHA-256, ten-project peer graph{suffix}"
+            )
         return 0
     except (ContractError, KeyError, TypeError, AttributeError) as exc:
-        print(f"CONTRACT ERROR: {exc}", file=sys.stderr)
+        if args.json_output:
+            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"CONTRACT ERROR: {exc}", file=sys.stderr)
         return 1
 
 if __name__ == "__main__":

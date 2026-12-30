@@ -1,6 +1,10 @@
 import copy
 import importlib.util
+import json
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +78,48 @@ class ContractTests(unittest.TestCase):
         bad["projects"] = [p for p in bad["projects"] if p["id"] != "pytyliki"]
         with self.assertRaises(MODULE.ContractError):
             MODULE.validate_registry(bad, self.manifest)
+
+    def test_duplicate_json_keys_are_rejected(self):
+        with self.assertRaises(MODULE.ContractError):
+            MODULE.parse_document(b'{"state":"old","state":"new"}', "duplicate.json")
+
+    def test_non_finite_json_numbers_are_rejected(self):
+        for document in (
+            b'{"value":NaN}',
+            b'{"value":Infinity}',
+            b'{"value":-Infinity}',
+            b'{"value":1e9999}',
+        ):
+            with self.subTest(document=document):
+                with self.assertRaises(MODULE.ContractError):
+                    MODULE.parse_document(document, "non-finite.json")
+
+    def test_document_size_is_bounded(self):
+        with mock.patch.object(MODULE, "MAX_DOCUMENT_BYTES", 8):
+            with self.assertRaises(MODULE.ContractError):
+                MODULE.parse_document(b'{"value":1}', "oversized.json")
+
+    def test_top_level_json_value_must_be_an_object(self):
+        with self.assertRaises(MODULE.ContractError):
+            MODULE.parse_document(b"[]", "array.json")
+
+    def test_payload_canonicalization_is_order_independent(self):
+        first = MODULE.canonical_payload_bytes({"b": 2, "a": 1})
+        second = MODULE.canonical_payload_bytes({"a": 1, "b": 2})
+        self.assertEqual(first, second)
+
+    def test_non_finite_payload_is_rejected(self):
+        with self.assertRaises(MODULE.ContractError):
+            MODULE.canonical_payload_bytes({"value": float("nan")})
+
+    def test_json_cli_emits_a_machine_readable_report(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(MODULE.main(["--json"]), 0)
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["status"], "ok")
+        self.assertEqual(report["project"]["repository"], self.manifest["project"]["repository"])
+        self.assertIn("bounded-json-input", report["checks"])
 
 if __name__ == "__main__":
     unittest.main()
