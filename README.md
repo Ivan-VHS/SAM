@@ -5,11 +5,9 @@
 **IVAN-VHS / IMPERIAL NOIR & GLASS.** This repository is part of an evidence-led engineering portfolio. The shared parent layer unifies contrast, typography and a restrained gold signal; the product's own identity, technical scope and maturity remain authoritative. [Portfolio brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
 
 
-<p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
-![SAM — project visual preview](docs/uiux/hero.svg)
-## Repository map
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** This repository is part of an evidence-led engineering portfolio. The shared parent layer unifies contrast and typography; SAM's explicit merge policy, approval gates and repository-safety boundaries remain authoritative. [Portfolio brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
 
 
 ## Repository handbook
