@@ -13,6 +13,7 @@
   "include_all_current_head_commit_statuses": true,
   "allow_fork_prs": false,
   "required_workflows": [
+    "SAM Ecosystem Gate",
     "SAM Polyglot Contracts"
   ]
 }
