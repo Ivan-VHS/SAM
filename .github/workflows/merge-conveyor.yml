@@ -9,7 +9,7 @@ on:
   workflow_run:
     types: [completed]
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "55 */6 * * *"
   workflow_dispatch:
 
 permissions:
