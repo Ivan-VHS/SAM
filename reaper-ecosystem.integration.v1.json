@@ -4,7 +4,6 @@
   "updated_at": "2026-12-30",
   "toolchain": {
     "repository": "Ivan-VHS/Reaper",
-    "checkout_path": "ecosystem/Reaper",
     "pinned_commit": "feb5293fcedcd3c987ce2ec32b7ffb8259902f6e",
     "source_extension": ".rpr",
     "flow_operator": "::",
@@ -12,7 +11,8 @@
     "install": "cd ecosystem/Reaper && python -m pip install --no-deps -e .",
     "check": "cd ecosystem/Reaper && python -m reaper --check tests/repository_fabric_v1.rpr",
     "conformance": "cd ecosystem/Reaper && python -m reaper tests/repository_fabric_v1.rpr",
-    "checkout_mode": "separate-pinned-checkout"
+    "checkout_mode": "separate-pinned-checkout",
+    "path": "ecosystem/Reaper"
   },
   "integration_model": "canonical-reaper-source-with-versioned-domain-adapters",
   "project": {
