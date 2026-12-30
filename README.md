@@ -182,4 +182,6 @@ Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overvie
 
 ## Human Agency
 
-[Human Agency implementation and verification](docs/HUMAN_AGENCY_V1.md)
+## Local merge control room
+
+A read-only browser workbench for evaluating local eligibility fixtures is available in [`ui/`](ui/README.md). It does not connect to GitHub or perform merge actions. Run it with `python -m http.server 4173 --directory ui` and open `http://127.0.0.1:4173`.
