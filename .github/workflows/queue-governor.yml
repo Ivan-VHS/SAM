@@ -37,25 +37,28 @@ jobs:
           gh api --paginate --slurp "repos/${repo}/actions/runs?status=queued&per_page=100" > "${queued_file}"
           gh api --paginate --slurp "repos/${repo}/actions/runs?status=in_progress&per_page=100" > "${active_file}"
 
-          # shellcheck disable=SC2016 # $queued and $active are jq variables, not Bash expansions.
+          jq_program="${RUNNER_TEMP}/superseded-runs.jq"
+          cat > "${jq_program}" <<'JQ'
+          [($queued[0][] | .workflow_runs[]?)]
+          + [($active[0][] | .workflow_runs[]?)]
+          | group_by([
+              .workflow_id,
+              (.head_repository.full_name // .repository.full_name // ""),
+              .head_branch
+            ])
+          | .[]
+          | sort_by(.created_at) as $group
+          | $group[-1].id as $latest_id
+          | $group[]
+          | select(.status == "queued" or .status == "pending")
+          | select(.id != $latest_id)
+          | .id
+          JQ
+
           jq -nr \
             --slurpfile queued "${queued_file}" \
-            --slurpfile active "${active_file}" '
-              [($queued[0][] | .workflow_runs[]?)]
-              + [($active[0][] | .workflow_runs[]?)]
-              | group_by([
-                  .workflow_id,
-                  (.head_repository.full_name // .repository.full_name // ""),
-                  .head_branch
-                ])
-              | .[]
-              | sort_by(.created_at) as $group
-              | $group[-1].id as $latest_id
-              | $group[]
-              | select(.status == "queued" or .status == "pending")
-              | select(.id != $latest_id)
-              | .id
-            ' > "${candidates_file}"
+            --slurpfile active "${active_file}" \
+            -f "${jq_program}" > "${candidates_file}"
 
           candidate_count="$(awk 'END { print NR + 0 }' "${candidates_file}")"
           if [[ "${candidate_count}" -eq 0 ]]; then
