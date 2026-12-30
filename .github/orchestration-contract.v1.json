@@ -14,7 +14,7 @@
       "workflow_run": "completed",
       "workflow_run_sources": "policy.required_workflows",
       "push_branch": "main",
-      "schedule": "*/15 * * * *",
+      "schedule": "55 */6 * * *",
       "workflow_dispatch": true,
       "pull_request_entrypoint": "pull_request_review+workflow_run"
     },

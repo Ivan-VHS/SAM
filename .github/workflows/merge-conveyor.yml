@@ -11,11 +11,6 @@ on:
     workflows:
       - "SAM Ecosystem Gate"
       - "SAM Polyglot Contracts"
-      - "CodeQL Security Analysis"
-      - "Secret history scan"
-      - "Workflow Static Analysis"
-      - "Fast Feedback Quality Gate"
-      - "Orchestration Contract"
     types: [completed]
   push:
     branches-ignore: [main]
@@ -86,6 +81,7 @@ jobs:
             .require_branch_protection == true and
             .allow_branch_protection_bypass == false and
             .require_current_head_approval == true and
+            .require_branch_protection == true and
             .require_resolved_review_threads == true and
             .require_explicit_opt_in == true and
             .automerge_label == "automerge" and

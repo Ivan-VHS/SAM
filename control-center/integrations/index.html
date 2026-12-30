@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050505">
+  <meta name="description" content="SAM unified workspace mesh: Gatehouse, Ynifed and MEMENTO">
+  <title>SAM · Integrated Workspaces</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html"><strong>SAM / GATEHOUSE</strong><span>CONTROL CENTER · INTEGRATIONS</span></a>
+    <nav><a href="../index.html">CONTROL CENTER</a><a href="https://github.com/Ivan-VHS/SAM" target="_blank" rel="noopener noreferrer">SAM REPOSITORY ↗</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">SYSTEM EXTENSIONS / LOCAL-FIRST PRODUCT MESH</p>
+      <h1>Integrated<br><em>Workspaces.</em></h1>
+      <p class="lead">SAM, Ynifed и MEMENTO объединены общим контрактом. Gatehouse управляет политикой и очередью, Ynifed поставляет доказательства решений, MEMENTO хранит локальный контекст и историю.</p>
+      <div class="stats" id="stats" aria-live="polite"></div>
+    </section>
+    <section class="toolbar" aria-label="Поиск и фильтры">
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Найти функцию, контракт или команду…"><kbd>/</kbd></label>
+      <div class="filters" id="filters"></div>
+    </section>
+    <section id="projects" class="projects" aria-live="polite"></section>
+    <section class="mesh" aria-labelledby="meshTitle">
+      <div class="mesh-head"><div><p class="eyebrow">SHARED CONTRACT / CROSS-PROJECT FLOW</p><h2 id="meshTitle">One system.<br><em>One delivery path.</em></h2></div><p class="mesh-copy" id="meshSubtitle"></p></div>
+      <div class="mesh-flows" id="meshFlows"></div>
+      <a class="mesh-contract" id="meshContract" target="_blank" rel="noopener noreferrer">OPEN MESH CONTRACT ↗</a>
+    </section>
+    <section class="boundaries">
+      <div><p class="eyebrow">OWNERSHIP MAP</p><h2>Один интерфейс.<br>Три ясные зоны ответственности.</h2></div>
+      <div class="boundary-grid">
+        <article><span>01 / ORCHESTRATION</span><h3>SAM</h3><p>GitHub repository state, policy gate, merge queue, checks and auto-merge requests.</p></article>
+        <article><span>02 / DECISION EVIDENCE</span><h3>Ynifed</h3><p>Версионированные инженерные решения, источники, альтернативы, граф отношений и контрактные доказательства.</p></article>
+        <article><span>03 / LOCAL CONTEXT</span><h3>MEMENTO</h3><p>Задачи, заметки, alerts, timeline, bounded history, локальные snapshots и восстановление.</p></article>
+      </div>
+    </section>
+    <footer><span>SAM / UNIFIED WORKSPACE MESH</span><span>LOCAL-FIRST · READ-ONLY CATALOGUE</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

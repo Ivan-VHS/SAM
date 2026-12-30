@@ -396,18 +396,18 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  final_branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
-    block_pr "final branch protection state could not be read; refusing automatic merge"
+  branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    block_pr "branch protection state could not be read; refusing automatic merge"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
   }
-  if [[ "$final_branch_protected" != "true" ]]; then
-    block_pr "base branch is no longer protected; automatic merge is disabled"
+  if [[ "$branch_protected" != "true" ]]; then
+    block_pr "base branch is not protected; automatic merge is disabled"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
-  fi
+  }
 
   echo "All current-head gates passed; requesting an exact-head squash merge."
   if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
