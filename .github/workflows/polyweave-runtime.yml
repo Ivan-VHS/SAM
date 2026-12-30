@@ -1,0 +1,44 @@
+name: PolyWeave Runtime Fabric
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "polyweave/**"
+      - ".github/workflows/polyweave-runtime.yml"
+  pull_request:
+    paths:
+      - "polyweave/**"
+      - ".github/workflows/polyweave-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polyweave-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime-conformance:
+    name: Mixed-language runtime conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the native C toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+      - name: Test scheduler and dependency contracts
+        run: python -m unittest discover -s polyweave/tests -v
+      - name: Validate the mixed-language source container
+        run: python polyweave/runtime.py validate polyweave/examples/mixed.pwx
+      - name: Execute the polyglot graph concurrently
+        run: python polyweave/runtime.py run polyweave/examples/mixed.pwx --jobs 4

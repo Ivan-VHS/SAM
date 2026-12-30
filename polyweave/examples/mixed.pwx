@@ -1,0 +1,51 @@
+#!polyweave/v1
+
+@module prepare python
+import os
+from pathlib import Path
+
+output = Path(os.environ["POLYWEAVE_OUTPUT_DIR"])
+output.joinpath("bridge.txt").write_text("shared artifact from Python\n", encoding="utf-8")
+print("Python producer ready")
+@end
+
+@module javascript javascript
+console.log("JavaScript lane ran alongside the Python producer");
+@end
+
+@module native c11 after=prepare
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    const char *dependency = getenv("POLYWEAVE_DEPENDENCY_PREPARE");
+    if (dependency == NULL) {
+        fputs("missing dependency path\n", stderr);
+        return 2;
+    }
+    char path[4096];
+    int written = snprintf(path, sizeof(path), "%s/bridge.txt", dependency);
+    if (written < 0 || (size_t)written >= sizeof(path)) {
+        fputs("dependency path is too long\n", stderr);
+        return 2;
+    }
+    FILE *input = fopen(path, "r");
+    if (input == NULL) {
+        perror("fopen");
+        return 2;
+    }
+    char buffer[256];
+    if (fgets(buffer, sizeof(buffer), input) == NULL) {
+        fclose(input);
+        fputs("bridge artifact is empty\n", stderr);
+        return 2;
+    }
+    fclose(input);
+    printf("C11 consumed: %s", buffer);
+    return 0;
+}
+@end
+
+@module shell bash after=prepare
+cat "$POLYWEAVE_DEPENDENCY_PREPARE/bridge.txt"
+@end

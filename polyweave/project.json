@@ -1,0 +1,453 @@
+{
+  "schema": "vhs.polyweave.project.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "runtime": "PolyWeave Runtime Fabric",
+  "execution": {
+    "max_parallel": 4,
+    "default_timeout_seconds": 60,
+    "output_dir": "build/polyweave",
+    "process_isolation": true,
+    "all_to_all_sync": false,
+    "dependency_model": "explicit-directed-artifact-edges"
+  },
+  "language_surfaces": [
+    {
+      "id": "typescript",
+      "description": "Canonical merge-gate decisions and queue planning",
+      "status": "adapter",
+      "adapter": "typescript"
+    },
+    {
+      "id": "go",
+      "description": "Concurrent queue orchestration and batch planning",
+      "status": "adapter",
+      "adapter": "go"
+    },
+    {
+      "id": "bash",
+      "description": "Explicit GitHub CLI and safe fleet operations",
+      "status": "adapter",
+      "adapter": "bash"
+    },
+    {
+      "id": "php",
+      "description": "Webhook eligibility adapter",
+      "status": "adapter",
+      "adapter": "php"
+    },
+    {
+      "id": "lua",
+      "description": "Bounded token-bucket rate limiter",
+      "status": "adapter",
+      "adapter": "lua"
+    },
+    {
+      "id": "rust",
+      "description": "Native queue and graph tools",
+      "status": "adapter",
+      "adapter": "rust"
+    },
+    {
+      "id": "csharp",
+      "description": "Policy and contract tooling",
+      "status": "adapter",
+      "adapter": "csharp"
+    },
+    {
+      "id": "kotlin",
+      "description": "PR state machine and platform adapter",
+      "status": "adapter",
+      "adapter": "kotlin"
+    },
+    {
+      "id": "erlang",
+      "description": "Isolated worker process surface",
+      "status": "project-runtime",
+      "adapter": null
+    },
+    {
+      "id": "sql",
+      "description": "Durable queue and idempotency schema",
+      "status": "data-only",
+      "adapter": null
+    },
+    {
+      "id": "reaper",
+      "description": "Canonical human-readable policy source",
+      "status": "external-adapter",
+      "adapter": null
+    }
+  ],
+  "adapters": {
+    "python": {
+      "extension": ".py",
+      "probe": [
+        "python",
+        "--version"
+      ],
+      "run": [
+        "python",
+        "{source}"
+      ]
+    },
+    "bash": {
+      "extension": ".sh",
+      "probe": [
+        "bash",
+        "--version"
+      ],
+      "run": [
+        "bash",
+        "{source}"
+      ]
+    },
+    "c11": {
+      "extension": ".c",
+      "probe": [
+        "cc",
+        "--version"
+      ],
+      "build": [
+        "cc",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "c17": {
+      "extension": ".c",
+      "probe": [
+        "cc",
+        "--version"
+      ],
+      "build": [
+        "cc",
+        "-std=c17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "cpp17": {
+      "extension": ".cpp",
+      "probe": [
+        "c++",
+        "--version"
+      ],
+      "build": [
+        "c++",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "cpp20": {
+      "extension": ".cpp",
+      "probe": [
+        "c++",
+        "--version"
+      ],
+      "build": [
+        "c++",
+        "-std=c++20",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "rust": {
+      "extension": ".rs",
+      "probe": [
+        "rustc",
+        "--version"
+      ],
+      "build": [
+        "rustc",
+        "--edition=2021",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "rust2024": {
+      "extension": ".rs",
+      "probe": [
+        "rustc",
+        "--version"
+      ],
+      "build": [
+        "rustc",
+        "--edition=2024",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "javascript": {
+      "extension": ".js",
+      "probe": [
+        "node",
+        "--version"
+      ],
+      "run": [
+        "node",
+        "{source}"
+      ]
+    },
+    "typescript": {
+      "extension": ".ts",
+      "probe": [
+        "tsc",
+        "--version"
+      ],
+      "build": [
+        "tsc",
+        "--target",
+        "ES2022",
+        "--module",
+        "commonjs",
+        "--skipLibCheck",
+        "--outDir",
+        "{outdir}",
+        "{source}"
+      ],
+      "run": [
+        "node",
+        "{outdir}/{stem}.js"
+      ]
+    },
+    "go": {
+      "extension": ".go",
+      "probe": [
+        "go",
+        "version"
+      ],
+      "run": [
+        "go",
+        "run",
+        "{source}"
+      ]
+    },
+    "php": {
+      "extension": ".php",
+      "probe": [
+        "php",
+        "--version"
+      ],
+      "run": [
+        "php",
+        "{source}"
+      ]
+    },
+    "lua": {
+      "extension": ".lua",
+      "probe": [
+        "lua",
+        "-v"
+      ],
+      "run": [
+        "lua",
+        "{source}"
+      ]
+    },
+    "ruby": {
+      "extension": ".rb",
+      "probe": [
+        "ruby",
+        "--version"
+      ],
+      "run": [
+        "ruby",
+        "{source}"
+      ]
+    },
+    "java": {
+      "extension": ".java",
+      "source_name": "Main.java",
+      "probe": [
+        "javac",
+        "-version"
+      ],
+      "build": [
+        "javac",
+        "-d",
+        "{outdir}",
+        "{source}"
+      ],
+      "run": [
+        "java",
+        "-cp",
+        "{outdir}",
+        "Main"
+      ]
+    },
+    "kotlin": {
+      "extension": ".kt",
+      "probe": [
+        "kotlinc",
+        "-version"
+      ],
+      "build": [
+        "kotlinc",
+        "{source}",
+        "-include-runtime",
+        "-d",
+        "{binary}.jar"
+      ],
+      "run": [
+        "java",
+        "-jar",
+        "{binary}.jar"
+      ]
+    },
+    "swift": {
+      "extension": ".swift",
+      "probe": [
+        "swiftc",
+        "--version"
+      ],
+      "build": [
+        "swiftc",
+        "{source}",
+        "-o",
+        "{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "csharp": {
+      "extension": ".cs",
+      "source_name": "Program.cs",
+      "probe": [
+        "dotnet",
+        "--version"
+      ],
+      "setup": [
+        "dotnet",
+        "new",
+        "console",
+        "--framework",
+        "net8.0",
+        "--name",
+        "{module}",
+        "--output",
+        "{outdir}",
+        "--force"
+      ],
+      "build": [
+        "dotnet",
+        "build",
+        "{outdir}/{module}.csproj",
+        "--configuration",
+        "Release",
+        "--output",
+        "{outdir}/publish"
+      ],
+      "run": [
+        "dotnet",
+        "{outdir}/publish/{module}.dll"
+      ]
+    },
+    "zig": {
+      "extension": ".zig",
+      "probe": [
+        "zig",
+        "version"
+      ],
+      "build": [
+        "zig",
+        "build-exe",
+        "{source}",
+        "-O",
+        "ReleaseFast",
+        "-femit-bin={binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "odin": {
+      "extension": ".odin",
+      "probe": [
+        "odin",
+        "version"
+      ],
+      "build": [
+        "odin",
+        "build",
+        "{source}",
+        "-file",
+        "-out:{binary}"
+      ],
+      "run": [
+        "{binary}"
+      ]
+    },
+    "dart": {
+      "extension": ".dart",
+      "probe": [
+        "dart",
+        "--version"
+      ],
+      "run": [
+        "dart",
+        "run",
+        "{source}"
+      ]
+    },
+    "reaper": {
+      "extension": ".rpr",
+      "probe": [
+        "reaper",
+        "--help"
+      ],
+      "run": [
+        "reaper",
+        "{source}"
+      ]
+    }
+  },
+  "policy": {
+    "unknown_adapter": "deny",
+    "unknown_dependency": "deny",
+    "shell_interpolation": false,
+    "cross_language_data": "versioned-files-and-explicit-artifact-paths",
+    "in_process_abi": "only-through-repository-qualified-C-ABI",
+    "untrusted_source": "do-not-execute",
+    "toolchain_absence": "report-not-installed; never-mark-as-pass"
+  }
+}
