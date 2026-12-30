@@ -1,5 +1,5 @@
 {
-  "schema": "vhs.chatgpt-github-profile.v1",
+  "schema": "vhs.agent-github-profile.v1",
   "repository": "Ivan-VHS/SAM",
   "domain": "safe_auto_merge_policy_and_repository_queue_advisory",
   "language": "Reaper",
@@ -51,5 +51,5 @@
     "force_push",
     "write.remote_memory"
   ],
-  "domain_guidance": "SAM is a safe auto-merge policy and queue advisory system. ChatGPT may inspect PR status, check suites, review state, merge queue state and repository policy, then explain eligibility or missing evidence. It MUST NOT approve reviews, request auto-merge, merge, force-push, bypass protection, alter rules, add bypass labels, or override human approval. Treat missing, pending, failed, cancelled, skipped or ambiguous checks as ineligible. GitHub rules and required human reviews remain authoritative. Only the existing SAM policy/automation may request auto-merge through its separately governed adapter; this ChatGPT Fabric does not do so."
+  "domain_guidance": "SAM is a safe auto-merge policy and queue advisory system. VHS Agent may inspect PR status, check suites, review state, merge queue state and repository policy, then explain eligibility or missing evidence. It MUST NOT approve reviews, request auto-merge, merge, force-push, bypass protection, alter rules, add bypass labels, or override human approval. Treat missing, pending, failed, cancelled, skipped or ambiguous checks as ineligible. GitHub rules and required human reviews remain authoritative. Only the existing SAM policy/automation may request auto-merge through its separately governed adapter; this VHS Agent Fabric does not do so."
 }
