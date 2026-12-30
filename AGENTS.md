@@ -1,8 +1,19 @@
-# Repository guidance
+# SAM repository engineering agreement
 
-- Follow [ARCHITECTURE.md](ARCHITECTURE.md) and the [Ivan-VHS local profile](docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md).
-- Apply the [Ivan-VHS Naming Standard v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_NAMING_STANDARD_V1.md). Preserve precise domain terminology and stable public contracts; do not rename for decoration.
-- Keep merge eligibility, queue planning, idempotency and evidence receipts inside SAM.
-- SAM may request the host platform's auto-merge mechanism; it must not perform a protected merge itself, bypass required reviews/checks, or treat a request as a completed merge.
-- Changes to policy, adapters, queue state or host effects require focused tests and a deterministic dry-run path.
-- A candidate peer integration is not a runtime dependency until its versioned contract and conformance checks are implemented.
+SAM is the policy-first merge control plane. It owns pull-request eligibility, queue planning, idempotency, decision receipts, host-result reconciliation and the single GitHub auto-merge actuator.
+
+## Reaper relationship
+
+Reaper is the canonical readable policy and language-semantics owner. SAM consumes Reaper policy through CI conformance. The versioned `contracts/merge_gate.v1.json` is the machine-readable execution contract; the production merge worker does not require an embedded Reaper runtime.
+
+## Implementation boundaries
+
+- Keep one normative merge policy and one production GitHub actuator. Other language implementations are conformance adapters or fixtures, not competing production controllers.
+- Missing, stale or ambiguous reviews/checks fail closed.
+- Request GitHub auto-merge only. Never perform an immediate merge or bypass host branch protection, approvals or required checks.
+- Every external side effect needs an idempotency key and an auditable receipt.
+- Keep CI permissions least-privilege and workflows bounded.
+
+## Cross-repository code standard
+
+Follow the [Reaper Ecosystem Repository Integration v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/ECOSYSTEM_REPOSITORY_INTEGRATION_V1.md) and [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md). Preserve each language's idioms, APIs, serialization and tests. Do not mass-format, mass-rename or add production language controllers solely for uniformity.
