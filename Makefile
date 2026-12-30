@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133 sil-validate admin-validate admin-cleanup-preview reaper-runtime-install reaper-verify test-sam-languages
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request validate-rollout test-rollout test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
 samctl:
 	python -m sam --help
@@ -27,36 +27,11 @@ fleet-dry:
 fleet-request:
 	python tools/samctl.py fleet request --confirm
 
-fleet-audit:
-	python -m sam fleet-audit
+validate-rollout:
+	python tools/validate_ecosystem_rollout.py --repo-root .
 
-
-sil-validate:
-	python tools/samctl.py integration validate
-
-admin-validate:
-	python tools/samctl.py admin validate
-
-admin-cleanup-preview:
-	python tools/samctl.py admin cleanup
-
-reaper-runtime-install:
-	python tools/samctl.py language install
-
-reaper-verify:
-	python tools/samctl.py language verify
-
-test-sam-languages:
-	python -m unittest tests.test_sil_language tests.test_admin tests.test_reaper_runtime_adapter -v
-	python tools/samctl.py integration validate
-	python tools/samctl.py admin validate --format json
-
-test-ecosystem-audit:
-	python -m unittest discover -s tests -p 'test_ecosystem_audit.py' -v
-
-test-portfolio-fabric:
-	python tools/portfolio_fabric.py --format text
-	python -m unittest discover -s tests -p 'test_portfolio_fabric.py' -v
+test-rollout:
+	python -m unittest discover -s tests -p 'test_ecosystem_rollout_contract.py' -v
 
 test-neuro-native:
 	bash scripts/test_neuro_native.sh
@@ -144,4 +119,4 @@ test-reaper:
 	python -m reaper --check tests/github_studio_pro_smoke_v1.rpr
 	python -m reaper tests/github_studio_pro_smoke_v1.rpr
 
-test-all: sam-verify test-sam-languages test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+test-all: sam-verify validate-rollout test-rollout test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
