@@ -119,7 +119,7 @@ class GitBlobTests(unittest.TestCase):
             commit_sha = git(repo, "rev-parse", "HEAD")
             with self.assertRaisesRegex(WorkbenchError, "not a blob"):
                 inspect_blob(repo, commit_sha)
-            with self.assertRaisesRegex(WorkbenchError, "full 40-character"):
+            with self.assertRaisesRegex(WorkbenchError, f"full {len(commit_sha)}-character"):
                 inspect_blob(repo, "abc")
 
     def test_sensitive_inputs_and_symlinks_are_blocked_by_default(self) -> None:
