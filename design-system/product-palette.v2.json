@@ -1,0 +1,60 @@
+{
+  "schema": "ivhs.product-palette.v2",
+  "version": "2.0.0",
+  "product": "SAM",
+  "product_id": "sam",
+  "direction": "Merge Green",
+  "default_appearance": "dark",
+  "semantic": {
+    "dark": {
+      "page": "#0D1413",
+      "surface": "#16211F",
+      "elevated": "#22302C",
+      "text": "#F2F8F5",
+      "secondary": "#C6D5CE",
+      "muted": "#94A89F",
+      "border": "#34453F",
+      "accent": "#5AD5A1",
+      "accentHover": "#7AE7B8",
+      "onAccent": "#092017",
+      "selection": "#1D3A30",
+      "focus": "#7AE7B8",
+      "success": "#5AD5A1",
+      "warning": "#E7BB6A",
+      "danger": "#EA8177",
+      "info": "#80C6DF"
+    },
+    "light": {
+      "page": "#F1F6F3",
+      "surface": "#FFFFFF",
+      "elevated": "#E7EFEA",
+      "text": "#182820",
+      "secondary": "#385347",
+      "muted": "#536C60",
+      "border": "#C9D7CF",
+      "accent": "#236C50",
+      "accentHover": "#19563F",
+      "onAccent": "#FFFFFF",
+      "selection": "#D7EFE3",
+      "focus": "#236C50",
+      "success": "#236C50",
+      "warning": "#80570E",
+      "danger": "#A13D38",
+      "info": "#236A8A"
+    }
+  },
+  "geometry": {
+    "space_unit_px": 4,
+    "minimum_target_px": 44,
+    "focus_ring_px": 2,
+    "radius_control_px": 8,
+    "radius_card_px": 12,
+    "radius_panel_px": 16,
+    "radius_window_px": 18
+  },
+  "rules": [
+    "Merge Green is an interface signal, not a merge authorization.",
+    "Blocked, pending, eligible and merged states always retain explicit labels and icons.",
+    "Never use decorative color to imply policy approval or bypass a required check."
+  ]
+}

@@ -10,43 +10,17 @@
   <link rel="stylesheet" href="../design-system/ivhs-concept-2027.css">
 <link rel="stylesheet" href="../design-system/ui-resolution-layout-v2.css">
   <link rel="stylesheet" href="../design-system/utka-ui-2027-layer.css">
-</head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Главная навигация">
-      <a class="brand" href="/" aria-label="SAM Control Center">
-        <span class="brand-mark">S</span>
-        <span class="brand-copy"><strong>SAM</strong><small>GITHUB CONTROL</small></span>
-      </a>
-      <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
-      <nav class="main-nav" id="main-nav">
-        <button class="nav-item active" data-page="overview"><span class="nav-glyph">◫</span><span>Обзор</span></button>
-        <button class="nav-item" data-page="repositories"><span class="nav-glyph">▤</span><span>Репозитории</span><span class="nav-count" id="nav-repo-count">—</span></button>
-        <button class="nav-item" data-page="branches"><span class="nav-glyph">⑂</span><span>Ветки</span></button>
-        <button class="nav-item" data-page="pulls"><span class="nav-glyph">⑂</span><span>Pull Requests</span><span class="nav-count" id="nav-pr-count">—</span></button>
-        <button class="nav-item" data-page="reviews"><span class="nav-glyph">✎</span><span>Ревью</span></button>
-        <button class="nav-item" data-page="runs"><span class="nav-glyph">◷</span><span>CI / Runs</span></button>
-        <button class="nav-item" data-page="workflows"><span class="nav-glyph">⌘</span><span>Workflows</span></button>
-        <button class="nav-item" data-page="issues"><span class="nav-glyph">▧</span><span>Issues</span></button>
-        <button class="nav-item" data-page="releases"><span class="nav-glyph">↗</span><span>Релизы</span></button>
-        <button class="nav-item" data-page="docs"><span class="nav-glyph">▧</span><span>Документация</span></button>
-      </nav>
-      <div class="nav-caption nav-caption-spaced">УПРАВЛЕНИЕ</div>
-      <nav class="main-nav">
-        <button class="nav-item" data-page="automation"><span class="nav-glyph">⌘</span><span>Автоматизация</span></button>
-        <button class="nav-item" data-page="governance"><span class="nav-glyph">◈</span><span>Правила и принципы</span></button>
-        <button class="nav-item" data-page="access"><span class="nav-glyph">♙</span><span>Доступы</span></button>
-        <button class="nav-item" data-page="audit"><span class="nav-glyph">▥</span><span>Аудит и ресурсы</span></button>
-        <button class="nav-item" data-page="system"><span class="nav-glyph">⚙</span><span>Система</span></button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="connection-card">
-          <span class="connection-dot" id="connection-dot"></span>
-          <div><strong id="connection-title">Проверка GitHub</strong><small id="connection-detail">Локальное подключение</small></div>
-        </div>
-        <div class="sidebar-foot"><span>SAM CONTROL PLANE</span><span>V1.0</span></div>
-      </div>
-    </aside>
+<link rel="stylesheet" href="../design-system/product-palette.v2.css"></head>
+<body data-ui-2027="shell">
+  <header class="bar">
+    <a class="brand" href="#"><b>IVAN-VHS</b><small>SYSTEM CONTROL / 2026</small></a>
+    <nav aria-label="Основная навигация">
+      <a href="#integrations">MEMENTO × YNIFED</a>
+      <a id="repo" target="_blank" rel="noopener noreferrer">REPOSITORY ↗</a>
+      <a id="actions" target="_blank" rel="noopener noreferrer">CI / ACTIONS ↗</a>
+      <a id="releases" target="_blank" rel="noopener noreferrer">RELEASES ↗</a>
+    </nav>
+  </header>
 
   <main>
     <section class="hero" id="mobile-overview">
