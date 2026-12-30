@@ -643,7 +643,7 @@ class SamDesktopApp:
             self._set_text(self.command_help_view, "Enter a samctl command first.")
             return
         try:
-            command_parts = shlex.split(raw_command, posix=(sys.platform != "win32"))
+            command_parts = shlex.split(raw_command)
         except ValueError as exc:
             self._set_text(self.command_help_view, f"Command syntax error: {exc}")
             return
@@ -683,7 +683,7 @@ class SamDesktopApp:
             return
         argv = [sys.executable, str(script), *command_parts]
         self._set_busy(True)
-        self._set_text(self.output_view, f"Running: {' '.join(command_parts)}\\n")
+        self._set_text(self.output_view, f"Running: {' '.join(command_parts)}\n")
         self._set_text(self.command_help_view, "Command is running…")
 
         def worker() -> None:
@@ -694,13 +694,13 @@ class SamDesktopApp:
                 )
                 detail = completed.stdout
                 if completed.stderr.strip():
-                    detail += ("\\n" if detail else "") + "STDERR:\\n" + completed.stderr
+                    detail += ("\n" if detail else "") + "STDERR:\n" + completed.stderr
                 self.results.put(("command-workbench", completed.returncode, detail, ""))
             except subprocess.TimeoutExpired as exc:
                 stdout = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
                 stderr = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
                 self.results.put(("command-workbench", 124, stdout,
-                                  stderr + "\\nOperation timed out after 180 seconds."))
+                                  stderr + "\nOperation timed out after 180 seconds."))
             except OSError as exc:
                 self.results.put(("command-workbench", 2, "",
                                   f"{type(exc).__name__}: {exc}"))
@@ -754,6 +754,8 @@ class SamDesktopApp:
                 if stderr.strip():
                     parts.append("STDERR:\n" + stderr.rstrip())
                 self._set_text(self.output_view, "\n\n".join(parts))
+                if command == "command-workbench":
+                    self._set_text(self.command_help_view, "\n\n".join(parts))
                 self.refresh_overview()
         except queue.Empty:
             pass
