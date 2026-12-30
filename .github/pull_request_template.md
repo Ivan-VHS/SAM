@@ -1,22 +1,32 @@
-## Summary
+## Change summary
+What user-visible or system-level behavior changes?
 
-<!-- Describe the user-visible or engineering outcome. -->
-
-## Scope and compatibility
-
-- [ ] Change is limited to the intended subsystem.
-- [ ] Existing public interfaces and persisted formats remain compatible, or migration is documented.
-- [ ] No generated binaries, build output, credentials, or unrelated files are included.
+## Scope and ownership
+- Affected surfaces/modules:
+- Cross-repository dependencies:
+- Compatibility or migration notes:
 
 ## Verification
+- [ ] Relevant tests/builds pass.
+- [ ] Failure and boundary cases are covered.
+- [ ] Documentation and release claims match the implementation.
+- Exact commands and CI links:
 
-Commands and results:
+## Design & UX review (required when a user-facing surface changes)
 
-- [ ] Focused tests passed.
-- [ ] Relevant build / CI checks passed.
-- [ ] Documentation and changelog updated when applicable.
+**Design impact:** (choose `UI` or `None`)  
+**Surface(s) / affected screen(s):**  
+**Evidence (screenshots, recording, test output, or justified N/A):**  
 
-## Risk and rollback
+<!-- DESIGN_REVIEW_CHECKLIST:START -->
+- [ ] **DR-01 Contrast and semantic color:** text, controls, overlays and status cues remain legible.
+- [ ] **DR-02 Visual hierarchy and noise:** composition is clear; palette, tags and translucency stay controlled.
+- [ ] **DR-03 Typography and localization:** glyphs, wrapping, numeric alignment, long content and 200% zoom are checked.
+- [ ] **DR-04 Interaction and accessibility:** real controls, visible focus, keyboard order/shortcuts and 44×44 pt touch targets are checked where applicable.
+- [ ] **DR-05 Product states and recovery:** loading, empty, error, disabled and success states plus safe retry/undo are covered.
+- [ ] **DR-06 Motion:** Reduce Motion is respected and animation never blocks input.
+- [ ] **DR-07 Responsive and performance:** supported compact/wide layouts, 16:9 4K/1080p, DPI scaling and long-content behavior are checked.
+- [ ] **DR-08 Evidence and trust:** screenshots/tests or justified N/A are supplied; privacy, fallback and content provenance are checked.
+<!-- DESIGN_REVIEW_CHECKLIST:END -->
 
-- Risk: <!-- low / medium / high, with a short explanation -->
-- Rollback: <!-- revert commit / restore previous release / migration note -->
+See [DESIGN_REVIEW.md](../DESIGN_REVIEW.md) for the complete criteria, matrix and review protocol. For non-UI changes, set Design impact to `None` and explain briefly if the changed paths look like UI sources.
