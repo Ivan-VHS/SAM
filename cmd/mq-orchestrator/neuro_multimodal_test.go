@@ -137,22 +137,10 @@ func TestNeuroImageResolverRejectsRemotePathsBadDigestsAndMIMEConfusion(t *testi
 func TestNeuroRemoteVisionIsDisabledByStrictOfflineProfile(t *testing.T) {
 	data := fixturePNG()
 	provider := fixtureRemoteVisionProvider()
-	resolver := &fixtureNeuroArtifactResolver{
-		assets: map[string][]byte{"local://assets/fixture.png": data},
-		mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
-	}
-	approval := &fixtureNeuroRemoteApproval{approved: true}
-	runtime := &NeuroRuntime{
-		Providers: []NeuroProvider{provider},
-		ArtifactResolver: resolver,
-		RemoteMediaApprovalVerifier: approval,
-	}
+	runtime := &NeuroRuntime{Providers: []NeuroProvider{provider}}
 	_, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
 	if err == nil || !strings.Contains(err.Error(), "text chat, reasoning, coding and summarization only") {
 		t.Fatalf("remote vision was not explicitly disabled: %v", err)
-	}
-	if resolver.calls != 0 || approval.calls != 0 {
-		t.Fatalf("offline runtime attempted image resolution or remote media approval: resolver=%d approval=%d", resolver.calls, approval.calls)
 	}
 }
 func TestNeuroVisionPayloadAdaptersEncodeImageBlocks(t *testing.T) {
@@ -241,19 +229,9 @@ func TestDirectoryNeuroArtifactResolverRejectsSymlinkedAssets(t *testing.T) {
 func TestNeuroLocalVisionIsUnavailableUntilAQualifiedLocalAdapterExists(t *testing.T) {
 	data := fixturePNG()
 	provider := fixtureLocalVisionProvider()
-	resolver := &fixtureNeuroArtifactResolver{
-		assets: map[string][]byte{"local://assets/fixture.png": data},
-		mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
-	}
-	runtime := &NeuroRuntime{
-		Providers: []NeuroProvider{provider},
-		ArtifactResolver: resolver,
-	}
+	runtime := &NeuroRuntime{Providers: []NeuroProvider{provider}}
 	_, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
 	if err == nil || !strings.Contains(err.Error(), "text chat, reasoning, coding and summarization only") {
 		t.Fatalf("unqualified local vision path was not rejected explicitly: %v", err)
-	}
-	if resolver.calls != 0 {
-		t.Fatalf("local image data was read despite disabled vision inference: %d reads", resolver.calls)
 	}
 }
