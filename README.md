@@ -1,5 +1,7 @@
 # SAM: Local Ecosystem Control Center
 
+**Windows release trust:** tagged releases rebuild the Windows orchestrator on a Windows runner and can Authenticode-sign it before checksums and GitHub provenance are created. See [release trust guidance](docs/RELEASE_TRUST.md); signing does not bypass SmartScreen or antivirus scanning.
+
 <p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 
