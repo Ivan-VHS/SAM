@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"regexp"
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -409,8 +409,8 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 		return nil, errors.New("local model endpoint must use numeric 127.0.0.1 or ::1; DNS is disabled")
 	}
 	if port := parsed.Port(); port != "" {
-		var number int
-		if _, err := fmt.Sscanf(port, "%d", &number); err != nil || number < 1 || number > 65535 {
+		number, err := strconv.Atoi(port)
+		if err != nil || number < 1 || number > 65535 {
 			return nil, errors.New("local model endpoint port is outside 1..65535")
 		}
 	}
