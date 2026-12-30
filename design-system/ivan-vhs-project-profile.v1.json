@@ -15,10 +15,10 @@
     "Reaper policy test fixtures"
   ],
   "visual_contract": {
-    "structure_dark": "#0B0C0E",
-    "editorial_light": "#F7F7F2",
+    "structure_dark": "#0D1413",
+    "editorial_light": "#F1F6F3",
     "signal_yellow": "#FFE600",
-    "product_accent": "#FFE600",
+    "product_accent": "#5AD5A1",
     "material": [
       "layered surfaces",
       "glass edge highlights",
@@ -50,7 +50,12 @@
         260,
         380
       ]
-    }
+    },
+    "rules": [
+      "Use the product's existing product-palette.v2.json as the canonical source for accent and surfaces.",
+      "Use signal yellow only for the shared Ivan-VHS focus/action semantic where the product system allows it.",
+      "Never repaint diagnostic, waveform, measurement or evidence data as brand chrome."
+    ]
   },
   "product_focus": [
     "Merge eligibility before actuation",
