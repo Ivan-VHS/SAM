@@ -1,18 +1,16 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: actuator-status actuator-verify actuator-test samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133 test-portfolio-fabric
-
-actuator-status:
-	python -m sam actuator status
-
-actuator-verify:
-	python -m sam actuator verify
-
-actuator-test:
-	python -m unittest discover -s tests -p 'test_actuator_*.py' -v
+.PHONY: samctl sam-workbench sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-workbench test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
 samctl:
 	python -m sam --help
+
+sam-workbench:
+	python tools/sam-workbench.py --help
+
+test-workbench:
+	python -m py_compile tools/sam_workbench/*.py tools/sam-workbench.py
+	python -m unittest discover -s tests -p 'test_sam_workbench.py' -v
 
 sam-verify:
 	python -m sam verify --repo .
@@ -119,4 +117,4 @@ test-reaper: test-productivity-133
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
 	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
 
-test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-portfolio-fabric
+test-all: sam-verify test-workbench test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper

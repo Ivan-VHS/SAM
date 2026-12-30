@@ -1,0 +1,46 @@
+name: SAM GitHub Workbench
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feat/**", "feature/**", "fix/**"]
+    paths:
+      - "tools/sam_workbench/**"
+      - "tools/sam-workbench.py"
+      - "tests/test_sam_workbench.py"
+      - ".github/workflows/github-workbench.yml"
+      - "docs/GITHUB_WORKBENCH.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-workbench-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Workbench Python runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out source without write credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Compile Workbench modules
+        run: python -m py_compile tools/sam_workbench/*.py tools/sam-workbench.py
+
+      - name: Run Workbench unit and integration tests
+        run: python -m unittest discover -s tests -p "test_sam_workbench.py" -v
+
+      - name: Verify CLI surface
+        run: python tools/sam-workbench.py --help

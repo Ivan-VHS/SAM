@@ -1,0 +1,95 @@
+# SAM GitHub Workbench security and effect boundary — Reaper v1.
+# Default-deny capabilities. This policy describes requests only; it does not
+# grant ambient filesystem, network, process or GitHub credentials.
+
+export make GITHUB_WORKBENCH_SECURITY_SCHEMA := "sam.github-workbench.security.v1"
+export make GITHUB_WORKBENCH_HOST_ADAPTER := "sam-workbench-host-adapter"
+export make GITHUB_WORKBENCH_GITHUB_ACTUATOR := "sam-github-actuator"
+
+# Rule row: [rule_id, invariant, failure_behavior].
+export craft security_invariant_catalog() {
+    yield [
+        ["least-privilege", "Grant the minimum repository and workflow permissions required for one declared task.", "deny capability escalation"],
+        ["secret-redaction", "Never print, persist or attach raw credentials or secret matches to logs and artifacts.", "redact value and emit location-only evidence"],
+        ["ephemeral-execution", "Run untrusted tests and build scripts in disposable isolated worktrees/runners.", "abort when isolation is unavailable"],
+        ["bounded-resources", "Every plan declares step, byte, time, retry and allocation limits.", "stop at the first exceeded budget"],
+        ["explicit-effects", "Filesystem, network, process, device and GitHub writes require named capabilities.", "deny undeclared effects"],
+        ["idempotent-writes", "Every external side effect carries a stable idempotency key and audit receipt.", "reject duplicate or keyless requests"],
+        ["review-before-write", "Human approval is required for repository mutations and externally visible comments.", "retain proposal without applying it"],
+        ["no-ambient-shell", "Plans cannot smuggle arbitrary shell commands or executable payloads into a privileged runner.", "reject command outside an approved profile"],
+        ["fail-closed-evidence", "Missing, stale, malformed or ambiguous checks/reviews never become a passing result.", "deny admission and record reason"],
+        ["single-merge-actuator", "Only the existing SAM GitHub Actuator may request host auto-merge.", "deny all competing merge controllers"]
+    ]
+}
+
+export craft effect_catalog() {
+    yield [
+        ["repo.read", "read", "false", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["diff.read", "read", "false", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["tests.run.sandboxed", "sandbox", "false", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["artifact.write.request", "write", "true", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["issue.comment.request", "write", "true", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["branch.create.request", "write", "true", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["pull_request.create.request", "write", "true", GITHUB_WORKBENCH_HOST_ADAPTER],
+        ["github.auto_merge.request", "write", "true", GITHUB_WORKBENCH_GITHUB_ACTUATOR]
+    ]
+}
+
+export craft effect_permitted(effect, actor) {
+    when effect == "repo.read" or effect == "diff.read" or effect == "tests.run.sandboxed" or
+         effect == "artifact.write.request" or effect == "issue.comment.request" or
+         effect == "branch.create.request" or effect == "pull_request.create.request" {
+        yield actor == GITHUB_WORKBENCH_HOST_ADAPTER
+    }
+    when effect == "github.auto_merge.request" {
+        yield actor == GITHUB_WORKBENCH_GITHUB_ACTUATOR
+    }
+    # Immediate merge, force-push, branch-protection bypass and unknown effects
+    # are intentionally absent from the allowlist.
+    yield false
+}
+
+export craft effect_requires_human_approval(effect) {
+    when effect == "artifact.write.request" or effect == "issue.comment.request" or
+         effect == "branch.create.request" or effect == "pull_request.create.request" or
+         effect == "github.auto_merge.request" {
+        yield true
+    }
+    yield false
+}
+
+# Request row: [effect, scope, idempotency_key, actor, human_approved].
+export craft valid_effect_request(request) {
+    when kind(request) != "list" or size(request) != 5 { yield false }
+    when kind(request[0]) != "text" or kind(request[1]) != "text" { yield false }
+    when kind(request[2]) != "text" or size(request[2]) < 32 { yield false }
+    when kind(request[3]) != "text" or kind(request[4]) != "boolean" { yield false }
+    when size(request[1]) == 0 { yield false }
+    when not effect_permitted(request[0], request[3]) { yield false }
+    when effect_requires_human_approval(request[0]) and request[4] != true { yield false }
+    yield true
+}
+
+export craft workbench_secret_logging_allowed() {
+    yield false
+}
+
+export craft workbench_ambient_network_allowed() {
+    yield false
+}
+
+export craft workbench_arbitrary_shell_allowed() {
+    yield false
+}
+
+export craft workbench_direct_merge_allowed() {
+    yield false
+}
+
+export craft workbench_force_push_allowed() {
+    yield false
+}
+
+export craft workbench_branch_protection_bypass_allowed() {
+    yield false
+}

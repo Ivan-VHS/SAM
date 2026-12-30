@@ -1,0 +1,89 @@
+# SAM GitHub Workbench idea matrix — Reaper v1.
+# The seed vocabulary creates 1,512 combinations. Callers may supply larger
+# validated vocabularies; generation is bounded to prevent runaway expansion.
+
+export make GITHUB_WORKBENCH_MATRIX_SCHEMA := "sam.github-workbench.idea-matrix.v1"
+export make GITHUB_WORKBENCH_MATRIX_MAX_ITEMS := 100000
+
+export craft workbench_triggers() {
+    yield ["push", "pull_request", "issue", "schedule", "release", "security_alert"]
+}
+
+export craft workbench_actions() {
+    yield ["lint", "diff_summary", "autofix_proposal", "benchmark", "bisect", "backport_proposal", "sbom"]
+}
+
+export craft workbench_domains() {
+    yield ["auth", "sql", "infra", "i18n", "mobile", "ml_pipelines", "wasm", "build_system", "documentation"]
+}
+
+export craft workbench_surfaces() {
+    yield ["pr_comment", "sarif", "tui_board", "patch_artifact"]
+}
+
+export craft valid_vocabulary(values) {
+    when kind(values) != "list" or size(values) == 0 { yield false }
+    vary seen := []
+    each value in values {
+        when kind(value) != "text" or size(value) == 0 { yield false }
+        when contains(seen, value) { yield false }
+        change seen := push(seen, value)
+    }
+    yield true
+}
+
+export craft idea_matrix_count_for(triggers, actions, domains, surfaces) {
+    when not valid_vocabulary(triggers) { yield -1 }
+    when not valid_vocabulary(actions) { yield -1 }
+    when not valid_vocabulary(domains) { yield -1 }
+    when not valid_vocabulary(surfaces) { yield -1 }
+    make total := size(triggers) * size(actions) * size(domains) * size(surfaces)
+    when total > GITHUB_WORKBENCH_MATRIX_MAX_ITEMS { yield -1 }
+    yield total
+}
+
+# Idea row: [trigger, action, domain, output_surface].
+export craft generate_idea_matrix(triggers, actions, domains, surfaces) {
+    when idea_matrix_count_for(triggers, actions, domains, surfaces) < 0 { yield [] }
+    vary ideas := []
+    each trigger in triggers {
+        each action in actions {
+            each domain in domains {
+                each surface in surfaces {
+                    change ideas := push(ideas, [trigger, action, domain, surface])
+                }
+            }
+        }
+    }
+    yield ideas
+}
+
+export craft idea_catalog() {
+    yield generate_idea_matrix(workbench_triggers(), workbench_actions(), workbench_domains(), workbench_surfaces())
+}
+
+export craft valid_idea_row(row, triggers, actions, domains, surfaces) {
+    when kind(row) != "list" or size(row) != 4 { yield false }
+    when not contains(triggers, row[0]) { yield false }
+    when not contains(actions, row[1]) { yield false }
+    when not contains(domains, row[2]) { yield false }
+    when not contains(surfaces, row[3]) { yield false }
+    yield true
+}
+
+export craft validate_idea_matrix(rows, triggers, actions, domains, surfaces) {
+    make expected := idea_matrix_count_for(triggers, actions, domains, surfaces)
+    when expected < 0 or kind(rows) != "list" or size(rows) != expected { yield false }
+    each row in rows {
+        when not valid_idea_row(row, triggers, actions, domains, surfaces) { yield false }
+    }
+    yield true
+}
+
+export craft seed_idea_count() {
+    yield idea_matrix_count_for(workbench_triggers(), workbench_actions(), workbench_domains(), workbench_surfaces())
+}
+
+export craft generator_summary() {
+    yield [GITHUB_WORKBENCH_MATRIX_SCHEMA, size(workbench_triggers()), size(workbench_actions()), size(workbench_domains()), size(workbench_surfaces()), seed_idea_count(), GITHUB_WORKBENCH_MATRIX_MAX_ITEMS]
+}
