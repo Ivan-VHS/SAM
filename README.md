@@ -11,7 +11,12 @@
 ![SAM — project visual preview](docs/uiux/hero.svg)
 ## Repository map
 
-> **Design system:** [Shared IVHS design system](design-system/README.md) · [Color](design-system/IVHS_COLOR_SYSTEM_V1.md) · [Typography](design-system/TYPOGRAPHY_SYSTEM_V1.md)
+
+## Repository handbook
+
+Руководство оператора: [старт](docs/handbook/index.md) · [учебный маршрут](docs/handbook/LEARNING_PATH.md) · [архитектура](docs/handbook/ARCHITECTURE_MAP.md) · [eligibility и evidence](docs/handbook/QUALITY_AND_COMPLETION.md).
+
+## Operating model
 
 
 > **Experience system:** [IVHS Design System 2027](https://github.com/Ivan-VHS/Reaper/blob/chore/ivhs-experience-system-2026-12/docs/IVHS_DESIGN_SYSTEM_2027.md) · [Local product profile](docs/IVHS_EXPERIENCE_PROFILE.md)
