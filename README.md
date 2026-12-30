@@ -128,3 +128,7 @@ python tools/samctl.py admin cleanup
 ```
 
 See [SAM language and administration contract](docs/SAM_LANGUAGES_AND_ADMIN_V1.md), [SIL v1](docs/SIL_V1.md), and [administration v1](docs/SAM_ADMINISTRATION_V1.md).
+
+## Visual help and quick reference
+
+Open the [Visual Help Atlas](VISUAL_HELP_ATLAS.md) for a compact project overview, the relevant visual reference or screenshot, a workflow diagram, first steps, and troubleshooting links.
