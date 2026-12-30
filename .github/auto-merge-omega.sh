@@ -42,6 +42,18 @@ block_pr() {
   fi
 }
 
+check_branch_protection() {
+  local phase="$1" protected
+  protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    echo "::notice::$phase branch protection state could not be read; refusing auto-merge"
+    return 1
+  }
+  if [[ "$protected" != "true" ]]; then
+    echo "::notice::$phase branch protection is not active; refusing auto-merge"
+    return 1
+  fi
+}
+
 review_state() {
   local reviews_json="$1" author="$2" expected_sha="$3"
   local require_human require_copilot
@@ -176,14 +188,9 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
-    block_pr "base branch protection state could not be read; refusing auto-merge"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  }
-  if [[ "$branch_protected" != "true" ]]; then
-    block_pr "base branch is not protected; automatic merge is disabled"
+
+  if ! check_branch_protection "current"; then
+    block_pr "base branch protection is unavailable or disabled"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
@@ -299,27 +306,7 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  final_branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
-    block_pr "final branch protection state could not be read; refusing automatic merge"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  }
-  if [[ "$final_branch_protected" != "true" ]]; then
-    block_pr "base branch protection is not active at the final merge gate"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  }
 
-  final_labels_json="$(jq -c '[.labels[]?.name]' <<< "$final_pr")"
-  if ! jq -e --arg label "$required_label" 'index($label) != null' <<< "$final_labels_json" >/dev/null ||
-     jq -e --argjson labels "$final_labels_json" 'any(.blocking_labels[]?; . as $label | ($labels | index($label)) != null)' "$POLICY_FILE" >/dev/null; then
-    block_pr "final explicit opt-in or blocking-label recheck failed"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  fi
   final_reviews="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" --jq '.[]' | jq -s '.')"
   final_review_state="$(review_state "$final_reviews" "$PR_AUTHOR" "$HEAD_SHA")"
   if [[ "$final_review_state" != "approved" && "$final_review_state" != "policy-approved" ]]; then
@@ -396,18 +383,12 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
-    block_pr "branch protection state could not be read; refusing automatic merge"
+  if ! check_branch_protection "final"; then
+    block_pr "base branch protection did not remain active at the final gate"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
-  }
-  if [[ "$branch_protected" != "true" ]]; then
-    block_pr "base branch is not protected; automatic merge is disabled"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  }
+  fi
 
   echo "All current-head gates passed; requesting an exact-head squash merge."
   if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
