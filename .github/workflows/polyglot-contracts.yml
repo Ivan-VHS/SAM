@@ -22,11 +22,7 @@ jobs:
     name: Reaper merge-queue domain contract
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - name: Set up C toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential cmake
       - name: Build and test native neural subsystems
@@ -37,11 +33,7 @@ jobs:
     name: Neural schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -55,11 +47,7 @@ jobs:
     name: Kontexa deterministic cognition
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -73,11 +61,7 @@ jobs:
     name: Go queue coordinator
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
@@ -91,11 +75,7 @@ jobs:
     name: Rust affected graph
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Test queue gate and dependency graph
         run: cargo test --manifest-path src/rust/Cargo.toml
@@ -105,11 +85,7 @@ jobs:
     name: TypeScript gate and speculative planner
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -124,11 +100,7 @@ jobs:
     name: C# repository policy
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
@@ -152,11 +124,7 @@ jobs:
     name: C++20 merge queue policy parity
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -172,11 +140,7 @@ jobs:
     name: Swift policy evaluator
     runs-on: macos-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - name: Compile and execute contract probe
         run: |
           swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
@@ -187,11 +151,7 @@ jobs:
     name: PHP webhook arbiter
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
@@ -223,11 +183,7 @@ jobs:
     env:
       SAM_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sam
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Apply schema and verify idempotency
@@ -242,11 +198,7 @@ jobs:
     name: Bash fleet adapter and Lua rate limiter
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - name: Install shell dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
       - name: Check Bash syntax and policy tests
@@ -265,11 +217,7 @@ jobs:
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
@@ -280,11 +228,7 @@ jobs:
     name: Haskell pure merge guards
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: "9.6.7"
@@ -296,11 +240,7 @@ jobs:
     name: Erlang isolated merge worker
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27.2"
@@ -316,11 +256,7 @@ jobs:
     name: Malbolge static sentinel
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      - uses: actions/checkout@v7
       - run: bash scripts/validate_malbolge.sh
 
   reaper:
@@ -328,17 +264,11 @@ jobs:
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git SHA-256 object format
-        run: git config --global init.defaultObjectFormat sha256
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
-      - name: Configure Git SHA-1 object format for external Reaper checkout
-        run: git config --global --unset init.defaultObjectFormat
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: feat/chatgpt-github-fabric-2026-12-18
+          ref: 8f814532670ae1bc61f869dd39f6f031ceb949ea
           path: external/Reaper
           persist-credentials: false
       - uses: actions/setup-python@v7

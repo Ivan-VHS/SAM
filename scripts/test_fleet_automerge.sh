@@ -32,7 +32,7 @@ case "${1:-} ${2:-}" in
     printf '%s\n' "$SAM_MOCK_CHECKS"
     ;;
   "api graphql")
-    printf '%s\n' "$SAM_MOCK_GRAPHQL"
+    printf '%s\n' "${SAM_MOCK_THREADS}"
     ;;
   api\ repos/*)
     printf '%s\n' "$SAM_MOCK_FINAL_PR"
