@@ -7,13 +7,13 @@ import re
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Callable
 
 PROTOCOL_VERSION = "2025-11-25"
 SERVER_NAME = "sam-local-workbench"
 SAM_ROOT = Path(__file__).resolve().parents[2]
-SECRET_NAMES = {".env", ".env.local", ".env.production", "id_rsa", "id_ed25519"}
+SECRET_NAMES = {".env", ".env.local", ".env.production", ".env.development", ".env.staging", "id_rsa", "id_ed25519"}
 SECRET_SUFFIXES = {".pem", ".p12", ".pfx", ".key"}
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_OUTPUT = 40_000
@@ -75,7 +75,9 @@ def safe_relative(repo: Path, value: str, *, write: bool = False) -> Path:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("path must be a non-empty repository-relative path")
     rel = Path(value.replace("\\", "/"))
-    if rel.is_absolute() or any(part in ("", ".", "..", ".git") for part in rel.parts):
+    windows_rel = PureWindowsPath(value)
+    if (rel.is_absolute() or windows_rel.is_absolute() or windows_rel.drive
+            or any(part.lower() == ".git" or part in ("", ".", "..") for part in rel.parts)):
         raise ValueError("path must be canonical and repository-relative; .git is blocked")
     if rel.name.lower() in SECRET_NAMES or rel.suffix.lower() in SECRET_SUFFIXES:
         raise ValueError("credential and private-key paths are blocked")
