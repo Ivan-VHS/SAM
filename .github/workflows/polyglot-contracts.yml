@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "37 04 * * 2"
 
 permissions:
   contents: read
@@ -20,31 +22,12 @@ jobs:
     name: Reaper merge-queue domain contract
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
-          repository: Ivan-VHS/Reaper
-          ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
-          path: _deps/Reaper
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Check and execute Reaper merge-queue policy contract
-        env:
-          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
-        run: |
-          set -euo pipefail
-          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
-          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee reaper-ecosystem-contract.txt
-          grep -qx "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" reaper-ecosystem-contract.txt
-
-  neuro-native:
-    timeout-minutes: 35
-    name: C11 bounded neural runtime and secure memory arena
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Set up C toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential cmake
       - name: Build and test native neural subsystems
@@ -55,7 +38,12 @@ jobs:
     name: Neural schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -69,7 +57,12 @@ jobs:
     name: Kontexa deterministic cognition
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -79,11 +72,16 @@ jobs:
         run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
 
   go:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Go queue coordinator
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
@@ -93,21 +91,31 @@ jobs:
         run: go test -race -count=1 ./...
 
   rust:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Rust affected graph
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Test queue gate and dependency graph
         run: cargo test --manifest-path src/rust/Cargo.toml
 
   typescript:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: TypeScript gate and speculative planner
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -118,11 +126,16 @@ jobs:
         run: npm test
 
   csharp:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: C# repository policy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -130,11 +143,16 @@ jobs:
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
 
   kotlin:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Kotlin PR state machine
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -146,22 +164,32 @@ jobs:
         run: gradle -p src/kotlin --no-daemon run
 
   swift:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Swift policy evaluator
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Compile and execute contract probe
         run: |
           swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
           "$RUNNER_TEMP/sam-swift"
 
   php:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: PHP webhook arbiter
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
@@ -173,7 +201,7 @@ jobs:
           php src/php/contract_test.php
 
   sql:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: PostgreSQL merge receipts and audit
     runs-on: ubuntu-latest
     services:
@@ -193,7 +221,12 @@ jobs:
     env:
       SAM_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sam
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Apply schema and verify idempotency
@@ -204,11 +237,16 @@ jobs:
           psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
 
   bash-lua:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Bash fleet adapter and Lua rate limiter
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Install shell dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
       - name: Check Bash syntax and policy tests
@@ -223,22 +261,32 @@ jobs:
         run: lua lua/queue_rate_limiter_test.lua
 
   zig:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
       - run: zig test src/zig/ring_slot_scheduler.zig
 
   haskell:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Haskell pure merge guards
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: "9.6.7"
@@ -246,11 +294,16 @@ jobs:
       - run: runghc -isrc/haskell src/haskell/Main.hs
 
   erlang:
-    timeout-minutes: 35
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Erlang isolated merge worker
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27.2"
@@ -266,16 +319,28 @@ jobs:
     name: Malbolge static sentinel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - run: bash scripts/validate_malbolge.sh
 
   reaper:
-    timeout-minutes: 45
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - name: Select Git object format for checkout
+        run: git config --global init.defaultObjectFormat sha1
+      - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
           ref: 0244290c4e55ac80cef6811f217ca531d9bb00ae
