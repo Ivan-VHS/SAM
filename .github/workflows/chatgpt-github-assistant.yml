@@ -15,7 +15,7 @@ on:
         required: true
         type: number
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 * * * *"
 
 concurrency:
   group: chatgpt-agent-${{ github.repository }}-${{ github.event_name == 'schedule' && 'scheduled-reconcile' || github.event.issue.number || github.event.pull_request.number || inputs.target_number || github.run_id }}
@@ -304,9 +304,8 @@ jobs:
           CHATGPT_TOOLS_FILE: .chatgpt-core/integrations/chatgpt/agent/tools.v1.json
           CHATGPT_GUARD_BIN: .chatgpt-core/.assistant-build/assistant_guard
         run: |
-          CHATGPT_EVENT_CONTEXT="$(cat .chatgpt-event.txt)"
-          CHATGPT_POLICY_CONTEXT="$(cat .chatgpt-policy.txt)"
-          export CHATGPT_EVENT_CONTEXT CHATGPT_POLICY_CONTEXT
+          export CHATGPT_EVENT_CONTEXT="$(cat .chatgpt-event.txt)"
+          export CHATGPT_POLICY_CONTEXT="$(cat .chatgpt-policy.txt)"
           .chatgpt-core/integrations/chatgpt/agent/run_agent.sh
 
       - name: Publish final agent report
