@@ -1,10 +1,13 @@
-# SAM repository instructions
+# Repository working instructions
 
-SAM's exclusive product authority is automated GitHub pull-request eligibility, speculative merge-queue planning and fleet auto-merge requests. Follow `docs/REPOSITORY_BOUNDARIES_ADP_V1.md` and the [canonical ADP domain ownership policy](https://github.com/Ivan-VHS/Reaper/blob/adp/domain-boundaries-20261213/docs/ADAPTIVE_DISTILLATION_AND_DOMAIN_OWNERSHIP_V1.md).
+Read `IVAN_VHS_ENGINEERING_STANDARD.md` before substantial work in this repository.
 
-- Keep merge eligibility policy, queue planning and merge-attempt records SAM-owned; Reaper owns language semantics, not SAM's product rules.
-- The GitHub/Bash adapter may request auto-merge only after every SAM gate passes. Never use an immediate merge or bypass operation.
-- Inspect only repositories explicitly listed in SAM's allow-list.
-- Missing, pending, failed, cancelled, skipped or ambiguous review/check data means fail closed.
-- Do not copy the fleet controller into peer repositories or make SAM a universal workflow engine.
-- Preserve idempotency and source-attributed audit receipts.
+Keep this repository's own language, architecture and contracts. Prefer direct, readable, idiomatic code, short functions, early validation, explicit resource boundaries and comments that explain intent.
+
+Work in bounded vertical slices. Record acceptance criteria, affected paths, dependencies, build/test commands and known limits. Keep active work to one verifiable stage; track later ideas separately as Now / Next / Later.
+
+Update tests, manifests, examples and documentation together when behavior changes. Documentation must match the source and distinguish implemented, verified, planned and unsupported behavior. Never claim completion without evidence.
+
+Give direct, reasoned feedback. State risks and failed checks plainly. Use Ivan-VHS as author/maintainer identity only for work actually owned or maintained by Ivan-VHS; preserve third-party credits, licenses and contribution history.
+
+Follow the full standard in `IVAN_VHS_ENGINEERING_STANDARD.md`.
