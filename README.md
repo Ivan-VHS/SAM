@@ -82,7 +82,33 @@ Fleet inspection and dry-run commands report state and proposed work; they do no
 - [Architecture](ARCHITECTURE.md)
 - [Getting started](GETTING_STARTED.md)
 
-## Contributing and license
+Force-push is a repository permission, not a merge strategy. It replaces branch history and should be used deliberately. Auto-merge does not require force-push and does not bypass checks or review.
+
+## Language layout
+
+| Language | Implementation surface | Verification |
+|---|---|---|
+| C# | Risk classification and merge gate | .NET 8 console contract tests |
+| TypeScript | Gate decision and speculative queue plan | TypeScript compile + Node tests |
+| Go | Queue gate and batch bisection | `go test` |
+| Rust | Gate decision and reverse dependency graph | `cargo test` |
+| Kotlin | PR lifecycle state machine and gate | Kotlin/JVM contract runner |
+| Swift | Ruleset / queue policy evaluator | `swiftc` contract runner |
+| PHP | Webhook eligibility arbiter | PHP CLI contract test |
+| SQL | PostgreSQL target and merge-attempt schema | PostgreSQL schema smoke test |
+| Bash | GitHub CLI fleet auto-merge adapter | Shell syntax and dry-run tests |
+| Lua | Bounded token-bucket rate limiter | Lua unit test |
+| Zig | Fixed-capacity speculative slot scheduler | `zig test` |
+| Haskell | Pure queue-gate predicate | GHC contract runner |
+| Erlang | Isolated merge-slot worker | `erlc` + EUnit |
+| Malbolge | Sentinel source artifact | Static encoding check; never executed by CI |
+| Reaper | Canonical policy contract | Reaper reference CLI `--check` |
+
+## Console presentation
+
+SAM's terminal status output follows the [Console Visual Contract 2027](docs/uiux/SAM_CONSOLE_VISUAL_CONTRACT_2027.md): interactive-only color, explicit status labels, and plain output under `NO_COLOR`, CI capture or redirection.
+
+## Quick start
 
 Run the toolchains available on the current machine:
 
