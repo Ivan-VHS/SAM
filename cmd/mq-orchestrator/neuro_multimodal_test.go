@@ -139,7 +139,7 @@ func TestNeuroRemoteVisionIsDisabledByStrictOfflineProfile(t *testing.T) {
 	provider := fixtureRemoteVisionProvider()
 	runtime := &NeuroRuntime{Providers: []NeuroProvider{provider}}
 	_, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
-	if err == nil || !strings.Contains(err.Error(), "text chat, reasoning, coding and summarization only") {
+	if err == nil || !strings.Contains(err.Error(), "image inference is disabled until a qualified local vision adapter is installed") {
 		t.Fatalf("remote vision was not explicitly disabled: %v", err)
 	}
 }
@@ -231,7 +231,7 @@ func TestNeuroLocalVisionIsUnavailableUntilAQualifiedLocalAdapterExists(t *testi
 	provider := fixtureLocalVisionProvider()
 	runtime := &NeuroRuntime{Providers: []NeuroProvider{provider}}
 	_, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
-	if err == nil || !strings.Contains(err.Error(), "text chat, reasoning, coding and summarization only") {
+	if err == nil || !strings.Contains(err.Error(), "image inference is disabled until a qualified local vision adapter is installed") {
 		t.Fatalf("unqualified local vision path was not rejected explicitly: %v", err)
 	}
 }
