@@ -32,6 +32,9 @@
 Быстрый старт, настройка fine-grained token и ограничения загрузки: [GitHub Studio README](github-studio/README.md). Токен остаётся в памяти вкладки. Для крупных бинарных файлов предусмотрена загрузка в черновые GitHub Releases; обычная запись в Git ограничена консервативным лимитом 25 MiB на файл.
 
 
+![SAM — visual concept board](docs/uiux/concept-board.svg)
+
+> **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) — concept reference, not a live build screenshot.
 
 Start the Control Center from the repository root:
 
