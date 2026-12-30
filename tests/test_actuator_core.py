@@ -122,16 +122,16 @@ class PolicyTests(unittest.TestCase):
             # Create files in reverse lexical order to prove that report order
             # does not depend on directory creation or filesystem enumeration.
             (root / "src/gui/z_window.cpp").write_text(
-                '#include "../dsp/z_filter.hpp"\\n#include "../dsp/a_filter.hpp"\\n',
+                '#include "../dsp/z_filter.hpp"\n#include "../dsp/a_filter.hpp"\n',
                 encoding="utf-8",
             )
             (root / "src/gui/a_window.cpp").write_text(
-                '#include "../dsp/m_filter.hpp"\\n',
+                '#include "../dsp/m_filter.hpp"\n',
                 encoding="utf-8",
             )
             (root / ".actuator/architecture.toml").write_text(
-                '[[rules]]\\nname="GUI_ISOLATION"\\nfrom=["src/gui/**"]\\n'
-                'to_not=["src/dsp/**"]\\nexceptions=[]\\n',
+                '[[rules]]\nname="GUI_ISOLATION"\nfrom=["src/gui/**"]\n'
+                'to_not=["src/dsp/**"]\nexceptions=[]\n',
                 encoding="utf-8",
             )
 
