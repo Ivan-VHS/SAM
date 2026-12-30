@@ -17,25 +17,23 @@ concurrency:
 
 jobs:
   neuro-native:
+    timeout-minutes: 35
     name: C11 bounded neural runtime and secure memory arena
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - name: Set up C toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential cmake
       - name: Build and test native neural subsystems
         run: bash scripts/test_neuro_native.sh
 
   neuro-contracts:
+    timeout-minutes: 35
     name: Neural schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install JSON Schema validator
@@ -44,13 +42,12 @@ jobs:
         run: python scripts/validate_neuro_contracts.py
 
   kontexa-cognition:
+    timeout-minutes: 35
     name: Kontexa deterministic cognition
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Run deterministic cognitive conformance tests
@@ -59,12 +56,11 @@ jobs:
         run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
 
   go:
+    timeout-minutes: 35
     name: Go queue coordinator
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
@@ -74,23 +70,21 @@ jobs:
         run: go test -race -count=1 ./...
 
   rust:
+    timeout-minutes: 35
     name: Rust affected graph
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Test queue gate and dependency graph
         run: cargo test --manifest-path src/rust/Cargo.toml
 
   typescript:
+    timeout-minutes: 35
     name: TypeScript gate and speculative planner
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -101,12 +95,11 @@ jobs:
         run: npm test
 
   csharp:
+    timeout-minutes: 35
     name: C# repository policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -114,12 +107,11 @@ jobs:
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release
 
   kotlin:
+    timeout-minutes: 35
     name: Kotlin PR state machine
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -131,24 +123,22 @@ jobs:
         run: gradle -p src/kotlin --no-daemon run
 
   swift:
+    timeout-minutes: 35
     name: Swift policy evaluator
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - name: Compile and execute contract probe
         run: |
           swiftc -parse-as-library -D SAM_CONTRACT_TESTS src/swift/RiskAndPolicyEvaluator.swift -o "$RUNNER_TEMP/sam-swift"
           "$RUNNER_TEMP/sam-swift"
 
   php:
+    timeout-minutes: 35
     name: PHP webhook arbiter
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
@@ -160,6 +150,7 @@ jobs:
           php src/php/contract_test.php
 
   sql:
+    timeout-minutes: 35
     name: PostgreSQL merge receipts and audit
     runs-on: ubuntu-latest
     services:
@@ -180,8 +171,6 @@ jobs:
       SAM_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sam
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Apply schema and verify idempotency
@@ -192,12 +181,11 @@ jobs:
           psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
 
   bash-lua:
+    timeout-minutes: 35
     name: Bash fleet adapter and Lua rate limiter
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - name: Install shell dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
       - name: Check Bash syntax and policy tests
@@ -212,24 +200,22 @@ jobs:
         run: lua lua/queue_rate_limiter_test.lua
 
   zig:
+    timeout-minutes: 35
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
       - run: zig test src/zig/ring_slot_scheduler.zig
 
   haskell:
+    timeout-minutes: 35
     name: Haskell pure merge guards
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: haskell-actions/setup@v2
         with:
           ghc-version: "9.6.7"
@@ -237,12 +223,11 @@ jobs:
       - run: runghc -isrc/haskell src/haskell/Main.hs
 
   erlang:
+    timeout-minutes: 35
     name: Erlang isolated merge worker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27.2"
@@ -254,21 +239,19 @@ jobs:
           erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
 
   malbolge:
+    timeout-minutes: 35
     name: Malbolge static sentinel
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - run: bash scripts/validate_malbolge.sh
 
   reaper:
+    timeout-minutes: 45
     name: Reaper canonical policy parser
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ivan-VHS/Reaper

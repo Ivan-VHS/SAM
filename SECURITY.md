@@ -1,17 +1,18 @@
 # Security Policy
 
-## Supported versions
-
-Security fixes are developed against the current default branch. Older releases are not guaranteed to receive patches unless a release is explicitly marked as supported.
-
 ## Reporting a vulnerability
+Do not report security vulnerabilities in public Issues or Pull Requests.
 
-Please do not disclose suspected vulnerabilities in public issues, pull requests, discussions, or commit messages.
+Use GitHub's private vulnerability reporting / Security Advisories for this repository:
+`https://github.com/Ivan-VHS/SAM/security/advisories/new`
 
-Use GitHub's **Report a vulnerability** control for this repository when private vulnerability reporting is enabled. Include the affected revision, impact, prerequisites, and a minimal reproduction that does not expose real user data. If private reporting is unavailable, contact the repository owner through the private contact options on the GitHub profile and ask for a secure reporting channel.
+Include the affected revision, impact, reproduction steps and any safe proof of concept. Do not include real credentials or personal data in the report.
 
-Do not attach live credentials, personal data, or production secrets to a report. Revoke and rotate any credential that may already have been exposed.
+## Response and handling
+- The maintainer will acknowledge a report as soon as practical and coordinate severity, remediation and disclosure.
+- Confirmed vulnerabilities are handled in a private fix branch, tested with regression coverage and released with an advisory when appropriate.
+- Rotate any exposed credentials immediately; revoke first, then investigate history and logs.
+- Coordinate public disclosure only after a fix or mitigation is available.
 
-## Response expectations
-
-Reports are reviewed as capacity permits. No fixed response or remediation SLA is currently promised. Please allow maintainers to coordinate a fix and disclosure before publishing technical details.
+## Supported versions
+Security fixes are prioritized for the current default branch and supported release lines documented in the repository.

@@ -4,119 +4,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 3
-    rebase-strategy: auto
-    commit-message:
-      prefix: "ci(deps-actions)"
-    groups:
-      non-breaking:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
+    open-pull-requests-limit: 5
   - package-ecosystem: gomod
     directory: /cmd/mq-orchestrator
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 3
-    rebase-strategy: auto
-    commit-message:
-      prefix: "build(deps-go)"
-    groups:
-      non-breaking:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-  - package-ecosystem: nuget
-    directory: /src/csharp
-    schedule:
-      interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 3
-    rebase-strategy: auto
-    commit-message:
-      prefix: "build(deps-dotnet)"
-    groups:
-      non-breaking:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
+    open-pull-requests-limit: 5
   - package-ecosystem: cargo
     directory: /src/rust
     schedule:
       interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 3
-    rebase-strategy: auto
-    commit-message:
-      prefix: "build(deps-rust)"
-    groups:
-      non-breaking:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-  - package-ecosystem: npm
-    directory: /src/ts
-    schedule:
-      interval: weekly
-      day: wednesday
-      time: "06:30"
-      timezone: Europe/Kyiv
-    open-pull-requests-limit: 3
-    rebase-strategy: auto
-    commit-message:
-      prefix: "build(deps-npm)"
-    groups:
-      non-breaking:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
+    open-pull-requests-limit: 5
