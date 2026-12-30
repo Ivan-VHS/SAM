@@ -4,7 +4,7 @@
 
 export craft page_valid(page) {
     when kind(page) != "text" { yield false }
-    yield page == "overview" or page == "repositories" or page == "pull_requests" or page == "eligibility" or page == "queue" or page == "checks" or page == "reviews" or page == "policy" or page == "history" or page == "audit" or page == "settings"
+    yield page == "overview" or page == "repositories" or page == "pull_requests" or page == "eligibility" or page == "queue" or page == "checks" or page == "reviews" or page == "policy" or page == "history" or page == "audit" or page == "settings" or page == "capabilities"
 }
 
 export craft page_capability(page) {
@@ -16,6 +16,7 @@ export craft page_capability(page) {
     when page == "reviews" { yield "sam.reviews.read" }
     when page == "policy" { yield "sam.policy.read" }
     when page == "history" or page == "audit" { yield "sam.audit.read" }
+    when page == "capabilities" { yield "sam.capabilities.read" }
     yield "sam.preferences.write"
 }
 
@@ -31,6 +32,7 @@ export craft action_valid(page, action) {
     when page == "policy" { yield action == "inspect-policy" or action == "preview-policy" }
     when page == "history" { yield action == "browse-history" or action == "inspect-attempt" }
     when page == "audit" { yield action == "inspect-audit" or action == "verify-local-evidence" }
+    when page == "capabilities" { yield action == "list-capabilities" or action == "inspect-capability" or action == "search-capabilities" }
     yield action == "inspect" or action == "save-preferences"
 }
 
@@ -42,6 +44,7 @@ export craft dispatch_decision(page, action, scope, capability_granted, confirme
     when capability_granted != true { yield "deny-capability" }
     when action == "request-auto-merge" and confirmed != true { yield "deny-confirmation" }
     when action == "request-auto-merge" { yield "evaluate-automerge-gates" }
+    when page == "capabilities" { yield "dispatch-read-only-capability-catalog" }
     yield "dispatch-read-only-queue-view"
 }
 
@@ -72,7 +75,7 @@ export craft shell_manifest() {
         "schema": "vhs.application-shell.v1",
         "product": "SAM Merge Queue Control Plane",
         "layout": "queue-operations-dashboard",
-        "navigation": ["overview", "repositories", "pull_requests", "eligibility", "queue", "checks", "reviews", "policy", "history", "audit", "settings"],
+        "navigation": ["overview", "repositories", "pull_requests", "eligibility", "queue", "checks", "reviews", "policy", "history", "audit", "capabilities", "settings"],
         "chrome": ["title-bar", "repository-switcher", "search-field", "notification-center", "status-strip"],
         "panels": [
             {"id": "repository-grid", "dock": "top", "role": "fleet-overview"},

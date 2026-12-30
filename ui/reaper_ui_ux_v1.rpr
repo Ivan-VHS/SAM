@@ -6,7 +6,7 @@ export make PRODUCT_UI_VERSION := 1
 export make PRODUCT_UI_ID := "sam"
 export make PRODUCT_UI_TITLE := "SAM Safe Auto-Merge"
 
-export craft product_ui_page_catalog() { yield [["overview","Merge eligibility overview","sam.policy.inspect"],["repositories","Configured repository allow-list","sam.repositories.read"],["pull-requests","Pull request inventory","sam.pull_requests.read"],["queue","Speculative merge queue","sam.queue.inspect"],["policy","Canonical Reaper merge policy","sam.policy.read"],["checks","Required CI checks","sam.checks.read"],["review-threads","Approval and resolved review threads","sam.reviews.read"],["audit","Merge request audit receipts","sam.audit.read"],["settings","Explicit fleet settings","sam.settings.write"]] }
+export craft product_ui_page_catalog() { yield [["overview","Merge eligibility overview","sam.policy.inspect"],["repositories","Configured repository allow-list","sam.repositories.read"],["pull-requests","Pull request inventory","sam.pull_requests.read"],["queue","Speculative merge queue","sam.queue.inspect"],["policy","Canonical Reaper merge policy","sam.policy.read"],["checks","Required CI checks","sam.checks.read"],["review-threads","Approval and resolved review threads","sam.reviews.read"],["audit","Merge request audit receipts","sam.audit.read"],["capabilities","Capability Forge — 6,448 actions","sam.capabilities.read"],["settings","Explicit fleet settings","sam.settings.write"]] }
 
 export craft product_ui_text_valid(value) {
     when kind(value) != "text" { yield false }
