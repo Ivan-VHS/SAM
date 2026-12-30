@@ -19,3 +19,26 @@ Reaper is the canonical readable policy and language-semantics owner. SAM consum
 ## Cross-repository code standard
 
 Follow the [Reaper Ecosystem Repository Integration v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/ECOSYSTEM_REPOSITORY_INTEGRATION_V1.md) and [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md). Preserve each language's idioms, APIs, serialization and tests. Do not mass-format, mass-rename or add production language controllers solely for uniformity.
+
+## Standard-to-implementation closure (mandatory)
+
+Apply the [Continuity Doctrine v1](docs/CONTINUITY_DOCTRINE_V1.md) and maintain the [Continuity Evidence Ledger](docs/CONTINUITY_EVIDENCE_LEDGER_V1.json). All controls **C001–C100** are mandatory within this repository's own product, platform and ownership boundaries.
+
+For every control, connect the normative requirement to:
+- the real, domain-owned implementation or an executable guard proving the surface is intentionally absent;
+- positive, negative, boundary and failure-path tests appropriate to that control;
+- the exact command and CI workflow that execute those checks;
+- the latest verified revision and concrete remaining work.
+
+Candidate file paths, documentation, manifests, screenshots and unexecuted commands are not implementation evidence. Keep a control `planned` or `blocked` until its executable path exists. Use `partial` only for a real bounded implementation with an assigned check and explicit limitation. Use `implemented` only when the implementation and its verification have actually passed for the recorded scope.
+
+The continuity audit validates ledger structure and evidence references; its passing result does **not** certify all 100 controls. Do not promote statuses to make the report look complete.
+
+Run locally:
+
+```sh
+node --check tools/validate_continuity_doctrine.mjs
+node tools/validate_continuity_doctrine.mjs --self-test
+node tools/validate_continuity_doctrine.mjs
+```
+
