@@ -128,6 +128,10 @@ class SamDesktopApp:
         self.results: queue.Queue[tuple[str, int | None, str, str]] = queue.Queue()
         self.busy = False
         self.action_buttons: list[Any] = []
+        self.live_buttons: list[Any] = []
+        self.live_items_by_iid: dict[str, dict[str, Any]] = {}
+        self.fleet_repo_var: Any = None
+        self.fleet_kind_var: Any = None
         self.module_table: Any = None
         self.event_view: Any = None
         self.output_view: Any = None
@@ -182,7 +186,7 @@ class SamDesktopApp:
             side="left", padx=(14, 0), pady=(7, 0))
         self.state_label = ttk.Label(header, text="Loading status…", style="State.TLabel")
         self.state_label.pack(side="right")
-        ttk.Button(header, text="Refresh", command=self.refresh_overview).pack(
+        ttk.Button(header, text="Refresh local status", command=self.refresh_overview).pack(
             side="right", padx=(0, 14))
 
         summary = self._panel(shell)
@@ -194,7 +198,14 @@ class SamDesktopApp:
                                        wraplength=1120, justify="left")
         self.metrics_label.pack(anchor="w", pady=(7, 0))
 
-        content = ttk.Frame(shell)
+        notebook = ttk.Notebook(shell)
+        notebook.pack(fill="both", expand=True)
+        operations_page = ttk.Frame(notebook, padding=12)
+        fleet_page = ttk.Frame(notebook, padding=12)
+        notebook.add(operations_page, text="Operations")
+        notebook.add(fleet_page, text="GitHub Fleet")
+
+        content = ttk.Frame(operations_page)
         content.pack(fill="both", expand=True)
         content.columnconfigure(0, weight=3)
         content.columnconfigure(1, weight=2)
@@ -237,7 +248,7 @@ class SamDesktopApp:
         events_panel.pack(fill="both", expand=True)
         ttk.Label(events_panel, text="RECENT LOCAL EVENTS",
                   style="Accent.TLabel").pack(anchor="w", pady=(0, 8))
-        self.event_view = scrolledtext.ScrolledText(
+        self.event_view = self.scrolledtext.ScrolledText(
             events_panel, height=8, wrap="word", background="#101419",
             foreground="#dfe4e8", insertbackground="#f0d451",
             relief="flat", borderwidth=0, font=("Consolas", 9),
@@ -245,20 +256,233 @@ class SamDesktopApp:
         self.event_view.pack(fill="both", expand=True)
         self.event_view.configure(state="disabled")
 
-        output_panel = self._panel(shell)
-        output_panel.pack(fill="both", expand=False, pady=(12, 0))
+        output_panel = self._panel(operations_page)
+        output_panel.pack(fill="x", pady=(12, 0))
         ttk.Label(output_panel, text="OPERATION OUTPUT",
                   style="Accent.TLabel").pack(anchor="w", pady=(0, 7))
-        self.output_view = scrolledtext.ScrolledText(
-            output_panel, height=7, wrap="word", background="#090c0f",
+        self.output_view = self.scrolledtext.ScrolledText(
+            output_panel, height=5, wrap="word", background="#090c0f",
             foreground="#dfe4e8", insertbackground="#f0d451",
             relief="flat", borderwidth=0, font=("Consolas", 9),
         )
-        self.output_view.pack(fill="both", expand=True)
+        self.output_view.pack(fill="x")
         self.output_view.configure(state="disabled")
         self._set_text(self.event_view, "No local events have been recorded.")
         self._set_text(self.output_view,
-                       "Ready. Select a read-only operation to inspect the SAM control plane.")
+                       "Ready. Select an operation or open GitHub Fleet to inspect allow-listed repositories.")
+
+        self._build_fleet_panel(fleet_page)
+
+    def _build_fleet_panel(self, parent: Any) -> None:
+        ttk = self.ttk
+        toolbar = self._panel(parent, padding=12)
+        toolbar.pack(fill="x", pady=(0, 10))
+        ttk.Label(toolbar, text="LIVE GITHUB INVENTORY",
+                  style="Accent.TLabel").pack(side="left")
+        self.fleet_status_label = ttk.Label(toolbar, text="Not loaded",
+                                            style="Muted.TLabel")
+        self.fleet_status_label.pack(side="right")
+
+        controls = ttk.Frame(parent)
+        controls.pack(fill="x", pady=(0, 10))
+        ttk.Label(controls, text="Repository").pack(side="left", padx=(0, 8))
+        self.fleet_repo_var = self.tk.StringVar(self.root)
+        self.fleet_repo_combo = ttk.Combobox(
+            controls, textvariable=self.fleet_repo_var, state="readonly", width=34)
+        self.fleet_repo_combo.pack(side="left", padx=(0, 16))
+        ttk.Label(controls, text="Records").pack(side="left", padx=(0, 8))
+        self.fleet_kind_var = self.tk.StringVar(self.root, value="pulls")
+        self.fleet_kind_combo = ttk.Combobox(
+            controls, textvariable=self.fleet_kind_var, state="readonly",
+            values=("pulls", "runs", "issues", "releases"), width=14)
+        self.fleet_kind_combo.pack(side="left", padx=(0, 12))
+        refresh_button = ttk.Button(controls, text="Refresh fleet",
+                                    command=self.refresh_github_fleet)
+        refresh_button.pack(side="left", padx=(0, 8))
+        load_button = ttk.Button(controls, text="Load records",
+                                 command=self.load_github_collection)
+        load_button.pack(side="left")
+        self.live_buttons.extend((refresh_button, load_button))
+
+        split = ttk.Panedwindow(parent, orient="horizontal")
+        split.pack(fill="both", expand=True)
+        repositories_panel = self._panel(split)
+        records_panel = self._panel(split)
+        split.add(repositories_panel, weight=2)
+        split.add(records_panel, weight=5)
+
+        ttk.Label(repositories_panel, text="ALLOW-LISTED REPOSITORIES",
+                  style="Accent.TLabel").pack(anchor="w", pady=(0, 8))
+        self.fleet_table = ttk.Treeview(
+            repositories_panel,
+            columns=("repository", "branch", "visibility", "pulls", "failed"),
+            show="headings", height=12)
+        for column, title, width in (
+            ("repository", "REPOSITORY", 190),
+            ("branch", "BRANCH", 90),
+            ("visibility", "ACCESS", 75),
+            ("pulls", "OPEN PR", 70),
+            ("failed", "FAILED CI", 75),
+        ):
+            self.fleet_table.heading(column, text=title)
+            self.fleet_table.column(column, width=width, minwidth=60,
+                                    stretch=(column == "repository"))
+        self.fleet_table.pack(fill="both", expand=True)
+        self.fleet_table.bind("<<TreeviewSelect>>", self._on_fleet_repo_selected)
+
+        ttk.Label(records_panel, text="LIVE RECORDS",
+                  style="Accent.TLabel").pack(anchor="w", pady=(0, 8))
+        self.live_table = ttk.Treeview(
+            records_panel, columns=("id", "title", "state", "updated"),
+            show="headings", height=12)
+        for column, title, width in (
+            ("id", "ID", 84), ("title", "TITLE / WORKFLOW", 330),
+            ("state", "STATE", 130), ("updated", "UPDATED", 150),
+        ):
+            self.live_table.heading(column, text=title)
+            self.live_table.column(column, width=width, minwidth=65,
+                                   stretch=(column == "title"))
+        self.live_table.pack(fill="both", expand=True)
+        self.live_table.bind("<<TreeviewSelect>>", self._show_live_item_details)
+
+        detail_panel = self._panel(parent, padding=10)
+        detail_panel.pack(fill="x", pady=(10, 0))
+        ttk.Label(detail_panel, text="SELECTED RECORD",
+                  style="Accent.TLabel").pack(anchor="w", pady=(0, 6))
+        self.live_detail_view = self.scrolledtext.ScrolledText(
+            detail_panel, height=5, wrap="word", background="#090c0f",
+            foreground="#dfe4e8", insertbackground="#f0d451",
+            relief="flat", borderwidth=0, font=("Consolas", 9),
+        )
+        self.live_detail_view.pack(fill="x")
+        self.live_detail_view.configure(state="disabled")
+        self._set_text(self.live_detail_view,
+                       "Select a record to inspect its structured GitHub fields.")
+
+    def _on_fleet_repo_selected(self, _event: Any = None) -> None:
+        selected = self.fleet_table.selection()
+        if selected:
+            self.fleet_repo_var.set(selected[0])
+
+    def _render_live_overview(self, payload: dict[str, Any]) -> None:
+        rows = payload.get("repositories", [])
+        for item in self.fleet_table.get_children():
+            self.fleet_table.delete(item)
+        valid_repositories: list[str] = []
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                continue
+            repository = str(row.get("repository", ""))
+            if not repository:
+                continue
+            valid_repositories.append(repository)
+            latest = row.get("latest_run") or {}
+            self.fleet_table.insert("", "end", iid=repository, values=(
+                repository,
+                row.get("default_branch", ""),
+                row.get("visibility", "unknown"),
+                row.get("open_prs", 0),
+                row.get("failed_runs", 0),
+            ))
+        self.fleet_repo_combo.configure(values=valid_repositories)
+        if valid_repositories and self.fleet_repo_var.get() not in valid_repositories:
+            self.fleet_repo_var.set(valid_repositories[0])
+        totals = payload.get("totals", {}) if isinstance(payload.get("totals"), dict) else {}
+        self.fleet_status_label.configure(
+            text=(f"{totals.get('repositories', 0)}/{totals.get('configured', 0)} repositories · "
+                  f"{totals.get('open_prs', 0)} open PRs · "
+                  f"{totals.get('failed_runs', 0)} failed runs")
+        )
+
+    def _render_live_items(self, kind: str, records: list[dict[str, Any]]) -> None:
+        for item in self.live_table.get_children():
+            self.live_table.delete(item)
+        self.live_items_by_iid.clear()
+        for index, record in enumerate(records):
+            if not isinstance(record, dict):
+                continue
+            if kind == "runs":
+                identifier = record.get("id", "")
+                title = record.get("name", record.get("display_title", "Workflow run"))
+                state = " / ".join(str(part) for part in (
+                    record.get("status", ""), record.get("conclusion", "")) if part)
+                updated = record.get("created_at", "")
+            elif kind == "releases":
+                identifier = record.get("tag_name", "")
+                title = record.get("name") or identifier or "Release"
+                state = "draft" if record.get("draft") else ("pre-release" if record.get("prerelease") else "published")
+                updated = record.get("published_at", "")
+            else:
+                identifier = record.get("number", "")
+                title = record.get("title", "")
+                state = record.get("state", "")
+                updated = record.get("updated_at", "")
+            iid = str(index)
+            self.live_items_by_iid[iid] = record
+            self.live_table.insert("", "end", iid=iid, values=(
+                identifier, title, state, updated,
+            ))
+        self.fleet_status_label.configure(text=f"{len(self.live_items_by_iid)} {kind} records loaded")
+
+    def _show_live_item_details(self, _event: Any = None) -> None:
+        selected = self.live_table.selection()
+        if not selected:
+            return
+        record = self.live_items_by_iid.get(selected[0])
+        if record is not None:
+            self._set_text(self.live_detail_view,
+                           json.dumps(record, ensure_ascii=False, indent=2, default=str))
+
+    def _set_busy(self, busy: bool) -> None:
+        self.busy = busy
+        for button in self.action_buttons + self.live_buttons:
+            button.state(["disabled"] if busy else ["!disabled"])
+
+    def refresh_github_fleet(self) -> None:
+        if self.busy:
+            return
+        self._set_busy(True)
+        self.fleet_status_label.configure(text="Loading allow-listed repositories…")
+        self._set_text(self.output_view, "Reading live GitHub inventory through the SAM service layer…")
+
+        def worker() -> None:
+            try:
+                from sam import control_center
+                payload = control_center.overview()
+                self.results.put(("fleet-overview", 0,
+                                 json.dumps(payload, ensure_ascii=False, default=str), ""))
+            except Exception as exc:
+                self.results.put(("fleet-overview", 1, "",
+                                  f"{type(exc).__name__}: {exc}"))
+
+        threading.Thread(target=worker, name="sam-fleet-overview", daemon=True).start()
+
+    def load_github_collection(self) -> None:
+        if self.busy:
+            return
+        repository = self.fleet_repo_var.get().strip()
+        kind = self.fleet_kind_var.get().strip()
+        if not repository:
+            self.fleet_status_label.configure(text="Select an allow-listed repository first")
+            return
+        if kind not in ("pulls", "runs", "issues", "releases"):
+            self.fleet_status_label.configure(text="Unsupported record type")
+            return
+        self._set_busy(True)
+        self.fleet_status_label.configure(text=f"Loading {kind} from {repository}…")
+        self._set_text(self.output_view, f"Loading {kind} for {repository} from GitHub…")
+
+        def worker() -> None:
+            try:
+                from sam import control_center
+                records = control_center.all_items(kind, repository)
+                self.results.put((f"collection:{kind}", 0,
+                                  json.dumps(records, ensure_ascii=False, default=str), ""))
+            except Exception as exc:
+                self.results.put((f"collection:{kind}", 1, "",
+                                  f"{type(exc).__name__}: {exc}"))
+
+        threading.Thread(target=worker, name=f"sam-live-{kind}", daemon=True).start()
 
     @staticmethod
     def _status_text(value: object) -> str:
@@ -333,9 +557,7 @@ class SamDesktopApp:
                            f"Cannot run {command}: tools/samctl.py is missing.")
             return
 
-        self.busy = True
-        for button in self.action_buttons:
-            button.state(["disabled"])
+        self._set_busy(True)
         self._set_text(self.output_view, f"Running: {' '.join(argv[1:])}\n")
 
         def worker() -> None:
@@ -359,9 +581,42 @@ class SamDesktopApp:
         try:
             while True:
                 command, exit_code, stdout, stderr = self.results.get_nowait()
-                self.busy = False
-                for button in self.action_buttons:
-                    button.state(["!disabled"])
+                self._set_busy(False)
+
+                if command == "fleet-overview" and exit_code == 0:
+                    try:
+                        payload = json.loads(stdout)
+                        self._render_live_overview(payload)
+                        totals = payload.get("totals", {})
+                        self._set_text(
+                            self.output_view,
+                            "GitHub fleet inventory loaded. "
+                            f"Repositories: {totals.get('repositories', 0)} / "
+                            f"{totals.get('configured', 0)}. "
+                            f"Open PRs: {totals.get('open_prs', 0)}. "
+                            f"Failed runs: {totals.get('failed_runs', 0)}."
+                        )
+                    except (TypeError, ValueError, AttributeError) as exc:
+                        self.fleet_status_label.configure(text="Invalid inventory response")
+                        self._set_text(self.output_view, f"Could not render GitHub inventory: {exc}")
+                    continue
+
+                if command.startswith("collection:") and exit_code == 0:
+                    kind = command.split(":", 1)[1]
+                    try:
+                        records = json.loads(stdout)
+                        if not isinstance(records, list):
+                            raise ValueError("GitHub service returned a non-list response")
+                        self._render_live_items(kind, records)
+                        self._set_text(
+                            self.output_view,
+                            f"Loaded {len(records)} {kind} records for {self.fleet_repo_var.get()}."
+                        )
+                    except (TypeError, ValueError, AttributeError) as exc:
+                        self.fleet_status_label.configure(text="Invalid record response")
+                        self._set_text(self.output_view, f"Could not render GitHub records: {exc}")
+                    continue
+
                 state = "PASS" if exit_code == 0 else f"FAILED ({exit_code})"
                 parts = [f"{command}: {state}"]
                 if stdout.strip():
