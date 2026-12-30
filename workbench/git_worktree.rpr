@@ -1,0 +1,294 @@
+# SAM GitHub Workbench — isolated Git worktree planner v1.
+# This module validates and describes host commands. It never spawns a process.
+
+export make WB_VERSION := "1.0.0"
+export make WB_REQUEST_SCHEMA := "sam.github-workbench.request.v1"
+export make WB_PLAN_SCHEMA := "sam.github-workbench.worktree-plan.v1"
+export make WB_MAX_JOB_ID := 32
+export make WB_MAX_PATH := 4096
+export make WB_MAX_REF := 255
+export make WB_MAX_COMMAND_ARGS := 64
+export make WB_MAX_ARGUMENT := 4096
+export make WB_MAX_TIMEOUT_SECONDS := 300
+export make WB_MAX_OUTPUT_BYTES := 1048576
+
+export make WB_ALLOWED_EXECUTABLES := [
+    "git", "python", "python3", "pytest", "go", "cargo", "npm",
+    "make", "dotnet", "ctest", "swiftc", "php", "lua", "zig",
+    "runghc", "erlc", "erl"
+]
+
+export make WB_FORBIDDEN_EXECUTABLES := [
+    "sh", "bash", "zsh", "cmd", "cmd.exe",
+    "powershell", "powershell.exe", "pwsh", "pwsh.exe"
+]
+
+export craft wb_text_valid(value, maximum) {
+    yield kind(value) == "text" and size(value) > 0 and size(value) <= maximum and
+        not contains(value, "\n") and not contains(value, "\r")
+}
+
+export craft wb_integer_valid(value, minimum, maximum) {
+    yield kind(value) == "number" and value % 1 == 0 and
+        value >= minimum and value <= maximum
+}
+
+export craft wb_job_id_valid(job_id) {
+    when not wb_text_valid(job_id, WB_MAX_JOB_ID) { yield false }
+    when size(job_id) < 4 or contains(job_id, "..") { yield false }
+    each character in lower(job_id) {
+        when not contains("abcdefghijklmnopqrstuvwxyz0123456789-_", character) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft wb_path_valid(path) {
+    when not wb_text_valid(path, WB_MAX_PATH) { yield false }
+    make normalized := replace(path, "\\", "/")
+    when normalized == "" { yield false }
+    each segment in split(normalized, "/") {
+        when segment == ".." { yield false }
+    }
+    yield true
+}
+
+export craft wb_ref_valid(ref) {
+    when not wb_text_valid(ref, WB_MAX_REF) { yield false }
+    when starts_with(ref, "-") or contains(ref, " ") or
+         contains(ref, "\t") or contains(ref, "..") or
+         contains(ref, "@{") or contains(ref, "\\") {
+        yield false
+    }
+    yield true
+}
+
+export craft wb_argument_valid(argument) {
+    yield kind(argument) == "text" and size(argument) <= WB_MAX_ARGUMENT and
+        not contains(argument, "\n") and not contains(argument, "\r")
+}
+
+export craft wb_command_valid(command) {
+    when kind(command) != "list" or size(command) < 1 or
+         size(command) > WB_MAX_COMMAND_ARGS {
+        yield false
+    }
+    when kind(command[0]) != "text" or
+         not contains(WB_ALLOWED_EXECUTABLES, command[0]) or
+         contains(WB_FORBIDDEN_EXECUTABLES, command[0]) {
+        yield false
+    }
+    each argument in command {
+        when not wb_argument_valid(argument) { yield false }
+    }
+    yield true
+}
+
+export craft wb_request_valid(request) {
+    when kind(request) != "list" or size(request) != 7 { yield false }
+    when request[0] != WB_REQUEST_SCHEMA or
+         not wb_job_id_valid(request[1]) or
+         not wb_path_valid(request[2]) or
+         not wb_path_valid(request[3]) or
+         not wb_ref_valid(request[4]) or
+         kind(request[5]) != "list" or
+         not wb_integer_valid(request[6], 1, WB_MAX_TIMEOUT_SECONDS) {
+        yield false
+    }
+    when size(request[5]) > 0 and not wb_command_valid(request[5]) {
+        yield false
+    }
+    yield true
+}
+
+export craft wb_resolve_check_command(command) {
+    when size(command) == 0 {
+        yield ["git", "rev-parse", "--short", "HEAD"]
+    }
+    yield command
+}
+
+export craft wb_expected_worktree_path(base_dir, job_id) {
+    when not wb_path_valid(base_dir) or not wb_job_id_valid(job_id) {
+        yield nothing
+    }
+    yield path_join(base_dir, "sam-wt-" ++ job_id)
+}
+
+export craft wb_plan(request) {
+    when not wb_request_valid(request) {
+        yield [false, "WB-E-REQUEST"]
+    }
+
+    make job_id := request[1]
+    make repo_root := request[2]
+    make base_dir := request[3]
+    make ref := request[4]
+    make worktree_path := wb_expected_worktree_path(base_dir, job_id)
+    make check_command := wb_resolve_check_command(request[5])
+
+    yield [true, {
+        "schema": WB_PLAN_SCHEMA,
+        "version": WB_VERSION,
+        "job_id": job_id,
+        "repository_root": repo_root,
+        "base_directory": base_dir,
+        "worktree_path": worktree_path,
+        "ref": ref,
+        "mode": "detached-isolated-worktree",
+        "plan_only": true,
+        "execution_authorized": false,
+        "shell": false,
+        "network": false,
+        "push": false,
+        "branch_mutation": false,
+        "requires_host_bridge": "ReaperSystemHost.v1",
+        "required_capabilities": ["process.control", "process.inspect", "fs.read", "fs.write"],
+        "requires_user_confirmation": true,
+        "requires_check_command_approval": size(request[5]) > 0,
+        "check_timeout_seconds": request[6],
+        "capture_limit_bytes_per_stream": WB_MAX_OUTPUT_BYTES,
+        "report_tail_lines": 20,
+        "error_policy": "stop-forward-steps; always-run-owned-worktree-cleanup; preserve-on-cleanup-failure",
+        "report_fields": [
+            "check_exit_code", "stdout_tail", "stderr_tail",
+            "status_before", "status_after",
+            "diff_stat_before", "diff_stat_after",
+            "cleanup_succeeded", "cleanup_error"
+        ],
+        "host_environment": [
+            "canonicalize-all-paths",
+            "reject-symlink-escapes",
+            "isolated-user-and-git-config",
+            "disable-credential-helpers",
+            "enforce-network-deny",
+            "approve-git-filter-policy"
+        ],
+        "steps": [
+            {
+                "id": "verify-ref",
+                "argv": ["git", "-C", repo_root, "rev-parse", "--verify", "--end-of-options", ref ++ "^{commit}"],
+                "cwd": repo_root,
+                "timeout_seconds": 60
+            },
+            {
+                "id": "ensure-base-directory",
+                "operation": "filesystem.ensure_directory",
+                "path": base_dir,
+                "create_parents": true,
+                "reject_symlink_components": true,
+                "timeout_seconds": 10
+            },
+            {
+                "id": "verify-worktree-path-absent",
+                "path": worktree_path,
+                "required_state": "must-not-exist",
+                "timeout_seconds": 10
+            },
+            {
+                "id": "create-detached-worktree",
+                "argv": ["git", "-C", repo_root, "worktree", "add", "--detach", worktree_path, ref],
+                "cwd": repo_root,
+                "timeout_seconds": 60
+            },
+            {
+                "id": "status-before",
+                "argv": ["git", "-C", worktree_path, "status", "--short", "--untracked-files=all"],
+                "cwd": worktree_path,
+                "timeout_seconds": 30
+            },
+            {
+                "id": "diff-stat-before",
+                "argv": ["git", "-C", worktree_path, "diff", "--stat", "HEAD", "--"],
+                "cwd": worktree_path,
+                "timeout_seconds": 30
+            },
+            {
+                "id": "check",
+                "argv": check_command,
+                "cwd": worktree_path,
+                "timeout_seconds": request[6]
+            },
+            {
+                "id": "status-after",
+                "argv": ["git", "-C", worktree_path, "status", "--short", "--untracked-files=all"],
+                "cwd": worktree_path,
+                "timeout_seconds": 30
+            },
+            {
+                "id": "diff-stat-after",
+                "argv": ["git", "-C", worktree_path, "diff", "--stat", "HEAD", "--"],
+                "cwd": worktree_path,
+                "timeout_seconds": 30
+            },
+            {
+                "id": "cleanup-owned-worktree",
+                "argv": ["git", "-C", repo_root, "worktree", "remove", "--force", worktree_path],
+                "cwd": repo_root,
+                "timeout_seconds": 60,
+                "run_only_when": "create-detached-worktree-succeeded",
+                "always_run_after_creation": true,
+                "ownership_check": "wb_cleanup_path_is_owned"
+            },
+            {
+                "id": "prune-after-successful-remove",
+                "argv": ["git", "-C", repo_root, "worktree", "prune"],
+                "cwd": repo_root,
+                "timeout_seconds": 30,
+                "run_only_when": "cleanup-owned-worktree-succeeded"
+            }
+        ],
+        "cleanup_policy": "remove-only-current-job-owned-worktree; no-recursive-delete; preserve-path-on-cleanup-failure"
+    }]
+}
+
+# Host capabilities come from trusted supervisor state, never from this request.
+export craft wb_execution_admission(request, granted_capabilities, confirmed, check_command_approved) {
+    when not wb_request_valid(request) { yield "deny-invalid-request" }
+    when kind(granted_capabilities) != "list" or
+         kind(confirmed) != "boolean" or
+         kind(check_command_approved) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when not confirmed { yield "deny-confirmation" }
+    when not contains(granted_capabilities, "process.control") or
+         not contains(granted_capabilities, "process.inspect") or
+         not contains(granted_capabilities, "fs.read") or
+         not contains(granted_capabilities, "fs.write") {
+        yield "deny-capability"
+    }
+    when size(request[5]) > 0 and not check_command_approved {
+        yield "deny-check-command-approval"
+    }
+    yield "allow-host-executor"
+}
+
+# No recursive-delete fallback. A trusted host must canonicalize paths, reject
+# symlink escapes and prove the current job created the exact target directory.
+export craft wb_cleanup_path_is_owned(candidate_path, base_dir, job_id, created_by_current_job) {
+    when kind(created_by_current_job) != "boolean" or not created_by_current_job {
+        yield false
+    }
+    when not wb_path_valid(candidate_path) or not wb_path_valid(base_dir) or
+         not wb_job_id_valid(job_id) {
+        yield false
+    }
+    yield candidate_path == wb_expected_worktree_path(base_dir, job_id)
+}
+
+export craft wb_boundary_manifest() {
+    yield {
+        "schema": WB_PLAN_SCHEMA,
+        "execution": "plan-only",
+        "process_adapter": "ReaperSystemHost.v1",
+        "command_representation": "argv-array",
+        "shell_execution": false,
+        "default_check": ["git", "rev-parse", "--short", "HEAD"],
+        "max_check_timeout_seconds": WB_MAX_TIMEOUT_SECONDS,
+        "max_output_bytes_per_stream": WB_MAX_OUTPUT_BYTES,
+        "cleanup": "git-worktree-remove-only",
+        "recursive_delete_fallback": false,
+        "push_or_merge": false
+    }
+}

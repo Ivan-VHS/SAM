@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-github-studio
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-reaper-workbench
 
 samctl:
 	python -m sam --help
@@ -96,12 +96,15 @@ test-erlang:
 test-malbolge:
 	bash scripts/validate_malbolge.sh
 
-test-productivity-133:
-	python -m reaper --check dashboard/sam_productivity_133.rpr
-	python -m reaper --check tests/sam_productivity_133.rpr
-	python -m reaper tests/sam_productivity_133.rpr
+test-reaper-workbench:
+	python -m reaper --check workbench/idea_matrix.rpr
+	python -m reaper --check workbench/git_worktree.rpr
+	python -m reaper --check tests/workbench_idea_matrix.rpr
+	python -m reaper --check tests/workbench_git_worktree.rpr
+	python -m reaper tests/workbench_idea_matrix.rpr
+	python -m reaper tests/workbench_git_worktree.rpr
 
-test-reaper: test-productivity-133
+test-reaper:
 	python -m reaper --check policy/merge_queue_policy.rpr
 	python -m reaper --check dashboard/experience_shell.rpr
 	python -m reaper --check tests/dashboard_experience_shell.rpr
@@ -116,6 +119,7 @@ test-reaper: test-productivity-133
 	python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr
 	python -m reaper --check neuro/reaper/examples/neuroc_smoke.rpr
 	python -m reaper neuro/reaper/examples/neuroc_smoke.rpr
+	$(MAKE) test-reaper-workbench
 
 test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
 
