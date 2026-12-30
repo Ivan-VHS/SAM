@@ -4,6 +4,7 @@
 #undef NDEBUG
 #endif
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -122,5 +123,56 @@ int main(void) {
                                      train_input, 1u, target, 1u, 0.1,
                                      training_workspace, 4u, &loss) == -1);
     assert(train_weight[0] == old_weight && train_model.generation == 1u);
+    {
+        const double logits[] = {1.0, 2.0, 3.0};
+        const double translated_logits[] = {101.0, 102.0, 103.0};
+        const double invalid_logits[] = {1.0, NAN, 3.0};
+        const double extreme_logits[] = {DBL_MAX, -DBL_MAX};
+        double probabilities[3] = {-7.0, -7.0, -7.0};
+        double workspace[3] = {0.0, 0.0, 0.0};
+        double in_place[3] = {1.0, 2.0, 3.0};
+        double extreme_probabilities[2] = {-1.0, -1.0};
+        double extreme_workspace[2] = {0.0, 0.0};
+        double overlapping_workspace[3] = {1.0, 2.0, 3.0};
+
+        assert(pl_neuro_softmax(logits, 3u, 1.0, probabilities, 3u,
+                                workspace, 3u) == 0);
+        assert(fabs(probabilities[0] - 0.09003057317038046) < 1e-12);
+        assert(fabs(probabilities[1] - 0.24472847105479764) < 1e-12);
+        assert(fabs(probabilities[2] - 0.6652409557748218) < 1e-12);
+        assert(fabs(probabilities[0] + probabilities[1] + probabilities[2] - 1.0) < 1e-12);
+
+        assert(pl_neuro_softmax(translated_logits, 3u, 1.0, probabilities, 3u,
+                                workspace, 3u) == 0);
+        assert(fabs(probabilities[0] - 0.09003057317038046) < 1e-12);
+
+        assert(pl_neuro_softmax(logits, 3u, 0.5, probabilities, 3u,
+                                workspace, 3u) == 0);
+        assert(probabilities[2] > 0.8);
+
+        probabilities[0] = 17.0;
+        probabilities[1] = 18.0;
+        probabilities[2] = 19.0;
+        assert(pl_neuro_softmax(invalid_logits, 3u, 1.0, probabilities, 3u,
+                                workspace, 3u) == -1);
+        assert(probabilities[0] == 17.0 && probabilities[1] == 18.0 &&
+               probabilities[2] == 19.0);
+        assert(pl_neuro_softmax(extreme_logits, 2u, 1.0, extreme_probabilities, 2u,
+                                extreme_workspace, 2u) == 0);
+        assert(extreme_probabilities[0] == 1.0 && extreme_probabilities[1] == 0.0);
+        assert(pl_neuro_softmax(overlapping_workspace, 3u, 1.0, probabilities, 3u,
+                                overlapping_workspace, 3u) == -1);
+
+        assert(pl_neuro_softmax(logits, 3u, 0.0, probabilities, 3u,
+                                workspace, 3u) == -1);
+        assert(pl_neuro_softmax(logits, 3u, 1.0, probabilities, 2u,
+                                workspace, 3u) == -1);
+        assert(pl_neuro_softmax(logits, 3u, 1.0, probabilities, 3u,
+                                workspace, 2u) == -1);
+        assert(pl_neuro_softmax(in_place, 3u, 1.0, in_place, 3u,
+                                workspace, 3u) == 0);
+        assert(fabs(in_place[0] - 0.09003057317038046) < 1e-12);
+    }
+
     return 0;
 }

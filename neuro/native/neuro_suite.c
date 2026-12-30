@@ -525,3 +525,96 @@ int pl_neuro_selitol_validate_federation(const pl_neuro_federation_contract *fed
     *out = report;
     return 0;
 }
+
+
+/* True when two address ranges overlap; invalid wrapping ranges are rejected. */
+static int neuro_ranges_overlap(const void *left, size_t left_bytes,
+                                const void *right, size_t right_bytes) {
+    uintptr_t left_start;
+    uintptr_t right_start;
+    uintptr_t left_end;
+    uintptr_t right_end;
+
+    if (left == NULL || right == NULL || left_bytes == 0u || right_bytes == 0u) {
+        return 0;
+    }
+    left_start = (uintptr_t)left;
+    right_start = (uintptr_t)right;
+    if ((uintmax_t)left_bytes > (uintmax_t)(UINTPTR_MAX - left_start) ||
+        (uintmax_t)right_bytes > (uintmax_t)(UINTPTR_MAX - right_start)) {
+        return 1;
+    }
+    left_end = left_start + (uintptr_t)left_bytes;
+    right_end = right_start + (uintptr_t)right_bytes;
+    return left_start < right_end && right_start < left_end;
+}
+
+int pl_neuro_softmax(const double *logits,
+                     size_t count,
+                     double temperature,
+                     double *probabilities,
+                     size_t output_capacity,
+                     double *workspace,
+                     size_t workspace_capacity) {
+    size_t required_bytes = 0u;
+    long double sum = 0.0L;
+    double maximum;
+
+    if (logits == NULL || probabilities == NULL || workspace == NULL ||
+        count == 0u || count > PL_NEURO_MAX_NEURONS ||
+        output_capacity < count || workspace_capacity < count ||
+        !isfinite(temperature) || temperature <= 0.0 ||
+        checked_mul(count, sizeof(double), &required_bytes) != 0 ||
+        neuro_ranges_overlap(workspace, required_bytes, logits, required_bytes) ||
+        neuro_ranges_overlap(workspace, required_bytes, probabilities, required_bytes)) {
+        return -1;
+    }
+
+    maximum = logits[0];
+    if (!isfinite(maximum)) {
+        return -1;
+    }
+    for (size_t i = 1u; i < count; ++i) {
+        if (!isfinite(logits[i])) {
+            return -1;
+        }
+        if (logits[i] > maximum) {
+            maximum = logits[i];
+        }
+    }
+
+    /* Subtracting the maximum prevents exponential overflow. Underflow to
+     * zero is valid and preserves the relative probability ordering. */
+    for (size_t i = 0u; i < count; ++i) {
+        const long double scaled =
+            ((long double)logits[i] - (long double)maximum) /
+            (long double)temperature;
+        double value;
+
+        if (isnan(scaled) || scaled > 0.0L) {
+            return -1;
+        }
+        value = scaled < -745.0L ? 0.0 : exp((double)scaled);
+        if (!isfinite(value) || value < 0.0) {
+            return -1;
+        }
+        workspace[i] = value;
+        sum += (long double)value;
+    }
+
+    if (!isfinite(sum) || sum <= 0.0L) {
+        return -1;
+    }
+
+    for (size_t i = 0u; i < count; ++i) {
+        const double probability = (double)((long double)workspace[i] / sum);
+        if (!isfinite(probability) || probability < 0.0 || probability > 1.0) {
+            return -1;
+        }
+        workspace[i] = probability;
+    }
+
+    /* All reads from logits are complete, so in-place input/output is safe. */
+    memmove(probabilities, workspace, required_bytes);
+    return 0;
+}

@@ -373,9 +373,10 @@ func TestNeuroRuntimeExplicitlyRejectsUnimplementedModes(t *testing.T) {
 		t.Fatalf("streaming request was not rejected explicitly: %v", err)
 	}
 	request.Route.Stream = false
-	request.Route.Modalities = []string{"text", "image"}
+	request.Route.Modalities = []string{"text", "audio"}
+	request.Route.ArtifactRefs = []string{"local://assets/clip.wav"}
 	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "does not execute") {
-		t.Fatalf("multimodal request was not rejected explicitly: %v", err)
+		t.Fatalf("unimplemented audio mode was not rejected explicitly: %v", err)
 	}
 }
 
