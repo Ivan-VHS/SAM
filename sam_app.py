@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """SAM native Control Center and guarded CLI entry point."""
 from __future__ import annotations
+
 import argparse
 import json
+import queue
 import subprocess
 import sys
+import threading
 import tkinter as tk
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from tkinter import ttk
-from typing import Sequence
+from tkinter import messagebox, ttk
+from typing import Any
+
+from sam import control_center as github_control
 from sam.actuator.service import build_overview
 
 ROOT = Path(__file__).resolve().parent
 SAFE_COMMANDS = (
     ("Verify", ("verify", "--format", "text")),
     ("Fleet list", ("fleet", "list")),
-    ("Fleet dry-run", ("fleet", "dry-run")),
     ("Registry", ("admin", "validate")),
     ("Integrations", ("integration", "validate")),
     ("Doctor", ("doctor",)),
@@ -24,15 +29,20 @@ SAFE_COMMANDS = (
 
 
 class SamDesktopApp:
-    """Native Tk surface over the existing SAM read model and samctl CLI."""
+    """Native Tk surface over SAM's existing local and GitHub control-plane services."""
+
     def __init__(self, root: tk.Tk | None = None) -> None:
         self.root = root or tk.Tk()
         self.root.title("SAM · Gatehouse Control Center")
-        self.root.geometry("1280x820")
-        self.root.minsize(980, 640)
+        self.root.geometry("1440x920")
+        self.root.minsize(1100, 720)
         self.root.configure(bg="#090B0D")
+        self._events: queue.Queue[tuple[str, object, Callable[[object], None] | None, str | None]] = queue.Queue()
+        self._busy = False
+        self._tables: dict[str, ttk.Treeview] = {}
         self._build()
-        self.refresh()
+        self.refresh_local()
+        self.root.after(100, self._poll_events)
 
     def _build(self) -> None:
         style = ttk.Style(self.root)
@@ -44,60 +54,260 @@ class SamDesktopApp:
         style.configure("TFrame", background="#090B0D")
         style.configure("Panel.TFrame", background="#151719", relief="solid", borderwidth=1)
         style.configure("TLabel", background="#151719", foreground="#F4F3EE")
+        style.configure("Muted.TLabel", background="#090B0D", foreground="#A8AAAC")
         style.configure("Hero.TLabel", background="#090B0D", foreground="#FFFFFF", font=("Segoe UI Semibold", 24))
         style.configure("Signal.TLabel", background="#151719", foreground="#FFD400")
         style.configure("Accent.TButton", background="#FFD400", foreground="#080808", padding=(12, 8))
-        shell = ttk.Frame(self.root, padding=20)
+        style.configure("Treeview", background="#101214", fieldbackground="#101214",
+                        foreground="#E8E8E2", rowheight=30, borderwidth=0)
+        style.configure("Treeview.Heading", background="#202326", foreground="#FFD400",
+                        padding=(8, 7), relief="flat")
+        style.map("Treeview", background=[("selected", "#3B3520")],
+                  foreground=[("selected", "#FFFFFF")])
+
+        shell = ttk.Frame(self.root, padding=18)
         shell.pack(fill="both", expand=True)
         header = ttk.Frame(shell)
-        header.pack(fill="x", pady=(0, 14))
+        header.pack(fill="x", pady=(0, 13))
         ttk.Label(header, text="SAM", style="Hero.TLabel").pack(side="left")
-        ttk.Label(header, text="GATEHOUSE / LOCAL CONTROL PLANE").pack(side="left", padx=16, pady=(8, 0))
-        self.state = tk.StringVar(value="LOADING")
-        ttk.Label(header, textvariable=self.state).pack(side="right", pady=(8, 0))
-        cards = ttk.Frame(shell)
-        cards.pack(fill="x", pady=(0, 12))
+        ttk.Label(header, text="GATEHOUSE / LOCAL CONTROL PLANE",
+                  style="Muted.TLabel").pack(side="left", padx=16, pady=(8, 0))
+        self.state = tk.StringVar(value="READY")
+        ttk.Label(header, textvariable=self.state, style="Muted.TLabel").pack(side="right", pady=(8, 0))
+
+        metric_row = ttk.Frame(shell)
+        metric_row.pack(fill="x", pady=(0, 12))
         self.metrics: dict[str, tk.StringVar] = {}
         for name in ("CONFIG", "ARCHITECTURE", "EVENT LEDGER", "MODULES"):
             value = tk.StringVar(value="—")
             self.metrics[name] = value
-            card = ttk.Frame(cards, style="Panel.TFrame", padding=12)
+            card = ttk.Frame(metric_row, style="Panel.TFrame", padding=11)
             card.pack(side="left", fill="x", expand=True, padx=(0, 7))
             ttk.Label(card, text=name, style="Signal.TLabel").pack(anchor="w")
-            ttk.Label(card, textvariable=value, font=("Segoe UI Semibold", 16)).pack(anchor="w", pady=(5, 0))
-        panes = ttk.Frame(shell)
-        panes.pack(fill="both", expand=True)
-        left = ttk.Frame(panes, style="Panel.TFrame", padding=12)
-        left.pack(side="left", fill="both", expand=True, padx=(0, 7))
-        right = ttk.Frame(panes, style="Panel.TFrame", padding=12)
-        right.pack(side="left", fill="both", expand=True)
-        ttk.Label(left, text="CONTROL-PLANE MODULES", style="Signal.TLabel").pack(anchor="w", pady=(0, 8))
-        self.modules = ttk.Treeview(left, columns=("state", "detail"), show="tree headings")
+            ttk.Label(card, textvariable=value, font=("Segoe UI Semibold", 15)).pack(anchor="w", pady=(5, 0))
+
+        repo_bar = ttk.Frame(shell)
+        repo_bar.pack(fill="x", pady=(0, 8))
+        ttk.Label(repo_bar, text="Repository scope", style="Muted.TLabel").pack(side="left", padx=(0, 8))
+        try:
+            repositories = ["All allow-listed repositories", *github_control.fleet()]
+        except Exception:
+            repositories = ["All allow-listed repositories"]
+        self.repo_var = tk.StringVar(value=repositories[0])
+        self.repo_select = ttk.Combobox(repo_bar, textvariable=self.repo_var,
+                                        values=repositories, state="readonly", width=42)
+        self.repo_select.pack(side="left")
+        ttk.Button(repo_bar, text="Refresh local evidence",
+                   style="Accent.TButton", command=self.refresh_local).pack(side="right")
+
+        self.tabs = ttk.Notebook(shell)
+        self.tabs.pack(fill="both", expand=True)
+        self._build_overview_tab()
+        self._build_collection_tab("fleet", "Fleet", ("repository", "name", "branch", "open_prs", "failed_runs", "archived"))
+        self._build_collection_tab("pulls", "Pull Requests", ("repository", "number", "title", "state", "draft", "updated"))
+        self._build_collection_tab("runs", "GitHub Actions", ("repository", "id", "workflow", "status", "conclusion", "branch"))
+        self._build_collection_tab("issues", "Issues", ("repository", "number", "title", "state", "updated"))
+        self._build_collection_tab("releases", "Releases", ("repository", "tag", "name", "draft", "published"))
+        self._build_collection_tab("branches", "Branches", ("repository", "name", "sha", "protected"))
+        self._build_audit_tab()
+        self._build_operations_tab()
+
+        footer = ttk.Frame(shell)
+        footer.pack(fill="x", pady=(9, 0))
+        ttk.Label(footer, text="GitHub remains authoritative for permissions, checks, reviews and merge outcomes.",
+                  style="Muted.TLabel").pack(side="left")
+        self.busy_text = tk.StringVar(value="Idle")
+        ttk.Label(footer, textvariable=self.busy_text, style="Muted.TLabel").pack(side="right")
+
+    def _build_overview_tab(self) -> None:
+        page = ttk.Frame(self.tabs, padding=10)
+        page.columnconfigure(0, weight=1)
+        page.columnconfigure(1, weight=1)
+        page.rowconfigure(1, weight=1)
+        ttk.Label(page, text="LOCAL CONTROL-PLANE MODULES", style="Signal.TLabel").grid(row=0, column=0, sticky="w", pady=(0, 7))
+        ttk.Label(page, text="LOCAL EVIDENCE / COMMAND OUTPUT", style="Signal.TLabel").grid(row=0, column=1, sticky="w", pady=(0, 7))
+        self.modules = ttk.Treeview(page, columns=("state", "detail"), show="tree headings")
         self.modules.heading("#0", text="MODULE")
         self.modules.heading("state", text="STATE")
         self.modules.heading("detail", text="PURPOSE")
-        self.modules.column("#0", width=180, stretch=False)
+        self.modules.column("#0", width=185, stretch=False)
         self.modules.column("state", width=120, stretch=False)
-        self.modules.pack(fill="both", expand=True)
-        ttk.Label(right, text="LOCAL EVIDENCE / COMMAND OUTPUT", style="Signal.TLabel").pack(anchor="w", pady=(0, 8))
-        self.output = tk.Text(right, wrap="word", bg="#101214", fg="#E8E8E2", insertbackground="#FFD400",
-                              relief="flat", padx=10, pady=10, font=("Consolas", 9), state="disabled")
-        self.output.pack(fill="both", expand=True)
-        ttk.Label(shell, text="SAFE OPERATIONS · READ-ONLY OR DRY-RUN").pack(anchor="w", pady=(12, 7))
-        actions = ttk.Frame(shell)
-        actions.pack(fill="x")
-        ttk.Button(actions, text="Refresh", style="Accent.TButton", command=self.refresh).pack(side="left", padx=(0, 6))
-        for label, command in SAFE_COMMANDS:
-            ttk.Button(actions, text=label, command=lambda argv=command: self.run_command(argv)).pack(side="left", padx=(0, 5))
-        ttk.Label(shell, text="Remote writes remain behind SAM policy gates; this UI does not bypass GitHub branch protection.").pack(anchor="w", pady=(8, 0))
+        self.modules.column("detail", width=340)
+        self.modules.grid(row=1, column=0, sticky="nsew", padx=(0, 6))
+        self.output = tk.Text(page, wrap="word", bg="#101214", fg="#E8E8E2",
+                              insertbackground="#FFD400", relief="flat", padx=10,
+                              pady=10, font=("Consolas", 9), state="disabled")
+        self.output.grid(row=1, column=1, sticky="nsew", padx=(6, 0))
+        actions = ttk.Frame(page)
+        actions.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(9, 0))
+        ttk.Button(actions, text="Refresh local model", style="Accent.TButton",
+                   command=self.refresh_local).pack(side="left", padx=(0, 6))
+        for label, argv in SAFE_COMMANDS:
+            ttk.Button(actions, text=label,
+                       command=lambda args=argv: self.run_command(args)).pack(side="left", padx=(0, 5))
+        self.tabs.add(page, text="Overview")
+
+    def _build_collection_tab(self, kind: str, title: str, columns: tuple[str, ...]) -> None:
+        page = ttk.Frame(self.tabs, padding=10)
+        page.rowconfigure(1, weight=1)
+        page.columnconfigure(0, weight=1)
+        toolbar = ttk.Frame(page)
+        toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        label = "Refresh fleet sample" if kind == "fleet" else f"Refresh {title.lower()} sample"
+        ttk.Button(toolbar, text=label, style="Accent.TButton",
+                   command=lambda key=kind: self.load_collection(key)).pack(side="left")
+        ttk.Label(toolbar, text="First-page sample · unavailable permissions remain explicit",
+                  style="Muted.TLabel").pack(side="left", padx=12)
+        tree = ttk.Treeview(page, columns=columns, show="headings")
+        headings = {
+            "repository": "REPOSITORY", "name": "NAME", "branch": "DEFAULT BRANCH",
+            "open_prs": "OPEN PRS", "failed_runs": "FAILED RUNS", "archived": "ARCHIVED",
+            "number": "NUMBER", "title": "TITLE", "state": "STATE", "draft": "DRAFT",
+            "updated": "UPDATED", "id": "RUN ID", "workflow": "WORKFLOW",
+            "status": "STATUS", "conclusion": "CONCLUSION", "tag": "TAG",
+            "published": "PUBLISHED", "sha": "COMMIT SHA", "protected": "PROTECTED",
+        }
+        for column in columns:
+            tree.heading(column, text=headings.get(column, column.upper()))
+            tree.column(column, width=150, minwidth=90, stretch=True)
+        if "title" in columns or "name" in columns or "workflow" in columns:
+            for column in ("title", "name", "workflow"):
+                if column in columns:
+                    tree.column(column, width=330, minwidth=180)
+        tree.grid(row=1, column=0, sticky="nsew")
+        ybar = ttk.Scrollbar(page, orient="vertical", command=tree.yview)
+        ybar.grid(row=1, column=1, sticky="ns")
+        tree.configure(yscrollcommand=ybar.set)
+        self._tables[kind] = tree
+        self.tabs.add(page, text=title)
+
+    def _build_audit_tab(self) -> None:
+        page = ttk.Frame(self.tabs, padding=10)
+        page.rowconfigure(1, weight=1)
+        page.columnconfigure(0, weight=1)
+        toolbar = ttk.Frame(page)
+        toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        ttk.Button(toolbar, text="Local repository audit", style="Accent.TButton",
+                   command=self.load_local_audit).pack(side="left", padx=(0, 6))
+        ttk.Button(toolbar, text="Resource accounting",
+                   command=self.load_resource_report).pack(side="left")
+        self.audit_output = tk.Text(page, wrap="word", bg="#101214", fg="#E8E8E2",
+                                    insertbackground="#FFD400", relief="flat", padx=10,
+                                    pady=10, font=("Consolas", 9), state="disabled")
+        self.audit_output.grid(row=1, column=0, sticky="nsew")
+        self.tabs.add(page, text="Audit / Resources")
+
+    def _build_operations_tab(self) -> None:
+        page = ttk.Frame(self.tabs, padding=14)
+        page.columnconfigure(0, weight=1)
+        ttk.Label(page, text="MERGE POLICY / GUARDED OPERATIONS", style="Signal.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(page, text="Dry-run evaluates the current allow-list and policy without requesting merges.").grid(row=1, column=0, sticky="w", pady=(8, 0))
+        buttons = ttk.Frame(page)
+        buttons.grid(row=2, column=0, sticky="w", pady=12)
+        ttk.Button(buttons, text="Run fleet dry-run", style="Accent.TButton",
+                   command=self.load_queue_dry_run).pack(side="left", padx=(0, 8))
+        ttk.Button(buttons, text="Request eligible auto-merge",
+                   command=self.request_auto_merge).pack(side="left")
+        self.operation_output = tk.Text(page, wrap="word", bg="#101214", fg="#E8E8E2",
+                                        insertbackground="#FFD400", relief="flat", padx=10,
+                                        pady=10, font=("Consolas", 9), height=18, state="disabled")
+        self.operation_output.grid(row=3, column=0, sticky="nsew")
+        page.rowconfigure(3, weight=1)
+        ttk.Label(page, text="The request still follows the existing SAM actuator; GitHub branch protection and required checks remain authoritative.",
+                  style="Muted.TLabel").grid(row=4, column=0, sticky="w", pady=(8, 0))
+        self.tabs.add(page, text="Operations")
+
+    def _selected_repo(self) -> str | None:
+        value = self.repo_var.get()
+        return None if value == "All allow-listed repositories" else value
+
+    def _set_text(self, widget: tk.Text, value: str) -> None:
+        widget.configure(state="normal")
+        widget.delete("1.0", "end")
+        widget.insert("1.0", value)
+        widget.configure(state="disabled")
 
     def _show(self, value: str) -> None:
-        self.output.configure(state="normal")
-        self.output.delete("1.0", "end")
-        self.output.insert("1.0", value)
-        self.output.configure(state="disabled")
+        self._set_text(self.output, value)
 
-    def refresh(self) -> None:
+    def _start_task(self, label: str, action: Callable[[], object],
+                    renderer: Callable[[object], None] | None = None) -> None:
+        if self._busy:
+            self.state.set("BUSY · one control-plane request at a time")
+            return
+        self._busy = True
+        self.state.set(f"WORKING · {label}")
+        self.busy_text.set(f"Running: {label}")
+
+        def worker() -> None:
+            try:
+                value = action()
+                self._events.put((label, value, renderer, None))
+            except Exception as exc:
+                self._events.put((label, None, renderer, str(exc)))
+
+        threading.Thread(target=worker, name="sam-control-plane-read", daemon=True).start()
+
+    def _poll_events(self) -> None:
+        try:
+            while True:
+                label, value, renderer, error = self._events.get_nowait()
+                self._busy = False
+                self.busy_text.set("Idle")
+                if error is not None:
+                    self.state.set(f"ATTENTION · {label}")
+                    output = f"{label} failed\n\n{error}\n\nNo successful result was recorded."
+                    self._show(output)
+                    if hasattr(self, "audit_output"):
+                        self._set_text(self.audit_output, output)
+                    if hasattr(self, "operation_output"):
+                        self._set_text(self.operation_output, output)
+                    continue
+                self.state.set(f"READY · {label}")
+                if renderer is not None:
+                    renderer(value)
+        except queue.Empty:
+            pass
+        self.root.after(100, self._poll_events)
+
+    def _render_json(self, widget: tk.Text, value: object) -> None:
+        self._set_text(widget, json.dumps(value, ensure_ascii=False, indent=2, default=str))
+
+    def _render_table(self, kind: str, rows: object) -> None:
+        tree = self._tables[kind]
+        for row in tree.get_children():
+            tree.delete(row)
+        if not isinstance(rows, list):
+            rows = rows.get("repositories", []) if isinstance(rows, dict) else []
+        for index, item in enumerate(rows):
+            if not isinstance(item, dict):
+                continue
+            repo = item.get("_repository", item.get("repository", ""))
+            if kind == "fleet":
+                values = (repo, item.get("name", ""), item.get("default_branch", ""),
+                          item.get("open_prs", ""), item.get("failed_runs", ""),
+                          "yes" if item.get("archived") else "no")
+            elif kind == "pulls":
+                values = (repo, item.get("number", ""), item.get("title", ""),
+                          item.get("state", ""), "yes" if item.get("draft") else "no",
+                          item.get("updated_at", ""))
+            elif kind == "runs":
+                values = (repo, item.get("id", ""), item.get("name", ""),
+                          item.get("status", ""), item.get("conclusion", ""),
+                          item.get("head_branch", ""))
+            elif kind == "issues":
+                values = (repo, item.get("number", ""), item.get("title", ""),
+                          item.get("state", ""), item.get("updated_at", ""))
+            elif kind == "releases":
+                values = (repo, item.get("tag_name", ""), item.get("name", ""),
+                          "yes" if item.get("draft") else "no", item.get("published_at", ""))
+            else:
+                commit = item.get("commit") if isinstance(item.get("commit"), dict) else {}
+                values = (repo, item.get("name", ""), commit.get("sha", ""),
+                          "yes" if item.get("protected") else "no")
+            tree.insert("", "end", iid=f"{kind}-{index}", values=tuple(str(value or "") for value in values))
+
+    def refresh_local(self) -> None:
         try:
             data = build_overview(ROOT)
         except Exception as exc:
@@ -123,17 +333,56 @@ class SamDesktopApp:
                        f"Remote write enabled: {data.get('remote_write_enabled', False)}"))
         self._show("\n".join(events))
 
-    def run_command(self, argv: Sequence[str]) -> None:
-        try:
-            result = subprocess.run([sys.executable, str(ROOT / "tools" / "samctl.py"), *argv],
-                                    cwd=ROOT, text=True, capture_output=True, timeout=120, check=False)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            self._show(f"Command unavailable: {exc}")
+    def load_collection(self, kind: str) -> None:
+        if kind == "fleet":
+            action = github_control.overview
+        elif kind == "branches":
+            repo = self._selected_repo()
+            if repo is None:
+                messagebox.showinfo("Choose a repository", "Branch inventory is fetched for one repository at a time.", parent=self.root)
+                return
+            action = lambda: github_control.branches_for(repo)
+        else:
+            action = lambda: github_control.all_items(kind, self._selected_repo())
+        self._start_task(f"{kind} collection", action,
+                         renderer=lambda rows, selected=kind: self._render_table(selected, rows))
+
+    def load_local_audit(self) -> None:
+        self._start_task("local audit", github_control.local_audit,
+                         renderer=lambda value: self._render_json(self.audit_output, value))
+
+    def load_resource_report(self) -> None:
+        self._start_task("resource accounting", github_control.resource_report,
+                         renderer=lambda value: self._render_json(self.audit_output, value))
+
+    def load_queue_dry_run(self) -> None:
+        self._start_task("fleet dry-run", lambda: github_control.queue("dry-run"),
+                         renderer=lambda value: self._render_json(self.operation_output, value))
+
+    def request_auto_merge(self) -> None:
+        confirmed = messagebox.askyesno(
+            "Request GitHub Auto-Merge",
+            "This requests GitHub Auto-Merge only for PRs admitted by the current SAM policy. "
+            "It does not merge immediately, bypass reviews, bypass required checks or change branch protection.\n\nContinue?",
+            parent=self.root,
+        )
+        if not confirmed:
             return
-        output = result.stdout.strip()
-        if result.stderr.strip():
-            output = (output + "\n\nSTDERR\n" + result.stderr.strip()).strip()
-        self._show(output or f"Command exited with status {result.returncode}; no output.")
+        self._start_task("auto-merge request", lambda: github_control.queue("request"),
+                         renderer=lambda value: self._render_json(self.operation_output, value))
+
+    def run_command(self, argv: Sequence[str]) -> None:
+        def run() -> object:
+            result = subprocess.run([sys.executable, str(ROOT / "tools" / "samctl.py"), *argv],
+                                    cwd=ROOT, text=True, capture_output=True,
+                                    timeout=120, check=False)
+            return {
+                "exit_code": result.returncode,
+                "stdout": result.stdout.strip(),
+                "stderr": result.stderr.strip(),
+            }
+        self._start_task("samctl " + " ".join(argv), run,
+                         renderer=lambda value: self._render_json(self.output, value))
 
     def run(self) -> None:
         self.root.mainloop()
