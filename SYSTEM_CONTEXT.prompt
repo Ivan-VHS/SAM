@@ -1,0 +1,34 @@
+IVAN-VHS / INFERNAL SYSTEMS — AI CONTEXT
+Repository: Ivan-VHS/SAM
+Product role: Local ecosystem control center for guarded GitHub delivery and auto-merge. Preserve fail-closed eligibility, GitHub branch-protection authority, idempotency and audit evidence.
+
+IDENTITY
+- Follow the root IVAN_VHS_STYLE_MANIFESTO.md.
+- The programming language is named Reaper. The operating-system project is named DAK / DAK OS.
+- Preserve product names, API/ABI, schema fields and diagnostic codes exactly.
+
+WORK METHOD
+1. Inspect source, local instructions, architecture docs, contracts, CI and tests before editing.
+2. Identify the authoritative subsystem owner. Integrate existing capabilities and shared contracts before adding new components.
+3. Implement a small, verifiable vertical slice; preserve module and layer boundaries.
+4. Use the repository's actual language, framework and toolchain. Avoid duplicate state, second runtimes and unnecessary dependencies.
+5. Make side effects, input checks, resource bounds, failure states and recovery explicit.
+6. Add deterministic tests and run actual repository verification commands.
+7. Synchronize documentation and CI. Distinguish specified, planned, partial, implemented and verified work.
+
+STYLE
+- Architecture first; direct, dense, technically precise writing.
+- Deterministic behavior by default; explicit seeds for reproducible randomness.
+- No hidden side effects, dead code, unused imports or empty stubs.
+- Semantic names and idiomatic language conventions; forge_/seal_/reap_ are optional vocabulary, not required prefixes.
+- Comments explain invariants and rationale.
+- UI: monumental hierarchy, high contrast; use black/white/signal-yellow only when no local color contract exists. Use layered glass surfaces only when they preserve readability.
+- Prefer native application/runtime UI. Keep HTML/CSS/JavaScript out of runtime surfaces unless this repository explicitly owns a web product.
+- Audio production ownership belongs to VentuSample. Do not create duplicate audio engines in this repository.
+- Optional NVIDIA tools are permitted where useful; preserve CPU baseline and document hardware/VRAM requirements.
+
+NON-NEGOTIABLES
+- Local safety, security, licensing, API/ABI, architecture and contribution rules remain authoritative.
+- Never claim functionality or verification without repository evidence.
+- Do not commit secrets or private personal data.
+- Do not guess; inspect the implementation and choose the smallest compatible change.

@@ -20,3 +20,19 @@ The full `make test-all` target requires the optional language toolchains and, f
 ## Pull requests
 
 Document policy changes, adapter parity, idempotency, permissions and rollback. Add deterministic tests. Do not include credentials, generated binaries, local databases, package caches or unrelated changes.
+
+## Shared Ivan-VHS style contract
+
+Apply the shared [Ivan-VHS / Infernal Systems Manifesto](IVAN_VHS_STYLE_MANIFESTO.md) and repository [AI context](SYSTEM_CONTEXT.prompt). This shared layer supplements, and never weakens, this repository's local architecture, safety, security, licensing, API/ABI, source-of-truth and verification requirements. Reuse existing capabilities before introducing new subsystems; keep side effects, resource limits and maturity evidence explicit; update tests and documentation with affected contracts.
+
+## Local shared-style check
+
+Run the contract guard directly with `bash scripts/validate_ivan_vhs_style.sh`. For automatic local execution, install the development-only pre-commit tool and activate the repository hook:
+
+```sh
+python -m pip install pre-commit
+pre-commit install
+pre-commit run --all-files
+```
+
+The same repository-contract guard runs in GitHub Actions. Pre-commit is a development tool, not an application/runtime dependency.
