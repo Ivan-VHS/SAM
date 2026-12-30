@@ -267,7 +267,6 @@ func TestNeuroRuntimeRejectsRedirectAndMissingRemoteCredential(t *testing.T) {
 	t.Setenv("NEURO_TEST_MISSING_TOKEN", "")
 	runtime.Endpoints[provider.ID] = NeuroEndpointConfig{
 		BaseURL: redirectServer.URL + "/v1/responses", CredentialEnv: "NEURO_TEST_MISSING_TOKEN",
-		AllowedHosts: []string{"127.0.0.1"},
 	}
 	runtime.SecretResolver = nil
 	_, err := runtime.Complete(context.Background(), runtimeRequest())
@@ -374,10 +373,9 @@ func TestNeuroRuntimeExplicitlyRejectsUnimplementedModes(t *testing.T) {
 		t.Fatalf("streaming request was not rejected explicitly: %v", err)
 	}
 	request.Route.Stream = false
-	request.Route.Modalities = []string{"text", "audio"}
-	request.Route.ArtifactRefs = []string{"local://assets/clip.wav"}
+	request.Route.Modalities = []string{"text", "image"}
 	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "does not execute") {
-		t.Fatalf("unimplemented audio mode was not rejected explicitly: %v", err)
+		t.Fatalf("multimodal request was not rejected explicitly: %v", err)
 	}
 }
 
