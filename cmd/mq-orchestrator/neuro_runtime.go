@@ -25,8 +25,8 @@ const (
 
 var neuroToolName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 
-// NeuroEndpointConfig contains endpoint metadata, never a credential value.
-// CredentialEnv is resolved only by the trusted host at execution time.
+// NeuroEndpointConfig retains legacy fields for source compatibility. Strict offline
+// mode rejects every credential, authentication and remote-host setting.
 type NeuroEndpointConfig struct {
 	BaseURL        string
 	AllowedHosts   []string
@@ -80,6 +80,8 @@ type NeuroRuntime struct {
 	Providers        []NeuroProvider
 	Endpoints        map[string]NeuroEndpointConfig
 	Client           *http.Client
+	// SecretResolver is retained only to fail closed for legacy configurations.
+	// Strict offline mode rejects a non-nil resolver and never calls it.
 	SecretResolver   func(context.Context, string) (string, error)
 	MaxResponseBytes int64
 }
@@ -193,16 +195,11 @@ func (runtime *NeuroRuntime) httpClient() (*http.Client, error) {
 	if base == nil {
 		base = &http.Client{Timeout: 0}
 	}
-	clone := *base
-	if base.Transport == nil {
-		clone.Transport = &http.Transport{Proxy: nil}
-	} else if transport, ok := base.Transport.(*http.Transport); ok {
-		localTransport := transport.Clone()
-		localTransport.Proxy = nil
-		clone.Transport = localTransport
-	} else {
+	if base.Transport != nil {
 		return nil, errors.New("custom HTTP transports are disabled by strict offline policy")
 	}
+	clone := *base
+	clone.Transport = &http.Transport{Proxy: nil}
 	clone.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
@@ -356,51 +353,17 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 	if base == "" {
 		base = "http://127.0.0.1:8765/v1/chat/completions"
 	}
-
-	suffix := ""
-	switch provider.Adapter {
-	case "openai_responses", "qwen_api":
-		suffix = "/responses"
-	case "openai_compatible", "ollama", "llama_cpp":
-		suffix = "/chat/completions"
-	case "anthropic_api":
-		suffix = "/v1/messages"
-	case "gemini_api":
-		suffix = "/v1beta/interactions"
-	default:
-		return nil, fmt.Errorf("provider adapter %q has no execution driver", provider.Adapter)
-	}
-
 	parsed, err := url.Parse(base)
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return nil, errors.New("provider URL must contain only a valid scheme, host and path")
+		return nil, errors.New("local model URL must contain only a numeric loopback host and path")
 	}
-	pathBeforeSuffix := strings.TrimRight(parsed.Path, "/")
-	fullEndpoint := strings.HasSuffix(pathBeforeSuffix, suffix) ||
-		(provider.Adapter == "gemini_api" && strings.HasSuffix(pathBeforeSuffix, "/interactions")) ||
-		(provider.Adapter == "anthropic_api" && strings.HasSuffix(pathBeforeSuffix, "/messages"))
-	if !fullEndpoint {
-		path := pathBeforeSuffix
-		switch {
-		case path == "":
-			path = suffix
-		case suffix == "/v1/messages" && strings.HasSuffix(path, "/v1"):
-			path += "/messages"
-		case suffix == "/v1beta/interactions" && strings.HasSuffix(path, "/v1beta"):
-			path += "/interactions"
-		default:
-			path += suffix
-		}
-		parsed.Path = path
-	}
-
 	if parsed.Scheme != "http" {
 		return nil, errors.New("local model endpoint must use plain HTTP on numeric loopback only")
 	}
-	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return nil, errors.New("local model endpoint cannot contain credentials, query or fragment")
-	}
-	if parsed.Path != "" && parsed.Path != "/v1" && parsed.Path != "/v1/chat/completions" {
+	path := strings.TrimRight(parsed.Path, "/")
+	if path == "" || path == "/v1" {
+		parsed.Path = "/v1/chat/completions"
+	} else if path != "/v1/chat/completions" {
 		return nil, errors.New("local model endpoint path must be /v1 or /v1/chat/completions")
 	}
 	host := strings.ToLower(parsed.Hostname())
@@ -416,165 +379,38 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 	}
 	return parsed, nil
 }
-
 func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRequest, config NeuroEndpointConfig, credential string) (map[string]any, map[string]string, error) {
+	if provider.Family != "local" || (provider.Adapter != "ollama" && provider.Adapter != "llama_cpp") {
+		return nil, nil, errors.New("remote provider request encoding is disabled in strict offline mode")
+	}
+	if credential != "" || strings.TrimSpace(config.CredentialEnv) != "" || strings.TrimSpace(config.AuthHeader) != "" ||
+		strings.TrimSpace(config.AuthScheme) != "" || strings.TrimSpace(config.APIVersion) != "" || len(config.AllowedHosts) != 0 {
+		return nil, nil, errors.New("credentials and remote provider settings are disabled in strict offline mode")
+	}
 	instructions := strings.TrimSpace(request.SystemInstruction)
-	messages := make([]NeuroChatMessage, 0, len(request.Messages))
+	messages := make([]map[string]string, 0, len(request.Messages))
 	for _, message := range request.Messages {
 		switch message.Role {
 		case "system", "developer":
-			if instructions != "" {
-				instructions += "\n\n"
-			}
+			if instructions != "" { instructions += "\n\n" }
 			instructions += message.Content
 		default:
-			messages = append(messages, message)
+			messages = append(messages, map[string]string{"role": message.Role, "content": message.Content})
 		}
 	}
 	if len(instructions) > 64_000 {
 		return nil, nil, errors.New("combined system instructions exceed 64000 characters")
 	}
-
-	headers := make(map[string]string)
-	if credential != "" {
-		header := config.AuthHeader
-		scheme := config.AuthScheme
-		if header == "" {
-			switch provider.Adapter {
-			case "anthropic_api":
-				header = "x-api-key"
-			case "gemini_api":
-				header = "x-goog-api-key"
-			default:
-				header = "Authorization"
-				if scheme == "" {
-					scheme = "Bearer"
-				}
-			}
-		}
-		if strings.ContainsAny(header, "\r\n:") || strings.ContainsAny(scheme, "\r\n") || strings.ContainsAny(credential, "\r\n") {
-			return nil, nil, errors.New("provider authentication header or value is invalid")
-		}
-		if scheme != "" {
-			headers[header] = scheme + " " + credential
-		} else {
-			headers[header] = credential
-		}
+	if instructions != "" {
+		messages = append([]map[string]string{{"role": "system", "content": instructions}}, messages...)
 	}
-	if provider.Adapter == "anthropic_api" {
-		version := config.APIVersion
-		if version == "" {
-			version = "2026-10-21"
-		}
-		headers["anthropic-version"] = version
-	}
-
-	toolSchemas := make([]map[string]any, 0, len(request.Tools))
-	for _, tool := range request.Tools {
-		var parameters any
-		if err := json.Unmarshal(tool.Parameters, &parameters); err != nil {
-			return nil, nil, fmt.Errorf("decode tool %q schema: %w", tool.Name, err)
-		}
-		switch provider.Adapter {
-		case "anthropic_api":
-			toolSchemas = append(toolSchemas, map[string]any{
-				"name": tool.Name, "description": tool.Description, "input_schema": parameters,
-			})
-		case "gemini_api":
-			toolSchemas = append(toolSchemas, map[string]any{
-				"type": "function", "name": tool.Name, "description": tool.Description, "parameters": parameters,
-			})
-		case "openai_responses", "qwen_api":
-			toolSchemas = append(toolSchemas, map[string]any{
-				"type": "function", "name": tool.Name, "description": tool.Description,
-				"parameters": parameters, "strict": false,
-			})
-		default:
-			toolSchemas = append(toolSchemas, map[string]any{
-				"type": "function", "function": map[string]any{
-					"name": tool.Name, "description": tool.Description, "parameters": parameters,
-				},
-			})
-		}
-	}
-
-	switch provider.Adapter {
-	case "openai_responses", "qwen_api":
-		input := make([]map[string]any, 0, len(messages))
-		for _, message := range messages {
-			input = append(input, map[string]any{"role": message.Role, "content": message.Content})
-		}
-		payload := map[string]any{
-			"model": provider.ModelID, "input": input,
-			"max_output_tokens": request.Route.OutputTokens, "store": false,
-		}
-		if instructions != "" {
-			payload["instructions"] = instructions
-		}
-		if len(toolSchemas) > 0 {
-			payload["tools"] = toolSchemas
-		}
-		return payload, headers, nil
-
-	case "openai_compatible", "ollama", "llama_cpp":
-		wireMessages := make([]map[string]string, 0, len(messages)+1)
-		if instructions != "" {
-			wireMessages = append(wireMessages, map[string]string{"role": "system", "content": instructions})
-		}
-		for _, message := range messages {
-			wireMessages = append(wireMessages, map[string]string{"role": message.Role, "content": message.Content})
-		}
-		payload := map[string]any{
-			"model": provider.ModelID, "messages": wireMessages,
-			"max_tokens": request.Route.OutputTokens, "stream": false,
-		}
-		if len(toolSchemas) > 0 {
-			payload["tools"] = toolSchemas
-			payload["tool_choice"] = "auto"
-		}
-		return payload, headers, nil
-
-	case "anthropic_api":
-		payload := map[string]any{
-			"model": provider.ModelID, "messages": messages,
-			"max_tokens": request.Route.OutputTokens,
-		}
-		if instructions != "" {
-			payload["system"] = instructions
-		}
-		if len(toolSchemas) > 0 {
-			payload["tools"] = toolSchemas
-		}
-		return payload, headers, nil
-
-	case "gemini_api":
-		input := make([]map[string]any, 0, len(messages))
-		for _, message := range messages {
-			stepType := "user_input"
-			if message.Role == "assistant" {
-				stepType = "model_output"
-			}
-			input = append(input, map[string]any{
-				"type": stepType,
-				"content": []map[string]string{{"type": "text", "text": message.Content}},
-			})
-		}
-		payload := map[string]any{
-			"model": provider.ModelID, "input": input, "store": false, "stream": false,
-			"generation_config": map[string]any{"max_output_tokens": request.Route.OutputTokens},
-		}
-		if instructions != "" {
-			payload["system_instruction"] = instructions
-		}
-		if len(toolSchemas) > 0 {
-			payload["tools"] = toolSchemas
-		}
-		return payload, headers, nil
-	default:
-		return nil, nil, fmt.Errorf("provider adapter %q has no request encoder", provider.Adapter)
-	}
+	return map[string]any{
+		"model": provider.ModelID,
+		"messages": messages,
+		"max_tokens": request.Route.OutputTokens,
+		"stream": false,
+	}, map[string]string{}, nil
 }
-
 func parseNeuroProviderResponse(adapter string, raw []byte) (NeuroCompletionResult, error) {
 	switch adapter {
 	case "openai_responses", "qwen_api":
