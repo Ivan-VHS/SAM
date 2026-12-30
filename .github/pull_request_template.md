@@ -30,3 +30,13 @@ What user-visible or system-level behavior changes?
 <!-- DESIGN_REVIEW_CHECKLIST:END -->
 
 See [DESIGN_REVIEW.md](../DESIGN_REVIEW.md) for the complete criteria, matrix and review protocol. For non-UI changes, set Design impact to `None` and explain briefly if the changed paths look like UI sources.
+
+## Ivan-VHS / Infernal Systems review
+
+- [ ] The shared IVAN_VHS_STYLE_MANIFESTO.md and repository SYSTEM_CONTEXT.prompt were followed.
+- [ ] Existing subsystem owners and contracts were reused before proposing new modules or parallel implementations.
+- [ ] Local architecture, safety, security, license, API/ABI and resource-bound contracts remain intact.
+- [ ] Side effects, failure paths, determinism and maturity claims are explicit and supported by evidence.
+- [ ] Tests and documentation are synchronized with the affected behavior.
+- [ ] User-facing changes preserve hierarchy, contrast, accessibility and the repository's design tokens.
+- [ ] No secrets, biometric details or unrelated personal data were added.
