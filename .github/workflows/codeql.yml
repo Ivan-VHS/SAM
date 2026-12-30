@@ -99,10 +99,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
-
-      - name: Check out repository branch
+      - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -124,11 +121,37 @@ jobs:
       - name: Initialize CodeQL for interpreted languages
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          languages: "javascript-typescript, python, actions"
+          languages: "csharp, javascript-typescript, python, c-cpp, actions"
           build-mode: none
           queries: security-extended
 
       - name: Analyze interpreted-language source and publish SARIF
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          category: "/language:interpreted"
+          category: "/language:mixed"
+
+  analyze-go:
+    name: CodeQL Go analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL for Go
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: go
+          build-mode: autobuild
+          queries: security-extended
+
+      - name: Analyze Go source code and publish SARIF results
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:go"
