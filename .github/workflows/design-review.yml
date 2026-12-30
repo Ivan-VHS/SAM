@@ -34,3 +34,16 @@ jobs:
           python3 .github/scripts/design_review_gate.py \
             --event "${GITHUB_EVENT_PATH}" \
             --files "${RUNNER_TEMP}/pr-files.txt"
+
+      - name: Self-test fail-closed UI quality gate
+        run: python3 .github/scripts/ui_quality_gate.py --self-test
+
+      - name: Enforce legacy UI and screenshot evidence policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" > "${RUNNER_TEMP}/pr-files.json"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/reviews?per_page=100" > "${RUNNER_TEMP}/pr-reviews.json"
+          : > "${RUNNER_TEMP}/empty-files.txt"
+          python3 .github/scripts/ui_quality_gate.py --event "${GITHUB_EVENT_PATH}" --files "${RUNNER_TEMP}/empty-files.txt" --metadata "${RUNNER_TEMP}/pr-files.json" --reviews "${RUNNER_TEMP}/pr-reviews.json"
