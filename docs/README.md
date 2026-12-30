@@ -8,6 +8,7 @@
 - [GitHub Workbench](GITHUB_WORKBENCH.md) — six executable read-only modules for PRs, dependencies, repository archaeology, security, release planning and GitHub files.
 
 - [Project README](../README.md) — policy, operating model, permissions and quick-start checks.
+- [Merge Control Room Experience v1](MERGE_CONTROL_ROOM_EXPERIENCE_V1.md) — selected-PR focus, evidence-first eligibility, queue presentation and host-reconciliation states.
 - [Unified Documentation and Semantics Standard](UNIFIED_DOCUMENTATION_STANDARD.md) — shared vocabulary and lossless consolidation policy.
 - [Documentation Control](DOCUMENTATION_CONTROL.md) — SAM-specific policy, adapter, fail-closed and side-effect gates.
 - [Compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless topic consolidation.
@@ -16,8 +17,8 @@
 - [GitHub Workbench — Reaper v1](GITHUB_WORKBENCH_REAPER_V1.md) — deterministic 62,208-idea matrix, resumable exports and safe Git worktree planning boundary.
 
 ## Canonical policy
-- [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.
 
+- [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.
 - [Reaper policy contract](../policy/merge_queue_policy.rpr) — canonical human-readable merge-gate rules.
 - [Machine-readable merge gate](../contracts/merge_gate.v1.json) — versioned cross-language requirements.
 

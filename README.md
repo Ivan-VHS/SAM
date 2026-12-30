@@ -53,8 +53,7 @@ By default, SAM binds only to the loopback interface at 127.0.0.1 on port 4170 a
 
 To run without opening a browser:
 
-**Explore:** [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE)
-## Repository Atlas
+**Explore:** [Merge Control Room Experience v1](docs/MERGE_CONTROL_ROOM_EXPERIENCE_V1.md) · [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
 
 A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
 
