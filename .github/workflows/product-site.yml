@@ -1,0 +1,61 @@
+name: Product site quality and GitHub Pages
+
+on:
+  pull_request:
+    paths:
+      - "product-site/**"
+      - "marketing/**"
+      - "README.md"
+      - ".github/workflows/product-site.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "product-site/**"
+      - "marketing/**"
+      - "README.md"
+      - ".github/workflows/product-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Validate product site and CRM assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run validator tests
+        run: python -m unittest discover -s marketing/tests -v
+      - name: Validate every product page and local link
+        run: python marketing/validate_product_site.py
+
+  deploy:
+    name: Publish product site
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static product site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: product-site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
