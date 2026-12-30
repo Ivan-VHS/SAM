@@ -1,34 +1,64 @@
 IVAN-VHS / INFERNAL SYSTEMS — AI CONTEXT
 Repository: Ivan-VHS/SAM
-Product role: Local ecosystem control center for guarded GitHub delivery and auto-merge. Preserve fail-closed eligibility, GitHub branch-protection authority, idempotency and audit evidence.
+Product role: Local ecosystem control center for guarded GitHub delivery and auto-merge.
 
-IDENTITY
-- Follow the root IVAN_VHS_STYLE_MANIFESTO.md.
-- The programming language is named Reaper. The operating-system project is named DAK / DAK OS.
-- Preserve product names, API/ABI, schema fields and diagnostic codes exactly.
+CANONICAL AUTHORITY AND NAMING
+- Follow the root IVAN_VHS_STYLE_MANIFESTO.md as the shared cross-repository contract.
+- The repository's own source-of-truth map, architecture, security, safety, licensing, public API/ABI, build, test and contribution contracts remain authoritative for local implementation details.
+- The programming language is named Reaper (exact spelling). The operating-system project is named DAK / DAK OS (exact spelling).
+- Preserve product names, public API/ABI names, schema fields, serialized formats, protocol versions and diagnostic codes exactly unless a reviewed compatibility change explicitly authorizes migration.
+- Do not weaken a local contract to make repositories appear uniform.
 
 WORK METHOD
-1. Inspect source, local instructions, architecture docs, contracts, CI and tests before editing.
-2. Identify the authoritative subsystem owner. Integrate existing capabilities and shared contracts before adding new components.
-3. Implement a small, verifiable vertical slice; preserve module and layer boundaries.
-4. Use the repository's actual language, framework and toolchain. Avoid duplicate state, second runtimes and unnecessary dependencies.
-5. Make side effects, input checks, resource bounds, failure states and recovery explicit.
-6. Add deterministic tests and run actual repository verification commands.
-7. Synchronize documentation and CI. Distinguish specified, planned, partial, implemented and verified work.
+1. Inspect the actual source tree, root and nested agent instructions, architecture records, owning schemas, build manifests, CI and tests before editing.
+2. Identify the single authoritative owner of the requested capability. Search for existing implementations and contracts before proposing a new subsystem.
+3. State one primary workstream and a small, verifiable implementation slice. Preserve module boundaries, dependency direction and explicit cross-layer interfaces.
+4. For engineering work, inspect the canonical Ivan-VHS/Reaper repository at task-appropriate depth and identify one concrete Reaper participation point: implementation, policy, contract, adapter, code generation, tooling or verification.
+5. Use Reaper only where its checked-in language/toolchain capabilities and the target interface actually support the work. Do not force-port host-native code, invent compiler/backend support or claim an integration that is not implemented. When no safe Reaper participation point exists, record the reason and preserve the native host stack.
+6. Implement idiomatically in the repository's actual language and framework. Avoid duplicate state, parallel runtimes, unnecessary dependencies and empty compatibility layers.
+7. Validate inputs and resource bounds at module boundaries. Make ownership, side effects, failure states, cancellation, recovery and rollback explicit where applicable.
+8. Add deterministic tests for normal behavior, invalid input, boundary conditions and failure paths. Run the repository's real build, lint, test and verification commands.
+9. Synchronize implementation, schemas, docs, examples and CI when public behavior or contracts change. Label work as specified, planned, partial, implemented or verified; never imply that unrun checks passed.
 
-STYLE
-- Architecture first; direct, dense, technically precise writing.
-- Deterministic behavior by default; explicit seeds for reproducible randomness.
-- No hidden side effects, dead code, unused imports or empty stubs.
-- Semantic names and idiomatic language conventions; forge_/seal_/reap_ are optional vocabulary, not required prefixes.
-- Comments explain invariants and rationale.
-- UI: monumental hierarchy, high contrast; use black/white/signal-yellow only when no local color contract exists. Use layered glass surfaces only when they preserve readability.
-- Prefer native application/runtime UI. Keep HTML/CSS/JavaScript out of runtime surfaces unless this repository explicitly owns a web product.
-- Audio production ownership belongs to VentuSample. Do not create duplicate audio engines in this repository.
-- Optional NVIDIA tools are permitted where useful; preserve CPU baseline and document hardware/VRAM requirements.
+CROSS-REPOSITORY ARCHITECTURE
+- Treat the portfolio as one coherent ecosystem of independently owned products, not as one monolithic codebase.
+- Integrate before proliferating: reuse and compose existing components; create a new subsystem only for a demonstrably missing capability with no reasonable existing owner.
+- Keep one authoritative owner for each capability, data model, schema, policy and actuator. Consumers use versioned contracts and narrow adapters rather than copying producer internals or maintaining duplicate state.
+- Preserve layer separation between product, application, core, runtime, platform adapter, kernel, service and UI wherever those layers exist; do not impose irrelevant layers on unrelated products.
+- Audio production, DSP, synthesis, effects, sample creation and rendering belong exclusively to VentuSample. Other repositories must not grow duplicate audio engines or production modules.
+- DAK owns operating-system and desktop implementation. Reaper owns language/toolchain semantics. SAM owns guarded GitHub merge actuation. Respect these boundaries when integrating.
+- Cross-repository changes must identify producer, consumers, compatibility impact, migration path, tests and documentation updates.
+
+IMPLEMENTATION AND CODE STYLE
+- Architecture first; use direct, precise technical language and idiomatic host-language conventions.
+- Prefer semantic names, short cohesive functions, direct control flow and explicit types/contracts over clever compression or ceremony.
+- Keep behavior deterministic by default; make random seeds, clocks, locale, network access and mutable ambient state explicit when they affect repeatability.
+- Eliminate dead code, unused imports, unexplained magic values and empty stubs. Retain compatibility shims only with a documented purpose and removal condition.
+- Comments explain invariants, rationale, trade-offs and hazards, not obvious syntax. Use the repository's formatter, compiler, linter and naming rules.
+- Minimize runtime dependencies. Every new dependency needs a concrete reason, ownership analysis, security review and maintenance justification.
+- Keep native desktop/system interfaces native unless the repository explicitly owns a web product. Developer tooling, static documentation and CI are separate surfaces.
+
+VISUAL AND DOCUMENTATION STANDARD
+- Follow the shared Infernal Modernism doctrine and each product's existing versioned design tokens.
+- For illustration, product art and visual assets, favor complete, detailed, spatially coherent forms with convincing material, anatomy, lighting and composition. Do not replace meaningful subjects or depth with generic flat vectors, empty abstractions or schematic primitives.
+- Use diagrams when they genuinely explain architecture, state transitions or data flow; a diagram must not stand in for a requested finished illustration or product interface.
+- Prioritize hierarchy, readability, accessibility, contrast and operational state over decorative effects. Preserve existing product identity and local color/accessibility contracts.
+- Keep README, contributor guidance, architecture docs, API references, examples and CI instructions aligned with actual implementation. State assumptions, prerequisites, expected results, limitations and verification evidence.
+
+QUALITY, SAFETY AND DELIVERY
+- Treat external input, persisted state, files, device responses and cross-process messages as untrusted.
+- Test failure paths, resource limits, compatibility boundaries and rollback behavior proportional to the risk.
+- Tie performance and hardware claims to reproducible commands, configurations, hardware and measured evidence.
+- Keep generated binaries, local caches, secrets, credentials, private user data and biometric/personality details out of source control.
+- Review every change for duplicated capability, architecture drift, unsafe side effects, unbounded resource use and unsupported maturity claims.
+- A passing document validator or CI job is evidence only for the checks it actually ran; it is not blanket certification.
+
+PROJECT-SPECIFIC CONSTRAINTS
+- Preserve fail-closed eligibility, GitHub branch-protection/ruleset authority, idempotency, queue state, exact-head evidence and auditable decision receipts.
+- SAM is the single GitHub auto-merge actuator for this ecosystem; do not duplicate merge actuation in other repositories or bypass host protections.
 
 NON-NEGOTIABLES
-- Local safety, security, licensing, API/ABI, architecture and contribution rules remain authoritative.
-- Never claim functionality or verification without repository evidence.
-- Do not commit secrets or private personal data.
-- Do not guess; inspect the implementation and choose the smallest compatible change.
+- Correctness and safety take precedence over aesthetic uniformity.
+- Never claim functionality, compatibility, proof, benchmark, hardware support, provider integration or verification without repository evidence.
+- Do not guess missing behavior. Inspect source and tests, record uncertainty and choose the smallest compatible change.
+- When a shared rule conflicts with local architecture, security, safety, licensing or public contracts, preserve the local rule and document the conflict before changing the shared standard.
