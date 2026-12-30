@@ -180,7 +180,7 @@ func TestNeuroRuntimeExplicitlyRejectsUnimplementedModes(t *testing.T) {
 	request.Route.Stream = false
 	request.Route.Modalities = []string{"text", "image"}
 	request.Route.ArtifactRefs = []string{"local://images/sample.png"}
-	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "does not execute") {
+	if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "image inference is disabled until a qualified local vision adapter is installed") {
 		t.Fatalf("multimodal request was not rejected until a local adapter is available: %v", err)
 	}
 }
