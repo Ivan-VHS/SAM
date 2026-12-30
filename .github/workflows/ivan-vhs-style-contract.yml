@@ -1,0 +1,20 @@
+name: Ivan-VHS Style Contract
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-shared-contract:
+    name: Verify shared style contract deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate shared contract files and references
+        shell: bash
+        run: bash scripts/validate_ivan_vhs_style.sh

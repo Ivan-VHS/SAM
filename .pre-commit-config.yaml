@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ivan-vhs-style-contract
+        name: Validate shared Ivan-VHS style contract
+        entry: bash scripts/validate_ivan_vhs_style.sh
+        language: system
+        pass_filenames: false
+        always_run: true
