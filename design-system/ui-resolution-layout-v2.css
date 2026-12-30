@@ -56,42 +56,47 @@ button, input, select, textarea { font: inherit; }
 }
 
 
-/* 16:9 / 8K geometry extension — resolution independent, overflow safe. */
+/* 16:9 workspace and 8K delivery helpers. These classes are opt-in: long documents
+   and editorial pages keep intrinsic height and normal page scrolling. */
 :root {
-  --ui-content-max: 7680px;
-  --ui-8k-canvas-width: 7680px;
-  --ui-8k-canvas-height: 4320px;
-  --ui-aspect-desktop: 16 / 9;
+  --ui-workspace-max-inline: 2560px;
+  --ui-workspace-inline-coverage: 94vw;
+  --ui-workspace-block-coverage: 90dvh;
 }
-:where(.ui-canvas-16-9, [data-layout="16:9"]) {
-  inline-size: min(100%, var(--ui-8k-canvas-width));
-  max-block-size: min(100dvh, var(--ui-8k-canvas-height));
-  aspect-ratio: var(--ui-aspect-desktop);
+:where(.ui-16x9-workspace) {
+  inline-size: min(var(--ui-workspace-inline-coverage), var(--ui-workspace-max-inline), calc(var(--ui-workspace-block-coverage) * 16 / 9));
+  max-block-size: var(--ui-workspace-block-coverage);
+  aspect-ratio: 16 / 9;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+:where(.ui-workspace-scroll) {
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
-:where(.ui-content-bound) {
-  inline-size: min(100% - 2 * var(--ui-gutter, 24px), 3840px);
-  margin-inline: auto;
+:where(.ui-modal-surface) {
+  inline-size: min(96vw, 1120px);
+  max-block-size: calc(100dvh - 2 * var(--ui-gutter));
+  overflow: auto;
+  overscroll-behavior: contain;
 }
-@media (min-width: 3840px) {
-  :root {
-    --ui-gutter: clamp(48px, 2.4vw, 184px);
-    --ui-panel-gap: clamp(24px, .75vw, 64px);
-    --ui-control-height: 52px;
-  }
+:where(.ui-workspace-grid) {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--ui-panel-gap);
+  min-inline-size: 0;
+  min-block-size: 0;
 }
-@media (min-width: 1600px) and (min-aspect-ratio: 16 / 9) {
-  :where(.ui-canvas-16-9, [data-layout="16:9"]) {
-    inline-size: min(100vw, calc(100dvh * 16 / 9), var(--ui-8k-canvas-width));
-  }
+@media (min-width: 2560px) {
+  :root { --ui-density: 1.15; --ui-gutter: clamp(48px, 2.4vw, 96px); }
+}
+@media (max-width: 1023px), (max-height: 700px) {
+  :where(.ui-16x9-workspace) { inline-size: 100%; max-block-size: none; aspect-ratio: auto; }
+  :where(.ui-workspace-grid) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  :where(.ui-canvas-16-9, [data-layout="16:9"]) {
-    inline-size: 100%;
-    max-block-size: none;
-    aspect-ratio: auto;
-  }
+  :where(.ui-workspace-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -60,7 +60,15 @@ def requires_design_review(paths: list[str], body: str) -> bool:
     return bool(explicit_ui) or any(is_ui_path(path) for path in paths)
 
 
+def defer_design_review_for_draft(pull_request: dict) -> bool:
+    """Defer human design attestation only while a PR is explicitly a draft."""
+    return pull_request.get("draft") is True
+
+
 def self_test() -> None:
+    assert defer_design_review_for_draft({"draft": True})
+    assert not defer_design_review_for_draft({"draft": False})
+    assert not defer_design_review_for_draft({})
     assert is_ui_path("desktop/workbench.py")
     assert is_ui_path("apps/desktop/main_window.cpp")
     assert is_ui_path("src/panels/settings.qml")
@@ -101,6 +109,9 @@ def main() -> int:
 
     event = json.loads(args.event.read_text(encoding="utf-8"))
     pull_request = event.get("pull_request", {})
+    if defer_design_review_for_draft(pull_request):
+        print("Draft PR: human design attestation is deferred until the PR is marked ready for review.")
+        return 0
     body = pull_request.get("body") or ""
     paths = [
         line.strip()
