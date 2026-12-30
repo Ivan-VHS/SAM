@@ -9,7 +9,8 @@ on:
   workflow_run:
     branches-ignore: [main]
     workflows:
-      - "Orchestration Contract"
+      - "SAM Ecosystem Gate"
+      - "SAM Polyglot Contracts"
     types: [completed]
   push:
     branches: [main]
@@ -18,15 +19,17 @@ on:
       - ".github/auto-merge-omega-policy.v1.json"
       - ".github/workflows/merge-conveyor.yml"
 
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: merge-conveyor-${{ github.repository }}-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.ref }}
+  group: merge-conveyor-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}
   # Preserve an in-flight merge decision; newer events must not abort shared PR-state checks.
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verified-mainline-consolidation:
@@ -46,6 +49,9 @@ jobs:
       pull-requests: write
       statuses: read
     steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out trusted mainline automation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
