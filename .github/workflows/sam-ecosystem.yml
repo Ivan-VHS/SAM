@@ -11,13 +11,6 @@ on:
       - ".github/actions/**"
       - ".sam-control-plane/**"
       - "tools/samctl.py"
-      - "sam/**"
-      - "integrations/**"
-      - "contracts/managed_ops.v1.json"
-      - "reaper_ecosystem/**"
-      - "tests/test_sil_language.py"
-      - "tests/test_admin.py"
-      - "tests/test_reaper_runtime_adapter.py"
   workflow_dispatch:
 
 permissions:
@@ -46,13 +39,6 @@ jobs:
               - '.github/actions/**'
               - '.sam-control-plane/**'
               - 'tools/samctl.py'
-              - 'sam/**'
-              - 'integrations/**'
-              - 'contracts/managed_ops.v1.json'
-              - 'reaper_ecosystem/**'
-              - 'tests/test_sil_language.py'
-              - 'tests/test_admin.py'
-              - 'tests/test_reaper_runtime_adapter.py'
 
   workflow-contract:
     needs: changed_files

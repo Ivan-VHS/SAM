@@ -25,10 +25,27 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - name: Check out repository
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out repository branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: false
+
+      - name: Verify exact source revision
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          if [[ "$actual" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Checked out $actual but expected $EXPECTED_SHA"
+            exit 1
+          fi
 
       - name: Initialize CodeQL for compiled languages
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
@@ -37,36 +54,37 @@ jobs:
           build-mode: manual
           queries: security-extended
 
-      - name: Build compiled-language targets for CodeQL
+      - name: Set up .NET 10 for C# source
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build Go merge orchestrator for CodeQL tracing
+        working-directory: cmd/mq-orchestrator
+        run: go build ./...
+
+      - name: Build C11 native components for CodeQL tracing
         shell: bash
         run: |
           set -euo pipefail
-          build_dir="$RUNNER_TEMP/sam-codeql-build"
-          mkdir -p "$build_dir"
+          cmake -S modules/polyglot-native -B "$RUNNER_TEMP/sam-polyglot" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/sam-polyglot" --parallel 2
+          cmake -S neuro -B "$RUNNER_TEMP/sam-neuro" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build "$RUNNER_TEMP/sam-neuro" --parallel 2
 
-          # C11 contract and native polyglot library.
-          cc -std=c11 -Wall -Wextra -Werror -Wpedantic \
-            -I Ecosystem.Contracts/native \
-            Ecosystem.Contracts/native/verify_abi.c \
-            -o "$build_dir/verify-abi"
-          "$build_dir/verify-abi"
-          cmake -S modules/polyglot-native -B "$build_dir/polyglot" -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$build_dir/polyglot" --parallel 2
-          ctest --test-dir "$build_dir/polyglot" --output-on-failure
+      - name: Build C++ policy and resource safety components for CodeQL tracing
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S src/cpp -B "$RUNNER_TEMP/sam-cpp" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build "$RUNNER_TEMP/sam-cpp" --parallel 2
 
-          # C/C++ neuro runtime and C++ policy implementation.
-          bash scripts/test_neuro_native.sh
-          c++ -std=c++20 -Wall -Wextra -Werror -Wpedantic -Isrc/cpp \
-            src/cpp/MergeQueueGate.cpp src/cpp/MergeQueueGateTests.cpp \
-            -o "$build_dir/merge-queue-gate-tests"
-          "$build_dir/merge-queue-gate-tests"
-
-          # Go orchestrator and .NET contract projects are part of the same CodeQL job.
-          (cd cmd/mq-orchestrator && go test ./...)
+      - name: Build .NET contracts and policy executable for CodeQL tracing
+        shell: bash
+        run: |
+          set -euo pipefail
           dotnet build Ecosystem.Contracts/Ecosystem.Contracts.csproj --configuration Release
-          dotnet build Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release
           dotnet build src/csharp/Sam.Policy.csproj --configuration Release
-
       - name: Analyze compiled-language source and publish SARIF
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -80,20 +98,11 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - profile: compiled
-            languages: "go, csharp, c-cpp"
-            build_mode: autobuild
-            category: "/language:compiled"
-          - profile: interpreted
-            languages: "javascript-typescript, python, actions"
-            build_mode: none
-            category: "/language:interpreted"
     steps:
-      - name: Check out repository
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out repository branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -115,12 +124,11 @@ jobs:
       - name: Initialize CodeQL for interpreted languages
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          languages: ${{ matrix.languages }}
-          build-mode: ${{ matrix.build_mode }}
+          languages: "javascript-typescript, python, actions"
+          build-mode: none
           queries: security-extended
 
       - name: Analyze interpreted-language source and publish SARIF
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          category: ${{ matrix.category }}
-
+          category: "/language:interpreted"

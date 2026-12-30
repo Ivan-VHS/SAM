@@ -1,0 +1,54 @@
+name: SAM CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-native-contracts:
+    name: Python and native contract tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Compile Python application and test modules
+        run: python -m compileall -q sam_app.py tools tests
+
+      - name: Verify SAM repository control plane
+        run: python tools/samctl.py verify --repo .
+
+      - name: Run SAM Python tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run Ecosystem Foundation tests
+        run: python -m unittest discover -s ecosystem-foundation/tests -v
+        env:
+          PYTHONPATH: ecosystem-foundation
+
+      - name: Validate neuro contracts
+        run: python scripts/validate_neuro_contracts.py
+
+      - name: Run neuro native smoke tests
+        run: bash scripts/test_neuro_native.sh

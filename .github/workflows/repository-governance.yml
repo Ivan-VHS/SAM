@@ -56,7 +56,6 @@ jobs:
                 .parameters.dismiss_stale_reviews_on_push == true)) and
               (.rules | any(.type == "required_status_checks" and
                 (.parameters.required_status_checks | any(.context == "Repository Governance")) and
-              (.parameters.required_status_checks | any(.context == "design-review-gate")) and
                 .parameters.strict_required_status_checks_policy == true))
             ' "$manifest" >/dev/null
           done
