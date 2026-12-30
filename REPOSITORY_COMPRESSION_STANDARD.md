@@ -1,6 +1,6 @@
 # Repository Compression and Integrity Standard
 
-**Status:** Proposed baseline — pending review  
+**Status:** Active rollout proposal — pending PR merge  
 **Adoption date:** 2026-12-13  
 **Applies to:** Tracked source, contracts, documentation, tests, build assets and release records in this repository.
 
@@ -85,38 +85,34 @@ Do not add a decorative workflow, placeholder validator, false-positive linter o
 
 **Completion criterion:** fewer competing definitions, stronger traceability, preserved behavior and reproducible verification—not a smaller file count by itself.
 
-## 9. Modular Monolith Baseline (IVHS-MM v1)
+## 9. Modular-monolith target and acceptance gates
 
-This baseline standardizes architectural boundaries without prescribing a uniform language, directory tree, framework, or deployment shape. Each repository remains an independent product boundary. A modular monolith is one cohesive product and lifecycle with explicit internal modules; it is not one source file, one process, or a portfolio-wide mega-repository.
+The target is **one cohesive product core per repository, composed from explicit domain modules**. This is a modular-monolith architecture at the product boundary—not one source file, not one giant namespace, not a forced single process or binary, and not a merger of separate repositories.
 
-### 9.1 Product and build graph
+### Target topology
 
-1. `ARCHITECTURE.md` is the canonical product-level map: it names the core, domain modules, adapters, external contracts, runtime boundaries, and supported entrypoints.
-2. One repository-level orchestration path owns the supported build, verification, packaging, and publication lifecycle. Existing CMake, Make, Cargo, Gradle, language-specific, or documentation pipelines remain valid; internal targets and subprojects are allowed when they belong to the same product.
-3. A product that is primarily a research corpus, formal specification, curriculum, or handbook uses one canonical validation and publication graph. Do not invent an executable or service merely to satisfy the word “monolith”.
-4. Multiple binaries, processes, or deployable artifacts are permitted when required by privilege separation, kernel/user-space boundaries, real-time constraints, hardware access, platform packaging, or an independently justified operational lifecycle. Keep their contracts and release coordination inside the owning product boundary.
+1. **One authoritative core graph.** This repository's `ARCHITECTURE.md` is the canonical map of the product core, its domain modules and its execution/data flow. Keep one owner for each public concept, policy, schema and state transition.
+2. **Modules own behavior; surfaces adapt.** CLI, desktop, mobile, web, control-center, automation and packaging surfaces call the owning core module through an explicit local API or versioned contract. They must not grow separate implementations of core rules.
+3. **One composition path per deliverable.** Each supported delivery target has one authoritative build and test path. The root build orchestrates the modules; target-specific toolchains and platform variants remain explicit rather than being hidden behind a fake universal build.
+4. **Ports and adapters stay at the edges.** OS, hardware, filesystem, network, database, UI and third-party integrations are isolated behind narrow interfaces. Keep privilege, security, plugin, device, kernel/user-space and failure-isolation boundaries wherever the product requires them.
+5. **Cross-repository capabilities have one owner.** Consume the owning repository's versioned contract or supported integration. Do not copy another repository's engine, policy or source-of-truth implementation into this repository.
+6. **Generated surfaces are projections.** Documentation indexes, catalogs, UI metadata, language bindings and release artifacts must point back to their canonical source and have a reproducible generator before they are described as generated.
 
-### 9.2 Module and dependency rules
+### Safe consolidation sequence
 
-1. Every domain module has one declared responsibility, one owner, and a stable internal API or versioned contract.
-2. Domain dependencies form a directed graph. Avoid dependency cycles, private implementation imports, and adapters reaching around the owning core.
-3. Keep platform, UI, CLI, storage, network, and external-provider adapters at the edges. Core domain rules must not depend on presentation or transport details.
-4. Share code only when it has a real owner and removes demonstrated duplication. Do not create generic frameworks or runtime services for hypothetical reuse.
-5. Preserve security, privilege, device, kernel, real-time DSP, mathematical-evidence, and data-integrity boundaries that are intrinsic to the product.
+1. Inventory candidate duplicate modules and record their owners, callers, contracts, tests and provenance.
+2. Compare semantics before choosing the canonical implementation; similar filenames or code shape are not proof of equivalence.
+3. Move or consolidate behavior behind the canonical module API while preserving public identifiers, ABI, schemas, serialized data and observable behavior.
+4. Convert secondary implementations into thin adapters or compatibility facades; add conformance tests against the canonical behavior.
+5. Deprecate old paths with a migration note. Remove code only after references are proven absent and focused plus integration checks pass.
 
-### 9.3 One source of truth
+### Completion gates
 
-1. Each public concept, algorithm, schema, policy, or contract has one canonical source in its owning repository and domain.
-2. Generated projections identify their generator and source. Compatibility facades, snapshots, vendored files, and fixtures declare their role and provenance; they are not silently treated as competing canonical implementations.
-3. Exact duplicate files are candidates for review, not automatic deletion. Before consolidation, inspect history, semantic role, inbound references, build inclusion, licensing, generated status, and consumers.
-4. Cross-repository integrations use versioned contracts and tested adapters. They must not import or copy a peer repository's private implementation as an implicit API.
+- Every core module has one named responsibility and one canonical owner.
+- Every public contract has one authoritative definition; other copies are generated projections, adapters or explicitly versioned compatibility surfaces.
+- Product surfaces share core behavior instead of maintaining parallel business rules.
+- Each delivery target has a reproducible build/test route, and CI exercises the relevant module and integration boundaries.
+- Platform, security and process boundaries are preserved intentionally and documented.
+- The change includes an ownership map, compatibility note, exact validation results and rollback/deprecation path.
 
-### 9.4 Consolidation sequence and acceptance
-
-1. Map the product graph, module ownership, entrypoints, build targets, runtime boundaries, and consumers.
-2. Classify repeated files as canonical source, generated output, compatibility layer, snapshot, vendor material, fixture, or unresolved candidate.
-3. Select one canonical implementation only after reference and behavior checks; migrate consumers and retain a compatibility bridge where needed.
-4. Verify the root orchestration path, focused module tests, cross-module contract tests, security boundaries, and reproducible release or publication outputs.
-5. Deprecate aliases before removal and record the migration decision.
-
-**Acceptance:** one explicit product graph; one owner and canonical definition per public concept; no unexplained duplicate implementation; a reproducible repository-level verification path; and preserved product-specific behavior. Directory count or file count is not a completion metric.
+**Monolithization is complete only when competing implementations and sources of truth have been removed or explicitly bounded—not when folders have merely been moved or renamed.**
