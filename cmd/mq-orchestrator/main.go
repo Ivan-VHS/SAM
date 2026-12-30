@@ -19,7 +19,10 @@ type PR struct {
 	Title string
 }
 
-type commandRequest struct {
+const maxEvaluateRequestBytes int64 = 1 << 20
+
+type evaluateRequest struct {
+	RequestID         string   `json:"request_id"`
 	Repo              string   `json:"repo"`
 	ID                string   `json:"id"`
 	Title             string   `json:"title"`
@@ -35,10 +38,11 @@ type commandRequest struct {
 }
 
 type commandResult struct {
-	Schema   string                    `json:"schema"`
-	OK       bool                      `json:"ok"`
-	Decision *mergegate.GateDecision   `json:"decision,omitempty"`
-	Error    *string                   `json:"error,omitempty"`
+	Schema   string                `json:"schema"`
+	OK        bool                  `json:"ok"`
+	RequestID string                `json:"request_id,omitempty"`
+	Decision *mergegate.GateDecision `json:"decision,omitempty"`
+	Error    *string               `json:"error,omitempty"`
 }
 
 func writeCommandResult(output io.Writer, result commandResult) {
@@ -50,53 +54,41 @@ func writeCommandResult(output io.Writer, result commandResult) {
 // evaluateCommand validates one JSON snapshot, delegates eligibility to the
 // canonical pure merge gate, and emits a versioned machine-readable decision.
 func evaluateCommand(input io.Reader, output io.Writer) int {
-	decoder := json.NewDecoder(io.LimitReader(input, 1<<20))
+	if input == nil || output == nil {
+		return 2
+	}
+	limited := &io.LimitedReader{R: input, N: maxEvaluateRequestBytes + 1}
+	decoder := json.NewDecoder(limited)
 	decoder.DisallowUnknownFields()
 
 	var request commandRequest
 	if err := decoder.Decode(&request); err != nil {
-		message := "invalid request: " + err.Error()
-		writeCommandResult(output, commandResult{
-			Schema: mergeDecisionSchema,
-			OK:     false,
-			Error:  &message,
-		})
-		return 2
+		if limited.N == 0 {
+			return writeCommandError(output, "", "request exceeds the 1 MiB limit")
+		}
+		return writeCommandError(output, "", fmt.Sprintf("invalid request: %v", err))
 	}
 
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
-		message := "invalid request: exactly one JSON object is required"
-		if err != nil {
-			message = "invalid request: " + err.Error()
+		if err == nil {
+			return writeCommandError(output, request.RequestID, "request must contain exactly one JSON object")
 		}
-		writeCommandResult(output, commandResult{
-			Schema: mergeDecisionSchema,
-			OK:     false,
-			Error:  &message,
-		})
-		return 2
+		return writeCommandError(output, request.RequestID, fmt.Sprintf("invalid trailing data: %v", err))
 	}
 
+	if limited.N == 0 {
+		return writeCommandError(output, request.RequestID, "request exceeds the 1 MiB limit")
+	}
+	if len(request.RequestID) > 128 || strings.IndexFunc(request.RequestID, func(r rune) bool {
+		return r < 0x20 || r == 0x7f
+	}) >= 0 {
+		return writeCommandError(output, "", "request_id must contain at most 128 printable bytes")
+	}
 	if strings.TrimSpace(request.Repo) == "" ||
 		strings.TrimSpace(request.ID) == "" ||
 		strings.TrimSpace(request.Title) == "" {
-		message := "repo, id and title must be non-empty strings"
-		writeCommandResult(output, commandResult{
-			Schema: mergeDecisionSchema,
-			OK:     false,
-			Error:  &message,
-		})
-		return 2
-	}
-	if request.Approvals < 0 || request.RequiredApprovals < 0 {
-		message := "approval counts cannot be negative"
-		writeCommandResult(output, commandResult{
-			Schema: mergeDecisionSchema,
-			OK:     false,
-			Error:  &message,
-		})
-		return 2
+		return writeCommandError(output, request.RequestID, "repo, id and title are required")
 	}
 
 	decision := mergegate.EvaluateCanQueue(mergegate.PullRequest{
@@ -113,9 +105,11 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 		AutoMergeIntent:   request.AutoMergeIntent,
 		Labels:            request.Labels,
 	})
-	writeCommandResult(output, commandResult{
-		Schema:   mergeDecisionSchema,
-		OK:       true,
+
+	result := commandResult{
+		Schema:    "sam.merge-decision.v1",
+		OK:        true,
+		RequestID: request.RequestID,
 		Decision: &decision,
 	})
 	if !decision.Allowed {
@@ -124,11 +118,27 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	return 0
 }
 
+func writeCommandError(output io.Writer, requestID, message string) int {
+	result := commandResult{
+		Schema:    "sam.merge-decision.v1",
+		OK:        false,
+		RequestID: requestID,
+		Error:  &message,
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 2
+	}
+	return 2
+}
+
 // BisectBatch isolates one failing item when testFn is monotonic for queue prefixes.
 // It returns an error instead of guessing when the input or oracle is invalid.
 func BisectBatch(prs []PR, testFn func(batch []PR) bool) (*PR, int, error) {
 	if testFn == nil {
 		return nil, 0, errors.New("test function is required")
+	}
+	if len(prs) > 4096 {
+		return nil, 0, errors.New("bisection batch exceeds the 4096-PR limit")
 	}
 	if len(prs) == 0 {
 		return nil, 0, nil
