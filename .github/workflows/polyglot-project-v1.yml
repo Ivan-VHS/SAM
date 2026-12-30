@@ -1,0 +1,77 @@
+name: VHS Polyglot Project Contract
+
+on:
+  push:
+    paths:
+      - "polyglot/project.v1.json"
+      - ".github/workflows/polyglot-project-v1.yml"
+  pull_request:
+    paths:
+      - "polyglot/project.v1.json"
+      - ".github/workflows/polyglot-project-v1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate language ownership and runtime policy
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("polyglot/project.v1.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data.get("schema") == "vhs.polyglot-project.v1"
+          assert data.get("repository") == os.environ["GITHUB_REPOSITORY"]
+
+          runtime = data["runtime"]
+          assert runtime["execution"] == "on-demand"
+          assert runtime["auto_install_toolchains"] is False
+          assert runtime["always_on_processes"] is False
+          assert runtime["shell"] is False
+          assert runtime["unknown_toolchain"] == "blocked"
+          assert 1 <= runtime["max_parallel_tasks"] <= 32
+
+          allowed_maturity = {
+              "implemented", "partial", "adapter", "specification",
+              "documentation", "tooling-only", "archival", "observed"
+          }
+          languages = data["languages"]
+          language_ids = [item["id"] for item in languages]
+          assert language_ids and len(language_ids) == len(set(language_ids))
+          assert all(item["maturity"] in allowed_maturity for item in languages)
+          assert all(isinstance(item["role"], str) and item["role"] for item in languages)
+
+          interop = data["interop"]
+          interop_ids = [item["id"] for item in interop]
+          assert len(interop_ids) == len(set(interop_ids))
+          allowed_status = {
+              "implemented", "contracted", "planned", "metadata-only", "not-applicable"
+          }
+          assert all(item["status"] in allowed_status for item in interop)
+
+          tasks = data["tasks"]
+          task_ids = [item["id"] for item in tasks]
+          assert len(task_ids) == len(set(task_ids))
+          task_id_set = set(task_ids)
+          language_set = set(language_ids)
+          for task in tasks:
+              assert task["language"] in language_set
+              assert isinstance(task["argv"], list) and task["argv"]
+              assert all(isinstance(arg, str) and arg for arg in task["argv"])
+              dependencies = task.get("depends_on", [])
+              assert len(dependencies) == len(set(dependencies))
+              assert set(dependencies) <= task_id_set
+
+          print(f"Validated {len(languages)} language surfaces, {len(interop)} interop contracts and {len(tasks)} task nodes.")
+          PY

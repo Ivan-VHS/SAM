@@ -1,0 +1,183 @@
+{
+  "schema": "vhs.polyglot-project.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "languages": [
+    {
+      "id": "reaper",
+      "role": "Canonical human-readable merge-queue policy declaration",
+      "maturity": "specification",
+      "extensions": [
+        ".rpr"
+      ],
+      "execution": "policy-check-only"
+    },
+    {
+      "id": "typescript",
+      "role": "Merge-gate decisions, neuro-router and speculative queue planning",
+      "maturity": "implemented",
+      "extensions": [
+        ".ts"
+      ],
+      "execution": "node-host"
+    },
+    {
+      "id": "go",
+      "role": "Queue orchestration, batch planning and memory-ledger operations",
+      "maturity": "implemented",
+      "extensions": [
+        ".go"
+      ],
+      "execution": "go-runtime"
+    },
+    {
+      "id": "bash",
+      "role": "Explicit GitHub CLI fleet adapter and approved auto-merge request path",
+      "maturity": "implemented",
+      "extensions": [
+        ".sh"
+      ],
+      "execution": "process-boundary"
+    },
+    {
+      "id": "php",
+      "role": "Webhook eligibility arbiter",
+      "maturity": "implemented",
+      "extensions": [
+        ".php"
+      ],
+      "execution": "php-runtime"
+    },
+    {
+      "id": "lua",
+      "role": "Bounded token-bucket rate limiter",
+      "maturity": "implemented",
+      "extensions": [
+        ".lua"
+      ],
+      "execution": "lua-runtime"
+    },
+    {
+      "id": "erlang",
+      "role": "Isolated merge-slot worker",
+      "maturity": "implemented",
+      "extensions": [
+        ".erl"
+      ],
+      "execution": "beam-runtime"
+    },
+    {
+      "id": "sql",
+      "role": "Repository target registry and idempotent merge-attempt state",
+      "maturity": "implemented",
+      "extensions": [
+        ".sql"
+      ],
+      "execution": "database-contract"
+    },
+    {
+      "id": "csharp",
+      "role": "Risk classification and human-review gate",
+      "maturity": "partial",
+      "extensions": [
+        ".cs"
+      ],
+      "execution": "dotnet-runtime"
+    },
+    {
+      "id": "cpp",
+      "role": "Native policy-parity implementation and deterministic tests",
+      "maturity": "partial",
+      "extensions": [
+        ".cpp",
+        ".hpp"
+      ],
+      "execution": "native-cpp-toolchain"
+    },
+    {
+      "id": "rust",
+      "role": "Reverse dependency closure and queue-admission adapter",
+      "maturity": "partial",
+      "extensions": [
+        ".rs"
+      ],
+      "execution": "rust-runtime"
+    },
+    {
+      "id": "kotlin",
+      "role": "Pull-request lifecycle and evidence state machine",
+      "maturity": "partial",
+      "extensions": [
+        ".kt",
+        ".kts"
+      ],
+      "execution": "kotlin-runtime"
+    },
+    {
+      "id": "swift",
+      "role": "Repository methods and evidence evaluator",
+      "maturity": "partial",
+      "extensions": [
+        ".swift"
+      ],
+      "execution": "swift-runtime"
+    },
+    {
+      "id": "haskell",
+      "role": "Pure queue-eligibility function",
+      "maturity": "partial",
+      "extensions": [
+        ".hs"
+      ],
+      "execution": "haskell-runtime"
+    },
+    {
+      "id": "zig",
+      "role": "Fixed-capacity speculative slot state machine",
+      "maturity": "partial",
+      "extensions": [
+        ".zig"
+      ],
+      "execution": "zig-toolchain"
+    },
+    {
+      "id": "malbolge",
+      "role": "Archival educational sentinel checked statically only",
+      "maturity": "archival",
+      "extensions": [
+        ".mb"
+      ],
+      "execution": "static-validation-only"
+    }
+  ],
+  "interop": [
+    {
+      "id": "ivhs-polyglot-abi-v1",
+      "status": "implemented",
+      "purpose": "C ABI for native module adapters; no universal runtime guarantee",
+      "authority": "SAM local host"
+    },
+    {
+      "id": "merge-gate-v1",
+      "status": "implemented",
+      "purpose": "Shared fail-closed decision contract across language adapters",
+      "authority": "Reaper policy plus SAM conformance"
+    },
+    {
+      "id": "github-cli-adapter",
+      "status": "implemented",
+      "purpose": "Only explicitly configured network side-effect boundary; requests auto-merge without bypass",
+      "authority": "SAM allow-list and host credentials"
+    }
+  ],
+  "runtime": {
+    "execution": "on-demand",
+    "max_parallel_tasks": 12,
+    "auto_install_toolchains": false,
+    "always_on_processes": false,
+    "shell": false,
+    "unknown_toolchain": "blocked",
+    "source_container": "vhs.loom.v1"
+  },
+  "tasks": []
+}
