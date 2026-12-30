@@ -1,0 +1,100 @@
+{
+  "schema": "sam.dind-motion-release-gate.v1",
+  "version": 1,
+  "owner": "Ivan-VHS/SAM",
+  "consumer": "Ivan-VHS/DIND",
+  "status": "specified-not-connected-to-dind-release-pipeline",
+  "decision": "fail-closed",
+  "required_evidence": [
+    {
+      "id": "project-contract",
+      "description": "dind.motion-project.v1 schema validation",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "python-tests",
+      "description": "Motion Studio Python unit and CLI tests",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "native-tests",
+      "description": "C11 ABI contract build and CTest suite",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "frame-sequence",
+      "description": "Every expected frame exists, decodes, has the requested dimensions and valid bit depth",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "frame-qa",
+      "description": "No missing/duplicate/empty frames; per-frame integrity and supplied-rig QA findings recorded",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "video-stream",
+      "description": "FFprobe confirms expected codec, dimensions, frame rate, duration and frame count",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "artifact-digest",
+      "description": "SHA-256 and byte size for final delivery",
+      "producer": "DIND",
+      "required": true
+    },
+    {
+      "id": "renderer-provenance",
+      "description": "Blender/FFmpeg/FFprobe version, render engine, settings and hardware evidence",
+      "producer": "DIND/Pytyliki/OPlague",
+      "required": true
+    }
+  ],
+  "evidence_status": [
+    "not-run",
+    "passed",
+    "failed",
+    "inconclusive",
+    "not-applicable"
+  ],
+  "rules": {
+    "missing_or_stale_evidence": "block",
+    "inconclusive_evidence": "block",
+    "failed_required_evidence": "block",
+    "not_applicable_requires_documented_exception": "block-until-reviewed",
+    "evidence_binds_to": {
+      "project_sha256": true,
+      "render_job_id": true,
+      "source_revision": true
+    },
+    "rerender_invalidates_prior_delivery_evidence": true
+  },
+  "prohibited_actions": [
+    "bypass-required-checks",
+    "weaken-branch-protection",
+    "claim-render-success-from-plan-only",
+    "claim-anatomical-perfection-from-metadata-only",
+    "immediate-merge",
+    "automatic-merge-without-host-reconciliation"
+  ],
+  "output": {
+    "schema": "sam.dind-motion-release-receipt.v1",
+    "states": [
+      "blocked",
+      "eligible-for-human-review",
+      "accepted-by-host",
+      "merged"
+    ],
+    "note": "eligible-for-human-review is not the same as accepted-by-host or merged"
+  },
+  "integration": {
+    "future_hook": "DIND publishes signed/hashed render receipt and SAM consumes it through a reviewed least-privilege adapter",
+    "current_connection": "none",
+    "merge_authority": "GitHub protected branch and SAM's existing host actuator"
+  }
+}
