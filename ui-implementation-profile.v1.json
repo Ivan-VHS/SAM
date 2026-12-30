@@ -3,20 +3,21 @@
   "version": "1.0.0",
   "repository": "Ivan-VHS/SAM",
   "product": "SAM Gatehouse Merge Control Plane",
-  "status": "existing-read-only-web-workbench",
-  "primary_surface": "sam_app.py + ui/index.html (local read-only eligibility fixture viewer); CLI remains primary product interface",
+  "status": "existing-native-ui-partial",
+  "primary_surface": "sam_app.py (Tk/ttk native Control Center) + tools/samctl.py (canonical command parser)",
   "renderer": {
-    "framework": "Python CLI + local static browser workbench; Textual TUI optional proposal",
-    "language": "Python and TypeScript/JavaScript adapters",
-    "platform": "Local terminal and loopback-only browser",
+    "framework": "Python Tk/ttk native desktop shell",
+    "language": "Python desktop/CLI adapters over the Go application and policy services; Reaper policy contracts",
+    "platform": "Local desktop and terminal; remote GitHub inventory/actions through the guarded SAM service layer",
     "maturity": "implemented-partial"
   },
   "supporting_stack": [
     "Python",
-    "TypeScript conformance adapter",
-    "local-only HTTP server",
-    "JSON fixtures",
-    "Reaper UI/policy DSL"
+    "Tk/ttk",
+    "Go application services",
+    "samctl canonical argparse command set",
+    "GitHub API service and sole guarded actuator",
+    "versioned merge-gate contracts and decision receipts"
   ],
   "shared_contracts": [
     "Ivan-VHS/Reaper:docs/UI_ECOSYSTEM_REWORK_V1.md",
@@ -45,19 +46,23 @@
     "host auto-merge reconciliation"
   ],
   "guardrails": [
-    "The browser Control Room remains read-only and fixture-driven.",
-    "The sole production actuator requests GitHub auto-merge; it never force-merges or bypasses protection.",
-    "A request accepted by GitHub is not a completed merge.",
-    "Stale or missing reviews/checks fail closed."
+    "The native Control Center and CLI call the same application services.",
+    "The command workbench passes argument arrays without shell=True; the samctl parser remains authoritative.",
+    "Remote auto-merge requests require explicit UI confirmation and the CLI confirmation gate.",
+    "The actuator never force-merges or bypasses GitHub branch protection.",
+    "Stale or missing reviews/checks, unknown host state and ambiguous evidence fail closed."
   ],
   "next_steps": [
-    "Keep CLI as the primary entry point and improve command help, reason output and receipt formatting.",
-    "Only add an optional Textual TUI if the existing CLI workflows justify it; do not add a second merge controller.",
-    "Keep local web fixtures isolated from authenticated GitHub actions."
+    "Replace the hard-coded desktop action subset with a generated command registry derived from the samctl parser.",
+    "Add typed parameter forms for admin retirement, language lifecycle and integration compilation.",
+    "Expose queue plans, merge-gate explanations, reconciliation and decision receipts as first-class native pages.",
+    "Keep remote writes previewed, explicitly confirmed and backed by an observed completion receipt."
   ],
   "validation": [
-    "Run policy and cross-language conformance vectors.",
-    "Test loopback-only server binding and path traversal rejection.",
-    "Test stale evidence, missing reviews, unknown host state and queued-but-not-merged outcomes."
+    "Run Python unit tests and command-parser tests.",
+    "Smoke-test the native Tk Control Center and command workbench without a browser/server.",
+    "Test command quoting, invalid arguments, timeout, cancellation and non-zero exit output.",
+    "Test that remote requests require confirmation and never bypass branch protection.",
+    "Verify stale evidence and queued-but-not-merged states remain distinct."
   ]
 }
