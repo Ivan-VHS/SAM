@@ -17,6 +17,7 @@
 - [Machine-readable rollout contract](../contracts/ecosystem_rollout.v1.json) and [schema](../contracts/ecosystem_rollout.v1.schema.json) — versioned policy enforced by `make validate-rollout` and `make test-rollout`.
 
 ## Canonical policy
+- [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.
 
 - [MoonTreach legacy adoption](LEGACY_MOONTREACH_ADOPTION_V1.md) — historical graph-driven queue and CI-mediation concepts reconciled with SAM's current merge gate and speculative queue.
 - [Reaper policy contract](../policy/merge_queue_policy.rpr) — canonical human-readable merge-gate rules.
