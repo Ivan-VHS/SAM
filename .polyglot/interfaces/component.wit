@@ -1,0 +1,20 @@
+package ivhs:polyglot-fabric@1.0.0;
+
+interface component {
+  record execution-context {
+    component-id: string,
+    correlation-id: string,
+  }
+
+  record component-result {
+    status: string,
+    artifact: option<string>,
+    message: string,
+  }
+
+  run: func(context: execution-context, input: list<u8>) -> result<component-result, string>;
+}
+
+world polyglot-component {
+  export component;
+}

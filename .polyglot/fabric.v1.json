@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "name": "Polyglot Fabric",
+  "release": "1.0.0-bootstrap",
+  "language_manifest": ".github/language-engineering.v1.json",
+  "source_format": {
+    "extension": ".poly",
+    "section_header": "%%[language=<manifest language or alias> id=<component-id> depends=<id,id> mode=native|wasm]",
+    "section_end": "%%[end]",
+    "default_mode": "native"
+  },
+  "backends": {
+    "native": {
+      "enabled": true,
+      "abi": "host ABI with explicit C ABI/FFI adapters",
+      "description": "Native components are compiled by registered toolchain adapters."
+    },
+    "wasm": {
+      "enabled": true,
+      "abi": "WASI and WIT component contract",
+      "description": "WASM components require an installed target toolchain and an explicit adapter."
+    }
+  },
+  "execution": {
+    "strategy": "parallel-dag",
+    "max_workers": 0,
+    "fail_fast": true,
+    "isolate_processes": true
+  },
+  "artifact": {
+    "format": "polyglot-component-bundle",
+    "linking": "adapter-driven",
+    "source_retention": true,
+    "claim_single_executable_only_when_linker_adapter_is_registered": true
+  },
+  "adapters": {
+    "c": {
+      "aliases": ["C11", "C17", "C11/C17", "C"],
+      "native": ["cc", "-c", "{source}", "-o", "{output}"],
+      "wasm": ["clang", "--target=wasm32-wasi", "-c", "{source}", "-o", "{output}"]
+    },
+    "c++": {
+      "aliases": ["C++20", "C++ interoperability", "C++"],
+      "native": ["c++", "-c", "{source}", "-o", "{output}"],
+      "wasm": ["clang++", "--target=wasm32-wasi", "-c", "{source}", "-o", "{output}"]
+    },
+    "rust": {
+      "native": ["rustc", "--crate-type", "lib", "--emit=obj", "-o", "{output}", "{source}"],
+      "wasm": ["rustc", "--crate-type", "cdylib", "--target", "wasm32-wasip1", "-o", "{output}", "{source}"]
+    },
+    "swift": {
+      "native": ["swiftc", "-emit-object", "-o", "{output}", "{source}"]
+    },
+    "assembly": {
+      "aliases": ["ASM", "Assembler"],
+      "native": ["cc", "-c", "{source}", "-o", "{output}"],
+      "wasm": ["clang", "--target=wasm32-wasi", "-c", "{source}", "-o", "{output}"]
+    },
+    "zig": {
+      "native": ["zig", "build-obj", "{source}", "-femit-bin={output}"]
+    }
+  }
+}
