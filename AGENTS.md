@@ -17,17 +17,3 @@ Reaper is the canonical readable policy and language-semantics owner. SAM consum
 ## Cross-repository code standard
 
 Follow the [Reaper Ecosystem Repository Integration v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/ECOSYSTEM_REPOSITORY_INTEGRATION_V1.md) and [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md). Preserve each language's idioms, APIs, serialization and tests. Do not mass-format, mass-rename or add production language controllers solely for uniformity.
-
-## Continuity doctrine (mandatory)
-
-The [Continuity Doctrine v1](docs/CONTINUITY_DOCTRINE_V1.md) is normative for this repository. **C001–C100 are mandatory**: every control must be classified truthfully in the evidence ledger, with executable verification assigned before a control is claimed as partial or implemented. A planned control is not evidence of implementation; do not promote its status without a passing check and traceable evidence.
-
-
-## Language and administration boundaries
-
-- **Reaper** remains the canonical readable policy language. SAM uses the immutable upstream runtime pin declared in `sam/reaper.py`; do not describe the SAM adapter as a bundled or self-hosted Reaper compiler.
-- **SAM Integration Language (SIL, `.sil`)** is declarative integration metadata only. It may not execute shell commands, interpolate environment variables, load arbitrary modules, or store credentials. Write declarations require idempotency and explicit confirmation.
-- `contracts/managed_ops.v1.json` is a SAM-owned metadata registry. Retiring an entry changes that record and adds an audit event; it does not delete a workflow or change a live GitHub check.
-- Local artifact cleanup may touch only regular files under `.sam-cache/`, `.sam-generated/` and `.sam-logs/`. Dry-run is the default; applying requires the exact `CLEAN-SAM` token.
-- The isolated runtime at `.sam-runtime/reaper/` has its own separately confirmed uninstall operation. Never include it in generic cleanup.
-- Never remove or rewrite GitHub branch protection, rulesets, required checks, approvals, external tools, source files or workflow definitions through local cleanup commands.

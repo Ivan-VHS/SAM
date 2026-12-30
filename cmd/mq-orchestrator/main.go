@@ -1,17 +1,15 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
 )
-
-const mergeDecisionSchema = "sam.merge-decision.v1"
 
 type PR struct {
 	Repo  string
@@ -19,10 +17,7 @@ type PR struct {
 	Title string
 }
 
-const maxEvaluateRequestBytes int64 = 1 << 20
-
 type evaluateRequest struct {
-	RequestID         string   `json:"request_id"`
 	Repo              string   `json:"repo"`
 	ID                string   `json:"id"`
 	Title             string   `json:"title"`
@@ -39,56 +34,35 @@ type evaluateRequest struct {
 
 type commandResult struct {
 	Schema   string                `json:"schema"`
-	OK        bool                  `json:"ok"`
-	RequestID string                `json:"request_id,omitempty"`
+	OK       bool                  `json:"ok"`
 	Decision *mergegate.GateDecision `json:"decision,omitempty"`
 	Error    *string               `json:"error,omitempty"`
 }
 
-func writeCommandResult(output io.Writer, result commandResult) {
-	encoder := json.NewEncoder(output)
-	encoder.SetEscapeHTML(false)
-	_ = encoder.Encode(result)
-}
-
-// evaluateCommand validates one JSON snapshot, delegates eligibility to the
-// canonical pure merge gate, and emits a versioned machine-readable decision.
+// evaluateCommand validates one JSON snapshot and applies the canonical queue gate.
+// Invalid input and denied requests both return exit code 2; only an eligible request
+// returns zero. The JSON response distinguishes malformed input from a policy denial.
 func evaluateCommand(input io.Reader, output io.Writer) int {
-	if input == nil || output == nil {
-		return 2
-	}
-	limited := &io.LimitedReader{R: input, N: maxEvaluateRequestBytes + 1}
-	decoder := json.NewDecoder(limited)
+	decoder := json.NewDecoder(input)
 	decoder.DisallowUnknownFields()
 
-	var request commandRequest
+	var request evaluateRequest
 	if err := decoder.Decode(&request); err != nil {
-		if limited.N == 0 {
-			return writeCommandError(output, "", "request exceeds the 1 MiB limit")
-		}
-		return writeCommandError(output, "", fmt.Sprintf("invalid request: %v", err))
+		return writeCommandError(output, fmt.Sprintf("invalid request: %v", err))
 	}
 
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
 		if err == nil {
-			return writeCommandError(output, request.RequestID, "request must contain exactly one JSON object")
+			return writeCommandError(output, "request must contain exactly one JSON object")
 		}
-		return writeCommandError(output, request.RequestID, fmt.Sprintf("invalid trailing data: %v", err))
+		return writeCommandError(output, fmt.Sprintf("invalid trailing data: %v", err))
 	}
 
-	if limited.N == 0 {
-		return writeCommandError(output, request.RequestID, "request exceeds the 1 MiB limit")
-	}
-	if len(request.RequestID) > 128 || strings.IndexFunc(request.RequestID, func(r rune) bool {
-		return r < 0x20 || r == 0x7f
-	}) >= 0 {
-		return writeCommandError(output, "", "request_id must contain at most 128 printable bytes")
-	}
 	if strings.TrimSpace(request.Repo) == "" ||
 		strings.TrimSpace(request.ID) == "" ||
 		strings.TrimSpace(request.Title) == "" {
-		return writeCommandError(output, request.RequestID, "repo, id and title are required")
+		return writeCommandError(output, "repo, id and title are required")
 	}
 
 	decision := mergegate.EvaluateCanQueue(mergegate.PullRequest{
@@ -107,10 +81,12 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	})
 
 	result := commandResult{
-		Schema:    "sam.merge-decision.v1",
-		OK:        true,
-		RequestID: request.RequestID,
+		Schema:   "sam.merge-decision.v1",
+		OK:       true,
 		Decision: &decision,
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 2
 	}
 	if !decision.Allowed {
 		return 2
@@ -118,11 +94,10 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	return 0
 }
 
-func writeCommandError(output io.Writer, requestID, message string) int {
+func writeCommandError(output io.Writer, message string) int {
 	result := commandResult{
-		Schema:    "sam.merge-decision.v1",
-		OK:        false,
-		RequestID: requestID,
+		Schema: "sam.merge-decision.v1",
+		OK:     false,
 		Error:  &message,
 	}
 	if err := json.NewEncoder(output).Encode(result); err != nil {
@@ -173,5 +148,5 @@ func main() {
 		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
 		Title: "feat(queue): add speculative planner",
 	}
-	fmt.Println("SAM queue gate:", mergegate.EvaluateCanQueue(policy))
+	fmt.Printf("SAM queue gate: %+v\n", mergegate.EvaluateCanQueue(policy))
 }

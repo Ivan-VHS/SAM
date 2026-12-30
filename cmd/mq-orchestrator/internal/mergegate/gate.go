@@ -49,8 +49,7 @@ func EvaluateCanQueue(pr PullRequest) GateDecision {
 		return GateDecision{Reason: "auto-merge intent is missing"}
 	}
 	for _, label := range pr.Labels {
-		normalized := strings.ToLower(strings.TrimSpace(label))
-		if _, blocked := blockingLabels[normalized]; blocked {
+		if _, blocked := blockingLabels[strings.ToLower(label)]; blocked {
 			return GateDecision{Reason: "blocked by label: " + label}
 		}
 	}

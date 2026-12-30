@@ -98,29 +98,29 @@ while IFS= read -r repo; do
     expected_head_sha="$(jq -r '.headRefOid // ""' <<<"$pr")"
 
     if [[ "$draft" == "true" ]]; then
-      emit skip "PR #$number is a draft; skipped."
+      echo "  -> #$number is a draft; skipped."
       continue
     fi
 
     if ! jq -e --arg base "$base" 'index($base) != null' <<<"$allowed_bases" >/dev/null; then
-      emit skip "PR #$number targets unconfigured base '$base'; skipped."
+      echo "  -> #$number targets unconfigured base '$base'; skipped."
       continue
     fi
 
     if [[ "$review" != "APPROVED" ]]; then
-      emit skip "PR #$number has no approved human review; skipped."
+      echo "  -> #$number has no approved human review; skipped."
       continue
     fi
 
     if [[ -z "$expected_head_sha" ]]; then
-      emit skip "PR #$number has no current head SHA; skipped."
+      echo "  -> #$number has no current head SHA; skipped."
       continue
     fi
 
     if ! jq -e --arg label "$AUTOMERGE_LABEL" '
       any(.labels[]?; ((.name // "") | ascii_downcase) == ($label | ascii_downcase))
     ' <<<"$pr" >/dev/null; then
-      emit skip "PR #$number lacks explicit '$AUTOMERGE_LABEL' opt-in label; skipped."
+      echo "  -> #$number lacks explicit '$AUTOMERGE_LABEL' opt-in label; skipped."
       continue
     fi
 
@@ -128,13 +128,13 @@ while IFS= read -r repo; do
       any(.labels[]?; ((.name // "") | ascii_downcase) as $name
         | any($blocked[]; ascii_downcase == $name))
     ' <<<"$pr" >/dev/null; then
-      emit skip "PR #$number has a blocking label; skipped."
+      echo "  -> #$number has a blocking label; skipped."
       continue
     fi
 
     conventional_title_re='^(feat|fix|chore|perf|refactor|test|docs|ci|revert)(\([^)]*\))?!?:[[:space:]].+'
     if [[ ! "$title" =~ $conventional_title_re ]]; then
-      emit skip "PR #$number title is not Conventional Commits; skipped."
+      echo "  -> #$number title is not Conventional Commits; skipped."
       continue
     fi
 
@@ -142,12 +142,12 @@ while IFS= read -r repo; do
     if ! pr_gate_json="$(gh api graphql \
       -f query='query($owner:String!, $name:String!, $number:Int!) { repository(owner:$owner, name:$name) { pullRequest(number:$number) { headRefOid headRepository { nameWithOwner } latestReviews(first:100) { nodes { state commit { oid } author { __typename login } } pageInfo { hasNextPage } } reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } } } } }' \
       -F owner="${repo%/*}" -F name="${repo#*/}" -F number="$number" 2>/dev/null)"; then
-      emit skip "PR #$number approval or review-thread evidence is unavailable; skipped."
+      echo "  -> #$number approval or review-thread evidence is unavailable; skipped."
       continue
     fi
 
     if [[ "$ALLOW_FORKS" != "true" ]] && [[ "$(jq -r '.data.repository.pullRequest.headRepository.nameWithOwner // ""' <<<"$pr_gate_json")" != "$repo" ]]; then
-      emit skip "PR #$number is from a fork; skipped."
+      echo "  -> #$number is from a fork; skipped."
       continue
     fi
 
@@ -167,17 +167,17 @@ while IFS= read -r repo; do
         and ($pr.reviewThreads.pageInfo.hasNextPage == false)
         and all($pr.reviewThreads.nodes[]; .isResolved == true)
     ' <<<"$pr_gate_json" >/dev/null; then
-      emit skip "PR #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
+      echo "  -> #$number has no current-head human approval, unresolved threads, or incomplete review data; skipped."
       continue
     fi
 
     if ! checks_json="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)"; then
-      emit skip "PR #$number checks are failed, pending, or unavailable; skipped."
+      echo "  -> #$number checks are failed, pending, or unavailable; skipped."
       continue
     fi
 
     if ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$checks_json" >/dev/null; then
-      emit skip "PR #$number has no complete all-green check set; skipped."
+      echo "  -> #$number has no complete all-green check set; skipped."
       continue
     fi
 
@@ -194,13 +194,13 @@ while IFS= read -r repo; do
     done <<<"$REQUIRED_CHECKS"
 
     if [[ -n "$missing_check" ]]; then
-      emit skip "PR #$number is missing successful required check '$missing_check'; skipped."
+      echo "  -> #$number is missing successful required check '$missing_check'; skipped."
       continue
     fi
 
     # Re-read the PR after review/check evaluation. Refuse a stale or changed snapshot.
     if ! final_pr="$(gh api "repos/$repo/pulls/$number" 2>/dev/null)"; then
-      emit skip "PR #$number final PR snapshot is unavailable; skipped."
+      echo "  -> #$number final PR snapshot is unavailable; skipped."
       continue
     fi
 
@@ -217,14 +217,14 @@ while IFS= read -r repo; do
           "$final_draft" != "false" || "$final_mergeable" != "true" ||
           "$final_mergeable_state" == "dirty" || "$final_mergeable_state" == "behind" ||
           "$final_mergeable_state" == "blocked" || "$final_mergeable_state" == "unknown" ]]; then
-      emit skip "PR #$number identity/head/mergeability changed during evaluation; skipped (state=$final_state head=$final_head expected=$expected_head_sha base=$final_base expected_base=$base repo=$final_repo expected_repo=$repo draft=$final_draft mergeable=$final_mergeable mergeable_state=$final_mergeable_state)."
+      echo "  -> #$number PR identity/head/mergeability changed during evaluation; skipped (state=$final_state head=$final_head expected=$expected_head_sha base=$final_base expected_base=$base repo=$final_repo expected_repo=$repo draft=$final_draft mergeable=$final_mergeable mergeable_state=$final_mergeable_state)."
       continue
     fi
 
     # Recheck the full green status set after re-reading the exact PR head.
     if ! final_checks="$(gh pr checks "$number" -R "$repo" --json name,state,bucket 2>/dev/null)" ||
        ! jq -e 'length > 0 and all(.[]; ((.state // "") == "SUCCESS") or ((.bucket // "") == "pass"))' <<<"$final_checks" >/dev/null; then
-      emit skip "PR #$number final check snapshot is not completely green; skipped."
+      echo "  -> #$number final check snapshot is not completely green; skipped."
       continue
     fi
 
@@ -241,7 +241,7 @@ while IFS= read -r repo; do
     done <<<"$REQUIRED_CHECKS"
 
     if [[ -n "$missing_check" ]]; then
-      emit skip "PR #$number final check snapshot lacks '$missing_check'; skipped."
+      echo "  -> #$number final check snapshot lacks '$missing_check'; skipped."
       continue
     fi
 

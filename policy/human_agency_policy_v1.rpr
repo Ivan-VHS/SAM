@@ -1,0 +1,23 @@
+# SAM Human Agency Policy — queue plans are explainable, user-owned proposals.
+contract sam_human_agency_v1 {
+  invariant missing_checks_fail_closed = true
+  invariant unknown_repository_policy_fails_closed = true
+  invariant queue_plan_is_reversible = true
+  invariant preview_never_mutates_live_repository = true
+  invariant irreversible_github_action_requires_human_confirmation = true
+  invariant extension_actions_are_capability_scoped = true
+  invariant attention_budget_is_owned_by_operator = true
+  invariant shared_review_state_uses_deterministic_merge = true
+  invariant privacy_receipts_are_inspectable_and_erasable = true
+
+  require_ci_success = true
+  require_human_approval = true
+  require_resolved_review_threads = true
+  require_automerge_intent = true
+  require_repository_policy_known = true
+  require_no_blocking_labels = true
+  deny_immediate_merge = true
+  deny_force_push = true
+  max_extension_steps = 32
+  max_action_chain = 16
+}

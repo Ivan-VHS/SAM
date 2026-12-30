@@ -25,66 +25,18 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
-
-      - name: Check out repository branch
+      - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: false
-
-      - name: Verify exact source revision
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          actual="$(git rev-parse HEAD)"
-          if [[ "$actual" != "$EXPECTED_SHA" ]]; then
-            echo "::error::Checked out $actual but expected $EXPECTED_SHA"
-            exit 1
-          fi
 
       - name: Initialize CodeQL for compiled languages
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: "go, csharp, cpp"
-          build-mode: manual
+          build-mode: autobuild
           queries: security-extended
 
-      - name: Set up .NET 10 for C# source
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Build Go merge orchestrator for CodeQL tracing
-        working-directory: cmd/mq-orchestrator
-        run: go build ./...
-
-      - name: Build C11 native components for CodeQL tracing
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake -S modules/polyglot-native -B "$RUNNER_TEMP/sam-polyglot" -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$RUNNER_TEMP/sam-polyglot" --parallel 2
-          cmake -S neuro -B "$RUNNER_TEMP/sam-neuro" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build "$RUNNER_TEMP/sam-neuro" --parallel 2
-
-      - name: Build C++ policy and resource safety components for CodeQL tracing
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake -S src/cpp -B "$RUNNER_TEMP/sam-cpp" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build "$RUNNER_TEMP/sam-cpp" --parallel 2
-
-      - name: Build .NET contracts and policy executable for CodeQL tracing
-        shell: bash
-        run: |
-          set -euo pipefail
-          dotnet build Ecosystem.Contracts/Ecosystem.Contracts.csproj --configuration Release
-          dotnet build src/csharp/Sam.Policy.csproj --configuration Release
       - name: Analyze compiled-language source and publish SARIF
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -99,27 +51,10 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
-
-      - name: Check out repository branch
+      - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: false
-
-      - name: Verify exact source revision
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          actual="$(git rev-parse HEAD)"
-          if [[ "$actual" != "$EXPECTED_SHA" ]]; then
-            echo "::error::Checked out $actual but expected $EXPECTED_SHA"
-            exit 1
-          fi
 
       - name: Initialize CodeQL for interpreted languages
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

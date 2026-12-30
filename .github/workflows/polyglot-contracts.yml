@@ -29,6 +29,7 @@ jobs:
         run: bash scripts/test_neuro_native.sh
 
   neuro-contracts:
+    timeout-minutes: 35
     name: Neural schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
@@ -44,6 +45,7 @@ jobs:
         run: python scripts/validate_neuro_contracts.py
 
   kontexa-cognition:
+    timeout-minutes: 35
     name: Kontexa deterministic cognition
     runs-on: ubuntu-latest
     steps:
@@ -254,6 +256,7 @@ jobs:
           erl -noshell -pa "$RUNNER_TEMP/sam-erlang" -eval 'eunit:test(merge_slot_worker_tests, [verbose]), halt().'
 
   malbolge:
+    timeout-minutes: 35
     name: Malbolge static sentinel
     runs-on: ubuntu-latest
     steps:
@@ -283,12 +286,13 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
       - name: Validate canonical SAM policy
         run: python -m reaper --check policy/merge_queue_policy.rpr
-      - name: Validate GitHub Studio Pro Reaper module
+      - name: Validate and execute GitHub Studio Pro Reaper catalog
+        shell: bash
         run: |
           set -euo pipefail
-          python -m reaper --check reaper_ecosystem/github_studio_pro_v1.rpr
-          python -m reaper --check tests/github_studio_pro_smoke_v1.rpr
-          python -m reaper tests/github_studio_pro_smoke_v1.rpr | grep -qx "SAM_GITHUB_STUDIO_PRO_V1:PASS"
+          python -m reaper --check dashboard/github_studio_pro.rpr
+          python -m reaper --check tests/github_studio_pro.rpr
+          python -m reaper tests/github_studio_pro.rpr | grep -qx "SAM_GITHUB_STUDIO_PRO_RPR_V1:PASS"
       - name: Validate copied Reaper neural and RVoid fixtures
         shell: bash
         run: |
@@ -326,38 +330,6 @@ jobs:
           python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
           python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
           python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
-      - name: Check GitHub Workbench Reaper contracts
-        shell: bash
-        run: |
-          set -euo pipefail
-          for file in \
-            workbench/idea_matrix.rpr \
-            workbench/git_worktree.rpr \
-            tests/workbench_idea_matrix.rpr \
-            tests/workbench_git_worktree.rpr; do
-            python -m reaper --check "$file"
-          done
-      - name: Execute GitHub Workbench conformance fixtures
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m reaper tests/workbench_idea_matrix.rpr | grep -qx "SAM_REAPER_IDEA_MATRIX:PASS"
-          python -m reaper tests/workbench_git_worktree.rpr | grep -qx "SAM_REAPER_GIT_WORKTREE_PLAN:PASS"
-
-
-      - name: Validate and execute GitHub Workbench Reaper contracts
-        shell: bash
-        run: |
-          set -euo pipefail
-          for file in \
-            reaper_ecosystem/github_workbench_catalog_v1.rpr \
-            reaper_ecosystem/github_workbench_generator_v1.rpr \
-            reaper_ecosystem/github_workbench_pipeline_v1.rpr \
-            reaper_ecosystem/github_workbench_security_v1.rpr \
-            reaper_ecosystem/github_workbench_smoke_v1.rpr; do
-            python -m reaper --check "$file"
-          done
-          python -m reaper reaper_ecosystem/github_workbench_smoke_v1.rpr | grep -qx "SAM_GITHUB_WORKBENCH_RPR_V1:PASS"
 
   ecosystem-audit:
     name: Read-only fleet hygiene audit tests

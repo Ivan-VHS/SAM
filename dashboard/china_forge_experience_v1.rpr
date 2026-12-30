@@ -1,0 +1,85 @@
+# SAM China forge experience v1.
+# Reaper-owned read model only. GitHub remains the only production auto-merge actuator.
+export craft sam_cn_profile() { yield {"locale":"zh-CN","timezone":"Asia/Shanghai","date":"YYYY-MM-DD","time":"24h","region":"CN","dashboard":"local-first"} }
+export craft sam_cn_locale_valid(locale) { yield locale == "zh-CN" or locale == "zh-Hans" or locale == "en-US" }
+export craft sam_cn_timezone_valid(zone) { yield zone == "Asia/Shanghai" }
+export craft sam_cn_forge_catalog() { yield ["github","gitee","codeup","codearts","generic-git"] }
+export craft sam_cn_forge_valid(forge) {
+    yield forge == "github" or forge == "gitee" or forge == "codeup" or forge == "codearts" or forge == "generic-git"
+}
+export craft sam_cn_forge_capability(forge, action) {
+    when forge == "github" and action == "request-auto-merge" { yield "github-production-actuator" }
+    when sam_cn_forge_valid(forge) and (action == "read" or action == "compare" or action == "show-mirror") { yield "read-only-adapter" }
+    yield "deny-unsupported-forge-action"
+}
+export craft sam_cn_mirror_match(source_sha, mirror_sha, source_present, mirror_present) {
+    yield source_present == true and mirror_present == true and kind(source_sha) == "text" and source_sha == mirror_sha
+}
+export craft sam_cn_mirror_label(match) {
+    when match == true { yield "同步一致" }
+    yield "待核验 / Unverified"
+}
+export craft sam_cn_pull_request_state(state) {
+    yield state == "open" or state == "closed" or state == "merged" or state == "unknown"
+}
+export craft sam_cn_check_freshness(age_minutes, maximum_minutes, status_known) {
+    yield status_known == true and age_minutes >= 0 and maximum_minutes > 0 and age_minutes <= maximum_minutes
+}
+export craft sam_cn_review_state(approved, changes_requested, unresolved_threads, reviewer_identity_known) {
+    when reviewer_identity_known != true { yield "unknown-reviewer" }
+    when changes_requested == true { yield "changes-requested" }
+    when unresolved_threads == true { yield "threads-unresolved" }
+    when approved == true { yield "approved" }
+    yield "approval-missing"
+}
+export craft sam_cn_automerge_gate(forge, pr_open, draft, checks_green, checks_fresh, approval_met, threads_resolved, policy_clear, user_intent) {
+    yield forge == "github" and pr_open == true and draft == false and checks_green == true and checks_fresh == true and approval_met == true and threads_resolved == true and policy_clear == true and user_intent == true
+}
+export craft sam_cn_automerge_action_allowed(forge, gate_passed, host_automerge_enabled, confirmed) {
+    yield forge == "github" and gate_passed == true and host_automerge_enabled == true and confirmed == true
+}
+export craft sam_cn_immediate_merge_allowed(action) { yield false }
+export craft sam_cn_bypass_allowed(action) { yield false }
+export craft sam_cn_queue_lane(state) {
+    when state == "blocked" or state == "waiting" or state == "eligible" or state == "requested" or state == "completed" { yield state }
+    yield "unknown"
+}
+export craft sam_cn_queue_position_valid(position, queue_length) {
+    yield position >= 0 and queue_length >= 0 and position < queue_length
+}
+export craft sam_cn_receipt_valid(idempotency_key, host_receipt, source_sha, actor_known) {
+    yield kind(idempotency_key) == "text" and size(idempotency_key) >= 16 and kind(host_receipt) == "text" and size(host_receipt) > 0 and kind(source_sha) == "text" and size(source_sha) >= 7 and actor_known == true
+}
+export craft sam_cn_webhook_admission(signature_valid, timestamp_fresh, delivery_unique, body_size_bounded) {
+    yield signature_valid == true and timestamp_fresh == true and delivery_unique == true and body_size_bounded == true
+}
+export craft sam_cn_rate_limit(retry_after_seconds, maximum_seconds, retry_budget_left) {
+    yield retry_after_seconds >= 0 and retry_after_seconds <= maximum_seconds and retry_budget_left == true
+}
+export craft sam_cn_network_policy(explicit_opt_in, host_allowlisted, tls_valid, timeout_bounded) {
+    yield explicit_opt_in == true and host_allowlisted == true and tls_valid == true and timeout_bounded == true
+}
+export craft sam_cn_localization_fallback(zh_ready, english_ready) {
+    when zh_ready == true { yield "zh-CN" }
+    when english_ready == true { yield "en-US" }
+    yield "stable-status-code"
+}
+export craft sam_cn_status_text(status) {
+    when status == "eligible" { yield "符合自动合并条件" }
+    when status == "blocked" { yield "存在阻塞项" }
+    when status == "waiting" { yield "等待检查" }
+    when status == "requested" { yield "已请求自动合并" }
+    yield "状态待核验"
+}
+export craft sam_cn_timestamp_valid(has_timezone_offset, normalized_utc) {
+    yield has_timezone_offset == true and normalized_utc == true
+}
+export craft sam_cn_audit_export(consent, redacted, local_destination, receipts_complete) {
+    yield consent == true and redacted == true and local_destination == true and receipts_complete == true
+}
+export craft sam_cn_private_data_retention(days, maximum_days, deletion_requested) {
+    yield days >= 0 and maximum_days > 0 and days <= maximum_days and deletion_requested == false
+}
+export craft sam_cn_release_gate(policy_tests, adapter_tests, idempotency_tests, host_contract_tests) {
+    yield policy_tests == true and adapter_tests == true and idempotency_tests == true and host_contract_tests == true
+}

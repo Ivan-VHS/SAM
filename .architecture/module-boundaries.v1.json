@@ -1,117 +1,173 @@
 {
-  "schema": "ivhs.module-boundaries.v1",
+  "schema": "sam.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/SAM",
-  "status": "source-mapped; policy-and-adapter-consolidation-audit-required",
-  "architecture_style": "modular-monolith",
-  "composition_root": "Gatehouse / mq-orchestrator composes intake, pure merge decisions, graph planning and one allow-listed GitHub actuator.",
-  "modules": [
+  "status": "control-plane-module-inventory-defined; policy-and-polyglot-conformance-pending",
+  "composition_roots": [
+    "Makefile",
+    "tools/samctl.py",
+    "src/ts/",
+    "src/rust/",
+    "cmd/mq-orchestrator/"
+  ],
+  "execution_surfaces": [
     {
-      "id": "repository-intake",
+      "id": "operator-cli",
       "paths": [
         "tools/samctl.py",
-        "src/ts/",
+        "Makefile"
+      ],
+      "role": "Operator entry point for verification, audit and explicit fleet requests."
+    },
+    {
+      "id": "decision-core",
+      "paths": [
+        "src/ts/merge-gate.ts",
+        "policy/merge_queue_policy.rpr",
         "contracts/merge_gate.v1.json"
       ],
-      "role": "Capture and normalize versioned PR, branch, check, review and repository-rule snapshots tied to exact head SHAs.",
-      "depends_on": []
+      "role": "Deterministic merge eligibility and policy contract."
     },
     {
-      "id": "canonical-merge-gate",
-      "paths": [
-        "policy/merge_queue_policy.rpr",
-        "src/ts/merge-gate.ts",
-        "cmd/mq-orchestrator/internal/mergegate/"
-      ],
-      "role": "Pure fail-closed eligibility decisions with stable reason codes; language implementations remain adapters until parity proves one production authority.",
-      "depends_on": [
-        "repository-intake"
-      ]
-    },
-    {
-      "id": "change-impact-graph",
+      "id": "impact-and-queue",
       "paths": [
         "src/rust/affected_graph.rs",
-        "src/rust/"
-      ],
-      "role": "Deterministic dependency and affected-component graph; read-only with respect to GitHub state.",
-      "depends_on": [
-        "repository-intake"
-      ]
-    },
-    {
-      "id": "queue-planner",
-      "paths": [
-        "src/ts/merge-scheduler.ts",
         "src/ts/speculative-queue.ts",
         "cmd/mq-orchestrator/"
       ],
-      "role": "Side-effect-free ordering, dependency-aware progression, conflict prediction and bounded scheduling.",
+      "role": "Affected-change graph and side-effect-free queue planning."
+    },
+    {
+      "id": "host-actuator",
+      "paths": [
+        "scripts/fleet_automerge.sh"
+      ],
+      "role": "Allow-listed GitHub auto-merge request adapter."
+    },
+    {
+      "id": "conformance",
+      "paths": [
+        "src/ts/merge-gate.test.mjs",
+        "cmd/mq-orchestrator/main_test.go",
+        "sql/merge_queue_schema_test.sql",
+        "tests/"
+      ],
+      "role": "Cross-language contract, storage and integration evidence."
+    }
+  ],
+  "modules": [
+    {
+      "id": "intake",
+      "system_id": "SAM-01",
+      "paths": [
+        "contracts/merge_gate.v1.json",
+        "README.md",
+        "tools/samctl.py"
+      ],
+      "role": "Capture a versioned snapshot of pull request, branch, checks, reviews and repository rules.",
+      "maturity": "partial",
+      "depends_on": [],
+      "acceptance_gate": "All evidence is timestamped and tied to the exact PR head SHA."
+    },
+    {
+      "id": "merge-gate",
+      "system_id": "SAM-02",
+      "paths": [
+        "policy/merge_queue_policy.rpr",
+        "contracts/merge_gate.v1.json",
+        "src/ts/merge-gate.ts"
+      ],
+      "role": "Pure, deterministic eligibility decision with stable reason codes and fail-closed defaults.",
+      "maturity": "partial",
       "depends_on": [
-        "canonical-merge-gate",
-        "change-impact-graph"
-      ]
+        "intake"
+      ],
+      "acceptance_gate": "Missing, stale, pending or ambiguous evidence always blocks queue admission."
+    },
+    {
+      "id": "change-graph",
+      "system_id": "SAM-03",
+      "paths": [
+        "src/rust/affected_graph.rs",
+        "src/ts/",
+        "README.md"
+      ],
+      "role": "Affected-component and dependency graph used to understand change impact.",
+      "maturity": "partial",
+      "depends_on": [
+        "intake"
+      ],
+      "acceptance_gate": "Graph construction is deterministic and rejects malformed or cyclic dependency data where cycles are forbidden."
+    },
+    {
+      "id": "queue-planner",
+      "system_id": "SAM-04",
+      "paths": [
+        "src/ts/speculative-queue.ts",
+        "src/rust/",
+        "README.md"
+      ],
+      "role": "Speculative ordering, dependency-aware progression and bounded queue scheduling.",
+      "maturity": "partial",
+      "depends_on": [
+        "merge-gate",
+        "change-graph"
+      ],
+      "acceptance_gate": "Planning is side-effect-free and produces an explainable order with explicit blockers."
     },
     {
       "id": "github-actuator",
+      "system_id": "SAM-05",
       "paths": [
         "scripts/fleet_automerge.sh",
-        "scripts/fast_merge_queue.sh"
+        "README.md",
+        "policy/merge_queue_policy.rpr"
       ],
-      "role": "Single allow-listed production boundary for auto-merge requests; never bypasses protections or performs an immediate merge.",
+      "role": "Single allow-listed adapter that requests GitHub auto-merge after policy admission.",
+      "maturity": "partial",
       "depends_on": [
-        "canonical-merge-gate",
+        "merge-gate",
         "queue-planner"
-      ]
+      ],
+      "acceptance_gate": "No immediate merge or branch-protection bypass; requests are idempotent and auditable."
     },
     {
-      "id": "decision-receipts-and-conformance",
+      "id": "decision-receipt-conformance",
+      "system_id": "SAM-06",
       "paths": [
-        "contracts/",
-        "sql/",
-        "tests/",
-        "cmd/mq-orchestrator/"
+        "contracts/merge_gate.v1.json",
+        "src/ts/merge-gate.test.mjs",
+        "cmd/mq-orchestrator/main_test.go",
+        "sql/merge_queue_schema_test.sql"
       ],
-      "role": "Auditable decision receipts, idempotency/recovery evidence and shared cross-adapter conformance fixtures.",
+      "role": "Immutable decision evidence and cross-adapter conformance corpus.",
+      "maturity": "partial",
       "depends_on": [
-        "repository-intake",
-        "canonical-merge-gate",
-        "change-impact-graph",
-        "queue-planner",
+        "merge-gate",
         "github-actuator"
-      ]
-    },
-    {
-      "id": "host-presentation-adapters",
-      "paths": [
-        "control-center/",
-        "dashboard/",
-        "site/",
-        "ui/",
-        "cmd/mq-orchestrator/console_shell.rpr"
       ],
-      "role": "CLI, dashboard and control-center views over the same policy and receipt contracts.",
-      "depends_on": [
-        "repository-intake",
-        "canonical-merge-gate",
-        "change-impact-graph",
-        "queue-planner",
-        "decision-receipts-and-conformance"
-      ]
+      "acceptance_gate": "Receipt records policy version, input snapshot, decision, requested action and observed host result."
     }
   ],
   "dependency_rules": [
-    "Intake snapshots are immutable inputs to pure policy evaluation.",
-    "Queue planning is side-effect-free; only the GitHub actuator may request auto-merge.",
-    "Missing, stale or ambiguous evidence fails closed.",
-    "Requests and completed merges are distinct states; the host remains the merge authority.",
-    "Language ports are adapters or conformance fixtures unless one is explicitly selected as the production implementation."
+    "Merge eligibility is decided once by the canonical fail-closed policy contract; language adapters must preserve its semantics.",
+    "Intake snapshots are immutable inputs tied to the exact pull-request head SHA and observation time.",
+    "Change-graph construction and queue planning are deterministic and side-effect-free.",
+    "Only the allow-listed GitHub actuator may request auto-merge; no path may merge immediately or bypass repository protection.",
+    "Decision receipts preserve policy version, input evidence, reason codes, requested action and observed host result.",
+    "Go, Rust, TypeScript, SQL, shell and other language implementations are adapters or focused components; they do not become competing policy authorities."
+  ],
+  "remaining_hotspots": [
+    "Prove cross-language parity for merge-gate reason codes and fail-closed edge cases.",
+    "Keep the orchestrator and fleet actuator behind the same approved policy contract.",
+    "Validate immutable snapshot and decision-receipt lineage across retries and stale head SHAs.",
+    "Separate optional neuro and dashboard capabilities from the safe auto-merge decision core."
   ],
   "migration_gates": [
-    "map every executable and language implementation to canonical module ownership",
-    "prove parity before retiring any merge-gate adapter",
-    "validate acyclic dependencies and the single-actuator rule",
-    "run policy, queue, idempotency, recovery and stale-evidence tests",
-    "verify all receipts identify policy version, input snapshot and observed host result"
+    "Missing, stale, pending or ambiguous evidence blocks queue admission.",
+    "Every decision is reproducible from the captured head SHA, policy version and evidence snapshot.",
+    "Planning performs no GitHub mutation.",
+    "The actuator requests auto-merge only for an allow-listed repository/PR after all required gates pass.",
+    "Cross-language conformance, failure-path, idempotency and audit tests pass before any module maturity is raised."
   ]
 }

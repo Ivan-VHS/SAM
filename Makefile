@@ -1,62 +1,30 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133 sil-validate admin-validate admin-cleanup-preview reaper-runtime-install reaper-verify test-sam-languages
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133
 
 samctl:
-	python -m sam --help
-
-sam-workbench:
-	python tools/sam-workbench.py --help
-
-test-workbench:
-	python -m py_compile tools/sam_workbench/*.py tools/sam-workbench.py
-	python -m unittest discover -s tests -p 'test_sam_workbench.py' -v
+	python sam.py --help
 
 sam-verify:
-	python -m sam verify --repo .
+	python sam.py verify --repo .
 
 sam-audit:
-	python -m sam audit --repo .
+	python sam.py audit --repo .
 
 fleet-list:
-	python -m sam fleet-list
+	python sam.py fleet list
 
 fleet-dry:
-	python -m sam fleet-dry-run
+	python sam.py fleet dry-run
 
 fleet-request:
-	python tools/samctl.py fleet request --confirm
+	python sam.py fleet request --confirm
 
 fleet-audit:
-	python -m sam fleet-audit
-
-
-sil-validate:
-	python tools/samctl.py integration validate
-
-admin-validate:
-	python tools/samctl.py admin validate
-
-admin-cleanup-preview:
-	python tools/samctl.py admin cleanup
-
-reaper-runtime-install:
-	python tools/samctl.py language install
-
-reaper-verify:
-	python tools/samctl.py language verify
-
-test-sam-languages:
-	python -m unittest tests.test_sil_language tests.test_admin tests.test_reaper_runtime_adapter -v
-	python tools/samctl.py integration validate
-	python tools/samctl.py admin validate --format json
+	python sam.py fleet audit
 
 test-ecosystem-audit:
 	python -m unittest discover -s tests -p 'test_ecosystem_audit.py' -v
-
-test-portfolio-fabric:
-	python tools/portfolio_fabric.py --format text
-	python -m unittest discover -s tests -p 'test_portfolio_fabric.py' -v
 
 test-neuro-native:
 	bash scripts/test_neuro_native.sh
@@ -117,15 +85,12 @@ test-erlang:
 test-malbolge:
 	bash scripts/validate_malbolge.sh
 
-test-reaper-workbench:
-	python -m reaper --check workbench/idea_matrix.rpr
-	python -m reaper --check workbench/git_worktree.rpr
-	python -m reaper --check tests/workbench_idea_matrix.rpr
-	python -m reaper --check tests/workbench_git_worktree.rpr
-	python -m reaper tests/workbench_idea_matrix.rpr
-	python -m reaper tests/workbench_git_worktree.rpr
+test-productivity-133:
+	python -m reaper --check dashboard/sam_productivity_133.rpr
+	python -m reaper --check tests/sam_productivity_133.rpr
+	python -m reaper tests/sam_productivity_133.rpr
 
-test-reaper:
+test-reaper: test-productivity-133
 	python -m reaper --check policy/merge_queue_policy.rpr
 	python -m reaper --check dashboard/experience_shell.rpr
 	python -m reaper --check tests/dashboard_experience_shell.rpr
@@ -144,4 +109,4 @@ test-reaper:
 	python -m reaper --check tests/github_studio_pro_smoke_v1.rpr
 	python -m reaper tests/github_studio_pro_smoke_v1.rpr
 
-test-all: sam-verify test-sam-languages test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper

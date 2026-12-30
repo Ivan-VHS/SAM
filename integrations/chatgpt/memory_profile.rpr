@@ -1,0 +1,12 @@
+# SAM: durable repository evidence; no credentials or private prompts.
+craft assistant_memory_fields() {
+    yield ["repository", "commit_sha", "issue_number", "pull_request_number", "decision", "evidence_status", "source_url", "recorded_at"]
+}
+
+craft assistant_never_store() {
+    yield ["api_keys", "access_tokens", "passwords", "private_keys", "session_cookies", "personal_secrets", "unredacted_private_payloads"]
+}
+
+craft assistant_memory_retention_mode() {
+    yield "explicit_repository_evidence_only"
+}

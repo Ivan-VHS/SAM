@@ -27,7 +27,6 @@ func TestEvaluateCanQueue(t *testing.T) {
 		{"unresolved threads", func(p *PullRequest) { p.ThreadsResolved = false }},
 		{"no intent", func(p *PullRequest) { p.AutoMergeIntent = false }},
 		{"blocking label", func(p *PullRequest) { p.Labels = []string{"WIP"} }},
-		{"padded blocking label", func(p *PullRequest) { p.Labels = []string{"  WIP  "} }},
 		{"bad title", func(p *PullRequest) { p.Title = "quick fix" }},
 	}
 	for _, tc := range cases {

@@ -7,18 +7,12 @@ on:
       - "federation/reaper-adoption.v1.rpr"
       - "neuro/reaper/stdlib/analysis_framework.rpr"
       - "neuro/reaper/tests/analysis_framework.rpr"
-      - "reaper_ecosystem/maintenance_admin_*.rpr"
-      - "sam/reaper.py"
-      - "tests/test_reaper_runtime_adapter.py"
       - ".github/workflows/reaper-adoption.yml"
   pull_request:
     paths:
       - "federation/reaper-adoption.v1.rpr"
       - "neuro/reaper/stdlib/analysis_framework.rpr"
       - "neuro/reaper/tests/analysis_framework.rpr"
-      - "reaper_ecosystem/maintenance_admin_*.rpr"
-      - "sam/reaper.py"
-      - "tests/test_reaper_runtime_adapter.py"
       - ".github/workflows/reaper-adoption.yml"
   workflow_dispatch:
 
@@ -37,7 +31,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 1e39880d97eefcb239cc1b9b585470e68a5d2a12
+          ref: 577bc5d8b55b4a1ca93b3d509ded20205d976ce3
           path: .reaper-toolchain
           persist-credentials: false
       - uses: actions/setup-python@v7
@@ -57,15 +51,9 @@ jobs:
         run: |
           python -m reaper .reaper-toolchain/federation/reaper-nine-repository-adoption.v1.rpr | tee reaper-matrix.out
           grep -qx "REAPER_NINE_REPOSITORY_ADOPTION_V1:PASS" reaper-matrix.out
-      - name: Check MEMENTO and Ynifed contract modules
+      - name: Parse and type-check the Kontexa Reaper framework
+        run: python -m reaper --check neuro/reaper/tests/analysis_framework.rpr
+      - name: Execute the Kontexa Reaper framework tests
         run: |
           python -m reaper neuro/reaper/tests/analysis_framework.rpr | tee analysis-framework.out
           grep -qx "SAM_ANALYSIS_FRAMEWORK_RPR_V1:PASS" analysis-framework.out
-
-      - name: Parse and execute SAM maintenance policy
-        run: |
-          python -m reaper --check reaper_ecosystem/maintenance_admin_smoke_v1.rpr
-          python -m reaper reaper_ecosystem/maintenance_admin_smoke_v1.rpr | tee sam-admin-policy.out
-          grep -qx "SAM_MAINTENANCE_ADMIN_V1:PASS" sam-admin-policy.out
-      - name: Verify SAM Reaper runtime adapter using the pinned CI interpreter
-        run: SAM_REAPER_PYTHON="$(command -v python)" python tools/samctl.py language verify

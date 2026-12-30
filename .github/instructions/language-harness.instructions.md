@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.rpr,**/*.sil,**/*.py,**/*.go,**/*.c,**/*.h,**/*.rs,**/*.ts,**/*.tsx,**/*.js,**/*.mjs,**/*.cs,**/*.kt,**/*.kts,**/*.swift,**/*.php,**/*.sql,**/*.sh,**/*.lua,**/*.hs,**/*.erl,**/*.zig"
+applyTo: "**/*.rpr,**/*.py,**/*.go,**/*.c,**/*.h,**/*.rs,**/*.ts,**/*.tsx,**/*.js,**/*.mjs,**/*.cs,**/*.kt,**/*.kts,**/*.swift,**/*.php,**/*.sql,**/*.sh,**/*.lua,**/*.hs,**/*.erl,**/*.zig"
 ---
 
 # SAM — polyglot policy and agent-evaluation harness
@@ -39,6 +39,3 @@ Read `AGENTS.md`, `.github/copilot-instructions.md`, the canonical Reaper policy
 - Include malformed, missing, duplicate, reordered and boundary inputs; inject retries, cancellation and stale state.
 - Run `make test-all` when practical; otherwise list exact language targets run and explain what remains unverified.
 - Do not call a PR eligible or execute a merge because one adapter passed. All required checks and repository policy must agree.
-
-- **SAM Integration Language (SIL):** declarative metadata only; reject shell/command execution, dynamic imports, credential fields and interpolation. Keep contract paths inside the repository, hash referenced contracts and require idempotency plus explicit confirmation for every write boundary.
-- **SAM administration:** a retired entry remains auditable metadata. Generated-file cleanup is confined to `.sam-cache/`, `.sam-generated/` and `.sam-logs/`; never alter GitHub branch protection, required checks, workflow files or `.sam-runtime/`.

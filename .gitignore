@@ -38,9 +38,3 @@ coverage/
 .vs/
 .DS_Store
 Thumbs.db
-
-# SAM-managed local runtime and disposable output
-.sam-runtime/
-.sam-cache/
-.sam-generated/
-.sam-logs/
