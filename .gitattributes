@@ -1,28 +1,53 @@
-# Normalize text files across Windows, Linux and macOS.
+# Shared text and line-ending policy across Ivan-VHS repositories.
 * text=auto eol=lf
 
-# Keep Windows command scripts native to cmd.exe.
+# Preserve native Windows command-script line endings.
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
-# Binary assets must not receive text normalization or text diffs.
+# Keep documentation and Reaper sources readable in diffs.
+*.md text eol=lf diff=markdown
+*.mmd text eol=lf diff=markdown
+*.rpr text eol=lf diff
+
+# Known text-based project formats.
+*.ptl text eol=lf
+*.qcs text eol=lf
+*.vti text eol=lf
+
+# Binary assets, media, archives, packages and compiled outputs.
 *.7z binary
+*.a binary
+*.aiff binary
+*.bmp binary
+*.docx binary
 *.dll binary
+*.elf binary
 *.exe binary
+*.flac binary
 *.gif binary
+*.gz binary
 *.ico binary
+*.iso binary
 *.jpeg binary
 *.jpg binary
+*.lib binary
 *.mp3 binary
 *.mp4 binary
+*.o binary
+*.obj binary
 *.ogg binary
 *.pdf binary
-*.png binary
+*.pdb binary
+*.pptx binary
 *.so binary
+*.sys binary
 *.tar binary
-*.gz binary
 *.wav binary
 *.webp binary
 *.woff binary
 *.woff2 binary
+*.xls binary
+*.xlsx binary
+*.xz binary
 *.zip binary

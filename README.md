@@ -29,9 +29,9 @@ SAM evaluates pull-request eligibility, plans merge queues, records idempotent d
 - Preserve decision receipts and reconciliation evidence.
 - GitHub branch protection remains authoritative.
 
-## 4. 🔮 STAGE Ω ROADMAP
+## 4. 🔮 FINAL STAGE ROADMAP
 
-Current: policy gate, merge queue planning, one guarded GitHub actuator, and remote-state reconciliation. Next: stronger decision receipts, cross-repository policy visibility, and queue observability. Ω: a verifiable delivery ledger from policy evaluation to confirmed host state; no bypass lane and no silent merge.
+Current: policy gate, merge queue planning, one guarded GitHub actuator, and remote-state reconciliation. Next: stronger decision receipts, cross-repository policy visibility, and queue observability. Final stage: a verifiable delivery ledger from policy evaluation to confirmed host state; no bypass lane and no silent merge.
 
 ## 5. ⚙️ BOOTSTRAP CHAIN
 
