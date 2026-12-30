@@ -86,7 +86,7 @@ jobs:
                   assert svg.tag.endswith('svg') and svg.get('viewBox'), f'{path}: missing SVG viewBox'
                   assert any(node.tag.endswith('title') for node in svg.iter()), f'{path}: missing title'
                   raw = path.read_text(encoding='utf-8')
-                  assert not re.search(r'(https?:)?//(?!www\\.w3\\.org)', raw), f'{path}: external resource reference'
+                  assert not re.search(r'(https?:)?//(?!www\.w3\.org)', raw), f'{path}: external resource reference'
               print(f'Native 2026 GUI contract valid: {profile["repository"]}; {len(svg_files)} SVG asset(s); WCAG AA text checks passed.')
           else:
               assert performance.get('measurement_status') == 'NOT_APPLICABLE_FOR_HEADLESS_CONTROL_PLANE'
