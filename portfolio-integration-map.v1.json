@@ -1,0 +1,306 @@
+{
+  "schema": "ivhs.portfolio-integration-map.v1",
+  "version": 1,
+  "refreshed_on": "2026-12-30",
+  "control_plane": "Ivan-VHS/SAM",
+  "inventory_basis": {
+    "owner": "Ivan-VHS",
+    "visible_repository_count": 12,
+    "branch": "main",
+    "note": "Inventory reflects repositories visible to the connected GitHub account during this integration pass."
+  },
+  "repositories": [
+    {
+      "id": "dak",
+      "repository": "Ivan-VHS/DAK",
+      "domain": "operating-system",
+      "role": "Kernel, native ABI, system services, package/capability policy, and Mora desktop/session host.",
+      "owns": [
+        "boot and kernel contracts",
+        "native application and driver ABI",
+        "Mora application discovery and launch policy"
+      ]
+    },
+    {
+      "id": "reaper",
+      "repository": "Ivan-VHS/Reaper",
+      "domain": "language-and-toolchain",
+      "role": "Canonical Reaper language, compiler/runtime, standard library, diagnostics, editor and toolchain.",
+      "owns": [
+        "language semantics",
+        "parser, IR and code generation",
+        "language-facing developer tooling"
+      ]
+    },
+    {
+      "id": "pytyliki",
+      "repository": "Ivan-VHS/Pytyliki",
+      "domain": "processor-systems",
+      "role": "Read-only processor/host discovery, bounded measurements, benchmarks and native systems diagnostics.",
+      "owns": [
+        "processor probing",
+        "bounded benchmark evidence",
+        "Pytyliki native ABI"
+      ]
+    },
+    {
+      "id": "oplague",
+      "repository": "Ivan-VHS/OPlague",
+      "domain": "device-and-driver-evidence",
+      "role": "Device inventory, driver-package inspection, compatibility evidence and separately approved management workflows.",
+      "owns": [
+        "PnP/device inventory",
+        "INF and driver package analysis",
+        "device/driver evidence"
+      ]
+    },
+    {
+      "id": "ventusample",
+      "repository": "Ivan-VHS/VentuSample",
+      "domain": "audio-and-dsp",
+      "role": "Sole audio production owner: sample generation, synthesis, DSP, musical time, routing and rendering.",
+      "owns": [
+        "audio engine and DSP",
+        "sample and arrangement generation",
+        "audio sessions and export"
+      ]
+    },
+    {
+      "id": "kaskad",
+      "repository": "Ivan-VHS/Kaskad",
+      "domain": "mathematical-research",
+      "role": "Vyunenko Theory K3 research corpus, exact arithmetic and reproducible computational experiments.",
+      "owns": [
+        "K3 definitions and proof records",
+        "exact arithmetic reference implementation",
+        "research provenance"
+      ]
+    },
+    {
+      "id": "sam",
+      "repository": "Ivan-VHS/SAM",
+      "domain": "repository-delivery-control",
+      "role": "Policy-first repository fleet control, PR eligibility, queue planning, GitHub auto-merge requests and reconciliation.",
+      "owns": [
+        "merge eligibility policy",
+        "queue/idempotency/receipts",
+        "sole production GitHub auto-merge actuator"
+      ]
+    },
+    {
+      "id": "potreby",
+      "repository": "Ivan-VHS/Potreby",
+      "domain": "fighting-game",
+      "role": "Native deterministic round-based fighting game, roster, fighter motion, arenas and combat simulation.",
+      "owns": [
+        "eight-slot round planning",
+        "Hand/Foot/Guard combat actions",
+        "fighter/game state and combat resolution"
+      ]
+    },
+    {
+      "id": "dind",
+      "repository": "Ivan-VHS/DIND",
+      "domain": "video-animation-production",
+      "role": "Video/animation production studio: project model, timeline, motion, compositing, render planning and delivery.",
+      "owns": [
+        "project and editorial state",
+        "timeline/frame evaluation",
+        "render orchestration and delivery manifests"
+      ]
+    },
+    {
+      "id": "noi",
+      "repository": "Ivan-VHS/Noi",
+      "domain": "media-review-and-look-development",
+      "role": "Offline media playback, frame review, image looks, lens profiles, motion review and bounded media tools.",
+      "owns": [
+        "media playback and decode path",
+        "look/lens development",
+        "frame and motion review"
+      ]
+    },
+    {
+      "id": "kungen",
+      "repository": "Ivan-VHS/Kungen",
+      "domain": "martial-arts-curriculum",
+      "role": "Authored Shotokan school methodology, technique curriculum, learning progression and handbook publishing.",
+      "owns": [
+        "curriculum and technique descriptions",
+        "training progression and safety notes",
+        "handbook content and publication"
+      ]
+    },
+    {
+      "id": "builder-upt",
+      "repository": "Ivan-VHS/Builder-UPT",
+      "domain": "project-build-planning-and-packaging",
+      "role": "Manifest-driven local project inspection, deterministic build planning, confirmed execution and portable packaging.",
+      "owns": [
+        "builder-upt.json manifest semantics",
+        "build plan and execution receipts",
+        "portable archive packaging"
+      ]
+    }
+  ],
+  "consolidation_families": [
+    {
+      "id": "hardware-workbench",
+      "members": [
+        "pytyliki",
+        "oplague"
+      ],
+      "target": "One operator-facing hardware and device workbench with distinct Processor/Performance and Devices/Drivers modules.",
+      "ownership_rule": "Pytyliki remains the authority for processor discovery and measurements; OPlague remains the authority for device and driver evidence. Connect through the documented Pytyliki ABI and versioned evidence contracts; do not duplicate probes or turn inspection into implicit device mutation.",
+      "maturity": "documented_optional_abi"
+    },
+    {
+      "id": "creative-media-studio",
+      "members": [
+        "dind",
+        "noi",
+        "ventusample",
+        "reaper"
+      ],
+      "target": "One coherent media-production workflow: DIND owns projects and timeline; Noi provides playback, frame review and look-development; VentuSample supplies audio assets and rendered stems; Reaper remains the canonical automation language.",
+      "ownership_rule": "Integrate DIND and Noi as complementary studio workspaces. Audio/DSP remains exclusively in VentuSample. Reaper source is compiled by the canonical Reaper toolchain; no second parser or private peer-source imports.",
+      "maturity": "contracts_present; DIND Noi consumer registration supplied in coordinated change; runtime adapters remain unconnected"
+    },
+    {
+      "id": "engineering-and-delivery",
+      "members": [
+        "reaper",
+        "builder-upt",
+        "sam",
+        "dak"
+      ],
+      "target": "A connected development lifecycle from Reaper-authored automation, through manifest-driven build planning, to policy-gated repository delivery and Mora-hosted applications.",
+      "ownership_rule": "Builder-UPT plans and executes explicitly confirmed local builds; SAM evaluates repository/PR evidence and requests GitHub auto-merge only; DAK owns OS launch/runtime policy; Reaper owns language semantics. These roles are complementary, not interchangeable.",
+      "maturity": "separate tools with partial Reaper build-graph source integration"
+    },
+    {
+      "id": "combat-and-instruction",
+      "members": [
+        "potreby",
+        "kungen"
+      ],
+      "target": "Share stable technique references and optional training-content metadata without collapsing the game and the school handbook into one application.",
+      "ownership_rule": "Potreby keeps its deterministic round-based combat: exactly eight planned slots per fighter, each Hand, Foot or Guard. Kungen owns authored curriculum, technique explanations and safety qualifications. No curriculum authority is inferred from game data.",
+      "maturity": "proposed metadata-only exchange; no runtime adapter claimed"
+    },
+    {
+      "id": "mathematical-research",
+      "members": [
+        "kaskad"
+      ],
+      "target": "Keep Kaskad as the independent mathematical research source; expose narrowly scoped exact-computation fixtures or evidence to consumers that need them.",
+      "ownership_rule": "Definitions, conjectures, proofs and computational observations remain separately classified. A passing finite computation is not promoted to a general proof.",
+      "maturity": "independent product with documented DIND evidence mapping"
+    }
+  ],
+  "integrations": [
+    {
+      "from": "pytyliki",
+      "to": "oplague",
+      "capability": "optional native processor-metric cross-check",
+      "status": "documented_optional_abi",
+      "runtime_connected": false
+    },
+    {
+      "from": "reaper",
+      "to": "dind",
+      "capability": "canonical .rpr workflow and pipeline calculations",
+      "status": "example_script_only",
+      "runtime_connected": false
+    },
+    {
+      "from": "noi",
+      "to": "dind",
+      "capability": "media review, look-development and optional scale/temporal-quality planning",
+      "contracts": [
+        "Noi/noi_pipeline_contract.v1.json",
+        "Noi/reaper/noi_dind_bridge.rpr"
+      ],
+      "status": "provider bridge source exists; consumer registration supplied in coordinated change",
+      "runtime_connected": false
+    },
+    {
+      "from": "ventusample",
+      "to": "dind",
+      "capability": "WAV/stem and deterministic audio-export provenance exchange",
+      "status": "exchange_contract_defined",
+      "runtime_connected": false
+    },
+    {
+      "from": "kaskad",
+      "to": "dind",
+      "capability": "reproducible numeric and timebase evidence",
+      "status": "evidence_mapping_defined",
+      "runtime_connected": false
+    },
+    {
+      "from": "potreby",
+      "to": "dind",
+      "capability": "attributed motion-clip/pose metadata",
+      "status": "mapping_defined",
+      "runtime_connected": false
+    },
+    {
+      "from": "kungen",
+      "to": "dind",
+      "capability": "learning progression and handbook publishing patterns",
+      "status": "content_model_defined",
+      "runtime_connected": false
+    },
+    {
+      "from": "builder-upt",
+      "to": "sam",
+      "capability": "candidate build-plan and packaging receipt evidence",
+      "status": "proposed_adapter",
+      "runtime_connected": false
+    },
+    {
+      "from": "dak",
+      "to": "dind",
+      "capability": "Mora app discovery and future platform capability negotiation",
+      "status": "manifest_prepared",
+      "runtime_connected": false
+    },
+    {
+      "from": "sam",
+      "to": "portfolio",
+      "capability": "PR evidence, merge eligibility, controlled auto-merge request and host reconciliation",
+      "status": "control_plane_owner",
+      "runtime_connected": false
+    }
+  ],
+  "shared_build_system": {
+    "expected_name": "Build-Apt",
+    "status": "not_visible_in_connected_github_repository_inventory",
+    "rule": "Do not substitute Builder-UPT, apt-build, or a similarly named third-party project for Build-Apt. Reconcile the intended Build-Apt repository before claiming its build-system integration."
+  },
+  "dak_source_portfolio": {
+    "path": "DAK/source-portfolio/",
+    "materialization": "pinned git-archive snapshots; ordinary files; not kernel dependencies",
+    "currently_included": [
+      "Pytyliki",
+      "Reaper",
+      "OPlague",
+      "VentuSample",
+      "Kaskad",
+      "SAM",
+      "Potreby",
+      "DIND"
+    ],
+    "rule": "Snapshot presence is not proof of runtime integration, kernel support, automatic build, launch or execution."
+  },
+  "invariants": [
+    "Every domain has one canonical owner; integrations consume versioned contracts or exported artifacts.",
+    "Do not copy private peer source into another product as a substitute for an adapter.",
+    "VentuSample is the only audio/DSP owner in the portfolio.",
+    "DAK kernel, user-space applications, host previews and browser surfaces must remain separately identified.",
+    "No build, provider job, driver action, or host mutation is implied by a manifest or a planned workflow.",
+    "Integration maturity must distinguish specified, implemented, tested, integrated and release-verified.",
+    "SAM never bypasses GitHub branch protection or required checks; a request is not a completed merge."
+  ]
+}
