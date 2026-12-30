@@ -1,0 +1,39 @@
+{
+  "schema": "ivhs.polyglot-runtime-fabric.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "language_portfolio_path": "LANGUAGE_PORTFOLIO.json",
+  "policy": {
+    "max_parallel_checks": 8,
+    "default_restart": "on-failure",
+    "max_restarts": 3,
+    "restart_delay_seconds": 1,
+    "shell": false,
+    "unknown_services": "deny"
+  },
+  "checks": [
+    {
+      "id": "language-portfolio-validate",
+      "language": "Python / portfolio",
+      "steps": [
+        [
+          "python",
+          "verify_language_portfolio.py",
+          "--check"
+        ]
+      ]
+    },
+    {
+      "id": "language-portfolio-self-test",
+      "language": "Python / portfolio",
+      "steps": [
+        [
+          "python",
+          "verify_language_portfolio.py",
+          "--self-test"
+        ]
+      ]
+    }
+  ],
+  "services": []
+}

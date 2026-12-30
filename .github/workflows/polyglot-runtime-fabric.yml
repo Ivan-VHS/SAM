@@ -1,0 +1,36 @@
+name: Polyglot Runtime Fabric
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "polyglot/runtime/**"
+      - ".github/workflows/polyglot-runtime-fabric.yml"
+  pull_request:
+    paths:
+      - "polyglot/runtime/**"
+      - ".github/workflows/polyglot-runtime-fabric.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fabric:
+    name: Validate supervisor and run independent checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      
+      - name: Validate runtime manifest
+        run: python polyglot/runtime/fabric.py validate
+      - name: Exercise concurrent process supervision
+        run: python polyglot/runtime/fabric.py self-test
+      - name: Report available language runtimes
+        run: python polyglot/runtime/fabric.py doctor
+      - name: Run configured checks concurrently
+        run: python polyglot/runtime/fabric.py check
