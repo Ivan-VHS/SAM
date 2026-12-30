@@ -1,0 +1,123 @@
+{
+  "schema": "ivhs.polyglot-fabric.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "source_of_truth": "LANGUAGE_PORTFOLIO.json",
+  "mode": "parallel-host-readiness",
+  "parallelism": "auto",
+  "policy": {
+    "toolchain_discovery": "read-only-path-lookup",
+    "automatic_install": false,
+    "automatic_code_execution": false,
+    "adapter_verification": "separate-required-gate",
+    "language_tests": "existing-language-specific-workflows"
+  },
+  "surfaces": [
+    {
+      "id": "typescript-gate",
+      "language": "TypeScript / JavaScript",
+      "kind": "language",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "node",
+        "npm"
+      ]
+    },
+    {
+      "id": "go-queue-orchestrator",
+      "language": "Go",
+      "kind": "language",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "go"
+      ]
+    },
+    {
+      "id": "bash-github-adapter",
+      "language": "Bash",
+      "kind": "adapter-set",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "bash"
+      ]
+    },
+    {
+      "id": "php-webhook-adapter",
+      "language": "PHP",
+      "kind": "adapter-set",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "php"
+      ]
+    },
+    {
+      "id": "lua-rate-limiter",
+      "language": "Lua",
+      "kind": "language",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "lua"
+      ]
+    },
+    {
+      "id": "erlang-worker",
+      "language": "Erlang",
+      "kind": "language",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "erlang"
+      ]
+    },
+    {
+      "id": "sql-state-schema",
+      "language": "SQL",
+      "kind": "data-contract",
+      "maturity": "implemented",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "sqlite3"
+      ]
+    },
+    {
+      "id": "secondary-language-adapters",
+      "language": "C# / Rust / Kotlin / Swift / Haskell / Zig",
+      "kind": "adapter-set",
+      "maturity": "partial",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "dotnet",
+        "rustc",
+        "cargo",
+        "java",
+        "kotlinc",
+        "swift",
+        "ghc",
+        "zig"
+      ]
+    },
+    {
+      "id": "malbolge-sentinel",
+      "language": "Malbolge",
+      "kind": "language",
+      "maturity": "archival",
+      "execution": "none",
+      "toolchains": []
+    },
+    {
+      "id": "reaper-canonical-policy",
+      "language": "Reaper (.rpr)",
+      "kind": "policy-contract",
+      "maturity": "specification",
+      "execution": "toolchain-or-adapter",
+      "toolchains": [
+        "reaper-cli"
+      ]
+    }
+  ]
+}
