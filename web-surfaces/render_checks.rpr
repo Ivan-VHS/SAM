@@ -1,0 +1,19 @@
+import "../vendor/Reaper/frameworks/native_ui_web_adapter_v1.rpr" as adapter
+import "control-center-index.rpr" as scene_1
+import "mini-apps-index.rpr" as scene_2
+import "site-index.rpr" as scene_3
+import "ui-index.rpr" as scene_4
+
+make plan_1 := adapter["render_scene"](scene_1["scene"]())
+assert(plan_1[0], "SAM scene web.sam.control-center-index converts to Reaper render plan")
+assert(plan_1[1][0] == "reaper.web.render-plan.v1", "SAM scene web.sam.control-center-index keeps canonical schema")
+make plan_2 := adapter["render_scene"](scene_2["scene"]())
+assert(plan_2[0], "SAM scene web.sam.mini-apps-index converts to Reaper render plan")
+assert(plan_2[1][0] == "reaper.web.render-plan.v1", "SAM scene web.sam.mini-apps-index keeps canonical schema")
+make plan_3 := adapter["render_scene"](scene_3["scene"]())
+assert(plan_3[0], "SAM scene web.sam.site-index converts to Reaper render plan")
+assert(plan_3[1][0] == "reaper.web.render-plan.v1", "SAM scene web.sam.site-index keeps canonical schema")
+make plan_4 := adapter["render_scene"](scene_4["scene"]())
+assert(plan_4[0], "SAM scene web.sam.ui-index converts to Reaper render plan")
+assert(plan_4[1][0] == "reaper.web.render-plan.v1", "SAM scene web.sam.ui-index keeps canonical schema")
+emit "SAM_REAPER_WEB_RENDER:PASS"

@@ -1,0 +1,42 @@
+name: Reaper Native Web Render Conformance
+
+on:
+  pull_request:
+    paths:
+      - "web-surfaces/**"
+      - "frameworks/native_ui_scene_v1.rpr"
+      - ".github/workflows/reaper-native-ui-web-compile.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web-surfaces/**"
+      - "frameworks/native_ui_scene_v1.rpr"
+      - ".github/workflows/reaper-native-ui-web-compile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-all-mapped-surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SAM
+        uses: actions/checkout@v4
+      - name: Checkout Reaper web compiler
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: feat/native-scene-web-adapter-v1
+          path: vendor/Reaper
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Reaper compiler
+        run: python -m pip install -e vendor/Reaper
+      - name: Compile all mapped web scenes
+        run: |
+          python -m reaper --check web-surfaces/render_checks.rpr
+          python -m reaper web-surfaces/render_checks.rpr | tee reaper-web-render.txt
+          grep -qx "SAM_REAPER_WEB_RENDER:PASS" reaper-web-render.txt
