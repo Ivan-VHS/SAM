@@ -1,0 +1,50 @@
+name: SAM Portfolio Capability Fabric
+
+on:
+  pull_request:
+    paths:
+      - "portfolio-integration-map.v1.json"
+      - ".github/federation-repos.json"
+      - ".github/workflows/portfolio-fabric.yml"
+      - "tools/portfolio_fabric.py"
+      - "tests/test_portfolio_fabric.py"
+      - "Makefile"
+  push:
+    branches: [main]
+    paths:
+      - "portfolio-integration-map.v1.json"
+      - ".github/federation-repos.json"
+      - ".github/workflows/portfolio-fabric.yml"
+      - "tools/portfolio_fabric.py"
+      - "tests/test_portfolio_fabric.py"
+      - "Makefile"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out exact source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile validator and tests
+        run: python -m compileall -q tools/portfolio_fabric.py tests/test_portfolio_fabric.py
+      - name: Validate portfolio and fleet alignment
+        run: python tools/portfolio_fabric.py --format text
+      - name: Run focused conformance suite
+        run: make test-portfolio-fabric
