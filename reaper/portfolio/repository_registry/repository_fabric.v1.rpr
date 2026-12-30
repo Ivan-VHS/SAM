@@ -1,0 +1,135 @@
+# SAM Merge Policy Repository Fabric v1
+# Reaper-side inventory adapter. Size and signatures are intentionally unmeasured.
+# Domain execution remains owned by SAM.
+import "stdlib/repository_fabric.rpr" as fabric
+
+export craft sam_repository_fabric_profile() {
+    make components := [
+    {
+        "id": "01-allowlisted-repo-count",
+        "path": "reaper/portfolio/repository_registry/01_allowlisted_repo_count.rpr",
+        "domain": "merge-policy",
+        "owner": "SAM",
+        "language": "Reaper",
+        "kind": "source",
+        "state": "active",
+        "entrypoint": false,
+        "protected": true,
+        "size_bytes": 0,
+        "signature": "",
+        "depends_on": [],
+        "effects": [],
+        "targets": [],
+        "description": "Allowlisted-repository count profile.",
+        "docs_ref": "README.md"
+    },
+    {
+        "id": "02-repo-name-bytes",
+        "path": "reaper/portfolio/repository_registry/02_repo_name_bytes.rpr",
+        "domain": "merge-policy",
+        "owner": "SAM",
+        "language": "Reaper",
+        "kind": "source",
+        "state": "active",
+        "entrypoint": false,
+        "protected": true,
+        "size_bytes": 0,
+        "signature": "",
+        "depends_on": [],
+        "effects": [],
+        "targets": [],
+        "description": "Repository-name byte-budget profile.",
+        "docs_ref": "README.md"
+    },
+    {
+        "id": "03-branch-count",
+        "path": "reaper/portfolio/repository_registry/03_branch_count.rpr",
+        "domain": "merge-policy",
+        "owner": "SAM",
+        "language": "Reaper",
+        "kind": "source",
+        "state": "active",
+        "entrypoint": false,
+        "protected": true,
+        "size_bytes": 0,
+        "signature": "",
+        "depends_on": [],
+        "effects": [],
+        "targets": [],
+        "description": "Branch-count inventory profile.",
+        "docs_ref": "README.md"
+    },
+    {
+        "id": "04-owner-login-bytes",
+        "path": "reaper/portfolio/repository_registry/04_owner_login_bytes.rpr",
+        "domain": "merge-policy",
+        "owner": "SAM",
+        "language": "Reaper",
+        "kind": "source",
+        "state": "active",
+        "entrypoint": false,
+        "protected": true,
+        "size_bytes": 0,
+        "signature": "",
+        "depends_on": [],
+        "effects": [],
+        "targets": [],
+        "description": "Owner-login byte-budget profile.",
+        "docs_ref": "README.md"
+    },
+    {
+        "id": "05-configuration-version",
+        "path": "reaper/portfolio/repository_registry/05_configuration_version.rpr",
+        "domain": "merge-policy",
+        "owner": "SAM",
+        "language": "Reaper",
+        "kind": "source",
+        "state": "active",
+        "entrypoint": false,
+        "protected": true,
+        "size_bytes": 0,
+        "signature": "",
+        "depends_on": [],
+        "effects": [],
+        "targets": [],
+        "description": "Configuration-version profile.",
+        "docs_ref": "README.md"
+    },
+    {
+        "id": "06-archived-repo-count",
+        "path": "reaper/portfolio/repository_registry/06_archived_repo_count.rpr",
+        "domain": "merge-policy",
+        "owner": "SAM",
+        "language": "Reaper",
+        "kind": "source",
+        "state": "active",
+        "entrypoint": false,
+        "protected": true,
+        "size_bytes": 0,
+        "signature": "",
+        "depends_on": [],
+        "effects": [],
+        "targets": [],
+        "description": "Archived-repository count profile.",
+        "docs_ref": "README.md"
+    }
+    ]
+    make summary := fabric["registry_summary"](components)
+    when summary[0] != "ok" { yield summary }
+    make nodes := fabric["node_profile"](components)
+    when nodes[0] != "ok" { yield nodes }
+    make bundles := fabric["bundle_plan"](components)
+    when bundles[0] != "ok" { yield bundles }
+    yield ["ok", {
+        "schema": "reaper.domain-fabric-profile.v1",
+        "repository": "SAM",
+        "domain": "merge-policy",
+        "scope": "Static repository-registry and policy inventory; provider-side merge remains an independently gated SAM operation.",
+        "registry": summary[1],
+        "node_profile": nodes[1],
+        "bundle_plan": bundles[1],
+        "source_measurements": "host_adapter_required",
+        "native_implementation_moved": false,
+        "source_mutation_performed": false
+    }]
+}
