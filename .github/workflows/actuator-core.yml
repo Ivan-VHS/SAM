@@ -1,0 +1,52 @@
+name: SAM Actuator Core
+
+on:
+  pull_request:
+    paths:
+      - "sam/actuator/**"
+      - "tools/sam-actuator.py"
+      - ".actuator/**"
+      - "control-center/actuator.*"
+      - "control-center/index.html"
+      - "sam_app.py"
+      - "tests/test_actuator_*.py"
+      - ".github/workflows/actuator-core.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sam/actuator/**"
+      - "tools/sam-actuator.py"
+      - ".actuator/**"
+      - "control-center/actuator.*"
+      - "control-center/index.html"
+      - "sam_app.py"
+      - "tests/test_actuator_*.py"
+      - ".github/workflows/actuator-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-actuator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out SAM
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile Actuator modules
+        run: python -m compileall -q sam tools/sam-actuator.py
+      - name: Exercise Actuator contracts
+        run: python -m unittest discover -s tests -p 'test_actuator_*.py' -v
+      - name: Verify architecture boundaries
+        run: python -m sam actuator verify --repo . --format json

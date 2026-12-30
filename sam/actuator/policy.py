@@ -1,0 +1,133 @@
+"""Architecture, change-impact and merge-readiness probes."""
+from __future__ import annotations
+import fnmatch
+import os
+import re
+import tomllib
+from pathlib import Path, PurePosixPath
+from typing import Any, Iterable, Mapping
+from .models import PactResult
+
+_INCLUDE_RE = re.compile(r"^\s*#\s*include\s*[\"<]([^\">]+)[\">]")
+_PYTHON_RE = re.compile(r"^\s*(?:from\s+([A-Za-z_][A-Za-z0-9_.]*)|import\s+([A-Za-z_][A-Za-z0-9_.]*))")
+_JS_RE = re.compile(r"""(?:from\s+|import\s*\()\s*["']([^"']+)["']""")
+_SOURCE_SUFFIXES = {".py", ".js", ".mjs", ".ts", ".tsx", ".cs", ".c", ".cc", ".cpp", ".h", ".hpp", ".go", ".rs", ".swift", ".php"}
+_IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", "bin", "obj", "dist", "build"}
+
+def load_toml(path: str | Path) -> PactResult[dict[str, Any]]:
+    try:
+        value = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return PactResult.failure("CONFIG_INVALID", str(exc))
+    if not isinstance(value, dict):
+        return PactResult.failure("CONFIG_INVALID", "TOML root must be a table.")
+    return PactResult.success(value)
+
+def _matches(path: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+
+def _extract_dependencies(source_path: str, text: str) -> list[str]:
+    dependencies: list[str] = []
+    for line in text.splitlines():
+        include = _INCLUDE_RE.match(line)
+        if include:
+            raw = include.group(1).replace("\\", "/")
+            resolved = os.path.normpath(str(PurePosixPath(source_path).parent / raw)).replace("\\", "/")
+            dependencies.extend((resolved, raw))
+            continue
+        python_import = _PYTHON_RE.match(line)
+        if python_import:
+            module = python_import.group(1) or python_import.group(2)
+            dependencies.append(module.replace(".", "/"))
+            continue
+        js_import = _JS_RE.search(line)
+        if js_import:
+            raw = js_import.group(1)
+            if raw.startswith("."):
+                raw = os.path.normpath(str(PurePosixPath(source_path).parent / raw)).replace("\\", "/")
+            dependencies.append(raw)
+    return dependencies
+
+def probe_architectural_conformance(root: str | Path, rules_file: str | Path | None = None) -> PactResult[dict[str, Any]]:
+    repo = Path(root).resolve()
+    loaded = load_toml(Path(rules_file) if rules_file else repo / ".actuator" / "architecture.toml")
+    if not loaded.ok:
+        return PactResult.failure(loaded.code, loaded.details)
+    rules = loaded.value.get("rules", [])
+    if not isinstance(rules, list):
+        return PactResult.failure("ARCH_RULES_INVALID", "'rules' must be an array of tables.")
+    source_files: list[Path] = []
+    for current, directories, filenames in os.walk(repo):
+        directories[:] = [name for name in directories if (name not in _IGNORED_DIRS and not name.startswith(".")) or name == ".actuator"]
+        for filename in filenames:
+            candidate = Path(current) / filename
+            if candidate.suffix.lower() in _SOURCE_SUFFIXES:
+                source_files.append(candidate)
+    violations: list[dict[str, Any]] = []
+    evaluated_rules = 0
+    for rule in rules:
+        if not isinstance(rule, dict):
+            return PactResult.failure("ARCH_RULES_INVALID", "Every architecture rule must be a table.")
+        name = rule.get("name")
+        from_patterns, forbidden, exceptions = rule.get("from", []), rule.get("to_not", []), rule.get("exceptions", [])
+        if (not isinstance(name, str) or not name or not isinstance(from_patterns, list)
+            or not isinstance(forbidden, list) or not isinstance(exceptions, list)
+            or not all(isinstance(x, str) for x in from_patterns + forbidden + exceptions)):
+            return PactResult.failure("ARCH_RULES_INVALID", "Rule name, from, to_not and exceptions must be strings.")
+        evaluated_rules += 1
+        for source in source_files:
+            relative = source.relative_to(repo).as_posix()
+            if not _matches(relative, from_patterns):
+                continue
+            try:
+                dependencies = _extract_dependencies(relative, source.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+            for dependency in dependencies:
+                blocked = _matches(dependency, forbidden) or any(
+                    dependency == pattern.rstrip("/**")
+                    or dependency.startswith(pattern.rstrip("*").rstrip("/") + "/")
+                    for pattern in forbidden
+                )
+                if blocked and not _matches(dependency, exceptions):
+                    violations.append({"rule": name, "file": relative, "dependency": dependency,
+                                       "severity": str(rule.get("severity", "BLOCKER")).upper()})
+    return PactResult.success({
+        "valid": not violations, "rule_count": evaluated_rules,
+        "source_file_count": len(source_files), "violation_count": len(violations),
+        "violations": violations,
+    })
+
+def compute_impact_graph(changed_files: Iterable[str], targets: Mapping[str, list[str]]) -> dict[str, Any]:
+    """Create a conservative, deterministic test plan from a repository diff."""
+    changed = sorted({str(path).replace("\\", "/").lstrip("./") for path in changed_files if str(path).strip()})
+    planned: set[str] = {"sanity", "artifact-seal"}
+    unmatched: list[str] = []
+    for path in changed:
+        matched = False
+        for pattern, target_names in targets.items():
+            if fnmatch.fnmatchcase(path, pattern):
+                planned.update(str(target) for target in target_names)
+                matched = True
+        if not matched:
+            unmatched.append(path)
+    if unmatched:
+        planned.add("full-suite")
+    return {"changed_files": changed, "targets": sorted(planned), "full_verification": bool(unmatched),
+            "unmapped_files": unmatched, "sealing_required": True, "sanity_required": True}
+
+def adjudicate_merge_readiness(
+    gates: Mapping[str, bool | None],
+    required_gates: Iterable[str] = ("architecture", "tests", "security", "artifact_integrity", "reviews"),
+) -> dict[str, Any]:
+    """Pure readiness decision. Missing or unknown evidence is never treated as approval."""
+    required = tuple(dict.fromkeys(str(item) for item in required_gates))
+    missing = [name for name in required if name not in gates or gates[name] is None]
+    failed = [name for name in required if name in gates and gates[name] is False]
+    if missing:
+        return {"decision": "DENIED", "reason_code": "EVIDENCE_MISSING",
+                "violations": [{"gate": name, "status": "UNKNOWN"} for name in missing]}
+    if failed:
+        return {"decision": "DENIED", "reason_code": "GATE_FAILED",
+                "violations": [{"gate": name, "status": "FAILED"} for name in failed]}
+    return {"decision": "READY", "reason_code": "ALL_REQUIRED_GATES_PASSED", "violations": []}

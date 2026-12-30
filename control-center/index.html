@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#050505">
   <title>Ivan-VHS · System Control Center</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./actuator.css">
   <link rel="stylesheet" href="../design-system/future-luminous-functionalism-v1.css">
   <link rel="stylesheet" href="../design-system/ivhs-concept-2027.css">
   <link rel="stylesheet" href="../design-system/utka-ui-2027-layer.css">
@@ -14,6 +15,7 @@
   <header class="bar">
     <a class="brand" href="#"><b>IVAN-VHS</b><small>SYSTEM CONTROL / 2026</small></a>
     <nav aria-label="Основная навигация">
+      <a href="#actuator">ACTUATOR</a>
       <a href="#integrations">MEMENTO × YNIFED</a>
       <a id="repo" target="_blank" rel="noopener noreferrer">REPOSITORY ↗</a>
       <a id="actions" target="_blank" rel="noopener noreferrer">CI / ACTIONS ↗</a>
@@ -45,6 +47,36 @@
         </aside>
       </div>
       <div id="stats" class="stats"></div>
+    </section>
+
+
+    <section class="actuator" id="actuator" aria-labelledby="actuatorTitle">
+      <div class="actuatorHead">
+        <div>
+          <p class="yellow">SAM CORE / GITHUB ACTUATOR Ω</p>
+          <h2 id="actuatorTitle">Actuator control surface</h2>
+          <p>Execution context, artifact integrity, architecture probes, merge readiness and the audit chain — inside the main SAM application.</p>
+        </div>
+        <div>
+          <span id="actuatorState" class="actuatorBadge warn">CONNECTING</span>
+          <button type="button" class="actuatorRefresh" id="actuatorRefresh">REFRESH STATE</button>
+        </div>
+      </div>
+      <div id="actuatorMetrics" class="actuatorMetrics" aria-live="polite"></div>
+      <div class="actuatorColumns">
+        <section class="integrationFlowPanel" aria-labelledby="actuatorModulesTitle">
+          <div class="sectionHead"><div><p class="yellow">CORE MODULES</p><h3 id="actuatorModulesTitle">Runtime components</h3></div></div>
+          <div id="actuatorModules" class="actuatorModules"></div>
+        </section>
+        <section class="integrationFlowPanel" aria-labelledby="actuatorEventsTitle">
+          <div class="sectionHead"><div><p class="yellow">EVENT SOURCING</p><h3 id="actuatorEventsTitle">Recent audit events</h3></div></div>
+          <div id="actuatorEvents" class="actuatorEventList"></div>
+        </section>
+      </div>
+      <div class="actuatorFoot">
+        <span id="actuatorMessage" aria-live="polite">Подключение к локальному ядру…</span>
+        <span>LOCAL READ-ONLY · GITHUB PROTECTION REMAINS AUTHORITATIVE</span>
+      </div>
     </section>
 
     <section class="integration" id="integrations" aria-labelledby="integrationTitle">
@@ -98,5 +130,6 @@
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./actuator.js"></script>
 </body>
 </html>

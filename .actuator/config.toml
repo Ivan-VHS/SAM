@@ -1,0 +1,28 @@
+[application]
+name = "SAM"
+module = "GitHub Actuator"
+spec_version = "1.0.0"
+
+[execution]
+timeout_minutes = 60
+max_parallel_jobs = 4
+always_run_sanity = true
+always_seal_artifacts = true
+
+[artifacts]
+digest = "SHA-256"
+signature = "HMAC-SHA256"
+seal_suffix = ".seal.json"
+
+[ledger]
+path = ".actuator/state/events.jsonl"
+hash = "SHA-256"
+append_only = true
+
+[impact.targets]
+"control-center/**" = ["control-center-contract", "browser-contract"]
+"sam/**" = ["sam-actuator-tests"]
+"tools/sam-actuator.py" = ["sam-actuator-tests"]
+".actuator/**" = ["actuator-self-test"]
+"policy/**" = ["policy-conformance"]
+"src/**" = ["native-and-polyglot-suite"]

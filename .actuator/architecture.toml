@@ -1,0 +1,13 @@
+[[rules]]
+name = "UI_DOES_NOT_EXECUTE_GITHUB_MUTATIONS"
+from = ["control-center/*.js", "control-center/*.mjs", "ui/*.js", "ui/*.mjs"]
+to_not = ["scripts/fleet_automerge.sh", ".github/workflows/**"]
+exceptions = []
+severity = "BLOCKER"
+
+[[rules]]
+name = "ACTUATOR_CORE_DOES_NOT_IMPORT_UI"
+from = ["sam/actuator/*.py"]
+to_not = ["control-center/**", "ui/**"]
+exceptions = []
+severity = "BLOCKER"

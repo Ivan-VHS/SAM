@@ -292,6 +292,21 @@ def command_doctor(args: argparse.Namespace) -> int:
     return 0 if all(checks.values()) else 1
 
 
+def command_actuator(args: argparse.Namespace) -> int:
+    executable = ROOT / "tools" / "sam-actuator.py"
+    command = [
+        sys.executable, str(executable), args.actuator_command,
+        "--repo", str(Path(args.repo).resolve()),
+        "--format", args.format,
+        "--limit", str(args.limit),
+    ]
+    try:
+        return subprocess.run(command, cwd=ROOT, check=False).returncode
+    except OSError as exc:
+        print(f"ERROR: cannot start SAM Actuator: {exc}", file=sys.stderr)
+        return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="samctl",
@@ -337,6 +352,19 @@ def build_parser() -> argparse.ArgumentParser:
         item.add_argument("--confirm", action="store_true",
                           help="required acknowledgement for the request mode")
         item.set_defaults(handler=command_fleet_run, mode=mode)
+
+    actuator = commands.add_parser("actuator", help="inspect the integrated SAM GitHub Actuator")
+    actuator_commands = actuator.add_subparsers(dest="actuator_command", required=True)
+    for name, help_text in (
+        ("status", "show the local Actuator runtime read model"),
+        ("verify", "run the architecture conformance probe"),
+        ("events", "verify and list the local hash-chained event ledger"),
+    ):
+        item = actuator_commands.add_parser(name, help=help_text)
+        item.add_argument("--repo", default=".", help="SAM repository root")
+        item.add_argument("--format", choices=("text", "json"), default="text")
+        item.add_argument("--limit", type=int, default=20)
+        item.set_defaults(handler=command_actuator)
 
     doctor = commands.add_parser("doctor", help="check local tooling and repository setup")
     doctor.add_argument("--repo", default=".")
