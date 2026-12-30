@@ -10,7 +10,7 @@ on:
     - cron: "*/20 * * * *"
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, reopened]
   workflow_dispatch:
 
 # Updating a same-repository PR branch requires write access to contents
