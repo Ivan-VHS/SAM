@@ -66,6 +66,10 @@ Keep Kaskad independent. Reaper, DIND or other consumers may use narrowly scoped
 
 DAK currently materializes pinned source snapshots of Pytyliki, Reaper, OPlague, VentuSample, Kaskad, SAM, Potreby and DIND under `source-portfolio/`. These are ordinary tracked files with provenance and integrity checks, not kernel dependencies; synchronization does not imply automatic build or execution.
 
+## Executable conformance
+
+The single cross-repository improvement is implemented as the SAM Portfolio Capability Fabric. Its ownership boundaries and rollout sequence are documented in [Unified Portfolio Capability Fabric v1](docs/UNIFIED_PORTFOLIO_CAPABILITY_FABRIC.md). Run python tools/portfolio_fabric.py or make test-portfolio-fabric to verify that this map and the fleet allow-list describe the same twelve repositories, preserve the five consolidation families, and do not overstate runtime-connected integrations.
+
 ## Machine-readable record
 
 See [`portfolio-integration-map.v1.json`](portfolio-integration-map.v1.json) for repository ownership, family membership, integration edges, maturity and portfolio invariants.
