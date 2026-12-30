@@ -1,4 +1,4 @@
-"""Unit tests for SAM's local control-center service."""
+"""Unit tests for SAM's native control-center service layer."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import server
+from sam import control_center as server
 
 
 class FleetAllowListTests(unittest.TestCase):

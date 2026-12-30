@@ -1,6 +1,6 @@
 # SAM: Local Ecosystem Control Center
 
-> **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md) · [Control Center](control-center/index.html)
+> **Project Atlas:** [Architecture map](PROJECT_ATLAS.md) · [Native Control Center guide](control-center/README.md)
 
 
 <p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
@@ -26,7 +26,7 @@
 
 ## What SAM provides
 
-- A local Control Center for the bundled browser workbenches.
+- A native Tk/ttk desktop control center over the existing SAM read models and canonical CLI.
 - A command-line interface for verification, audit and environment diagnostics.
 - Repository-fleet inventory, audit and dry-run operations.
 - Workflow and policy inspection based on repository-local configuration.
@@ -49,9 +49,9 @@ Start the Control Center from the repository root:
 python sam_app.py
 ~~~
 
-By default, SAM binds only to the loopback interface at 127.0.0.1 on port 4170 and can open the local interface in a browser. It does not expose the Control Center on remote network interfaces.
+The default application is a native Tk/ttk desktop window. It does not start an HTTP server, expose a local web API, or launch a browser. The window reads the existing local actuator model and routes operator commands through `tools/samctl.py`.
 
-To run without opening a browser:
+The former browser Control Center is not launched by this entry point; its remaining feature surfaces are being migrated in parity-checked stages.
 
 **Explore:** [Merge Control Room Experience v1](docs/MERGE_CONTROL_ROOM_EXPERIENCE_V1.md) · [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
 
