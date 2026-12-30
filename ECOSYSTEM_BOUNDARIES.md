@@ -1,10 +1,10 @@
 # SAM — Ecosystem Boundary Contract
 
-**Status:** architectural boundary policy, 2026-12-16. This document defines SAM's repository-governance role; it does not claim that every repository has already enabled the required checks or auto-merge settings.
+**Status:** portfolio governance policy, 2026-12-30. The current connected `Ivan-VHS` inventory contains 12 repositories. This document defines SAM's repository-governance role; it does not claim that every repository has enabled required checks or auto-merge.
 
 ## Product responsibility
 
-SAM owns policy-first pull-request eligibility, dependency-aware queue planning, conformance evaluation, and the controlled request of GitHub's native auto-merge mechanism. It is a merge control plane, not a replacement for GitHub's merge engine or branch protection.
+SAM owns policy-first pull-request eligibility, dependency-aware queue planning, conformance evaluation, and the controlled request of GitHub's native auto-merge mechanism. It is a merge control plane, not a replacement for GitHub's merge engine, build systems, or branch protection.
 
 ## SAM owns
 
@@ -16,10 +16,10 @@ SAM owns policy-first pull-request eligibility, dependency-aware queue planning,
 
 ## SAM does not own
 
-- Product source code, build systems, or test results — each repository owns its own implementation and CI.
+- Product source code, build systems, or test results — each repository owns its implementation and CI.
 - The authority to bypass required checks, reviews, branch rules, or repository protections.
-- Immediate merge execution or force-pushing protected branches.
-- Product-level architectural decisions — those belong to the owners of Reaper, DAK, Pytyliki, OPlague, VentuSample, MEMENTO, Ynifed, Kaskad, and Kungen.
+- Immediate merge execution, force-pushing protected branches, or arbitrary build-command execution.
+- Product-level architectural decisions — those belong to DAK, Reaper, Pytyliki, OPlague, VentuSample, Kaskad, Potreby, DIND, Noi, Kungen, and Builder-UPT.
 
 ## Ecosystem merge policy
 
@@ -29,12 +29,26 @@ Missing, stale, conflicting, or ambiguous evidence fails closed. A policy decisi
 
 ## Approved integration boundaries
 
-| Peer | Permitted exchange | Ownership rule |
+| Peer / family | Permitted exchange | Ownership rule |
 |---|---|---|
-| All project repositories | PR metadata, check states, policy labels, dependency declarations, and release evidence | The project repository owns code and CI evidence |
-| Reaper | Canonical readable policy contract and reason-code semantics where adopted | Reaper owns language semantics; SAM owns operational merge policy |
-| Ynifed | Links to decision/evidence records supporting a change | Ynifed owns decision records; SAM owns the merge receipt |
-| MEMENTO | Optional follow-up task references after a merge decision | MEMENTO owns the task lifecycle |
+| All 12 visible repositories | PR metadata, check states, policy labels, dependency declarations and release evidence | Each product repository owns its code, build and CI evidence |
+| DAK | OS/app manifests, platform capability declarations and release evidence | DAK owns kernel, native ABI, system services and Mora; SAM owns repository policy |
+| Reaper | Canonical readable policy contracts, validation adapters and language conformance | Reaper owns language/compiler semantics; SAM owns operational merge policy |
+| Pytyliki + OPlague | Bounded hardware/device evidence attached to change or release records | Each owns its domain data; inspection evidence does not authorize host mutation |
+| DIND + Noi + VentuSample | Media-project, playback/review, audio-artifact and provenance references | DIND owns production state, Noi owns playback/look-development, VentuSample alone owns audio/DSP |
+| Potreby + Kungen | Source-attributed motion or curriculum metadata where explicitly exchanged | Potreby owns game mechanics; Kungen owns authored curriculum and safety qualifications |
+| Kaskad | Reproducible computational evidence and precision/provenance metadata | Kaskad owns its research claims; finite test results are not promoted to general proofs |
+| Builder-UPT | Reviewed build-plan, execution and package receipts as evidence | Builder-UPT owns build planning/execution; SAM does not run arbitrary build commands |
+
+## Build-system boundary
+
+Builder-UPT is a distinct manifest-driven project builder and packager. It is not Build-Apt and must not be renamed or treated as a substitute. Build-Apt is the expected shared build system for the portfolio, but no Build-Apt repository was visible in the connected GitHub inventory during this pass. Its actual repository and interface must be reconciled before SAM or any project claims Build-Apt integration.
+
+## Portfolio integration source of truth
+
+- `PORTFOLIO_INTEGRATION_MAP.md` describes the functional consolidation families and the boundaries between products.
+- `portfolio-integration-map.v1.json` is the machine-readable inventory and integration graph.
+- Product-level contracts remain authoritative for their own schemas and implementation maturity.
 
 ## Mandatory safety invariants
 
