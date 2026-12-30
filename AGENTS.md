@@ -1,4 +1,6 @@
 # SAM repository engineering agreement
+> **Shared engineering baseline:** Read [SYSTEM_CONTEXT.prompt](SYSTEM_CONTEXT.prompt) and [IVAN_VHS_STYLE_MANIFESTO.md](IVAN_VHS_STYLE_MANIFESTO.md) alongside this file. This file contains repository-specific rules; the shared context supplies the portfolio-wide workflow and ownership contracts. Preserve this repository's product role, local safety boundaries and authoritative APIs. Where a shared preference conflicts with a local safety, architecture, licensing or compatibility contract, the local contract takes precedence.
+
 
 SAM is the policy-first merge control plane. It owns pull-request eligibility, queue planning, idempotency, decision receipts, host-result reconciliation and the single GitHub auto-merge actuator.
 
