@@ -1,0 +1,34 @@
+name: OmniLang Mesh conformance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "polyglot-mesh/**"
+      - ".github/workflows/omnilang-mesh-conformance.yml"
+  pull_request:
+    paths:
+      - "polyglot-mesh/**"
+      - ".github/workflows/omnilang-mesh-conformance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test scheduler and mixed-source parser
+        run: python polyglot-mesh/runner.py self-test
+      - name: Validate repository project profile
+        run: python polyglot-mesh/runner.py check polyglot-mesh/project.v1.json
+      - name: Check the mixed-language example
+        run: python polyglot-mesh/runner.py check polyglot-mesh/examples/parallel.poly
