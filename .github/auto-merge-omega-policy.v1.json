@@ -13,9 +13,7 @@
   "include_all_current_head_commit_statuses": true,
   "allow_fork_prs": false,
   "required_workflows": [
-    "SAM / Workflow Contract",
-    "Orchestration Contract"
-  ],
-  "require_branch_protection": false,
-  "allow_branch_protection_bypass": false
+    "Control Center Contract",
+    "SAM Polyglot Contracts"
+  ]
 }
