@@ -50,6 +50,8 @@ def _extract_dependencies(source_path: str, text: str) -> list[str]:
 
 def probe_architectural_conformance(root: str | Path, rules_file: str | Path | None = None) -> PactResult[dict[str, Any]]:
     repo = Path(root).resolve()
+    if not repo.is_dir():
+        return PactResult.failure("REPO_ROOT_INVALID", f"Repository root is not a directory: {repo}")
     loaded = load_toml(Path(rules_file) if rules_file else repo / ".actuator" / "architecture.toml")
     if not loaded.ok:
         return PactResult.failure(loaded.code, loaded.details)
@@ -58,11 +60,15 @@ def probe_architectural_conformance(root: str | Path, rules_file: str | Path | N
         return PactResult.failure("ARCH_RULES_INVALID", "'rules' must be an array of tables.")
     source_files: list[Path] = []
     for current, directories, filenames in os.walk(repo):
-        directories[:] = [name for name in directories if (name not in _IGNORED_DIRS and not name.startswith(".")) or name == ".actuator"]
-        for filename in filenames:
+        directories[:] = sorted(
+            name for name in directories
+            if (name not in _IGNORED_DIRS and not name.startswith(".")) or name == ".actuator"
+        )
+        for filename in sorted(filenames):
             candidate = Path(current) / filename
             if candidate.suffix.lower() in _SOURCE_SUFFIXES:
                 source_files.append(candidate)
+    source_files.sort(key=lambda source: source.relative_to(repo).as_posix())
     violations: list[dict[str, Any]] = []
     evaluated_rules = 0
     for rule in rules:
@@ -92,6 +98,9 @@ def probe_architectural_conformance(root: str | Path, rules_file: str | Path | N
                 if blocked and not _matches(dependency, exceptions):
                     violations.append({"rule": name, "file": relative, "dependency": dependency,
                                        "severity": str(rule.get("severity", "BLOCKER")).upper()})
+    violations.sort(key=lambda item: (
+        item["rule"], item["file"], item["dependency"], item["severity"]
+    ))
     return PactResult.success({
         "valid": not violations, "rule_count": evaluated_rules,
         "source_file_count": len(source_files), "violation_count": len(violations),
