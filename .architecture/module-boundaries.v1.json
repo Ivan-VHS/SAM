@@ -1,154 +1,117 @@
 {
   "schema": "ivhs.module-boundaries.v1",
-  "$schema": "ivhs.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/SAM",
+  "status": "source-mapped; policy-and-adapter-consolidation-audit-required",
   "architecture_style": "modular-monolith",
-  "status": "source-inventory-contract; implementation-evidence-required",
-  "composition_root": "SAM Gatehouse Go orchestrator with one canonical policy decision, one queue workflow and one allow-listed GitHub auto-merge actuator.",
-  "canonical_authority": "SAM owns merge eligibility, queue planning, policy evidence and auto-merge request decisions; GitHub remains the protected merge authority.",
+  "composition_root": "Gatehouse / mq-orchestrator composes intake, pure merge decisions, graph planning and one allow-listed GitHub actuator.",
   "modules": [
     {
-      "id": "merge-policy-contract",
-      "category": "domain",
+      "id": "repository-intake",
       "paths": [
-        "contracts/merge_gate.v1.json",
-        "contracts/resource-safety.v1.json",
-        "policy/merge_queue_policy.rpr",
-        "policy/reaper_merge_application.rpr"
+        "tools/samctl.py",
+        "src/ts/",
+        "contracts/merge_gate.v1.json"
       ],
-      "authority": "canonical",
-      "responsibility": "Versioned merge eligibility, evidence requirements, stable reason semantics and policy authoring contract.",
+      "role": "Capture and normalize versioned PR, branch, check, review and repository-rule snapshots tied to exact head SHAs.",
       "depends_on": []
     },
     {
-      "id": "merge-gate",
-      "category": "domain",
+      "id": "canonical-merge-gate",
       "paths": [
+        "policy/merge_queue_policy.rpr",
+        "src/ts/merge-gate.ts",
         "cmd/mq-orchestrator/internal/mergegate/"
       ],
-      "authority": "canonical",
-      "responsibility": "Pure Go eligibility decision over immutable PR snapshots; missing, stale or ambiguous evidence fails closed.",
+      "role": "Pure fail-closed eligibility decisions with stable reason codes; language implementations remain adapters until parity proves one production authority.",
       "depends_on": [
-        "merge-policy-contract"
+        "repository-intake"
       ]
     },
     {
-      "id": "queue-orchestrator-and-receipts",
-      "category": "application",
+      "id": "change-impact-graph",
       "paths": [
-        "cmd/mq-orchestrator/main.go",
-        "cmd/mq-orchestrator/retry_policy.go",
-        "cmd/mq-orchestrator/memory_ledger.go",
-        "cmd/mq-orchestrator/linear_resource.go"
+        "src/rust/affected_graph.rs",
+        "src/rust/"
       ],
-      "authority": "canonical",
-      "responsibility": "CLI-first intake, queue planning, retry/idempotency handling and decision receipt lifecycle over the canonical gate.",
+      "role": "Deterministic dependency and affected-component graph; read-only with respect to GitHub state.",
       "depends_on": [
-        "merge-gate"
+        "repository-intake"
       ]
     },
     {
-      "id": "persistence-contracts",
-      "category": "adapter",
+      "id": "queue-planner",
       "paths": [
-        "sql/merge_queue_schema.sql",
-        "sql/neuro_memory_schema.sql",
-        "sql/resource_safety_schema.sql"
+        "src/ts/merge-scheduler.ts",
+        "src/ts/speculative-queue.ts",
+        "cmd/mq-orchestrator/"
       ],
-      "authority": "adapter",
-      "responsibility": "Explicit storage schemas and persistence boundaries; storage cannot redefine merge eligibility.",
+      "role": "Side-effect-free ordering, dependency-aware progression, conflict prediction and bounded scheduling.",
       "depends_on": [
-        "merge-policy-contract"
+        "canonical-merge-gate",
+        "change-impact-graph"
       ]
     },
     {
-      "id": "github-automerge-actuator",
-      "category": "adapter",
+      "id": "github-actuator",
       "paths": [
         "scripts/fleet_automerge.sh",
         "scripts/fast_merge_queue.sh"
       ],
-      "authority": "canonical",
-      "responsibility": "Allow-listed host adapter requests GitHub auto-merge after the policy gate succeeds; it never performs an immediate merge or bypasses protection.",
+      "role": "Single allow-listed production boundary for auto-merge requests; never bypasses protections or performs an immediate merge.",
       "depends_on": [
-        "merge-gate",
-        "queue-orchestrator-and-receipts"
+        "canonical-merge-gate",
+        "queue-planner"
       ]
     },
     {
-      "id": "polyglot-conformance-adapters",
-      "category": "conformance",
+      "id": "decision-receipts-and-conformance",
       "paths": [
-        "src/cpp/",
-        "src/csharp/",
-        "src/erlang/",
-        "src/haskell/",
-        "src/kotlin/",
-        "src/rust/",
-        "src/swift/",
-        "src/ts/",
-        "src/zig/"
-      ],
-      "authority": "conformance",
-      "responsibility": "Optional language ports and test fixtures only; they are not competing production policy authorities or independent GitHub actuators.",
-      "depends_on": [
-        "merge-policy-contract",
-        "merge-gate"
-      ]
-    },
-    {
-      "id": "verification",
-      "category": "verification",
-      "paths": [
-        "cmd/mq-orchestrator/",
+        "contracts/",
+        "sql/",
         "tests/",
-        "policy/tests/",
-        "sql/"
+        "cmd/mq-orchestrator/"
       ],
-      "authority": "verification",
-      "responsibility": "Pure-gate tests, cross-language parity, resource-safety checks, SQL contract tests and end-to-end actuator evidence.",
+      "role": "Auditable decision receipts, idempotency/recovery evidence and shared cross-adapter conformance fixtures.",
       "depends_on": [
-        "queue-orchestrator-and-receipts",
-        "persistence-contracts",
-        "github-automerge-actuator",
-        "polyglot-conformance-adapters"
+        "repository-intake",
+        "canonical-merge-gate",
+        "change-impact-graph",
+        "queue-planner",
+        "github-actuator"
+      ]
+    },
+    {
+      "id": "host-presentation-adapters",
+      "paths": [
+        "control-center/",
+        "dashboard/",
+        "site/",
+        "ui/",
+        "cmd/mq-orchestrator/console_shell.rpr"
+      ],
+      "role": "CLI, dashboard and control-center views over the same policy and receipt contracts.",
+      "depends_on": [
+        "repository-intake",
+        "canonical-merge-gate",
+        "change-impact-graph",
+        "queue-planner",
+        "decision-receipts-and-conformance"
       ]
     }
   ],
   "dependency_rules": [
-    "Eligibility is a pure function of an immutable, versioned evidence snapshot and merge-policy contract.",
-    "Only the allow-listed GitHub actuator may request auto-merge; GitHub owns the actual protected merge.",
-    "The actuator consumes a gate decision and cannot implement an alternate eligibility policy.",
-    "Polyglot ports are conformance adapters unless a separately reviewed production consumer is declared.",
-    "A request, queued state and completed merge are distinct lifecycle states; unknown outcomes remain pending.",
-    "The module graph is acyclic and cross-repository source imports are prohibited."
-  ],
-  "forbidden_edges": [
-    [
-      "merge-gate",
-      "github-automerge-actuator"
-    ],
-    [
-      "github-automerge-actuator",
-      "merge-policy-contract"
-    ],
-    [
-      "polyglot-conformance-adapters",
-      "github-automerge-actuator"
-    ],
-    [
-      "queue-orchestrator-and-receipts",
-      "branch-protection-bypass"
-    ]
+    "Intake snapshots are immutable inputs to pure policy evaluation.",
+    "Queue planning is side-effect-free; only the GitHub actuator may request auto-merge.",
+    "Missing, stale or ambiguous evidence fails closed.",
+    "Requests and completed merges are distinct states; the host remains the merge authority.",
+    "Language ports are adapters or conformance fixtures unless one is explicitly selected as the production implementation."
   ],
   "migration_gates": [
-    "inventory-all-language-ports-and-production-consumers",
-    "keep-one-canonical-policy-and-one-production-composition-root",
-    "validate-acyclic-go-module-and-adapter-dependency-graph",
-    "run-identical-policy-vectors-across-retained-language-adapters",
-    "verify-idempotent-queue-and-receipt-lifecycle",
-    "verify-actuator-cannot-bypass-gate-or-branch-protection",
-    "retire-duplicate-production-paths-only-after-parity-and-consumer-evidence"
+    "map every executable and language implementation to canonical module ownership",
+    "prove parity before retiring any merge-gate adapter",
+    "validate acyclic dependencies and the single-actuator rule",
+    "run policy, queue, idempotency, recovery and stale-evidence tests",
+    "verify all receipts identify policy version, input snapshot and observed host result"
   ]
 }
