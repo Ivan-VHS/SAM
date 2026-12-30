@@ -1,0 +1,224 @@
+# Reaper Graphics Minimums v1.
+# Pure semantic scene nodes. Native hosts measure, paint, publish accessibility and dispatch input.
+export make GRAPHICS_MINIMUMS_SCHEMA := "reaper.graphics-minimums.v1"
+export make GRAPHICS_MINIMUMS_PACKET_SCHEMA := "reaper.graphics-scene-packet.v1"
+export make GRAPHICS_MINIMUMS_VERSION := 1
+export make GRAPHICS_MINIMUMS_MAX_CHILDREN := 64
+export make GRAPHICS_MINIMUMS_MAX_EXTENT := 1000000
+
+export craft gm_text_valid(value) {
+    yield kind(value) == "text" and size(trim(value)) > 0 and size(value) <= 4096
+}
+export craft gm_number_between(value, minimum, maximum) {
+    when kind(value) != "number" or value != value or value < minimum or value > maximum { yield false }
+    yield true
+}
+export craft gm_integer_between(value, minimum, maximum) {
+    yield gm_number_between(value, minimum, maximum) and value % 1 == 0
+}
+export craft gm_bool(value) { yield kind(value) == "boolean" }
+export craft gm_unique(values) {
+    when kind(values) != "list" { yield false }
+    each index in range(0, size(values)) {
+        each other in range(index + 1, size(values)) {
+            when values[index] == values[other] { yield false }
+        }
+    }
+    yield true
+}
+export craft gm_token_valid(value) {
+    yield contains(["none", "transparent", "page", "surface", "elevated", "text", "secondary", "muted", "brand", "onBrand", "border", "focus", "selection", "success", "warning", "error", "info", "glass"], value)
+}
+export craft gm_frame_valid(frame) {
+    when kind(frame) != "list" or size(frame) != 4 { yield false }
+    yield gm_number_between(frame[0], -GRAPHICS_MINIMUMS_MAX_EXTENT, GRAPHICS_MINIMUMS_MAX_EXTENT)
+        and gm_number_between(frame[1], -GRAPHICS_MINIMUMS_MAX_EXTENT, GRAPHICS_MINIMUMS_MAX_EXTENT)
+        and gm_number_between(frame[2], 0, GRAPHICS_MINIMUMS_MAX_EXTENT)
+        and gm_number_between(frame[3], 0, GRAPHICS_MINIMUMS_MAX_EXTENT)
+}
+export craft gm_style_valid(style) {
+    when kind(style) != "list" or size(style) != 7 { yield false }
+    yield gm_token_valid(style[0]) and gm_token_valid(style[1]) and gm_token_valid(style[2])
+        and gm_number_between(style[3], 0, 64) and gm_number_between(style[4], 0, 512)
+        and gm_number_between(style[5], 0, 1) and gm_number_between(style[6], 0, 16)
+}
+export craft gm_accessibility_valid(a11y) {
+    when kind(a11y) != "list" or size(a11y) != 4 { yield false }
+    when not contains(["generic", "application", "window", "dialog", "alertdialog", "region", "group", "heading", "toolbar", "navigation", "list", "listitem", "row", "cell", "table", "text", "img", "button", "textbox", "searchbox", "combobox", "checkbox", "switch", "radio", "slider", "progressbar", "status", "alert", "log", "menu", "menubar", "menuitem", "tablist", "tab", "separator"], a11y[0]) { yield false }
+    yield gm_text_valid(a11y[1]) and gm_bool(a11y[2]) and gm_bool(a11y[3])
+}
+export craft gm_children_valid(children) {
+    when kind(children) != "list" or size(children) > GRAPHICS_MINIMUMS_MAX_CHILDREN { yield false }
+    vary ids := []
+    each child in children {
+        when kind(child) != "list" or size(child) != 12 { yield false }
+        when child[0] != GRAPHICS_MINIMUMS_SCHEMA or child[1] != GRAPHICS_MINIMUMS_VERSION { yield false }
+        when not gm_text_valid(child[2]) or contains(ids, child[2]) or not gm_text_valid(child[3]) or not gm_token_valid(child[4]) { yield false }
+        when not gm_frame_valid(child[5]) or not gm_style_valid(child[6]) or kind(child[7]) != "list" or size(child[7]) > 16 { yield false }
+        when kind(child[8]) != "list" or size(child[8]) > GRAPHICS_MINIMUMS_MAX_CHILDREN or not gm_accessibility_valid(child[9]) { yield false }
+        when kind(child[10]) != "list" or size(child[10]) > 24 or not gm_text_valid(child[11]) { yield false }
+        change ids := push(ids, child[2])
+    }
+    yield true
+}
+export craft gm_node_valid(node) {
+    when kind(node) != "list" or size(node) != 12 { yield false }
+    when node[0] != GRAPHICS_MINIMUMS_SCHEMA or node[1] != GRAPHICS_MINIMUMS_VERSION { yield false }
+    when not gm_text_valid(node[2]) or not gm_text_valid(node[3]) or not gm_token_valid(node[4]) { yield false }
+    when not gm_frame_valid(node[5]) or not gm_style_valid(node[6]) or kind(node[7]) != "list" or size(node[7]) > 16 { yield false }
+    when not gm_children_valid(node[8]) or not gm_accessibility_valid(node[9]) or kind(node[10]) != "list" or size(node[10]) > 24 { yield false }
+    yield gm_text_valid(node[11])
+}
+
+# Node: [schema, version, id, kind, semantic_role, frame, style, payload, children, accessibility, constraints, host_requirement].
+export craft gm_blueprint(id, kind_name, semantic_role, frame, style, payload, children, a11y, constraints, host) {
+    when not gm_text_valid(id) or not gm_text_valid(kind_name) or not gm_token_valid(semantic_role) { yield ["ERR", "GM001 identity or semantic role invalid"] }
+    when not gm_frame_valid(frame) or not gm_style_valid(style) { yield ["ERR", "GM002 frame or style invalid"] }
+    when contains(["rect", "round_rect", "circle", "text", "icon", "image", "button", "field", "toggle", "progress", "badge", "menu_item", "tab", "row", "column", "grid", "card", "panel", "scene", "system_window", "title_bar", "window_controls", "system_row", "system_column", "text_line", "system_button", "input_line", "system_switch", "system_tab", "toolbar", "status_bar", "system_panel", "list_row", "system_menu_item", "system_menu", "system_dialog", "notification", "system_progress", "tab_strip", "navigation_rail", "system_separator"], kind_name) and (frame[2] <= 0 or frame[3] <= 0) { yield ["ERR", "GM002 visible node requires positive extent"] }
+    when kind(payload) != "list" or size(payload) > 16 or not gm_children_valid(children) { yield ["ERR", "GM003 payload or children invalid"] }
+    when not gm_accessibility_valid(a11y) or kind(constraints) != "list" or size(constraints) > 24 or not gm_text_valid(host) { yield ["ERR", "GM004 accessibility or host contract invalid"] }
+    yield ["OK", [GRAPHICS_MINIMUMS_SCHEMA, GRAPHICS_MINIMUMS_VERSION, id, kind_name, semantic_role, frame, style, payload, children, a11y, constraints, host]]
+}
+
+# Geometry atoms use logical pixels and semantic theme roles; no raw color literals.
+export craft gm_rect(id, label, x, y, w, h, fill, border, stroke) {
+    yield gm_blueprint(id, "rect", "surface", [x,y,w,h], [fill,"none",border,stroke,0,1,0], [], [], ["img",label,false,true], ["vector","logical_pixels"], "graphics.vector.rect")
+}
+export craft gm_round_rect(id, label, x, y, w, h, fill, border, stroke, radius) {
+    yield gm_blueprint(id, "round_rect", "surface", [x,y,w,h], [fill,"none",border,stroke,radius,1,0], [], [], ["img",label,false,true], ["vector","logical_pixels","radius_bounded"], "graphics.vector.round_rect")
+}
+export craft gm_circle(id, label, x, y, diameter, fill, border, stroke) {
+    yield gm_blueprint(id, "circle", "surface", [x,y,diameter,diameter], [fill,"none",border,stroke,diameter/2,1,0], [], [], ["img",label,false,true], ["vector","equal_extent"], "graphics.vector.circle")
+}
+export craft gm_line(id, label, x1, y1, x2, y2, stroke_role, stroke_width) {
+    when not gm_number_between(x1,-GRAPHICS_MINIMUMS_MAX_EXTENT,GRAPHICS_MINIMUMS_MAX_EXTENT) or not gm_number_between(y1,-GRAPHICS_MINIMUMS_MAX_EXTENT,GRAPHICS_MINIMUMS_MAX_EXTENT) or not gm_number_between(x2,-GRAPHICS_MINIMUMS_MAX_EXTENT,GRAPHICS_MINIMUMS_MAX_EXTENT) or not gm_number_between(y2,-GRAPHICS_MINIMUMS_MAX_EXTENT,GRAPHICS_MINIMUMS_MAX_EXTENT) { yield ["ERR","GM005 invalid line coordinates"] }
+    when not gm_token_valid(stroke_role) or not gm_number_between(stroke_width,0.1,64) { yield ["ERR","GM006 invalid line style"] }
+    vary left := x1
+    vary top := y1
+    vary right := x2
+    vary bottom := y2
+    when x2 < x1 {
+        change left := x2
+        change right := x1
+    }
+    when y2 < y1 {
+        change top := y2
+        change bottom := y1
+    }
+    yield gm_blueprint(id,"line","border",[left,top,right-left,bottom-top],["none","none",stroke_role,stroke_width,0,1,0],[x1,y1,x2,y2],[],["separator",label,false,true],["vector","endpoints_preserved"],"graphics.vector.line")
+}
+export craft gm_divider(id, label, x, y, length, axis, stroke_role, stroke_width) {
+    when not contains(["horizontal","vertical"],axis) or not gm_number_between(length,0.1,GRAPHICS_MINIMUMS_MAX_EXTENT) { yield ["ERR","GM007 invalid divider axis or length"] }
+    vary w := length
+    vary h := 0
+    when axis == "vertical" {
+        change w := 0
+        change h := length
+    }
+    yield gm_blueprint(id,"divider","border",[x,y,w,h],["none","none",stroke_role,stroke_width,0,1,0],[axis],[],["separator",label,false,true],["vector","axis_explicit"],"graphics.vector.divider")
+}
+
+# Content atoms use host-resolved fonts, local icon keys and asset keys.
+export craft gm_text(id, label, x, y, w, h, value, ink) {
+    when not gm_text_valid(value) or not gm_token_valid(ink) { yield ["ERR","GM008 invalid text or ink role"] }
+    yield gm_blueprint(id,"text","text",[x,y,w,h],["transparent",ink,"none",0,0,1,0],[value],[],["text",label,false,true],["utf8","host_measures_text","font_from_theme"],"graphics.text.host")
+}
+export craft gm_icon(id, label, x, y, size, icon_key, ink) {
+    when not gm_text_valid(icon_key) or not gm_number_between(size,1,512) or not gm_token_valid(ink) { yield ["ERR","GM009 invalid local icon descriptor"] }
+    yield gm_blueprint(id,"icon","info",[x,y,size,size],["transparent",ink,"none",0,0,1,0],[icon_key],[],["img",label,false,true],["local_icon_registry","no_remote_asset"],"graphics.icon.host")
+}
+export craft gm_image(id, label, x, y, w, h, asset_key, fit) {
+    when not gm_text_valid(asset_key) or not contains(["contain","cover","stretch"],fit) { yield ["ERR","GM010 invalid image asset or fit"] }
+    yield gm_blueprint(id,"image","surface",[x,y,w,h],["none","none","border",1,4,1,0],[asset_key,fit],[],["img",label,false,true],["host_asset_key","alt_text_required"],"graphics.image.host")
+}
+
+# Controls describe state only. Application code owns values and native command dispatch.
+export craft gm_button(id, label, x, y, w, h, enabled, emphasis) {
+    when not gm_bool(enabled) or not gm_token_valid(emphasis) { yield ["ERR","GM011 invalid button state"] }
+    yield gm_blueprint(id,"button","brand",[x,y,w,h],[emphasis,"onBrand","border",1,8,1,1],[label],[],["button",label,true,enabled],["keyboard_activation","host_dispatch_only","minimum_target_44"],"graphics.input.button_host")
+}
+export craft gm_field(id, label, x, y, w, h, value, placeholder, enabled) {
+    when kind(value) != "text" or kind(placeholder) != "text" or not gm_bool(enabled) { yield ["ERR","GM012 invalid field data"] }
+    yield gm_blueprint(id,"field","surface",[x,y,w,h],["surface","text","border",1,8,1,0],[value,placeholder],[],["textbox",label,true,enabled],["controlled_value","keyboard_editable"],"graphics.input.field_host")
+}
+export craft gm_toggle(id, label, x, y, w, h, checked, enabled) {
+    when not gm_bool(checked) or not gm_bool(enabled) { yield ["ERR","GM013 invalid toggle state"] }
+    yield gm_blueprint(id,"toggle","selection",[x,y,w,h],["selection","onBrand","border",1,16,1,0],[checked],[],["checkbox",label,true,enabled],["controlled_boolean","host_dispatch_only"],"graphics.input.toggle_host")
+}
+export craft gm_progress(id, label, x, y, w, h, completed, total) {
+    when not gm_integer_between(completed,0,1000000) or not gm_integer_between(total,1,1000000) or completed > total { yield ["ERR","GM014 invalid progress counters"] }
+    yield gm_blueprint(id,"progress","success",[x,y,w,h],["success","text","border",1,4,1,0],[completed,total,completed/total*100],[],["progressbar",label,false,true],["determinate_only","measured_counters_only"],"graphics.progress.host")
+}
+export craft gm_badge(id, label, x, y, w, h, status_role) {
+    when not contains(["success","warning","error","info","muted","brand"],status_role) { yield ["ERR","GM015 invalid badge status"] }
+    yield gm_blueprint(id,"badge",status_role,[x,y,w,h],[status_role,"text","none",0,12,1,0],[label],[],["status",label,false,true],["status_text_required","color_not_only_signal"],"graphics.badge.host")
+}
+export craft gm_menu_item(id, label, x, y, w, h, command_key, selected, enabled) {
+    when not gm_text_valid(command_key) or not gm_bool(selected) or not gm_bool(enabled) { yield ["ERR","GM016 invalid menu item"] }
+    vary fill := "transparent"
+    when selected { change fill := "selection" }
+    yield gm_blueprint(id,"menu_item","surface",[x,y,w,h],[fill,"text","none",0,4,1,0],[command_key,selected],[],["menuitem",label,true,enabled],["command_key_only","no_build_side_effect"],"graphics.input.menu_host")
+}
+export craft gm_tab(id, label, x, y, w, h, selected, enabled) {
+    when not gm_bool(selected) or not gm_bool(enabled) { yield ["ERR","GM017 invalid tab state"] }
+    vary fill := "transparent"
+    when selected { change fill := "selection" }
+    yield gm_blueprint(id,"tab","surface",[x,y,w,h],[fill,"text","border",1,4,1,0],[selected],[],["tab",label,true,enabled],["controlled_selection","keyboard_navigation"],"graphics.input.tab_host")
+}
+
+# Layout atoms preserve child identity/order. Host determines intrinsic measurement and placement.
+export craft gm_row(id, label, x, y, w, h, gap, children) {
+    when not gm_number_between(gap,0,256) { yield ["ERR","GM018 invalid row gap"] }
+    yield gm_blueprint(id,"row","surface",[x,y,w,h],["transparent","text","none",0,0,1,0],["row",gap],children,["group",label,false,true],["horizontal_flow","stable_order"],"graphics.layout.row_host")
+}
+export craft gm_column(id, label, x, y, w, h, gap, children) {
+    when not gm_number_between(gap,0,256) { yield ["ERR","GM019 invalid column gap"] }
+    yield gm_blueprint(id,"column","surface",[x,y,w,h],["transparent","text","none",0,0,1,0],["column",gap],children,["group",label,false,true],["vertical_flow","stable_order"],"graphics.layout.column_host")
+}
+export craft gm_grid(id, label, x, y, w, h, columns, gap, children) {
+    when not gm_integer_between(columns,1,16) or not gm_number_between(gap,0,256) { yield ["ERR","GM020 invalid grid constraints"] }
+    yield gm_blueprint(id,"grid","surface",[x,y,w,h],["transparent","text","none",0,0,1,0],[columns,gap],children,["group",label,false,true],["row_major","stable_order","host_may_reflow"],"graphics.layout.grid_host")
+}
+export craft gm_card(id, label, x, y, w, h, children) {
+    yield gm_blueprint(id,"card","elevated",[x,y,w,h],["elevated","text","border",1,12,1,1],[],children,["group",label,false,true],["opaque_fallback","host_owns_shadow"],"graphics.surface.card_host")
+}
+export craft gm_panel(id, label, x, y, w, h, children) {
+    yield gm_blueprint(id,"panel","surface",[x,y,w,h],["surface","text","border",1,8,1,0],[],children,["region",label,false,true],["opaque_fallback","host_owns_material"],"graphics.surface.panel_host")
+}
+
+export craft gm_scene(id, label, width, height, theme_id, children) {
+    when not gm_number_between(width,1,GRAPHICS_MINIMUMS_MAX_EXTENT) or not gm_number_between(height,1,GRAPHICS_MINIMUMS_MAX_EXTENT) or not gm_text_valid(theme_id) { yield ["ERR","GM023 invalid scene viewport or theme"] }
+    yield gm_blueprint(id,"scene","page",[0,0,width,height],["page","text","border",0,0,1,0],[theme_id],children,["region",label,false,true],["semantic_theme_id","renderer_independent"],"graphics.scene.native_host")
+}
+export craft gm_scene_packet(scene_result) {
+    when kind(scene_result) != "list" or size(scene_result) != 2 or scene_result[0] != "OK" or not gm_node_valid(scene_result[1]) { yield ["ERR","GM024 expected a valid scene result"] }
+    when scene_result[1][3] != "scene" { yield ["ERR","GM025 packet root must be scene"] }
+    yield ["OK",[GRAPHICS_MINIMUMS_PACKET_SCHEMA,GRAPHICS_MINIMUMS_VERSION,scene_result[1],"not_rendered","native_host_adapter_required","no_input_dispatch"]]
+}
+export craft gm_graphics_minimums_catalog() {
+    yield [
+        ["geometry","rect","gm_rect"],["geometry","round_rect","gm_round_rect"],["geometry","circle","gm_circle"],
+        ["geometry","line","gm_line"],["geometry","divider","gm_divider"],
+        ["content","text","gm_text"],["content","icon","gm_icon"],["content","image","gm_image"],
+        ["control","button","gm_button"],["control","field","gm_field"],["control","toggle","gm_toggle"],
+        ["control","progress","gm_progress"],["control","badge","gm_badge"],["control","menu_item","gm_menu_item"],["control","tab","gm_tab"],
+        ["layout","row","gm_row"],["layout","column","gm_column"],["layout","grid","gm_grid"],["layout","card","gm_card"],["layout","panel","gm_panel"],
+        ["composition","scene","gm_scene"],["composition","scene_packet","gm_scene_packet"]
+    ]
+}
+export craft gm_graphics_minimums_contract_valid() {
+    when GRAPHICS_MINIMUMS_VERSION != 1 { yield false }
+    make catalog := gm_graphics_minimums_catalog()
+    when size(catalog) != 22 { yield false }
+    vary kinds := []
+    vary calls := []
+    each item in catalog {
+        when kind(item) != "list" or size(item) != 3 { yield false }
+        change kinds := push(kinds,item[1])
+        change calls := push(calls,item[2])
+    }
+    yield gm_unique(kinds) and gm_unique(calls)
+}
+export craft gm_graphics_minimums_report() {
+    yield [GRAPHICS_MINIMUMS_SCHEMA,GRAPHICS_MINIMUMS_VERSION,size(gm_graphics_minimums_catalog()),"semantic_scene_nodes","renderer_independent","native_host_paints_and_dispatches"]
+}

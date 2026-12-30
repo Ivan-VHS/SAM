@@ -1,0 +1,35 @@
+# SAM — policy-first Safe Auto-Merge control room.
+# Run: python -m reaper ui/2027/sam_view.rpr
+import "frameworks/ivhs_ui_2027.rpr" as ui
+
+make heading := ui["text"]("sam.heading", "SAM heading", 24, 18, 900, 36, "SAM / MERGE CONTROL", "primary", "bold")
+make subtitle := ui["text"]("sam.subtitle", "SAM subtitle", 24, 58, 1200, 24, "Fleet queue · CI health · human approval · fail-closed policy gates", "secondary", "regular")
+
+make qtitle := ui["text"]("sam.queue.title", "Queue title", 18, 18, 800, 28, "PULL REQUEST QUEUE · SAMPLE ROWS", "primary", "bold")
+make q1 := ui["text"]("sam.queue.row1", "Queue row one", 18, 66, 800, 22, "Reaper · #182 · Diagnostics core · 8 / 8 checks", "primary", "mono")
+make q2 := ui["badge"]("sam.queue.row1.state", "REVIEW REQUIRED", 18, 94, 176, 24, "warning")
+make q3 := ui["text"]("sam.queue.row2", "Queue row two", 18, 142, 800, 22, "Pytyliki · #074 · Desktop shell · 6 / 6 checks", "primary", "mono")
+make q4 := ui["badge"]("sam.queue.row2.state", "ELIGIBILITY UNVERIFIED", 18, 170, 220, 24, "info")
+make q5 := ui["text"]("sam.queue.row3", "Queue row three", 18, 218, 800, 22, "OPlague · #031 · Device plan · 5 / 6 checks", "primary", "mono")
+make q6 := ui["badge"]("sam.queue.row3.state", "BLOCKED", 18, 246, 112, 24, "error")
+make queue := ui["panel"]("sam.queue", "Merge queue table", 264, 100, 870, 680, "surface", [qtitle[1], q1[1], q2[1], q3[1], q4[1], q5[1], q6[1]])
+
+make gate_title := ui["text"]("sam.gate.title", "Policy gate title", 18, 18, 360, 28, "POLICY GATES", "primary", "bold")
+make g1 := ui["text"]("sam.gate.open", "Open PR gate", 18, 66, 360, 22, "Open, non-draft PR", "primary", "regular")
+make g2 := ui["badge"]("sam.gate.open.state", "REQUIRED", 18, 94, 104, 24, "info")
+make g3 := ui["text"]("sam.gate.ci", "CI gate", 18, 142, 360, 22, "Required checks successful", "primary", "regular")
+make g4 := ui["badge"]("sam.gate.ci.state", "REQUIRED", 18, 170, 104, 24, "info")
+make g5 := ui["text"]("sam.gate.review", "Review gate", 18, 218, 360, 22, "Human approval + resolved threads", "primary", "regular")
+make g6 := ui["badge"]("sam.gate.review.state", "REQUIRED", 18, 246, 104, 24, "info")
+make gate := ui["panel"]("sam.gates", "Fail-closed policy gate", 1154, 100, 422, 430, "surface", [gate_title[1], g1[1], g2[1], g3[1], g4[1], g5[1], g6[1]])
+
+make dry_title := ui["text"]("sam.dry.title", "Dry-run title", 18, 18, 360, 28, "DRY-RUN JOURNAL", "primary", "bold")
+make dry_text := ui["text"]("sam.dry.text", "Dry-run boundary", 18, 66, 360, 80, "Local policy preview only. No GitHub query, auto-merge request or immediate merge is issued.", "secondary", "regular")
+make dry_button := ui["button"]("sam.dry.button", "Preview eligibility", 18, 166, 220, 40, "sam.merge_queue.dry_run", "secondary")
+make dry := ui["panel"]("sam.dry", "Dry-run panel", 1154, 550, 422, 230, "elevated", [dry_title[1], dry_text[1], dry_button[1]])
+
+make packet := ui["shell"]("sam", "SAM Merge Control", "icon.sam", "theme:sam.operations.2027", [heading[1], subtitle[1], queue[1], gate[1], dry[1]])
+assert(packet[0] == "OK", "SAM scene packet must validate")
+assert(packet[1][3] == "not_rendered", "SAM must not claim native rendering")
+assert(packet[1][2][5][2] * 9 == packet[1][2][5][3] * 16, "SAM scene must be 16:9")
+emit "SAM_UI_2027_RPR_PACKET_READY"
