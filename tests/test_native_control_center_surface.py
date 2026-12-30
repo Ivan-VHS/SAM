@@ -53,3 +53,14 @@ def test_api_samples_are_not_presented_as_complete_collections() -> None:
 def test_native_application_has_no_http_server_or_browser_runtime() -> None:
     for forbidden in ("SimpleHTTPRequestHandler", "ThreadingHTTPServer", "webbrowser.open"):
         assert forbidden not in SOURCE
+
+
+
+def test_native_guarded_action_panel_requires_preview_and_typed_apply() -> None:
+    assert "def _build_guarded_actions_tab" in SOURCE
+    assert "def preview_guarded_action" in SOURCE
+    assert "def apply_guarded_action" in SOURCE
+    assert "messagebox.askyesno" in SOURCE
+    assert "simpledialog.askstring" in SOURCE
+    assert 'confirmation != "APPLY"' in SOURCE
+    assert "execute_action(action, payload, confirmation)" in SOURCE
