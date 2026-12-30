@@ -383,11 +383,20 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  if ! check_branch_protection "final"; then
-    block_pr "base branch protection did not remain active at the final gate"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
+  require_branch_protection="$(jq -r '.require_branch_protection' "$POLICY_FILE")"
+  if [[ "$require_branch_protection" == "true" ]]; then
+    if ! base_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')"; then
+      block_pr "branch protection state could not be read; refusing automatic merge"
+      blocked_count=$((blocked_count + 1))
+      echo "::endgroup::"
+      continue
+    fi
+    if [[ "$base_protected" != "true" ]]; then
+      block_pr "base branch is not protected; automatic merge is disabled"
+      blocked_count=$((blocked_count + 1))
+      echo "::endgroup::"
+      continue
+    fi
   fi
 
   echo "All current-head gates passed; requesting an exact-head squash merge."

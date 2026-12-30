@@ -25,6 +25,6 @@
     "SAM Ecosystem Gate",
     "SAM Polyglot Contracts"
   ],
-  "require_branch_protection": false,
+  "require_branch_protection": true,
   "allow_branch_protection_bypass": false
 }
