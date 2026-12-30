@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "53 */6 * * *"
+    - cron: "*/10 * * * *"
   pull_request_target:
     branches: [main]
     types: [opened, reopened]
@@ -20,7 +20,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: update-behind-pr-branches-${{ github.event.pull_request.number || github.run_id }}
+  group: update-behind-pr-branches-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
