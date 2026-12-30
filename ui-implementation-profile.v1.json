@@ -1,0 +1,63 @@
+{
+  "schema": "ivhs.ui-implementation-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "product": "SAM Gatehouse Merge Control Plane",
+  "status": "existing-read-only-web-workbench",
+  "primary_surface": "sam_app.py + ui/index.html (local read-only eligibility fixture viewer); CLI remains primary product interface",
+  "renderer": {
+    "framework": "Python CLI + local static browser workbench; Textual TUI optional proposal",
+    "language": "Python and TypeScript/JavaScript adapters",
+    "platform": "Local terminal and loopback-only browser",
+    "maturity": "implemented-partial"
+  },
+  "supporting_stack": [
+    "Python",
+    "TypeScript conformance adapter",
+    "local-only HTTP server",
+    "JSON fixtures",
+    "Reaper UI/policy DSL"
+  ],
+  "shared_contracts": [
+    "Ivan-VHS/Reaper:docs/UI_ECOSYSTEM_REWORK_V1.md",
+    "Ivan-VHS/Reaper:schemas/ivhs-ui-implementation-profile.v1.schema.json",
+    "contracts/merge_gate.v1.json",
+    "decision receipt contract"
+  ],
+  "reuse_from": [
+    {
+      "repository": "Ivan-VHS/Reaper",
+      "contract": "normative merge policy, reason codes and UI capability descriptions",
+      "mode": "policy"
+    },
+    {
+      "repository": "Ivan-VHS/Builder-UPT",
+      "contract": "release/build receipt presentation conventions",
+      "mode": "versioned-data"
+    }
+  ],
+  "owned_surfaces": [
+    "PR intake",
+    "merge-gate explanation",
+    "queue plan",
+    "dependency and change graph",
+    "decision receipt",
+    "host auto-merge reconciliation"
+  ],
+  "guardrails": [
+    "The browser Control Room remains read-only and fixture-driven.",
+    "The sole production actuator requests GitHub auto-merge; it never force-merges or bypasses protection.",
+    "A request accepted by GitHub is not a completed merge.",
+    "Stale or missing reviews/checks fail closed."
+  ],
+  "next_steps": [
+    "Keep CLI as the primary entry point and improve command help, reason output and receipt formatting.",
+    "Only add an optional Textual TUI if the existing CLI workflows justify it; do not add a second merge controller.",
+    "Keep local web fixtures isolated from authenticated GitHub actions."
+  ],
+  "validation": [
+    "Run policy and cross-language conformance vectors.",
+    "Test loopback-only server binding and path traversal rejection.",
+    "Test stale evidence, missing reviews, unknown host state and queued-but-not-merged outcomes."
+  ]
+}
