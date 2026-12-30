@@ -1,0 +1,23 @@
+# SAM Gatehouse Reaper policy-core checks.
+import "application_core.rpr" as app
+
+assert(app["application_identity"]()["application"] == "sam.gatehouse",
+       "SAM Gatehouse identity is stable")
+assert(app["startup_decision"](true, true, true) == "allow-gatehouse-session",
+       "valid policy state admits Gatehouse")
+assert(app["startup_decision"](true, false, true) == "degraded-offline-inspection-only",
+       "missing host data provider never authorizes a merge")
+assert(app["merge_gate_decision"](true, true, true, true, true, true, true) ==
+       "eligible-for-automerge-request-through-sam-go-worker",
+       "all fresh merge gates can request GitHub auto-merge through the Go owner")
+assert(app["merge_gate_decision"](true, false, true, true, true, true, true) ==
+       "deny-stale-evidence",
+       "stale evidence fails closed")
+assert(app["merge_gate_decision"](true, true, true, true, true, true, false) ==
+       "deny-branch-protection-change",
+       "branch-protection changes fail closed")
+make policy := app["actuator_policy"]()
+assert(policy["immediate_merge"] == false and policy["protection_bypass"] == false,
+       "Reaper cannot merge immediately or bypass protection")
+
+emit "SAM_APPLICATION_CORE: PASS"
