@@ -49,3 +49,7 @@ From the SAM repository root:
 The validator checks repository identity and counts, family membership, integration endpoints, explicit runtime-connected flags, critical ownership rules, Build-Apt identity, and exact alignment between the portfolio map and the fleet registry. Unknown, stale, duplicate or missing entries fail closed.
 
 Newly inventoried repositories are listed but remain disabled for auto-merge until their own checks and protections have been qualified. That is deliberate: portfolio visibility does not grant merge authority.
+
+## Seven-app vertical slice under Engineering and Delivery
+
+The seven-app suite is a coordinated application programme, not another portfolio consolidation family. Reaper publishes its versioned identity/ownership contract; DAK provides the Mora shell and native admission; VentuSample owns Cockos Project Desk and remains the only audio/DSP subsystem. Product implementation stays in each owner. The current changes are draft PRs and all integration edges remain disconnected until both sides pass conformance.

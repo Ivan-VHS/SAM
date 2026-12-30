@@ -14,22 +14,24 @@
       "id": "dak",
       "repository": "Ivan-VHS/DAK",
       "domain": "operating-system",
-      "role": "Kernel, native ABI, system services, package/capability policy, and Mora desktop/session host.",
+      "role": "Kernel, native ABI, system services, package/capability policy, and Mora desktop/session host for the DAK native product workspaces.",
       "owns": [
         "boot and kernel contracts",
         "native application and driver ABI",
-        "Mora application discovery and launch policy"
+        "Mora application discovery and launch policy",
+        "Mora app surfaces for Kavun, Ka-bon, Gloverty, Po, Illidia and Unify"
       ]
     },
     {
       "id": "reaper",
       "repository": "Ivan-VHS/Reaper",
       "domain": "language-and-toolchain",
-      "role": "Canonical Reaper language, compiler/runtime, standard library, diagnostics, editor and toolchain.",
+      "role": "Canonical Reaper language, compiler/runtime, standard library, diagnostics, editor, toolchain and cross-repository application semantics.",
       "owns": [
         "language semantics",
         "parser, IR and code generation",
-        "language-facing developer tooling"
+        "language-facing developer tooling",
+        "versioned app identities, ownership and maturity contract for the Ivan-VHS seven-app suite"
       ]
     },
     {
@@ -62,7 +64,8 @@
       "owns": [
         "audio engine and DSP",
         "sample and arrangement generation",
-        "audio sessions and export"
+        "audio sessions and export",
+        "Cockos Project Desk read-only session inspector inside the existing Workstation"
       ]
     },
     {
@@ -272,6 +275,28 @@
       "capability": "PR evidence, merge eligibility, controlled auto-merge request and host reconciliation",
       "status": "control_plane_owner",
       "runtime_connected": false
+    },
+    {
+      "from": "reaper",
+      "to": "dak",
+      "capability": "Versioned seven-app identity, ownership, maturity and host-admission contract",
+      "contracts": [
+        "Reaper/.architecture/application-suite.v1.json",
+        "Reaper/.architecture/application-suite.v1.schema.json"
+      ],
+      "status": "contract-published; DAK admission remains partial",
+      "runtime_connected": false
+    },
+    {
+      "from": "dak",
+      "to": "ventusample",
+      "capability": "Mora portfolio points Cockos to the VentuSample Workstation owner without claiming a DAK launch adapter",
+      "contracts": [
+        "DAK/docs/IVAN_VHS_SEVEN_APP_SUITE_V1.md",
+        "VentuSample/docs/integrations/COCKOS_PROJECT_DESK_V1.md"
+      ],
+      "status": "separate draft PRs; no DAK launch adapter for Cockos",
+      "runtime_connected": false
     }
   ],
   "shared_build_system": {
@@ -301,6 +326,7 @@
     "DAK kernel, user-space applications, host previews and browser surfaces must remain separately identified.",
     "No build, provider job, driver action, or host mutation is implied by a manifest or a planned workflow.",
     "Integration maturity must distinguish specified, implemented, tested, integrated and release-verified.",
-    "SAM never bypasses GitHub branch protection or required checks; a request is not a completed merge."
+    "SAM never bypasses GitHub branch protection or required checks; a request is not a completed merge.",
+    "The Ivan-VHS seven-app suite has one versioned ownership contract: DAK owns five native Mora product workspaces plus Illidia; VentuSample owns Cockos inside its Workstation; Reaper owns cross-repository app semantics."
   ]
 }

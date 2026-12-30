@@ -73,3 +73,20 @@ The single cross-repository improvement is implemented as the SAM Portfolio Capa
 ## Machine-readable record
 
 See [`portfolio-integration-map.v1.json`](portfolio-integration-map.v1.json) for repository ownership, family membership, integration edges, maturity and portfolio invariants.
+## Ivan-VHS seven-app suite — product ownership, not a new consolidation family
+
+The seven product surfaces are coordinated through one versioned Reaper contract. They are not a sixth consolidation family and do not alter the twelve-repository inventory:
+
+| App | Canonical owner | Current vertical slice |
+|---|---|---|
+| Cockos | VentuSample | Read-only RPP Session Inspector inside the existing Workstation |
+| Kavun | DAK | Local photo library; provider-backed visual search is still separate |
+| Ka-bon | DAK | Integer-minor-unit local ledger using the existing approval money ABI |
+| Gloverty | DAK | Allowlisted rule editor and dry-run; no scheduler or executor |
+| Po | DAK | Allowlisted app command index and explicit external URL permissions |
+| Illidia | DAK | Existing native game catalogue with search; launch stays disabled until package admission is verified |
+| Unify | DAK | Manual, bounded JSON transfer; no device pairing or background sync |
+
+Reaper owns the app identity, owner, maturity and host-admission contract at Reaper/.architecture/application-suite.v1.json. DAK owns Mora discovery and launch admission. Cockos remains a VentuSample Workstation module and is not currently a DAK launch target. VentuSample remains the sole audio/DSP owner.
+
+Implementation is tracked in [DAK PR #1240](https://github.com/Ivan-VHS/DAK/pull/1240), [VentuSample PR #737](https://github.com/Ivan-VHS/VentuSample/pull/737), and [Reaper PR #1439](https://github.com/Ivan-VHS/Reaper/pull/1439). All are draft; build and CI qualification is pending. Their presence does not imply a runtime-connected cross-repository edge.
