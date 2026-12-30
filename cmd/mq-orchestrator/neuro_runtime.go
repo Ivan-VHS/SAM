@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"regexp"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -23,7 +23,6 @@ const (
 	maxNeuroToolArgumentBytes            = 1 << 20
 )
 
-var neuroEnvironmentName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
 var neuroToolName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 
 // NeuroEndpointConfig contains endpoint metadata, never a credential value.
@@ -143,7 +142,10 @@ func (runtime *NeuroRuntime) Complete(ctx context.Context, request NeuroCompleti
 		httpRequest.Header.Set(name, value)
 	}
 
-	client := runtime.httpClient()
+	client, err := runtime.httpClient()
+	if err != nil {
+		return NeuroCompletionResult{}, err
+	}
 	response, err := client.Do(httpRequest)
 	if err != nil {
 		if callCtx.Err() != nil {
@@ -186,56 +188,37 @@ func (runtime *NeuroRuntime) Complete(ctx context.Context, request NeuroCompleti
 	return completion, nil
 }
 
-func (runtime *NeuroRuntime) httpClient() *http.Client {
+func (runtime *NeuroRuntime) httpClient() (*http.Client, error) {
 	base := runtime.Client
 	if base == nil {
 		base = &http.Client{Timeout: 0}
 	}
 	clone := *base
+	if base.Transport == nil {
+		clone.Transport = &http.Transport{Proxy: nil}
+	} else if transport, ok := base.Transport.(*http.Transport); ok {
+		localTransport := transport.Clone()
+		localTransport.Proxy = nil
+		clone.Transport = localTransport
+	} else {
+		return nil, errors.New("custom HTTP transports are disabled by strict offline policy")
+	}
 	clone.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
-	return &clone
+	return &clone, nil
 }
 
-func (runtime *NeuroRuntime) resolveCredential(ctx context.Context, provider NeuroProvider, config NeuroEndpointConfig) (string, error) {
-	envName := strings.TrimSpace(config.CredentialEnv)
-	if envName == "" {
-		switch provider.Adapter {
-		case "openai_responses":
-			envName = "OPENAI_API_KEY"
-		case "anthropic_api":
-			envName = "ANTHROPIC_API_KEY"
-		case "gemini_api":
-			envName = "GEMINI_API_KEY"
-		case "qwen_api":
-			envName = "DASHSCOPE_API_KEY"
-		case "openai_compatible":
-			if provider.Family == "remote" {
-				envName = "OPENAI_API_KEY"
-			}
-		}
+func (runtime *NeuroRuntime) resolveCredential(_ context.Context, provider NeuroProvider, config NeuroEndpointConfig) (string, error) {
+	if provider.Family != "local" {
+		return "", errors.New("remote provider credentials are disabled in strict offline mode")
 	}
-	if envName == "" {
-		return "", nil
+	if strings.TrimSpace(config.CredentialEnv) != "" || strings.TrimSpace(config.AuthHeader) != "" ||
+		strings.TrimSpace(config.AuthScheme) != "" || strings.TrimSpace(config.APIVersion) != "" ||
+		len(config.AllowedHosts) != 0 || runtime.SecretResolver != nil {
+		return "", errors.New("credential resolvers, authentication headers and remote host allowlists are disabled in strict offline mode")
 	}
-	if !neuroEnvironmentName.MatchString(envName) {
-		return "", errors.New("credential environment reference is invalid")
-	}
-	var value string
-	var err error
-	if runtime.SecretResolver != nil {
-		value, err = runtime.SecretResolver(ctx, envName)
-	} else {
-		value = os.Getenv(envName)
-	}
-	if err != nil {
-		return "", fmt.Errorf("resolve provider credential: %w", err)
-	}
-	if provider.Family == "remote" && strings.TrimSpace(value) == "" {
-		return "", fmt.Errorf("credential %s is not configured", envName)
-	}
-	return strings.TrimSpace(value), nil
+	return "", nil
 }
 
 func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
@@ -362,20 +345,16 @@ func neuroProviderByID(providers []NeuroProvider, id string) (NeuroProvider, boo
 }
 
 func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.URL, error) {
+	if provider.Family != "local" || (provider.Adapter != "ollama" && provider.Adapter != "llama_cpp") {
+		return nil, errors.New("strict offline runtime accepts local llama.cpp-compatible providers only")
+	}
+	if strings.TrimSpace(config.CredentialEnv) != "" || strings.TrimSpace(config.AuthHeader) != "" ||
+		strings.TrimSpace(config.AuthScheme) != "" || strings.TrimSpace(config.APIVersion) != "" || len(config.AllowedHosts) != 0 {
+		return nil, errors.New("remote authentication and host allowlist settings are disabled")
+	}
 	base := strings.TrimSpace(config.BaseURL)
 	if base == "" {
-		switch provider.Adapter {
-		case "openai_responses":
-			base = "https://api.openai.com/v1/responses"
-		case "anthropic_api":
-			base = "https://api.anthropic.com/v1/messages"
-		case "gemini_api":
-			base = "https://generativelanguage.googleapis.com/v1beta/interactions"
-		case "ollama":
-			base = "http://127.0.0.1:11434/v1/chat/completions"
-		default:
-			return nil, fmt.Errorf("provider %s requires an explicit base URL", provider.ID)
-		}
+		base = "http://127.0.0.1:8765/v1/chat/completions"
 	}
 
 	suffix := ""
@@ -415,49 +394,27 @@ func neuroEndpointURL(provider NeuroProvider, config NeuroEndpointConfig) (*url.
 		parsed.Path = path
 	}
 
-	if provider.Family == "local" {
-		if parsed.Scheme != "http" && parsed.Scheme != "https" {
-			return nil, errors.New("local model endpoint must use HTTP or HTTPS")
-		}
-		host := strings.ToLower(parsed.Hostname())
-		ip := net.ParseIP(host)
-		if host != "localhost" && (ip == nil || !ip.IsLoopback()) {
-			return nil, errors.New("local model endpoint must resolve to loopback")
-		}
-	} else {
-		if parsed.Scheme != "https" {
-			return nil, errors.New("remote model endpoints must use HTTPS")
-		}
-		allowedHosts := config.AllowedHosts
-		if len(allowedHosts) == 0 {
-			allowedHosts = defaultNeuroAllowedHosts(provider.Adapter)
-		}
-		host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
-		allowed := false
-		for _, candidate := range allowedHosts {
-			if strings.EqualFold(strings.TrimSuffix(strings.TrimSpace(candidate), "."), host) {
-				allowed = true
-				break
-			}
-		}
-		if !allowed {
-			return nil, fmt.Errorf("remote provider host %q is not allowlisted", host)
+	if parsed.Scheme != "http" {
+		return nil, errors.New("local model endpoint must use plain HTTP on numeric loopback only")
+	}
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return nil, errors.New("local model endpoint cannot contain credentials, query or fragment")
+	}
+	if parsed.Path != "" && parsed.Path != "/v1" && parsed.Path != "/v1/chat/completions" {
+		return nil, errors.New("local model endpoint path must be /v1 or /v1/chat/completions")
+	}
+	host := strings.ToLower(parsed.Hostname())
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsLoopback() || (host != "127.0.0.1" && host != "::1") {
+		return nil, errors.New("local model endpoint must use numeric 127.0.0.1 or ::1; DNS is disabled")
+	}
+	if port := parsed.Port(); port != "" {
+		var number int
+		if _, err := fmt.Sscanf(port, "%d", &number); err != nil || number < 1 || number > 65535 {
+			return nil, errors.New("local model endpoint port is outside 1..65535")
 		}
 	}
 	return parsed, nil
-}
-
-func defaultNeuroAllowedHosts(adapter string) []string {
-	switch adapter {
-	case "openai_responses":
-		return []string{"api.openai.com"}
-	case "anthropic_api":
-		return []string{"api.anthropic.com"}
-	case "gemini_api":
-		return []string{"generativelanguage.googleapis.com", "aiplatform.googleapis.com"}
-	default:
-		return nil
-	}
 }
 
 func buildNeuroProviderRequest(provider NeuroProvider, request NeuroCompletionRequest, config NeuroEndpointConfig, credential string) (map[string]any, map[string]string, error) {
