@@ -1,0 +1,23 @@
+name: Ecosystem Foundation
+on:
+  push:
+    paths: ['ecosystem-foundation/**', '.github/workflows/ecosystem-foundation.yml']
+  pull_request:
+    paths: ['ecosystem-foundation/**', '.github/workflows/ecosystem-foundation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile ecosystem-foundation/ecosystem_foundation.py
+      - run: python -m unittest discover -s ecosystem-foundation/tests -v
+        env:
+          PYTHONPATH: ecosystem-foundation
+      - run: python ecosystem-foundation/ecosystem_foundation.py --root . analyze
+      - run: python ecosystem-foundation/ecosystem_foundation.py --root . consolidate

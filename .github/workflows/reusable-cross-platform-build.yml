@@ -1,0 +1,225 @@
+name: Reusable cross-platform build gate
+
+on:
+  workflow_call:
+    inputs:
+      project_kind:
+        description: "cmake, cmake-qt, cargo, python, go, or docs"
+        required: true
+        type: string
+      working_directory:
+        description: "Repository-relative directory containing the project manifest"
+        required: false
+        default: "."
+        type: string
+      source_directory:
+        description: "CMake source directory, relative to the repository root"
+        required: false
+        default: "."
+        type: string
+      cmake_options:
+        description: "Additional project-specific CMake options"
+        required: false
+        default: ""
+        type: string
+      linux_apt_packages:
+        description: "Additional Linux build dependencies"
+        required: false
+        default: ""
+        type: string
+      python_version:
+        required: false
+        default: "3.12"
+        type: string
+      python_compile_paths:
+        required: false
+        default: "."
+        type: string
+      python_test_command:
+        required: false
+        default: "python -m unittest discover -s tests -v"
+        type: string
+      python_install_command:
+        description: "Optional project-specific test dependency installation command"
+        required: false
+        default: ""
+        type: string
+      python_path:
+        required: false
+        default: ""
+        type: string
+      python_build:
+        required: false
+        default: false
+        type: boolean
+      go_version:
+        required: false
+        default: "1.22.x"
+        type: string
+      rust_toolchain:
+        required: false
+        default: "stable"
+        type: string
+      qt_version:
+        required: false
+        default: "6.8.3"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reusable-cross-platform-${{ github.repository }}-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.platform }} / ${{ inputs.project_kind }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            os: ubuntu-24.04
+          - platform: windows-x86_64
+            os: windows-2022
+          - platform: macos
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install additional Linux build dependencies
+        if: runner.os == 'Linux' && inputs.linux_apt_packages != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ${{ inputs.linux_apt_packages }}
+
+      - name: Set up Qt for native desktop targets
+        if: inputs.project_kind == 'cmake-qt'
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ inputs.qt_version }}
+          host: ${{ runner.os == 'Windows' && 'windows' || runner.os == 'macOS' && 'mac' || 'linux' }}
+          target: desktop
+          arch: ${{ runner.os == 'Windows' && 'win64_msvc2022_64' || runner.os == 'macOS' && 'clang_64' || 'gcc_64' }}
+          cache: true
+
+      - name: Set up Python
+        if: inputs.project_kind == 'python' || inputs.project_kind == 'docs'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ inputs.python_version }}
+          cache: pip
+          cache-dependency-path: ${{ inputs.working_directory }}/requirements.txt
+
+      - name: Set up Rust
+        if: inputs.project_kind == 'cargo'
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # pinned upstream commit
+        with:
+          toolchain: ${{ inputs.rust_toolchain }}
+          components: rustfmt, clippy
+
+      - name: Set up Go
+        if: inputs.project_kind == 'go'
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache-dependency-path: ${{ inputs.working_directory }}/go.sum
+
+      - name: Configure CMake project
+        if: inputs.project_kind == 'cmake' || inputs.project_kind == 'cmake-qt'
+        working-directory: ${{ inputs.working_directory }}
+        shell: bash
+        env:
+          SOURCE_DIRECTORY: ${{ inputs.source_directory }}
+          CMAKE_OPTIONS: ${{ inputs.cmake_options }}
+          QT_ROOT_DIR: ${{ env.QT_ROOT_DIR }}
+        run: |
+          set -euo pipefail
+          extra=()
+          if [[ -n "$CMAKE_OPTIONS" ]]; then
+            read -r -a extra <<< "$CMAKE_OPTIONS"
+          fi
+          if [[ "${{ inputs.project_kind }}" == "cmake-qt" && -n "\${QT_ROOT_DIR:-}" ]]; then
+            extra+=("-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR")
+          fi
+          cmake -S "$SOURCE_DIRECTORY" -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "\${extra[@]}"
+
+      - name: Build CMake project
+        if: inputs.project_kind == 'cmake' || inputs.project_kind == 'cmake-qt'
+        working-directory: ${{ inputs.working_directory }}
+        shell: bash
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Run CMake tests
+        if: inputs.project_kind == 'cmake' || inputs.project_kind == 'cmake-qt'
+        working-directory: ${{ inputs.working_directory }}
+        shell: bash
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Check Rust formatting
+        if: inputs.project_kind == 'cargo'
+        working-directory: ${{ inputs.working_directory }}
+        run: cargo fmt --all -- --check
+
+      - name: Test Rust workspace
+        if: inputs.project_kind == 'cargo'
+        working-directory: ${{ inputs.working_directory }}
+        run: cargo test --workspace
+
+      - name: Run Rust Clippy
+        if: inputs.project_kind == 'cargo'
+        working-directory: ${{ inputs.working_directory }}
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build Rust workspace
+        if: inputs.project_kind == 'cargo'
+        working-directory: ${{ inputs.working_directory }}
+        run: cargo build --workspace --release
+
+      - name: Install Python project verification dependencies
+        if: inputs.project_kind == 'python' && inputs.python_install_command != ''
+        working-directory: ${{ inputs.working_directory }}
+        shell: bash
+        run: ${{ inputs.python_install_command }}
+
+      - name: Compile and test Python project
+        if: inputs.project_kind == 'python'
+        working-directory: ${{ inputs.working_directory }}
+        shell: bash
+        env:
+          PYTHONPATH: ${{ inputs.python_path }}
+        run: |
+          set -euo pipefail
+          python -m compileall -q ${{ inputs.python_compile_paths }}
+          ${{ inputs.python_test_command }}
+
+      - name: Build Python distributions
+        if: inputs.project_kind == 'python' && inputs.python_build
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          python -m pip install --disable-pip-version-check --upgrade build
+          python -m build --sdist --wheel
+
+      - name: Test and build Go module
+        if: inputs.project_kind == 'go'
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          go test ./...
+          go build ./...
+
+      - name: Build strict documentation site
+        if: inputs.project_kind == 'docs'
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements.txt
+          mkdocs build --strict

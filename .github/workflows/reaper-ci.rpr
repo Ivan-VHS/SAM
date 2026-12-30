@@ -1,0 +1,45 @@
+# Reaper-native repository workflow gate v1.
+# Repository: SAM
+#
+# Source implementation: Reaper (.rpr) only.
+# This gate checks repository layout and required project documents.
+# It does not invoke shell commands, Python, JavaScript, CMake, Cargo or network APIs.
+# GitHub Actions does not execute .rpr files natively; execution requires a Reaper runtime host.
+
+make repository_name := "SAM"
+make required_files := [
+    "../../README.md",
+    "../../ARCHITECTURE.md",
+    "../../LICENSE"
+]
+
+craft repository_files_valid(files) {
+    when kind(files) != "list" or size(files) == 0 {
+        yield false
+    }
+
+    vary valid := true
+    each relative_path in files {
+        when kind(relative_path) != "text" or relative_path == "" {
+            change valid := false
+        }
+        when not path_is_file(relative_path) {
+            change valid := false
+        }
+    }
+
+    yield valid
+}
+
+craft workflow_layout_valid() {
+    yield path_is_dir(".") and
+        path_is_dir("..") and
+        path_is_file("reaper-ci.rpr")
+}
+
+assert(repository_name != "", "repository identity must be present")
+assert(workflow_layout_valid(), "Reaper workflow folder must exist")
+assert(repository_files_valid(required_files),
+    "README.md, ARCHITECTURE.md and LICENSE must exist at repository root")
+
+emit "REAPER_REPOSITORY_GATE_V1:PASS"

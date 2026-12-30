@@ -1,0 +1,57 @@
+name: SAM Productivity Actions 133
+
+on:
+  push:
+    branches: [main, "feat/**", "codex/**"]
+    paths:
+      - "dashboard/sam_productivity_133.rpr"
+      - "dashboard/github_studio_pro.rpr"
+      - "tests/sam_productivity_133.rpr"
+      - "tests/github_studio_pro.rpr"
+      - "policy/reaper_merge_application.rpr"
+      - ".github/workflows/sam-productivity-133.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "dashboard/sam_productivity_133.rpr"
+      - "dashboard/github_studio_pro.rpr"
+      - "tests/sam_productivity_133.rpr"
+      - "tests/github_studio_pro.rpr"
+      - "policy/reaper_merge_application.rpr"
+      - ".github/workflows/sam-productivity-133.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-productivity-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out SAM
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out pinned Reaper reference runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
+          path: _deps/Reaper
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Reaper runtime
+        run: python -m pip install -e _deps/Reaper
+      - name: Parse and type-check the 133-action module
+        run: python -m reaper --check dashboard/sam_productivity_133.rpr
+      - name: Parse and type-check the contract tests
+        run: python -m reaper --check tests/sam_productivity_133.rpr
+      - name: Execute the 133-action contract suite
+        run: |
+          set -euo pipefail
+          python -m reaper tests/sam_productivity_133.rpr | tee sam-productivity-133.out
+          grep -qx "SAM_PRODUCTIVITY_133:PASS" sam-productivity-133.out
