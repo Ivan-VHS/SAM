@@ -19,8 +19,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Fetch exact event commit
+        env:
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${SOURCE_REPOSITORY}.git"
+          git fetch --quiet --no-tags --depth=1 origin "${EXPECTED_SHA}"
+          git checkout --quiet --detach FETCH_HEAD
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA" || {
+            echo "::error::Checked out $actual, expected $EXPECTED_SHA"
+            exit 1
+          }
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
