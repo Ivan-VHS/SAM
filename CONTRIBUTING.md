@@ -1,33 +1,32 @@
-# Contributing
+# Contributing to SAM
 
-## Quick start
-1. Read the root `README.md` and `GETTING_STARTED.md`.
-2. Install only the toolchain and dependencies documented by this repository.
-3. Run the repository's existing local checks before changing code; see its Makefile, CMake presets, package scripts or CI workflow.
-4. Create a short-lived branch from `main`: `feat/*`, `fix/*`, `refactor/*`, `perf/*`, `docs/*`, `security/*` or `chore/*`.
+Keep contributions small, reviewable and consistent with the repository's policy and adapter boundaries.
 
-## Change rules
-- Keep each PR small, cohesive and independently testable.
-- Use Conventional Commits, for example `fix(core): handle empty input`.
-- Add or update regression tests for behavior changes and production defects.
-- Update documentation, schemas and examples in the same PR as the behavior they describe.
-- Never commit secrets, local `.env` files, editor state, build outputs or generated binaries.
+## Before changing files
 
-## Pull requests
-- Start with a Draft PR for work that spans multiple sessions.
-- Complete the PR template with scope, verification, compatibility and risk notes.
-- Link the relevant Issue or explain why an Issue is unnecessary.
-- Resolve blocking review feedback and wait for required CI checks before merge.
-- Prefer squash merging; do not force-push to protected branches.
+1. Read [README](README.md), [documentation index](docs/README.md) and [repository structure profile](docs/REPOSITORY_STRUCTURE_PROFILE.md).
+2. Locate the canonical Reaper policy and machine-readable merge contract before adding or changing an adapter.
+3. Identify affected Makefile targets, conformance tests, schemas, workflows and downstream consumers.
+4. Keep generated files, local configuration and secrets out of commits.
 
-## Local workflow
-- Inspect `git status` and `git diff --check` before committing.
-- Run the fastest relevant checks first, then the full test suite for affected components.
-- Use the documented `lint`, `test`, `build` and `check` commands when available.
-- Do not hide flaky failures by repeatedly rerunning CI; diagnose and fix their cause.
+## Branches and pull requests
 
-## CI and security
-- Workflows must use least-privilege permissions, bounded timeouts, sensible concurrency and lockfile-aware caches.
-- Pin third-party Actions to verified immutable SHAs where practical.
-- Keep credentials in GitHub Secrets/Environments or use OIDC; never put them in source or logs.
-- Do not weaken required checks to make a PR merge.
+Use a short-lived branch such as feature/..., fix/..., docs/..., refactor/... or chore/.... Open a pull request against main. Describe scope, paths, compatibility impact and verification. Keep policy changes separate from adapter refactors.
+
+## Moving files
+
+Use git mv. Update imports, Makefile targets, tests, contract references, docs and GitHub Actions paths in the same reviewed migration. Never create a second remote-effect adapter as a convenience copy.
+
+## Verification
+
+Run the relevant local checks from the README and the repository's conformance workflows. For structure changes run:
+
+~~~sh
+bash tools/verify_repository_structure.sh
+~~~
+
+A clean clone must have all required tracked inputs. Do not claim parity without tests for the affected language adapters.
+
+## Commit messages
+
+Use Conventional Commit prefixes where practical: feat, fix, docs, refactor, test, build, ci and chore.

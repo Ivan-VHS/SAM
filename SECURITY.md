@@ -1,15 +1,18 @@
-# Security Policy
+# Security policy — SAM
+
+## Scope
+
+This policy covers merge eligibility, repository permissions, adapter behavior, contract parsing, CI and release automation.
 
 ## Reporting a vulnerability
 
-Please do not publish exploit details, credentials, private keys, personal data, or weaponizable proof-of-concept material in a public issue.
+Do not publish credentials, exploit details or unpatched vulnerability reports in a public issue or pull request. Use GitHub's **Report a vulnerability** / private vulnerability reporting facility when enabled. Otherwise contact the repository maintainer privately through GitHub with the affected revision/path, impact and a safe reproduction. Never include active credentials or private user data.
 
-Use GitHub's private vulnerability reporting for this repository when it is enabled. If private reporting is unavailable, contact the repository maintainer through a private GitHub channel.
+## Safe operation
 
-A useful report includes the affected commit or release, the affected component and platform, concise reproduction steps, observed impact, sanitized logs or a minimal reproducer, and any known mitigation.
-
-Do not attach secrets, production data, or personal information. Do not test against systems or assets you do not own or have permission to assess.
-
-## Response and disclosure
-
-Reports are assessed for scope, reproducibility, affected versions, impact, and a safe remediation path. Coordinate public disclosure after a fix or mitigation is available. This policy does not promise a response time or imply support for every platform.
+- Never commit tokens, passwords, private keys or production environment files.
+- Keep GitHub Actions permissions minimal and do not expose secrets to untrusted pull-request code.
+- The remote GitHub adapter must request auto-merge only; repository rules remain the final merge gate.
+- Treat API responses, PR metadata and imported policy inputs as untrusted data.
+- Keep actions idempotent, permission-scoped and auditable.
+- Revoke exposed credentials immediately; deleting a secret from the current branch does not remove historical copies.
