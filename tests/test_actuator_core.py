@@ -81,6 +81,13 @@ class PolicyTests(unittest.TestCase):
                                              "artifact_integrity": True, "reviews": True})
         self.assertEqual(failed["reason_code"], "GATE_FAILED")
 
+    def test_merge_readiness_rejects_non_boolean_gate_values(self) -> None:
+        result = adjudicate_merge_readiness({
+            "architecture": True, "tests": "passed", "security": True,
+            "artifact_integrity": True, "reviews": True,
+        })
+        self.assertEqual(result["reason_code"], "EVIDENCE_INVALID")
+
     def test_impact_graph_keeps_sanity_and_seal_and_falls_back(self) -> None:
         plan = compute_impact_graph(["docs/new.md", "control-center/app.js"],
                                     {"control-center/**": ["control-center-contract"]})

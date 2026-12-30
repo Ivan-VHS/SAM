@@ -122,11 +122,18 @@ def adjudicate_merge_readiness(
 ) -> dict[str, Any]:
     """Pure readiness decision. Missing or unknown evidence is never treated as approval."""
     required = tuple(dict.fromkeys(str(item) for item in required_gates))
-    missing = [name for name in required if name not in gates or gates[name] is None]
-    failed = [name for name in required if name in gates and gates[name] is False]
-    if missing:
+    unknown = [name for name in required if name not in gates or gates[name] is None]
+    invalid = [
+        name for name in required
+        if name in gates and gates[name] is not None and not isinstance(gates[name], bool)
+    ]
+    failed = [name for name in required if gates.get(name) is False]
+    if unknown:
         return {"decision": "DENIED", "reason_code": "EVIDENCE_MISSING",
-                "violations": [{"gate": name, "status": "UNKNOWN"} for name in missing]}
+                "violations": [{"gate": name, "status": "UNKNOWN"} for name in unknown]}
+    if invalid:
+        return {"decision": "DENIED", "reason_code": "EVIDENCE_INVALID",
+                "violations": [{"gate": name, "status": "INVALID_TYPE"} for name in invalid]}
     if failed:
         return {"decision": "DENIED", "reason_code": "GATE_FAILED",
                 "violations": [{"gate": name, "status": "FAILED"} for name in failed]}
