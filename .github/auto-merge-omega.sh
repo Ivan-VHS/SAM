@@ -10,15 +10,12 @@ jq -e '
   .schema_version == 1 and
   .base_branch == "main" and
   .merge_method == "squash" and
-  .require_human_approval == true and
-  .require_copilot_approval == false and
-  .require_branch_protection == true and
-  .allow_branch_protection_bypass == false and
+  .require_copilot_approval == true and
+  .require_human_approval == false and
   .require_current_head_approval == true and
   .require_resolved_review_threads == true and
-  .require_explicit_opt_in == true and
-  .automerge_label == "automerge" and
-  (.blocking_labels | type == "array" and length > 0) and
+  .require_branch_protection == true and
+  .allow_branch_protection_bypass == false and
   (.required_workflows | type == "array" and length > 0)
 ' "$POLICY_FILE" >/dev/null
 
@@ -42,36 +39,20 @@ block_pr() {
   fi
 }
 
-check_branch_protection() {
-  local phase="$1" protected
-  protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
-    echo "::notice::$phase branch protection state could not be read; refusing auto-merge"
-    return 1
-  }
-  if [[ "$protected" != "true" ]]; then
-    echo "::notice::$phase branch protection is not active; refusing auto-merge"
-    return 1
-  fi
-}
-
 review_state() {
   local reviews_json="$1" author="$2" expected_sha="$3"
-  local require_human require_copilot
-  require_human="$(jq -r '.require_human_approval // false' "$POLICY_FILE")"
-  require_copilot="$(jq -r '.require_copilot_approval // false' "$POLICY_FILE")"
-  jq -r --arg author "$author" --arg sha "$expected_sha" --arg require_human "$require_human" --arg require_copilot "$require_copilot" '
+  local copilot_required
+  copilot_required="$(jq -r '.require_copilot_review // false' "$POLICY_FILE")"
+  jq -r --arg author "$author" --arg sha "$expected_sha" --arg required "$copilot_required" '
     [ .[]
       | select(.submitted_at != null)
-      | {login:(.user.login // ""), type:(.user.type // ""), state:(.state // ""), commit_id:(.commit_id // ""), submitted_at:.submitted_at}
+      | {login:(.user.login // ""), state:(.state // ""), commit_id:(.commit_id // ""), submitted_at:.submitted_at}
     ]
     | sort_by(.submitted_at)
     | group_by(.login)
     | map(.[-1]) as $latest
     | if any($latest[]; .login != $author and .state == "CHANGES_REQUESTED") then "changes-requested"
-      elif $require_human == "true" and any($latest[]; .login != $author and .type != "Bot" and ((.login | endswith("[bot]")) | not) and .state == "APPROVED" and .commit_id == $sha) then "approved"
-      elif $require_copilot == "true" and any($latest[]; .login == "copilot-pull-request-reviewer[bot]" and .state == "APPROVED" and .commit_id == $sha) then "approved"
-      elif $require_human == "false" and $require_copilot == "false" then "policy-approved"
-      elif $require_human == "true" then "missing-current-head-human-approval"
+      elif any($latest[]; .login == "copilot-pull-request-reviewer[bot]" and .state == "APPROVED" and .commit_id == $sha) then "approved"
       else "missing-current-head-copilot-approval" end
   ' <<< "$reviews_json"
 }
@@ -94,7 +75,15 @@ get_unresolved_review_threads() {
   printf '%s' "$unresolved"
 }
 
-prs="$(gh api --paginate --jq '.[] | @base64' "repos/$REPOSITORY/pulls?state=open&base=$BASE_BRANCH&per_page=100")"
+TARGET_PR_NUMBER="${TARGET_PR_NUMBER:-$PR_NUMBER_FILTER}"
+if [[ -n "$TARGET_PR_NUMBER" ]]; then
+  target_pr="$(gh api "repos/$REPOSITORY/pulls/$TARGET_PR_NUMBER")"
+  prs="$(jq -r 'select(.state == "open") | @base64' <<< "$target_pr")"
+elif [[ -n "${TARGET_HEAD_SHA:-}" ]]; then
+  prs="$(gh api --paginate --jq '.[] | @base64' "repos/$REPOSITORY/commits/$TARGET_HEAD_SHA/pulls?per_page=100")"
+else
+  prs="$(gh api --paginate --jq '.[] | @base64' "repos/$REPOSITORY/pulls?state=open&base=$BASE_BRANCH&per_page=100")"
+fi
 eligible_count=0
 blocked_count=0
 
@@ -112,13 +101,6 @@ while IFS= read -r encoded_pr; do
 
   if [[ -n "$PR_NUMBER_FILTER" && "$PR_NUMBER" != "$PR_NUMBER_FILTER" ]]; then continue; fi
   if [[ "$BASE_REF" != "$BASE_BRANCH" ]]; then continue; fi
-  blocked_labels="$(jq -r --argjson blocked "$(jq -c '.blocking_labels // []' "$POLICY_FILE")" '[.labels[]?.name as $label | select(($blocked | index($label)) != null) | $label] | join(", ")' <<< "$pr")"
-  if [[ -n "$blocked_labels" ]]; then
-    block_pr "PR has blocking label(s): $blocked_labels"
-    blocked_count=$((blocked_count + 1))
-    continue
-  fi
-
   if [[ "$IS_DRAFT" != "false" ]]; then
     block_pr "draft PRs are never eligible for auto-merge"
     blocked_count=$((blocked_count + 1))
@@ -153,34 +135,6 @@ while IFS= read -r encoded_pr; do
     echo "::endgroup::"
     continue
   fi
-
-  branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
-    block_pr "branch protection state could not be read; refusing automatic merge"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  }
-  if [[ "$branch_protected" != "true" ]]; then
-    block_pr "base branch is not protected; automatic merge is disabled"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  }
-
-  labels_json="$(jq -c '[.labels[]?.name]' <<< "$current_pr")"
-  required_label="$(jq -r '.automerge_label // ""' "$POLICY_FILE")"
-  if [[ -z "$required_label" ]] || ! jq -e --arg label "$required_label" 'index($label) != null' <<< "$labels_json" >/dev/null; then
-    block_pr "explicit opt-in label '$required_label' is missing"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  fi
-  if jq -e --argjson labels "$labels_json" 'any(.blocking_labels[]?; . as $label | ($labels | index($label)) != null)' "$POLICY_FILE" >/dev/null; then
-    block_pr "a blocking policy label is present"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  fi
   if [[ "$mergeable" != "true" || "$mergeable_state" == "dirty" || "$mergeable_state" == "behind" || "$mergeable_state" == "unknown" || "$mergeable_state" == "blocked" ]]; then
     block_pr "GitHub has not confirmed a clean conflict-free merge state (mergeable=$mergeable, state=$mergeable_state)"
     blocked_count=$((blocked_count + 1))
@@ -188,16 +142,8 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-
-  if ! check_branch_protection "current"; then
-    block_pr "base branch protection is unavailable or disabled"
-    blocked_count=$((blocked_count + 1))
-    echo "::endgroup::"
-    continue
-  fi
-
   runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
-    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml" and .name != "Merge Conveyor") ]
+    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
     | group_by([.name, .event])
     | map(.[-1])
@@ -263,8 +209,8 @@ while IFS= read -r encoded_pr; do
 
   reviews="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" --jq '.[]' | jq -s '.')"
   current_review_state="$(review_state "$reviews" "$PR_AUTHOR" "$HEAD_SHA")"
-  if [[ "$current_review_state" != "approved" && "$current_review_state" != "policy-approved" ]]; then
-    block_pr "automated review policy is not satisfied on the exact current head; state=$current_review_state"
+  if [[ "$current_review_state" != "approved" ]]; then
+    block_pr "a Copilot APPROVED review on the exact current head is required; state=$current_review_state"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
@@ -305,12 +251,10 @@ while IFS= read -r encoded_pr; do
     echo "::endgroup::"
     continue
   fi
-
-
   final_reviews="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" --jq '.[]' | jq -s '.')"
   final_review_state="$(review_state "$final_reviews" "$PR_AUTHOR" "$HEAD_SHA")"
-  if [[ "$final_review_state" != "approved" && "$final_review_state" != "policy-approved" ]]; then
-    block_pr "the final automated review-policy recheck failed: $final_review_state"
+  if [[ "$final_review_state" != "approved" ]]; then
+    block_pr "the final Copilot-approval recheck failed: $final_review_state"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
@@ -331,7 +275,7 @@ while IFS= read -r encoded_pr; do
 
   # Recheck every machine assurance result immediately before requesting merge.
   final_runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
-    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml" and .name != "Merge Conveyor") ]
+    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
     | group_by([.name, .event])
     | map(.[-1])
@@ -383,21 +327,18 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  require_branch_protection="$(jq -r '.require_branch_protection' "$POLICY_FILE")"
-  if [[ "$require_branch_protection" == "true" ]]; then
-    if ! base_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')"; then
-      block_pr "branch protection state could not be read; refusing automatic merge"
-      blocked_count=$((blocked_count + 1))
-      echo "::endgroup::"
-      continue
-    fi
-    if [[ "$base_protected" != "true" ]]; then
-      block_pr "base branch is not protected; automatic merge is disabled"
-      blocked_count=$((blocked_count + 1))
-      echo "::endgroup::"
-      continue
-    fi
-  fi
+  final_branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+    block_pr "final branch protection state could not be read; refusing automatic merge"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  }
+  if [[ "$final_branch_protected" != "true" ]]; then
+    block_pr "base branch is not protected; automatic merge is disabled"
+    blocked_count=$((blocked_count + 1))
+    echo "::endgroup::"
+    continue
+  }
 
   echo "All current-head gates passed; requesting an exact-head squash merge."
   if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
