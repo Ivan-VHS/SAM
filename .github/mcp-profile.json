@@ -1,20 +1,21 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "repository": "Ivan-VHS/SAM",
   "endpoint": "https://api.githubcopilot.com/mcp/",
-  "read_only": true,
-  "auth": "fine-grained PAT restricted to this repository; Contents: read; Metadata: read; add Pull requests: read and Actions: read only when those tools are enabled",
-  "tools": [
-    "get_file_contents",
-    "get_commit",
-    "list_branches",
-    "list_commits",
-    "search_code",
-    "list_pull_requests",
-    "pull_request_read",
-    "actions_list",
-    "actions_get"
-  ],
-  "health_check": "initialize",
-  "smoke_call": "get_file_contents:README.md"
+  "access_mode": "write-enabled",
+  "read_only": false,
+  "toolsets": ["all"],
+  "auth_mode": "github-cli-token-broker",
+  "auth": "The local host obtains a current token from GitHub CLI (gh auth token); the token is passed to the official GitHub MCP server through process environment only. MCP host OAuth may be used where supported. No token is stored in this repository or in the committed host configuration.",
+  "credentials_in_repository": false,
+  "local_bridge": {
+    "server": "sam-local-workbench",
+    "transport": "stdio",
+    "entrypoint": "sam/bridge/mcp_server.py",
+    "workspace_environment": "SAM_WORKSPACE_ROOTS",
+    "purpose": "Local Git worktree and SAM Actuator operations, confined to configured workspace roots."
+  },
+  "health_check": "MCP initialize",
+  "smoke_call": "tools/list plus authenticated get_file_contents:README.md",
+  "permission_boundary": "The effective permissions are the intersection of the GitHub account, the authenticated token or app installation, repository permissions, enterprise policies and the enabled toolsets. No branch-protection or required-review bypass is provided."
 }
