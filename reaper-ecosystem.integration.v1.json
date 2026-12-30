@@ -9,10 +9,10 @@
     "source_extension": ".rpr",
     "flow_operator": "::",
     "minimum_python": "3.10",
-    "install": "python -m pip install --no-deps -e ecosystem/Reaper",
-    "check": "python -m reaper --check ecosystem/Reaper/tests/repository_fabric_v1.rpr",
-    "conformance": "python -m reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr",
-    "checkout_mode": "separate-pinned-checkout-for-cross-object-format-compatibility"
+    "install": "cd ecosystem/Reaper && python -m pip install --no-deps -e .",
+    "check": "cd ecosystem/Reaper && python -m reaper --check tests/repository_fabric_v1.rpr",
+    "conformance": "cd ecosystem/Reaper && python -m reaper tests/repository_fabric_v1.rpr",
+    "checkout_mode": "separate-pinned-checkout"
   },
   "integration_model": "canonical-reaper-source-with-versioned-domain-adapters",
   "project": {
