@@ -18,9 +18,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mcp-profile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-mcp-profile:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -28,8 +33,5 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Validate MCP profile and run live protocol smoke test when configured
-        env:
-          MCP_EXPECTED_REPOSITORY: "Ivan-VHS/SAM"
-          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+      - name: Validate write-enabled MCP contract without credentials
         run: python tools/check_mcp_profile.py
