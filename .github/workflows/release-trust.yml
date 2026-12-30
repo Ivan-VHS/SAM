@@ -23,5 +23,5 @@ jobs:
       artifact-metadata: write
     uses: Ivan-VHS/Builder-UPT/.github/workflows/reusable-release-trust.yml@main
     with:
-      release_tag: \${{ github.event.release.tag_name || inputs.release_tag }}
+      release_tag: ${{ github.event.release.tag_name || inputs.release_tag }}
     secrets: inherit
