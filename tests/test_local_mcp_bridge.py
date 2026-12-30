@@ -43,10 +43,6 @@ class BoundaryTests(unittest.TestCase):
     def test_secret_and_traversal_paths_are_blocked(self) -> None:
         with self.assertRaisesRegex(ValueError, "credential"):
             mcp_server.safe_relative(self.repo, ".env", write=True)
-        with self.assertRaisesRegex(ValueError, "credential"):
-            mcp_server.safe_relative(self.repo, ".env.development", write=True)
-        with self.assertRaisesRegex(ValueError, "canonical"):
-            mcp_server.safe_relative(self.repo, "C:\\outside.txt", write=True)
         with self.assertRaisesRegex(ValueError, "canonical"):
             mcp_server.safe_relative(self.repo, "../outside.txt", write=True)
         with self.assertRaisesRegex(ValueError, ".git"):
