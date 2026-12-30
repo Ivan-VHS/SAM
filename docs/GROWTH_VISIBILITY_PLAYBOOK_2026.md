@@ -58,3 +58,38 @@ Run `python growth/search_visibility_audit.py` from the repository root; use `--
 5. Review activation, PR cycle time, human intervention and support volume monthly.
 
 **Primary conversion:** A maintainer evaluates a PR with an explicit policy and can trace why it was eligible, blocked or queued.
+
+
+## 2027 market positioning, enterprise offer and competitive plan
+
+### Market position
+Position SAM as a **policy-first GitHub merge-control plane with auditable eligibility decisions and remote-state reconciliation**. The product value is not merely clicking auto-merge; it is explaining why a change is or is not eligible, recording the decision, preserving idempotency and verifying what GitHub actually did.
+
+**Primary buyers:** platform engineering leaders, engineering productivity teams, DevOps leads and maintainers of organizations with many active repositories. **Daily users:** repository administrators and developers operating review/CI workflows.
+
+### Competitive frame
+The comparison set includes GitHub's built-in merge queue, Mergify, Graphite and Aviator. These products emphasize different combinations of queueing, stack awareness, batching, parallel CI and automation. SAM should not claim to beat them on throughput or feature breadth without benchmark evidence. Its wedge is readable Reaper-owned policy, fail-closed eligibility, a single guarded GitHub actuator and a durable decision/reconciliation trail. References: [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue), [Mergify](https://mergify.com/product/merge-queue), [Graphite](https://graphite.com/guides/merge-queue-tools-options), [Aviator](https://www.aviator.co/).
+
+### Enterprise packaging
+- **Open Source:** local Control Center, CLI, policy checks and transparent GitHub integration.
+- **Team Governance (future):** organization-wide policy templates, repository onboarding, queue visibility, audit export and managed support.
+- **Enterprise (gated):** self-hosted deployment, SSO, RBAC, policy approvals, retention controls, SIEM/export adapters, incident support, audit evidence and explicit data-processing terms.
+
+Keep GitHub branch protection authoritative. Do not claim that SAM bypasses required reviews or that a request-accepted API response is a completed merge. Cross-forge support is not a promise until an actuator and reconciliation adapter for that forge are implemented and tested.
+
+### SaaS fit and revenue model
+SAM has a credible future SaaS path as a **merge-policy observability and governance service**, but the GitHub actuator must remain least-privilege and auditable. Validate demand with a small design-partner group. Offer a self-hosted option for sensitive repositories. Commercial metrics can be per active repository, organization tier or managed support; choose only after usage and willingness-to-pay interviews. Multi-tenancy, SSO, secrets handling, isolation, audit retention and incident response are prerequisites—not marketing checkboxes.
+
+### SEO and conversion architecture
+Build a pillar page for GitHub merge queue automation and supporting guides for PR auto-merge policy, required review/status gates, stale CI evidence, queue failure recovery, GitHub branch protection and multi-repository governance. Target phrases: GitHub merge queue automation, safe pull request auto merge, GitHub PR policy engine, merge decision audit log, repository merge governance. Add comparison pages only when each feature is tested and dated. Conversion action: run policy verification on one repository → inspect a decision receipt → connect a least-privilege GitHub integration → evaluate team rollout.
+
+### Market activity: first 90 days
+1. **Days 1–30:** publish a safe auto-merge guide, an architecture diagram and a short demo showing blocked, eligible, requested and reconciled states.
+2. **Days 31–60:** publish migration guides from native GitHub queue and common merge bots; invite maintainers to test policy receipts and report false-positive/false-negative cases.
+3. **Days 61–90:** host a platform-engineering discussion, release a sanitized repository-fleet report template and recruit a small enterprise design-partner cohort.
+
+### Growth scorecard
+Track repositories successfully onboarded, policy evaluation volume, blocked decisions with missing evidence, eligible PRs successfully reconciled, duplicate side-effect prevention, queue wait time, main-branch incident rate, time-to-diagnose and qualified enterprise evaluations. Do not claim that SAM reduces incidents until measured against a defined baseline.
+
+### Proof gates
+Every merge outcome must be tied to the PR, tested head SHA, required check/review evidence, decision receipt, API response and later remote-state reconciliation. Keep security, branch-rule enforcement and actuator permissions independently reviewable.
