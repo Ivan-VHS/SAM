@@ -49,7 +49,9 @@
     "host auto-merge reconciliation",
     "Native Tk/ttk views for repository fleet, Pull Requests, Actions, Issues, Releases and branch inventory",
     "Local fleet hygiene and resource-accounting reports",
-    "Explicitly confirmed Auto-Merge request through the existing SAM actuator"
+    "Explicitly confirmed Auto-Merge request through the existing SAM actuator",
+    "Native allow-listed action console with side-effect-free preview and typed APPLY confirmation",
+    "Background GitHub collection reads with explicit partial/sample and error states"
   ],
   "guardrails": [
     "The native Control Center and CLI call the same application services.",
