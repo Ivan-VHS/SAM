@@ -105,22 +105,3 @@ SAM не містить навчених ваг RVoid, токенізатора,
 
 ## Повнота інженерної організації репозиторію
 Карта приймання проєкту за шкалою 0→100: [профіль інженерної повноти](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Машинний контракт шляхів і workflow: [repository-completeness.v1.json](repository-completeness.v1.json). Перевірка запускається командою `python tools/verify_repository_completeness.py`.
-
-<p align="center"><sub>Fail closed. Act once. Reconcile before claiming success.</sub></p>
-
-
-## 6. 🧩 МОВИ ТА ІНТЕГРАЦІЙНИЙ TOOLCHAIN
-
-SAM використовує **Reaper** як канонічну мову читабельної політики через закріплений upstream runtime та містить **SAM Integration Language (SIL) v1** для декларативних інтеграцій. SIL компілюється в нормалізований JSON, не виконує shell-команди й не зберігає секрети.
-
-```sh
-python tools/samctl.py language info
-python tools/samctl.py language install
-python tools/samctl.py language verify
-python tools/samctl.py integration validate
-python tools/samctl.py integration compile
-```
-
-Адміністрування перевіряє реєстр, показує керовані SAM checks/CLI, дозволяє попередній перегляд виведення з експлуатації та очищує лише дозволені каталоги generated-файлів. Зняття запису змінює лише локальні метадані й не видаляє GitHub workflow, branch protection або справжні required checks. Очищення за замовчуванням працює в dry-run.
-
-Деталі: [контракт мов та адміністрування](docs/SAM_LANGUAGES_AND_ADMIN_V1.md), [SIL v1](docs/SIL_V1.md), [адміністрування v1](docs/SAM_ADMINISTRATION_V1.md).
