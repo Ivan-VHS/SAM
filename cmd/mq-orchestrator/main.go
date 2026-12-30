@@ -11,7 +11,7 @@ import (
 	"github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
 )
 
-const maxEvaluateRequestBytes = 1 << 20
+const mergeDecisionSchema = "sam.merge-decision.v1"
 
 type PR struct {
 	Repo  string
@@ -19,114 +19,105 @@ type PR struct {
 	Title string
 }
 
-type decisionRequest struct {
-	Repo              *string  `json:"repo"`
-	ID                *string  `json:"id"`
-	Title             *string  `json:"title"`
-	Draft             *bool    `json:"draft"`
-	Open              *bool    `json:"open"`
-	CIGreen           *bool    `json:"ci_green"`
-	ChecksPresent     *bool    `json:"checks_present"`
-	Approvals         *int     `json:"approvals"`
-	RequiredApprovals *int     `json:"required_approvals"`
-	ThreadsResolved   *bool    `json:"threads_resolved"`
-	AutoMergeIntent   *bool    `json:"auto_merge_intent"`
+type commandRequest struct {
+	Repo              string   `json:"repo"`
+	ID                string   `json:"id"`
+	Title             string   `json:"title"`
+	Draft             bool     `json:"draft"`
+	Open              bool     `json:"open"`
+	CIGreen           bool     `json:"ci_green"`
+	ChecksPresent     bool     `json:"checks_present"`
+	Approvals         int      `json:"approvals"`
+	RequiredApprovals int      `json:"required_approvals"`
+	ThreadsResolved   bool     `json:"threads_resolved"`
+	AutoMergeIntent   bool     `json:"auto_merge_intent"`
 	Labels            []string `json:"labels"`
 }
 
 type commandResult struct {
-	Schema   string                  `json:"schema"`
-	OK       bool                    `json:"ok"`
-	Decision *mergegate.GateDecision `json:"decision,omitempty"`
-	Error    *string                 `json:"error,omitempty"`
+	Schema   string                    `json:"schema"`
+	OK       bool                      `json:"ok"`
+	Decision *mergegate.GateDecision   `json:"decision,omitempty"`
+	Error    *string                   `json:"error,omitempty"`
 }
 
-const commandResultSchema = "sam.merge-decision.v1"
-const maxCommandInputBytes = 1 << 20
-
-func encodeCommandResult(output io.Writer, result commandResult) int {
+func writeCommandResult(output io.Writer, result commandResult) {
 	encoder := json.NewEncoder(output)
 	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(result); err != nil {
-		return 2
-	}
-	return 0
+	_ = encoder.Encode(result)
 }
 
-func writeCommandError(output io.Writer, message string) int {
-	return encodeCommandResult(output, commandResult{
-		Schema: commandResultSchema,
-		OK:     false,
-		Error:  &message,
-	})
-}
-
-// evaluateCommand accepts one bounded, strict JSON request and delegates all
-// eligibility semantics to the canonical pure merge gate.
+// evaluateCommand validates one JSON snapshot, delegates eligibility to the
+// canonical pure merge gate, and emits a versioned machine-readable decision.
 func evaluateCommand(input io.Reader, output io.Writer) int {
-	if input == nil || output == nil {
-		return 2
-	}
-
-	decoder := json.NewDecoder(io.LimitReader(input, maxCommandInputBytes))
+	decoder := json.NewDecoder(io.LimitReader(input, 1<<20))
 	decoder.DisallowUnknownFields()
 
-	var request decisionRequest
+	var request commandRequest
 	if err := decoder.Decode(&request); err != nil {
-		return writeCommandError(output, fmt.Sprintf("invalid request JSON: %v", err))
+		message := "invalid request: " + err.Error()
+		writeCommandResult(output, commandResult{
+			Schema: mergeDecisionSchema,
+			OK:     false,
+			Error:  &message,
+		})
+		return 2
 	}
+
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
-		return writeCommandError(output, "request must contain exactly one JSON object")
+		message := "invalid request: exactly one JSON object is required"
+		if err != nil {
+			message = "invalid request: " + err.Error()
+		}
+		writeCommandResult(output, commandResult{
+			Schema: mergeDecisionSchema,
+			OK:     false,
+			Error:  &message,
+		})
+		return 2
 	}
 
-	if request.Repo == nil || request.ID == nil || request.Title == nil ||
-		request.Draft == nil || request.Open == nil || request.CIGreen == nil ||
-		request.ChecksPresent == nil || request.Approvals == nil ||
-		request.RequiredApprovals == nil || request.ThreadsResolved == nil ||
-		request.AutoMergeIntent == nil || request.Labels == nil {
-		return writeCommandError(output, "request is missing required fields")
+	if strings.TrimSpace(request.Repo) == "" ||
+		strings.TrimSpace(request.ID) == "" ||
+		strings.TrimSpace(request.Title) == "" {
+		message := "repo, id and title must be non-empty strings"
+		writeCommandResult(output, commandResult{
+			Schema: mergeDecisionSchema,
+			OK:     false,
+			Error:  &message,
+		})
+		return 2
+	}
+	if request.Approvals < 0 || request.RequiredApprovals < 0 {
+		message := "approval counts cannot be negative"
+		writeCommandResult(output, commandResult{
+			Schema: mergeDecisionSchema,
+			OK:     false,
+			Error:  &message,
+		})
+		return 2
 	}
 
-	repository := strings.TrimSpace(*request.Repo)
-	repositoryParts := strings.Split(repository, "/")
-	if len(repositoryParts) != 2 || repositoryParts[0] == "" || repositoryParts[1] == "" {
-		return writeCommandError(output, "repo must use owner/name form")
-	}
-	if strings.TrimSpace(*request.ID) == "" || strings.TrimSpace(*request.Title) == "" {
-		return writeCommandError(output, "id and title must not be empty")
-	}
-	if *request.Approvals < 0 || *request.RequiredApprovals < 0 {
-		return writeCommandError(output, "approval counts must be non-negative")
-	}
-	if len(request.Labels) > 64 {
-		return writeCommandError(output, "labels must contain no more than 64 entries")
-	}
-
-	snapshot := mergegate.PullRequest{
-		Repo:              repository,
-		ID:                strings.TrimSpace(*request.ID),
-		Title:             strings.TrimSpace(*request.Title),
-		Draft:             *request.Draft,
-		Open:              *request.Open,
-		CIGreen:           *request.CIGreen,
-		ChecksPresent:     *request.ChecksPresent,
-		Approvals:         *request.Approvals,
-		RequiredApprovals: *request.RequiredApprovals,
-		ThreadsResolved:   *request.ThreadsResolved,
-		AutoMergeIntent:   *request.AutoMergeIntent,
-		Labels:            append([]string(nil), request.Labels...),
-	}
-	decision := mergegate.EvaluateCanQueue(snapshot)
-	result := commandResult{
-		Schema:   commandResultSchema,
+	decision := mergegate.EvaluateCanQueue(mergegate.PullRequest{
+		Repo:              request.Repo,
+		ID:                request.ID,
+		Title:             request.Title,
+		Draft:             request.Draft,
+		Open:              request.Open,
+		CIGreen:           request.CIGreen,
+		ChecksPresent:     request.ChecksPresent,
+		Approvals:         request.Approvals,
+		RequiredApprovals: request.RequiredApprovals,
+		ThreadsResolved:   request.ThreadsResolved,
+		AutoMergeIntent:   request.AutoMergeIntent,
+		Labels:            request.Labels,
+	})
+	writeCommandResult(output, commandResult{
+		Schema:   mergeDecisionSchema,
 		OK:       true,
 		Decision: &decision,
-	}
-	encodeStatus := encodeCommandResult(output, result)
-	if encodeStatus != 0 {
-		return encodeStatus
-	}
+	})
 	if !decision.Allowed {
 		return 2
 	}
@@ -172,5 +163,5 @@ func main() {
 		RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
 		Title: "feat(queue): add speculative planner",
 	}
-	fmt.Printf("SAM queue gate: %+v\n", mergegate.EvaluateCanQueue(policy))
+	fmt.Println("SAM queue gate:", mergegate.EvaluateCanQueue(policy))
 }
