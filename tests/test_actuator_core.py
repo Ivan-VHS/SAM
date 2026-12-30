@@ -111,6 +111,49 @@ class PolicyTests(unittest.TestCase):
             self.assertTrue(result.ok)
             self.assertEqual(result.value["violation_count"], 1)
 
+
+    def test_architecture_probe_reports_violations_in_stable_order(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".actuator").mkdir()
+            (root / "src/gui").mkdir(parents=True)
+            (root / "src/dsp").mkdir(parents=True)
+
+            # Create files in reverse lexical order to prove that report order
+            # does not depend on directory creation or filesystem enumeration.
+            (root / "src/gui/z_window.cpp").write_text(
+                '#include "../dsp/z_filter.hpp"\\n#include "../dsp/a_filter.hpp"\\n',
+                encoding="utf-8",
+            )
+            (root / "src/gui/a_window.cpp").write_text(
+                '#include "../dsp/m_filter.hpp"\\n',
+                encoding="utf-8",
+            )
+            (root / ".actuator/architecture.toml").write_text(
+                '[[rules]]\\nname="GUI_ISOLATION"\\nfrom=["src/gui/**"]\\n'
+                'to_not=["src/dsp/**"]\\nexceptions=[]\\n',
+                encoding="utf-8",
+            )
+
+            result = probe_architectural_conformance(root)
+            self.assertTrue(result.ok)
+            violations = result.value["violations"]
+            self.assertEqual(
+                [(item["file"], item["dependency"]) for item in violations],
+                [
+                    ("src/gui/a_window.cpp", "src/dsp/m_filter.hpp"),
+                    ("src/gui/z_window.cpp", "src/dsp/a_filter.hpp"),
+                    ("src/gui/z_window.cpp", "src/dsp/z_filter.hpp"),
+                ],
+            )
+
+    def test_architecture_probe_rejects_a_missing_repository_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "not-a-repository"
+            result = probe_architectural_conformance(missing)
+            self.assertFalse(result.ok)
+            self.assertEqual(result.code, "REPO_ROOT_INVALID")
+
     def test_overview_reports_existing_core_not_fake_github_connection(self) -> None:
         overview = build_overview(Path(__file__).resolve().parents[1])
         self.assertEqual(overview["mode"], "LOCAL_READ_ONLY")
