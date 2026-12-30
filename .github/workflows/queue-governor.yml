@@ -36,6 +36,7 @@ jobs:
           gh api --paginate --slurp "repos/${repo}/actions/runs?status=queued&per_page=100" > "${queued_file}"
           gh api --paginate --slurp "repos/${repo}/actions/runs?status=in_progress&per_page=100" > "${active_file}"
 
+          # shellcheck disable=SC2016 # $queued and $active are jq variables, not Bash expansions.
           jq -nr \
             --slurpfile queued "${queued_file}" \
             --slurpfile active "${active_file}" '
