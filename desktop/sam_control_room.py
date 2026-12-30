@@ -74,7 +74,7 @@ class MergeControlRoom(tk.Tk):
         style.configure("Accent.TButton", background="#FFE600", foreground="#07121F", padding=(14, 9), borderwidth=0)
         style.map("Accent.TButton", background=[("active", "#FFF29A"), ("pressed", "#D7BA00")])
         style.configure("TButton", background="#202020", foreground="#EAF0F8", padding=(12, 8))
-        style.map("TButton", background=[("active", "#2A3D56"), ("pressed", "#172438")])
+        style.map("TButton", background=[("active", "#303030"), ("pressed", "#202020")])
         style.configure("Treeview", background="#101010", fieldbackground="#101010", foreground="#EAF0F8", rowheight=34, borderwidth=0)
         style.configure("Treeview.Heading", background="#202020", foreground="#E6E6E6", padding=(11, 9), relief="flat",
                         font=("Segoe UI Semibold", 9))
