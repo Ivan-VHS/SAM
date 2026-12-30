@@ -63,8 +63,13 @@ export craft tensor_shape_is_valid() {
 }
 
 export craft tensor_required_evidence_count() {
-    make values := repository_tensor()["values"]
-    yield values :: map(sum) :: sum()
+    make tensor := repository_tensor()
+    make values := tensor["values"]
+    vary count := 0
+    each row in values {
+        change count := count + (row :: sum())
+    }
+    yield count
 }
 
 export craft repository_patriotism() {
@@ -105,10 +110,10 @@ export craft academic_method() {
 export craft validate_repository_kernel() {
     make tensor_ok := tensor_shape_is_valid()
     make relation_count := tensor_required_evidence_count()
-    yield tensor_ok
-        and relation_count > 0
-        and size(kernel_axioms()) == 4
-        and size(repository_patriotism()["duties"]) >= 3
+    make axioms := kernel_axioms()
+    make patriotism := repository_patriotism()
+    make duties := patriotism["duties"]
+    yield tensor_ok and relation_count > 0 and size(axioms) == 4 and size(duties) >= 3
 }
 
 export craft repository_kernel() {
