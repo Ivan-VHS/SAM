@@ -16,6 +16,24 @@ export interface GateDecision {
   reason: string;
 }
 
+type GateRule = {
+  readonly id: string;
+  readonly reason: string;
+  readonly accepts: (pr: PullRequestContext) => boolean;
+};
+
+type ResolvedGateInput = {
+  readonly context: PullRequestContext;
+};
+
+type GatePlan = {
+  readonly rules: readonly GateRule[];
+};
+
+type GateExecution = {
+  readonly decision: GateDecision;
+};
+
 const blockingLabels = new Set([
   "do-not-merge",
   "wip",
@@ -26,6 +44,19 @@ const blockingLabels = new Set([
 const conventionalKinds = new Set([
   "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert",
 ]);
+
+/* Declarative policy registry. Order is policy: the first failed rule is the receipt reason. */
+const gateRules: readonly GateRule[] = [
+  { id: "open", reason: "not_open", accepts: pr => pr.open },
+  { id: "ready", reason: "draft", accepts: pr => !pr.draft },
+  { id: "checks_present", reason: "missing_checks", accepts: pr => pr.checksPresent },
+  { id: "checks_green", reason: "checks_not_green", accepts: pr => pr.ciGreen },
+  { id: "threads_resolved", reason: "threads_unresolved", accepts: pr => pr.threadsResolved },
+  { id: "approvals", reason: "approval_required", accepts: pr => pr.approvals >= Math.max(1, pr.requiredApprovals) },
+  { id: "intent", reason: "missing_intent", accepts: pr => pr.autoMergeIntent },
+  { id: "labels", reason: "blocking_label", accepts: pr => !pr.labels.some(label => blockingLabels.has(label.toLowerCase())) },
+  { id: "title", reason: "invalid_title", accepts: pr => isConventionalTitle(pr.title) },
+];
 
 export function isConventionalTitle(title: string): boolean {
   if (!title || title.trim() !== title) return false;
@@ -41,19 +72,34 @@ export function isConventionalTitle(title: string): boolean {
   return conventionalKinds.has(header);
 }
 
+/* Stage 1: freeze the typed snapshot consumed by the pure gate. */
+function resolveInput(pr: PullRequestContext): ResolvedGateInput {
+  return { context: pr };
+}
+
+/* Stage 2: select the ordered policy registry. Planning has no side effects. */
+function planEvaluation(_input: ResolvedGateInput): GatePlan {
+  return { rules: gateRules };
+}
+
+/* Stage 3: evaluate specialized predicates until the first blocker is found. */
+function executeEvaluation(input: ResolvedGateInput, plan: GatePlan): GateExecution {
+  for (const rule of plan.rules) {
+    if (!rule.accepts(input.context)) {
+      return { decision: { allowed: false, reason: rule.reason } };
+    }
+  }
+  return { decision: { allowed: true, reason: "eligible" } };
+}
+
+/* Stage 4: publish the stable decision record. */
+function commitDecision(execution: GateExecution): GateDecision {
+  return execution.decision;
+}
+
 export function evaluateCanQueue(pr: PullRequestContext): GateDecision {
-  if (!pr.open) return { allowed: false, reason: "not_open" };
-  if (pr.draft) return { allowed: false, reason: "draft" };
-  if (!pr.checksPresent) return { allowed: false, reason: "missing_checks" };
-  if (!pr.ciGreen) return { allowed: false, reason: "checks_not_green" };
-  if (!pr.threadsResolved) return { allowed: false, reason: "threads_unresolved" };
-  if (pr.approvals < Math.max(1, pr.requiredApprovals)) {
-    return { allowed: false, reason: "approval_required" };
-  }
-  if (!pr.autoMergeIntent) return { allowed: false, reason: "missing_intent" };
-  if (pr.labels.some(label => blockingLabels.has(label.toLowerCase()))) {
-    return { allowed: false, reason: "blocking_label" };
-  }
-  if (!isConventionalTitle(pr.title)) return { allowed: false, reason: "invalid_title" };
-  return { allowed: true, reason: "eligible" };
+  const resolved = resolveInput(pr);
+  const plan = planEvaluation(resolved);
+  const execution = executeEvaluation(resolved, plan);
+  return commitDecision(execution);
 }
