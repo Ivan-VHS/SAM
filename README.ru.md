@@ -1,9 +1,10 @@
 # SAM: локальный центр управления экосистемой
 
-<!-- README_LANGUAGE_SWITCHER -->
-**Языки:** [English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
-<!-- /README_LANGUAGE_SWITCHER -->
-> Карта проектов: [единый каталог проектов Ivan-VHS](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проект входит в инженерный портфель с общей визуальной оболочкой; явная политика слияния SAM, правила одобрения и границы безопасности репозиториев остаются определяющими. [Стандарт портфельного бренда](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
+**Полиглотная система политик и управления очередью слияния.**
 
 [English](README.md) · [Українська](README.uk.md) · **Русский** · [简体中文](README.zh-CN.md)
 

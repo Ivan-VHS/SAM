@@ -24,19 +24,9 @@
 > **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
 > **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
 
-## What SAM provides
+![SAM — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
-- A native Tk/ttk desktop control center over the existing SAM read models and canonical CLI.
-- A command-line interface for verification, audit and environment diagnostics.
-- Repository-fleet inventory, audit and dry-run operations.
-- Workflow and policy inspection based on repository-local configuration.
-- Structured reports intended to make repository state and delivery decisions traceable.
-
-## GitHub Studio — Command Deck
-
-Новая операторская панель: [SAM GitHub Studio](github-studio/) объединяет live-подключение к GitHub, список репозиториев, просмотр дерева файлов, пакетную загрузку файлов, draft Release assets, обзор pull requests и workflow runs. В каталоге описано **500 возможностей в 20 модулях**; для каждой указано, доступна ли она в этой версии или находится в roadmap. Это не заявление о том, что все 500 функций уже реализованы.
-
-Быстрый старт, настройка fine-grained token и ограничения загрузки: [GitHub Studio README](github-studio/README.md). Токен остаётся в памяти вкладки. Для крупных бинарных файлов предусмотрена загрузка в черновые GitHub Releases; обычная запись в Git ограничена консервативным лимитом 25 MiB на файл.
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** This repository is part of an evidence-led engineering portfolio. The shared parent layer unifies contrast and typography; SAM's explicit merge policy, approval gates and repository-safety boundaries remain authoritative. [Portfolio brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
 
 
 ![SAM — visual concept board](docs/uiux/concept-board.svg)
