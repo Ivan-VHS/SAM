@@ -11,6 +11,7 @@ import argparse
 import ipaddress
 import json
 import queue
+import shlex
 import subprocess
 import sys
 import threading
@@ -204,6 +205,58 @@ class SamDesktopApp:
         fleet_page = ttk.Frame(notebook, padding=12)
         notebook.add(operations_page, text="Operations")
         notebook.add(fleet_page, text="GitHub Fleet")
+        command_page = ttk.Frame(notebook, padding=12)
+        notebook.add(command_page, text="Command Workbench")
+
+        command_panel = self._panel(command_page)
+        command_panel.pack(fill="x", pady=(0, 10))
+        ttk.Label(command_panel, text="SAMCTL COMMAND", style="Accent.TLabel").pack(anchor="w")
+        ttk.Label(
+            command_panel,
+            text=("Run any command supported by the canonical samctl parser. "
+                  "Arguments are passed as a list; no system shell is involved."),
+            style="Muted.TLabel",
+            wraplength=1080,
+        ).pack(anchor="w", pady=(5, 10))
+        self.command_var = tk.StringVar(self.root)
+        command_row = ttk.Frame(command_panel, style="Panel.TFrame")
+        command_row.pack(fill="x")
+        self.command_entry = ttk.Entry(command_row, textvariable=self.command_var)
+        self.command_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.command_entry.bind("<Return>", lambda _event: self.run_cli_command())
+        self.command_run_button = ttk.Button(
+            command_row, text="Run command", command=self.run_cli_command)
+        self.command_run_button.pack(side="left", padx=(0, 8))
+        self.action_buttons.append(self.command_run_button)
+        ttk.Button(
+            command_row, text="Show command index",
+            command=lambda: self._show_command_help(),
+        ).pack(side="left")
+        ttk.Label(
+            command_panel,
+            text=("Examples: verify --repo .   ·   fleet dry-run   ·   "
+                  "language info   ·   integration validate   ·   admin checks list"),
+            style="Muted.TLabel",
+            wraplength=1080,
+        ).pack(anchor="w", pady=(10, 0))
+
+        command_info = self._panel(command_page)
+        command_info.pack(fill="both", expand=True)
+        ttk.Label(command_info, text="COMMAND OUTPUT AND SAFETY NOTES",
+                  style="Accent.TLabel").pack(anchor="w", pady=(0, 8))
+        self.command_help_view = self.scrolledtext.ScrolledText(
+            command_info, height=18, wrap="word", background="#090c0f",
+            foreground="#dfe4e8", insertbackground="#f0d451",
+            relief="flat", borderwidth=0, font=("Consolas", 9),
+        )
+        self.command_help_view.pack(fill="both", expand=True)
+        self.command_help_view.configure(state="disabled")
+        self._set_text(
+            self.command_help_view,
+            "The parser in tools/samctl.py is authoritative. Use Show command index "
+            "to inspect top-level options. Mutating operations retain their CLI "
+            "confirmation flags and validation rules."
+        )
 
         content = ttk.Frame(operations_page)
         content.pack(fill="both", expand=True)
@@ -576,6 +629,83 @@ class SamDesktopApp:
                 self.results.put((command, 2, "", f"{type(exc).__name__}: {exc}"))
 
         threading.Thread(target=worker, name=f"sam-{command}", daemon=True).start()
+
+    def _show_command_help(self) -> None:
+        self.command_var.set("--help")
+        self.run_cli_command()
+
+    def run_cli_command(self) -> None:
+        """Run the canonical SAM CLI from the native command workbench."""
+        if self.busy:
+            return
+        raw_command = self.command_var.get().strip()
+        if not raw_command:
+            self._set_text(self.command_help_view, "Enter a samctl command first.")
+            return
+        try:
+            command_parts = shlex.split(raw_command, posix=(sys.platform != "win32"))
+        except ValueError as exc:
+            self._set_text(self.command_help_view, f"Command syntax error: {exc}")
+            return
+        if not command_parts:
+            self._set_text(self.command_help_view, "Enter a samctl command first.")
+            return
+
+        from tkinter import messagebox
+
+        is_fleet_request = command_parts[:2] == ["fleet", "request"]
+        is_explicit_write = "--apply" in command_parts
+        is_language_uninstall = command_parts[:2] == ["language", "uninstall"]
+        if is_fleet_request:
+            confirmed = messagebox.askyesno(
+                "Confirm GitHub auto-merge request",
+                "SAM will request auto-merge for eligible, opted-in pull requests. "
+                "It will not force-merge or bypass branch protection. Continue?",
+                parent=self.root,
+            )
+            if not confirmed:
+                return
+            if "--confirm" not in command_parts:
+                command_parts.append("--confirm")
+        elif is_explicit_write or is_language_uninstall:
+            confirmed = messagebox.askyesno(
+                "Confirm state-changing command",
+                "This command may modify local SAM state or an installed runtime. "
+                "The samctl parser's own required confirmation values are still enforced. Continue?",
+                parent=self.root,
+            )
+            if not confirmed:
+                return
+
+        script = ROOT / "tools" / "samctl.py"
+        if not script.is_file():
+            self._set_text(self.command_help_view, "Cannot run command: tools/samctl.py is missing.")
+            return
+        argv = [sys.executable, str(script), *command_parts]
+        self._set_busy(True)
+        self._set_text(self.output_view, f"Running: {' '.join(command_parts)}\\n")
+        self._set_text(self.command_help_view, "Command is running…")
+
+        def worker() -> None:
+            try:
+                completed = subprocess.run(
+                    argv, cwd=ROOT, capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=180, check=False,
+                )
+                detail = completed.stdout
+                if completed.stderr.strip():
+                    detail += ("\\n" if detail else "") + "STDERR:\\n" + completed.stderr
+                self.results.put(("command-workbench", completed.returncode, detail, ""))
+            except subprocess.TimeoutExpired as exc:
+                stdout = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+                stderr = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+                self.results.put(("command-workbench", 124, stdout,
+                                  stderr + "\\nOperation timed out after 180 seconds."))
+            except OSError as exc:
+                self.results.put(("command-workbench", 2, "",
+                                  f"{type(exc).__name__}: {exc}"))
+
+        threading.Thread(target=worker, name="sam-command-workbench", daemon=True).start()
 
     def _poll_results(self) -> None:
         try:
