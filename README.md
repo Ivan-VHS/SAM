@@ -6,7 +6,7 @@
 <p align="center"><img src="docs/uiux/hero.svg" alt="SAM visual identity and control-plane preview" width="100%"></p>
 <p align="center"><sub>Visual concept preview, not a live operational dashboard.</sub></p>
 
-## Overview
+SAM is one guarded GitHub delivery control application: the local Control Center and the CLI share the same policy, queue-planning, audit and reconciliation core. It evaluates pull-request eligibility, records decisions, and reconciles remote merge state without taking authority away from GitHub branch protection.
 
 SAM evaluates pull-request eligibility, plans merge queues, records idempotent decisions, and reconciles host results. Reaper remains the canonical owner of readable merge policy.
 
@@ -20,7 +20,22 @@ SAM evaluates pull-request eligibility, plans merge queues, records idempotent d
 - 133 Reaper productivity actions for repository, PR, policy, CI, review, queue, audit and delivery operations.
 - Reaper Capability Forge with 6,448 addressable actions across 64 operational domains, bounded pagination and one guarded auto-merge request path.
 
-## Quick check
+- Fail closed when required review/check evidence is missing or stale.
+- Never treat a request-accepted response as a completed merge.
+- Keep an idempotency boundary around side-effecting GitHub operations.
+- Preserve decision receipts and reconciliation evidence.
+- GitHub branch protection remains authoritative.
+
+## 4. 🔮 STAGE Ω ROADMAP
+
+Current: policy gate, merge queue planning, one guarded GitHub actuator, and remote-state reconciliation. Next: stronger decision receipts, cross-repository policy visibility, and queue observability. Ω: a verifiable delivery ledger from policy evaluation to confirmed host state; no bypass lane and no silent merge.
+
+## 5. ⚙️ BOOTSTRAP CHAIN
+
+Run `python sam.py` to open the local Control Center. Use `python sam.py --help` for the control-plane CLI, or `python sam.py cli verify --repo .` to run a CLI command through the same application entry point. The legacy `sam_app.py` and `tools/samctl.py` modules remain implementation modules, not separate products.
+
+
+SAM consumes Reaper policy/impact contracts and calls the configured GitHub integration. The documented audit route is Make-based; no self-hosting compiler or dependency-free binary is claimed.
 
 ~~~sh
 make fleet-audit
