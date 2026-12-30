@@ -1,0 +1,30 @@
+name: Publish SAM delivery channel
+
+on:
+  workflow_run:
+    workflows:
+      - "SAM Polyglot Release"
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.head_branch == 'main' || startsWith(github.event.workflow_run.head_branch, 'v'))
+    uses: Ivan-VHS/DAK/.github/workflows/reusable-delivery.yml@main
+    with:
+      project: sam
+      artifact_name: SAM-Polyglot-Toolchain
+      source_run_id: ${{ github.event.workflow_run.id }}
+      source_sha: ${{ github.event.workflow_run.head_sha }}
+      source_ref: ${{ github.event.workflow_run.head_branch == 'main' && 'refs/heads/main' || format('refs/tags/{0}', github.event.workflow_run.head_branch) }}
+      version: ${{ github.event.workflow_run.head_branch == 'main' && format('nightly-{0}', github.event.workflow_run.head_sha) || github.event.workflow_run.head_branch }}
+      channel: ${{ github.event.workflow_run.head_branch == 'main' && 'nightly' || (contains(github.event.workflow_run.head_branch, '-alpha') || contains(github.event.workflow_run.head_branch, '-beta') || contains(github.event.workflow_run.head_branch, '-rc')) && 'beta' || 'stable' }}

@@ -1,0 +1,30 @@
+name: Repository completeness contract
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: Validate project map and handbook references
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out branch or pull-request merge ref
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Verify graph, curriculum, glossary and local documentation search
+        run: python tools/repository_knowledge.py verify
+      - name: Validate repository completeness profile
+        run: python tools/verify_repository_completeness.py

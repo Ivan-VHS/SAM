@@ -1,0 +1,79 @@
+name: Actions Queue Governor
+
+on:
+  schedule:
+    - cron: "23 11,15,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: actions-queue-governor
+  cancel-in-progress: false
+
+jobs:
+  prune-superseded-runs:
+    name: Prune superseded queued runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Cancel only superseded queued runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          repo="${GITHUB_REPOSITORY}"
+          queued_file="${RUNNER_TEMP}/queued.json"
+          active_file="${RUNNER_TEMP}/active.json"
+          candidates_file="${RUNNER_TEMP}/superseded.txt"
+          batch_file="${RUNNER_TEMP}/cancel-batch.txt"
+          cancelled_file="${RUNNER_TEMP}/cancelled.txt"
+
+          gh api --paginate --slurp "repos/${repo}/actions/runs?status=queued&per_page=100" > "${queued_file}"
+          gh api --paginate --slurp "repos/${repo}/actions/runs?status=in_progress&per_page=100" > "${active_file}"
+
+          jq -nr \
+            --slurpfile queued "${queued_file}" \
+            --slurpfile active "${active_file}" '
+              [($queued[0][] | .workflow_runs[]?)]
+              + [($active[0][] | .workflow_runs[]?)]
+              | group_by([
+                  .workflow_id,
+                  (.head_repository.full_name // .repository.full_name // ""),
+                  .head_branch
+                ])
+              | .[]
+              | sort_by(.created_at) as $group
+              | $group[-1].id as $latest_id
+              | $group[]
+              | select(.status == "queued" or .status == "pending")
+              | select(.id != $latest_id)
+              | .id
+            ' > "${candidates_file}"
+
+          candidate_count="$(awk 'END { print NR + 0 }' "${candidates_file}")"
+          if [[ "${candidate_count}" -eq 0 ]]; then
+            echo "Queue is clean: no superseded queued runs found."
+            exit 0
+          fi
+
+          # Cap each sweep to stay comfortably within API rate limits.
+          head -n 400 "${candidates_file}" > "${batch_file}"
+
+          xargs -r -P 8 -I RUN_ID sh -c '
+            if gh api --silent --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${1}/cancel"; then
+              printf "%s\\n" "${1}"
+            fi
+          ' _ RUN_ID < "${batch_file}" > "${cancelled_file}" || true
+
+          cancelled_count="$(awk 'END { print NR + 0 }' "${cancelled_file}")"
+          echo "Superseded candidates: ${candidate_count}"
+          echo "Successfully cancelled: ${cancelled_count}"
+          echo "The newest run per workflow and branch, plus all in-progress runs, were preserved."
+          if [[ "${candidate_count}" -gt 400 ]]; then
+            echo "Additional candidates remain for the next scheduled sweep."
+          fi
