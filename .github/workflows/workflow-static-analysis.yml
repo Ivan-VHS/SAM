@@ -51,4 +51,4 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           sudo install -m 0755 "$RUNNER_TEMP/actionlint" /usr/local/bin/actionlint
       - name: Lint every repository workflow
-        run: actionlint -color -shellcheck=
+        run: actionlint -color
