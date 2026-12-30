@@ -14,6 +14,9 @@ permissions:
 jobs:
   reference-runtime:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ecosystem/Reaper
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -25,10 +28,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned Reaper reference toolchain
-        run: python -m pip install --no-deps -e ecosystem/Reaper
+        run: python -m pip install --no-deps -e .
       - name: Check canonical Reaper example
-        run: python -m reaper --check ecosystem/Reaper/examples/flow.rpr
+        run: python -m reaper --check examples/flow.rpr
       - name: Check Repository Fabric
-        run: python -m reaper --check ecosystem/Reaper/tests/repository_fabric_v1.rpr
+        run: python -m reaper --check tests/repository_fabric_v1.rpr
       - name: Execute Repository Fabric conformance
         run: python -m reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr
