@@ -1,0 +1,33 @@
+{
+  "schema": "polyglot-nexus.project.v1",
+  "version": 1,
+  "project": {
+    "id": "sam",
+    "repository": "Ivan-VHS/SAM"
+  },
+  "role": "safe GitHub auto-merge policy, eligibility evaluation, queue planning and audit reconciliation",
+  "execution_boundary": "host-user-space; GitHub permissions, required checks and branch protection remain authoritative",
+  "supervisor": "Ivan-VHS/DAK/tools/polyglot_nexus.py",
+  "source_container": ".pnx",
+  "transport": "polyglot-nexus.json.v1",
+  "languages": [
+    {
+      "id": "reaper",
+      "maturity": "confirmed",
+      "adapter": "nexus.reaper.v1",
+      "evidence": "SAM declares Reaper as the canonical owner of readable merge policy and exposes Reaper productivity actions."
+    }
+  ],
+  "integration_status": "manifest-declared; native build graphs remain project-owned",
+  "policy": {
+    "kernel_execution": false,
+    "implicit_ffi": false,
+    "network_access": "host-policy",
+    "max_parallel_cells": 4
+  },
+  "notes": [
+    "The maturity value records evidence in this repository and is not a claim of universal compiler/runtime availability.",
+    "A language adapter must be installed and discoverable on the host before its cells can execute.",
+    "The existing project compiler, runtime, build graph and domain ownership remain authoritative."
+  ]
+}

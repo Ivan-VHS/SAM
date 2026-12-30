@@ -1,0 +1,56 @@
+name: Polyglot Nexus project manifest
+
+on:
+  pull_request:
+    paths:
+      - "polyglot-nexus/project.v1.json"
+      - "polyglot-nexus/**"
+      - ".github/workflows/polyglot-nexus-manifest.yml"
+  push:
+    paths:
+      - "polyglot-nexus/project.v1.json"
+      - "polyglot-nexus/**"
+      - ".github/workflows/polyglot-nexus-manifest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate project contract
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("polyglot-nexus/project.v1.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data.get("schema") == "polyglot-nexus.project.v1"
+          assert data.get("version") == 1
+          assert isinstance(data.get("project"), dict)
+          assert isinstance(data["project"].get("id"), str) and data["project"]["id"]
+          assert isinstance(data["project"].get("repository"), str) and data["project"]["repository"]
+          assert isinstance(data.get("languages"), list) and data["languages"]
+          allowed = {"confirmed", "partial", "specified", "host-adapter-required"}
+          seen = set()
+          for language in data["languages"]:
+              assert isinstance(language, dict)
+              assert isinstance(language.get("id"), str) and language["id"]
+              assert language["id"] not in seen
+              seen.add(language["id"])
+              assert language.get("maturity") in allowed
+              assert isinstance(language.get("adapter"), str) and language["adapter"]
+              assert isinstance(language.get("evidence"), str) and language["evidence"]
+          policy = data.get("policy")
+          assert isinstance(policy, dict)
+          assert policy.get("kernel_execution") is False
+          assert policy.get("implicit_ffi") is False
+          print(f"Validated {data['project']['repository']}: {len(seen)} language profile(s)")
+          PY
