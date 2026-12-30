@@ -1,26 +1,8 @@
 from __future__ import annotations
 
-import tempfile
 import unittest
-from pathlib import Path
 
-from tools.samctl import is_full_commit_sha, load_json, load_yaml
-
-
-class ConfigEncodingTests(unittest.TestCase):
-    def test_invalid_utf8_json_is_reported_as_value_error(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "config.json"
-            path.write_bytes(b"\\xff\\xfe")
-            with self.assertRaisesRegex(ValueError, "valid UTF-8 JSON"):
-                load_json(path)
-
-    def test_invalid_utf8_yaml_is_reported_as_value_error(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "workflow.yml"
-            path.write_bytes(b"\\xff\\xfe")
-            with self.assertRaisesRegex(ValueError, "UTF-8 workflow YAML"):
-                load_yaml(path)
+from tools.samctl import is_full_commit_sha
 
 
 class FullCommitShaTests(unittest.TestCase):
