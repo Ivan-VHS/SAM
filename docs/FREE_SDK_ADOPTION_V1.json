@@ -1,0 +1,15 @@
+{
+  "schema": "ivhs.free-sdk-adoption.v1",
+  "repository": "Ivan-VHS/SAM",
+  "project_role": "Safe Auto-Merge policy, deterministic eligibility and GitHub adapter",
+  "canonical_policy": "https://github.com/Ivan-VHS/Reaper/blob/main/applications/toolforge/free_sdk_registry.rpr",
+  "adoption_status": "no_new_sdk_required",
+  "selected_dependencies": [],
+  "candidates": [],
+  "constraints": [
+    "Keep the current Reaper policy contract and GitHub-side-effect boundary.",
+    "Avoid a new native SDK dependency for a workflow that is already served by the existing adapters.",
+    "Do not weaken fail-closed behavior when adding optional infrastructure.",
+    "Reconsider dependencies only for a measured storage, cryptography or transport requirement."
+  ]
+}
