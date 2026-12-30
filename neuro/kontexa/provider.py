@@ -1,4 +1,4 @@
-"""OpenAI-compatible provider adapter and local translation cache."""
+"""Loopback-only model adapter and local translation cache."""
 from __future__ import annotations
 
 import json
@@ -19,29 +19,37 @@ class ProviderError(RuntimeError):
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Reject redirects so credentials and private documents cannot be forwarded."""
+    """Reject redirects; the local endpoint cannot forward private prompts elsewhere."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
 class OpenAICompatibleProvider:
-    """Small stdlib-only adapter for hosted and local OpenAI-compatible APIs."""
+    """Backward-compatible class name for the local-only DAK-compatible API adapter."""
 
     def __init__(self, *, base_url: str, model: str, api_key: str = "", timeout: int = 150, temperature: float = 0.15):
         self.base_url = base_url.rstrip("/")
         self.model = model.strip()
-        self.api_key = api_key
         self.timeout = max(15, min(int(timeout), 300))
         self.temperature = max(0.0, min(float(temperature), 1.0))
         parsed = urlparse(self.base_url)
-        loopback_hosts = {"localhost", "127.0.0.1", "::1"}
-        if parsed.scheme != "https" and not (parsed.scheme == "http" and (parsed.hostname or "").casefold() in loopback_hosts):
-            raise ProviderError("Provider URL must use HTTPS or a loopback HTTP address.")
-        if not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
-            raise ProviderError("Provider URL must contain a host/path only; credentials, query strings and fragments are not accepted.")
+        try:
+            port = parsed.port
+        except ValueError as error:
+            raise ProviderError("Local model endpoint has an invalid port.") from error
+        if parsed.scheme != "http" or parsed.hostname != "127.0.0.1":
+            raise ProviderError("SAM inference accepts numeric 127.0.0.1 HTTP endpoints only.")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ProviderError("Local model endpoint cannot contain credentials, query strings or fragments.")
+        if port is not None and not 1 <= port <= 65535:
+            raise ProviderError("Local model endpoint port is outside 1..65535.")
+        if parsed.path.rstrip("/") not in {"", "/v1", "/v1/chat/completions"}:
+            raise ProviderError("Local model endpoint path must be /v1 or /v1/chat/completions.")
+        if api_key:
+            raise ProviderError("API keys are disabled in strict offline mode.")
         if not self.model:
-            raise ProviderError("Provider model is required.")
+            raise ProviderError("Local model id is required.")
 
     @property
     def endpoint(self) -> str:
@@ -59,8 +67,6 @@ class OpenAICompatibleProvider:
             "stream": False,
         }
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
         request = urllib.request.Request(
             self.endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -68,7 +74,7 @@ class OpenAICompatibleProvider:
             method="POST",
         )
         try:
-            opener = urllib.request.build_opener(_NoRedirectHandler())
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
             with opener.open(request, timeout=self.timeout) as response:
                 raw = response.read(8 * 1024 * 1024 + 1)
                 if len(raw) > 8 * 1024 * 1024:
@@ -81,7 +87,7 @@ class OpenAICompatibleProvider:
             detail = error.read(2048).decode("utf-8", errors="replace")
             raise ProviderError(f"Provider returned HTTP {error.code}: {detail[:500]}") from error
         except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise ProviderError(f"Could not reach translation provider: {error}") from error
+            raise ProviderError(f"Could not reach the local model host: {error}") from error
         try:
             document = json.loads(raw.decode("utf-8"))
             content = document["choices"][0]["message"]["content"]
