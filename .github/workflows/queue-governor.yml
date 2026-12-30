@@ -24,6 +24,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          # shellcheck disable=SC2016
           set -Eeuo pipefail
 
           repo="${GITHUB_REPOSITORY}"

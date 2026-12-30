@@ -13,7 +13,12 @@ on:
       - "SAM Polyglot Contracts"
     types: [completed]
   push:
-    branches-ignore: [main]
+    branches: [main]
+    paths:
+      - ".github/auto-merge-omega.sh"
+      - ".github/auto-merge-omega-policy.v1.json"
+      - ".github/workflows/merge-conveyor.yml"
+
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
