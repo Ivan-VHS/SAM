@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133
+.PHONY: samctl sam-verify sam-audit fleet-list fleet-dry fleet-request fleet-audit test-ecosystem-audit test-workbench test-neuro-native test-neuro-contracts test-kontexa-cognition test-all test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper test-productivity-133
 
 samctl:
 	python sam.py --help
@@ -25,6 +25,10 @@ fleet-audit:
 
 test-ecosystem-audit:
 	python -m unittest discover -s tests -p 'test_ecosystem_audit.py' -v
+
+test-workbench:
+	python -m unittest discover -s tests -p 'test_sam_workbench.py' -v
+	python -m unittest discover -s tests -p 'test_git_blob_manager.py' -v
 
 test-neuro-native:
 	bash scripts/test_neuro_native.sh
@@ -109,4 +113,4 @@ test-reaper: test-productivity-133
 	python -m reaper --check tests/github_studio_pro_smoke_v1.rpr
 	python -m reaper tests/github_studio_pro_smoke_v1.rpr
 
-test-all: sam-verify test-ecosystem-audit test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
+test-all: sam-verify test-ecosystem-audit test-workbench test-neuro-native test-neuro-contracts test-kontexa-cognition test-go test-rust test-ts test-csharp test-kotlin test-swift test-php test-sql test-bash test-lua test-zig test-haskell test-erlang test-malbolge test-reaper
