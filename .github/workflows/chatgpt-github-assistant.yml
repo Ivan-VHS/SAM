@@ -1,5 +1,5 @@
-name: ChatGPT Autonomous GitHub Agent
-# Shared Reaper runtime: integration/chatgpt-github-bridge-v1
+name: VHS Agent Autonomous GitHub Agent
+# Shared Reaper runtime: integration/vhs-agent-github-bridge-v1
 
 on:
   issues:
@@ -18,7 +18,7 @@ on:
     - cron: "17 * * * *"
 
 concurrency:
-  group: chatgpt-agent-${{ github.repository }}-${{ github.event_name == 'schedule' && 'scheduled-reconcile' || github.event.issue.number || github.event.pull_request.number || inputs.target_number || github.run_id }}
+  group: vhs-agent-agent-${{ github.repository }}-${{ github.event_name == 'schedule' && 'scheduled-reconcile' || github.event.issue.number || github.event.pull_request.number || inputs.target_number || github.run_id }}
   cancel-in-progress: false
 
 permissions:
@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   assistant:
-    if: github.event_name == 'schedule' || (github.actor == 'Ivan-VHS' && (github.event_name != 'issue_comment' || contains(github.event.comment.body, '@chatgpt')))
+    if: github.event_name == 'schedule' || (github.actor == 'Ivan-VHS' && (github.event_name != 'issue_comment' || contains(github.event.comment.body, '@vhs_agent')))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     permissions:
@@ -55,7 +55,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          REAPER_REF: integration/chatgpt-github-bridge-v1
+          REAPER_REF: integration/vhs-agent-github-bridge-v1
         run: |
           set -euo pipefail
           fetch_github_file() {
@@ -67,32 +67,32 @@ jobs:
               -o "$destination"
             test -s "$destination"
           }
-          fetch_github_file "integrations/chatgpt/agent/agent-bundle.tar.gz" ".chatgpt-core/integrations/chatgpt/agent/agent-bundle.tar.gz"
-          fetch_github_file "integrations/chatgpt/native/assistant_guard.h" ".chatgpt-core/integrations/chatgpt/native/assistant_guard.h"
-          fetch_github_file "integrations/chatgpt/native/assistant_guard.c" ".chatgpt-core/integrations/chatgpt/native/assistant_guard.c"
-          fetch_github_file "integrations/chatgpt/native/assistant_guard_cli.c" ".chatgpt-core/integrations/chatgpt/native/assistant_guard_cli.c"
-          fetch_github_file "integrations/chatgpt/native/test_assistant_guard.c" ".chatgpt-core/integrations/chatgpt/native/test_assistant_guard.c"
+          fetch_github_file "integrations/vhs-agent/agent/agent-bundle.tar.gz" ".vhs-agent-core/integrations/vhs-agent/agent/agent-bundle.tar.gz"
+          fetch_github_file "integrations/vhs-agent/native/assistant_guard.h" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard.h"
+          fetch_github_file "integrations/vhs-agent/native/assistant_guard.c" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard.c"
+          fetch_github_file "integrations/vhs-agent/native/assistant_guard_cli.c" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard_cli.c"
+          fetch_github_file "integrations/vhs-agent/native/test_assistant_guard.c" ".vhs-agent-core/integrations/vhs-agent/native/test_assistant_guard.c"
 
       - name: Unpack the autonomous Reaper agent bundle
         shell: bash
         run: |
-          tar -xzf .chatgpt-core/integrations/chatgpt/agent/agent-bundle.tar.gz -C .chatgpt-core/integrations/chatgpt
-          chmod +x .chatgpt-core/integrations/chatgpt/agent/run_agent.sh
-          test -s .chatgpt-core/integrations/chatgpt/agent/tools.v1.json
+          tar -xzf .vhs-agent-core/integrations/vhs-agent/agent/agent-bundle.tar.gz -C .vhs-agent-core/integrations/vhs-agent
+          chmod +x .vhs-agent-core/integrations/vhs-agent/agent/run_agent.sh
+          test -s .vhs-agent-core/integrations/vhs-agent/agent/tools.v1.json
 
       - name: Compile and test the C17 privacy guard
         shell: bash
         run: |
-          mkdir -p .chatgpt-core/.assistant-build
+          mkdir -p .vhs-agent-core/.assistant-build
           cc -std=c17 -O2 -Wall -Wextra -Wpedantic -Werror \
-            .chatgpt-core/integrations/chatgpt/native/assistant_guard.c \
-            .chatgpt-core/integrations/chatgpt/native/test_assistant_guard.c \
-            -o .chatgpt-core/.assistant-build/test_assistant_guard
-          .chatgpt-core/.assistant-build/test_assistant_guard
+            .vhs-agent-core/integrations/vhs-agent/native/assistant_guard.c \
+            .vhs-agent-core/integrations/vhs-agent/native/test_assistant_guard.c \
+            -o .vhs-agent-core/.assistant-build/test_assistant_guard
+          .vhs-agent-core/.assistant-build/test_assistant_guard
           cc -std=c17 -O2 -Wall -Wextra -Wpedantic -Werror \
-            .chatgpt-core/integrations/chatgpt/native/assistant_guard.c \
-            .chatgpt-core/integrations/chatgpt/native/assistant_guard_cli.c \
-            -o .chatgpt-core/.assistant-build/assistant_guard
+            .vhs-agent-core/integrations/vhs-agent/native/assistant_guard.c \
+            .vhs-agent-core/integrations/vhs-agent/native/assistant_guard_cli.c \
+            -o .vhs-agent-core/.assistant-build/assistant_guard
 
       - name: Resolve target and isolated agent branch
         if: steps.prepare.outputs.enabled == 'true'
@@ -123,7 +123,7 @@ jobs:
               CANDIDATE_DRAFT="$(jq -r '.draft' <<<"$CANDIDATE")"
               CANDIDATE_HEAD_REPO="$(jq -r '.head.repo.full_name // empty' <<<"$CANDIDATE")"
               CANDIDATE_AUTHOR="$(jq -r '.user.login // empty' <<<"$CANDIDATE")"
-              if [ "$CANDIDATE_HEAD_REPO" != "$REPO" ] || { [ "$CANDIDATE_AUTHOR" != "Ivan-VHS" ] && [ "$CANDIDATE_AUTHOR" != "github-actions[bot]" ]; } || { [[ "$CANDIDATE_BRANCH" != chatgpt/agent/* ]] && [ "$CANDIDATE_BRANCH" != "feat/chatgpt-github-bridge-v1" ]; }; then
+              if [ "$CANDIDATE_HEAD_REPO" != "$REPO" ] || { [ "$CANDIDATE_AUTHOR" != "Ivan-VHS" ] && [ "$CANDIDATE_AUTHOR" != "github-actions[bot]" ]; } || { [[ "$CANDIDATE_BRANCH" != vhs-agent/agent/* && "$CANDIDATE_BRANCH" != chatgpt/agent/* ]] && [ "$CANDIDATE_BRANCH" != "feat/vhs-agent-github-bridge-v1" ] && [ "$CANDIDATE_BRANCH" != "feat/chatgpt-github-bridge-v1" ]; }; then
                 continue
               fi
               CANDIDATE_CHECKS="$(gh api "repos/$REPO/commits/$CANDIDATE_SHA/check-runs?per_page=100" 2>/dev/null || echo '{}')"
@@ -163,13 +163,13 @@ jobs:
             BASE_BRANCH="$(jq -r '.base.ref' <<<"$PR_JSON")"
             AGENT_BASE_SHA="$(jq -r '.head.sha' <<<"$PR_JSON")"
             PR_AUTHOR="$(jq -r '.user.login // empty' <<<"$PR_JSON")"
-            if [ "$HEAD_REPO" = "$REPO" ] && { [ "$PR_AUTHOR" = "Ivan-VHS" ] || [[ "$AGENT_BRANCH" == chatgpt/agent/* ]] || [ "$AGENT_BRANCH" = "feat/chatgpt-github-bridge-v1" ]; }; then
+            if [ "$HEAD_REPO" = "$REPO" ] && { [ "$PR_AUTHOR" = "Ivan-VHS" ] || [[ "$AGENT_BRANCH" == vhs-agent/agent/* ]] || [[ "$AGENT_BRANCH" == chatgpt/agent/* ]] || [ "$AGENT_BRANCH" = "feat/vhs-agent-github-bridge-v1" ] || [ "$AGENT_BRANCH" = "feat/chatgpt-github-bridge-v1" ]; }; then
               AGENT_WRITES_ENABLED=true
             else
               echo "::notice::This PR is not an owner- or agent-managed branch; analysis is read-only."
             fi
           elif [ "$TARGET_NUMBER" != "0" ]; then
-            AGENT_BRANCH="chatgpt/agent/issue-${TARGET_NUMBER}-${GITHUB_RUN_ID}"
+            AGENT_BRANCH="vhs-agent/agent/issue-${TARGET_NUMBER}-${GITHUB_RUN_ID}"
             gh api --method POST "repos/$REPO/git/refs" \
               -f "ref=refs/heads/$AGENT_BRANCH" \
               -f "sha=$AGENT_BASE_SHA" >/dev/null
@@ -204,7 +204,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p .chatgpt-data
+          mkdir -p .vhs-agent-data
           ISSUE_JSON='{}'
           PR_JSON='{}'
           DIFF_JSON='[]'
@@ -234,8 +234,8 @@ jobs:
             --argjson diff "$DIFF_JSON" \
             --argjson checks "$CHECKS_JSON" \
             '{repository:$repository,event:$event,action:$action,actor:$actor,agent_branch:$branch,base_branch:$base,head_sha:$head_sha,issue:{number:$issue.number,title:$issue.title,state:$issue.state,body:($issue.body // "" | .[0:8000]),labels:[ $issue.labels[]?.name ]},pull_request:{number:$pr.number,title:$pr.title,state:$pr.state,draft:$pr.draft,body:($pr.body // "" | .[0:8000]),head_sha:$pr.head.sha,base_sha:$pr.base.sha},comment:($comment | .[0:5000]),diff:$diff,checks:$checks}' \
-            > .chatgpt-data/event.json
-          .chatgpt-core/.assistant-build/assistant_guard < .chatgpt-data/event.json > .chatgpt-event.txt
+            > .vhs-agent-data/event.json
+          .vhs-agent-core/.assistant-build/assistant_guard < .vhs-agent-data/event.json > .vhs-agent-event.txt
 
           fetch_rpr_dir() {
             local repository="$1"
@@ -264,17 +264,17 @@ jobs:
             fi
           }
 
-          fetch_rpr_dir "Ivan-VHS/Reaper" "$REAPER_REF" "integrations/chatgpt/core" ".chatgpt-data/policy/central-core"
-          fetch_rpr_dir "Ivan-VHS/Reaper" "integration/chatgpt-github-bridge-v1" "integrations/chatgpt/agent" ".chatgpt-data/policy/central-agent"
-          fetch_rpr_dir "$GITHUB_REPOSITORY" "$AGENT_BASE_SHA" "integrations/chatgpt" ".chatgpt-data/policy/repository"
+          fetch_rpr_dir "Ivan-VHS/Reaper" "$REAPER_REF" "integrations/vhs-agent/core" ".vhs-agent-data/policy/central-core"
+          fetch_rpr_dir "Ivan-VHS/Reaper" "integration/vhs-agent-github-bridge-v1" "integrations/vhs-agent/agent" ".vhs-agent-data/policy/central-agent"
+          fetch_rpr_dir "$GITHUB_REPOSITORY" "$AGENT_BASE_SHA" "integrations/vhs-agent" ".vhs-agent-data/policy/repository"
 
-          find .chatgpt-data/policy -type f -name '*.rpr' -print 2>/dev/null | sort -u |
+          find .vhs-agent-data/policy -type f -name '*.rpr' -print 2>/dev/null | sort -u |
             while IFS= read -r module; do
               printf '\n\n===== %s =====\n' "$module"
               cat "$module"
-            done > .chatgpt-policy.raw
-          head -c 32000 .chatgpt-policy.raw > .chatgpt-policy.bounded
-          .chatgpt-core/.assistant-build/assistant_guard < .chatgpt-policy.bounded > .chatgpt-policy.txt
+            done > .vhs-agent-policy.raw
+          head -c 32000 .vhs-agent-policy.raw > .vhs-agent-policy.bounded
+          .vhs-agent-core/.assistant-build/assistant_guard < .vhs-agent-policy.bounded > .vhs-agent-policy.txt
 
           TASK_CONTEXT=""
           if [ "$CURRENT_PR_NUMBER" != "0" ]; then
@@ -282,16 +282,16 @@ jobs:
           else
             TASK_CONTEXT="Implement issue #$TARGET_NUMBER. Inspect the issue, repository architecture and relevant source, make a scoped tested change on the new agent branch, and create a draft pull request."
           fi
-          echo "CHATGPT_TASK_CONTEXT=$TASK_CONTEXT" >> "$GITHUB_ENV"
+          echo "VHS_AGENT_TASK_CONTEXT=$TASK_CONTEXT" >> "$GITHUB_ENV"
 
-      - name: Run autonomous ChatGPT GitHub agent
+      - name: Run autonomous VHS Agent GitHub agent
         if: steps.prepare.outputs.enabled == 'true' && env.RUN_AGENT == 'true'
         id: agent
         shell: bash
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.3-astra' }}
-          CHATGPT_AUTOMERGE: ${{ vars.CHATGPT_AUTOMERGE }}
+          VHS_AGENT_AUTOMERGE: ${{ vars.VHS_AGENT_AUTOMERGE }}
           GH_TOKEN: ${{ github.token }}
           TARGET_NUMBER: ${{ env.TARGET_NUMBER }}
           CURRENT_PR_NUMBER: ${{ env.CURRENT_PR_NUMBER }}
@@ -300,13 +300,13 @@ jobs:
           BASE_BRANCH: ${{ env.BASE_BRANCH }}
           AGENT_BASE_SHA: ${{ env.AGENT_BASE_SHA }}
           AGENT_WRITES_ENABLED: ${{ env.AGENT_WRITES_ENABLED }}
-          CHATGPT_TASK_CONTEXT: ${{ env.CHATGPT_TASK_CONTEXT }}
-          CHATGPT_TOOLS_FILE: .chatgpt-core/integrations/chatgpt/agent/tools.v1.json
-          CHATGPT_GUARD_BIN: .chatgpt-core/.assistant-build/assistant_guard
+          VHS_AGENT_TASK_CONTEXT: ${{ env.VHS_AGENT_TASK_CONTEXT }}
+          VHS_AGENT_TOOLS_FILE: .vhs-agent-core/integrations/vhs-agent/agent/tools.v1.json
+          VHS_AGENT_GUARD_BIN: .vhs-agent-core/.assistant-build/assistant_guard
         run: |
-          export CHATGPT_EVENT_CONTEXT="$(cat .chatgpt-event.txt)"
-          export CHATGPT_POLICY_CONTEXT="$(cat .chatgpt-policy.txt)"
-          .chatgpt-core/integrations/chatgpt/agent/run_agent.sh
+          export VHS_AGENT_EVENT_CONTEXT="$(cat .vhs-agent-event.txt)"
+          export VHS_AGENT_POLICY_CONTEXT="$(cat .vhs-agent-policy.txt)"
+          .vhs-agent-core/integrations/vhs-agent/agent/run_agent.sh
 
       - name: Publish final agent report
         if: steps.prepare.outputs.enabled == 'true' && env.RUN_AGENT == 'true' && steps.agent.outcome == 'success' && env.TARGET_NUMBER != '0'
@@ -314,13 +314,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -s .chatgpt-answer.txt ]; then
-            .chatgpt-core/.assistant-build/assistant_guard < .chatgpt-answer.txt > .chatgpt-final.txt
-            jq -n --rawfile body .chatgpt-final.txt '{body:($body + "\n\n---\n_Autonomous ChatGPT agent report. All code changes were confined to the agent branch; merge protection was not bypassed._")}' \
+          if [ -s .vhs-agent-answer.txt ]; then
+            .vhs-agent-core/.assistant-build/assistant_guard < .vhs-agent-answer.txt > .vhs-agent-final.txt
+            jq -n --rawfile body .vhs-agent-final.txt '{body:($body + "\n\n---\n_Autonomous VHS Agent agent report. All code changes were confined to the agent branch; merge protection was not bypassed._")}' \
               | gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$TARGET_NUMBER/comments" --input - >/dev/null
             {
-              echo "## ChatGPT agent report"
-              cat .chatgpt-final.txt
+              echo "## VHS Agent agent report"
+              cat .vhs-agent-final.txt
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -328,5 +328,5 @@ jobs:
         if: steps.prepare.outputs.enabled != 'true'
         shell: bash
         run: |
-          echo "ChatGPT agent not activated: configure OPENAI_API_KEY as an Actions secret." >> "$GITHUB_STEP_SUMMARY"
+          echo "VHS Agent agent not activated: configure OPENAI_API_KEY as an Actions secret." >> "$GITHUB_STEP_SUMMARY"
           echo "C17 and Reaper policy validation completed without calling the external model." >> "$GITHUB_STEP_SUMMARY"
