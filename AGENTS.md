@@ -1,13 +1,9 @@
-# Repository working instructions
+# Repository task rules
 
-Read `IVAN_VHS_ENGINEERING_STANDARD.md` before substantial work in this repository.
+Merge mediation, queue policy, coordination and project-specific adapters. Reaper is the target for new general policy/orchestration; Pytyliki for new bounded native mechanisms.
 
-Keep this repository's own language, architecture and contracts. Prefer direct, readable, idiomatic code, short functions, early validation, explicit resource boundaries and comments that explain intent.
+## Reciprocal repository-language evolution v1 (mandatory)
 
-Work in bounded vertical slices. Record acceptance criteria, affected paths, dependencies, build/test commands and known limits. Keep active work to one verifiable stage; track later ideas separately as Now / Next / Later.
+Apply [the local reciprocal-evolution profile](docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md), the machine-readable policy at `.vhs/reciprocal-evolution.v1.json`, and the canonical [Reaper standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md) for every non-trivial task.
 
-Update tests, manifests, examples and documentation together when behavior changes. Documentation must match the source and distinguish implemented, verified, planned and unsupported behavior. Never claim completion without evidence.
-
-Give direct, reasoned feedback. State risks and failed checks plainly. Use Ivan-VHS as author/maintainer identity only for work actually owned or maintained by Ivan-VHS; preserve third-party credits, licenses and contribution history.
-
-Follow the full standard in `IVAN_VHS_ENGINEERING_STANDARD.md`.
+Assess both directions: repository capabilities that should enrich the owning language, and mature language capabilities that should enrich this repository. Distill by purpose, ownership, maturity, compatibility and evidence; never copy blindly or duplicate ownership. When a missing language capability blocks safe native implementation, evolve the owning language in the same task where feasible, add native positive/negative/boundary tests, then use it. Record concrete no-transfer reasons. Preserve local formats, provenance, resource bounds and safety boundaries. Do not invent an executable language for a content-only project. Never claim compilation, execution, parity or automated action without fresh evidence.
