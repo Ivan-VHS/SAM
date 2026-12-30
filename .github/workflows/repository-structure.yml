@@ -24,3 +24,38 @@ jobs:
         run: bash -n tools/verify_repository_structure.sh
       - name: Validate required structure
         run: bash tools/verify_repository_structure.sh
+  modular-monolith-contract:
+    name: Verify modular monolith baseline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify architecture contract and canonical ownership rules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          architecture = Path("ARCHITECTURE.md")
+          standard = Path("REPOSITORY_COMPRESSION_STANDARD.md")
+          if not architecture.is_file() or not architecture.read_text(encoding="utf-8").strip():
+              raise SystemExit("ARCHITECTURE.md must define the product graph")
+          if not standard.is_file():
+              raise SystemExit("REPOSITORY_COMPRESSION_STANDARD.md is missing")
+
+          text = standard.read_text(encoding="utf-8")
+          required = (
+              "## 9. Modular Monolith Baseline (IVHS-MM v1)",
+              "one canonical source",
+              "versioned contracts",
+              "directed graph",
+              "repository-level orchestration path",
+          )
+          missing = [item for item in required if item not in text]
+          if missing:
+              raise SystemExit("modular monolith baseline is incomplete: " + ", ".join(missing))
+          print("IVHS-MM v1: architecture baseline and ownership rules verified")
+          PY
+

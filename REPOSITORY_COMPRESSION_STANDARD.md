@@ -84,3 +84,39 @@ Do not add a decorative workflow, placeholder validator, false-positive linter o
 7. Record the decision and update the inventory.
 
 **Completion criterion:** fewer competing definitions, stronger traceability, preserved behavior and reproducible verification—not a smaller file count by itself.
+
+## 9. Modular Monolith Baseline (IVHS-MM v1)
+
+This baseline standardizes architectural boundaries without prescribing a uniform language, directory tree, framework, or deployment shape. Each repository remains an independent product boundary. A modular monolith is one cohesive product and lifecycle with explicit internal modules; it is not one source file, one process, or a portfolio-wide mega-repository.
+
+### 9.1 Product and build graph
+
+1. `ARCHITECTURE.md` is the canonical product-level map: it names the core, domain modules, adapters, external contracts, runtime boundaries, and supported entrypoints.
+2. One repository-level orchestration path owns the supported build, verification, packaging, and publication lifecycle. Existing CMake, Make, Cargo, Gradle, language-specific, or documentation pipelines remain valid; internal targets and subprojects are allowed when they belong to the same product.
+3. A product that is primarily a research corpus, formal specification, curriculum, or handbook uses one canonical validation and publication graph. Do not invent an executable or service merely to satisfy the word “monolith”.
+4. Multiple binaries, processes, or deployable artifacts are permitted when required by privilege separation, kernel/user-space boundaries, real-time constraints, hardware access, platform packaging, or an independently justified operational lifecycle. Keep their contracts and release coordination inside the owning product boundary.
+
+### 9.2 Module and dependency rules
+
+1. Every domain module has one declared responsibility, one owner, and a stable internal API or versioned contract.
+2. Domain dependencies form a directed graph. Avoid dependency cycles, private implementation imports, and adapters reaching around the owning core.
+3. Keep platform, UI, CLI, storage, network, and external-provider adapters at the edges. Core domain rules must not depend on presentation or transport details.
+4. Share code only when it has a real owner and removes demonstrated duplication. Do not create generic frameworks or runtime services for hypothetical reuse.
+5. Preserve security, privilege, device, kernel, real-time DSP, mathematical-evidence, and data-integrity boundaries that are intrinsic to the product.
+
+### 9.3 One source of truth
+
+1. Each public concept, algorithm, schema, policy, or contract has one canonical source in its owning repository and domain.
+2. Generated projections identify their generator and source. Compatibility facades, snapshots, vendored files, and fixtures declare their role and provenance; they are not silently treated as competing canonical implementations.
+3. Exact duplicate files are candidates for review, not automatic deletion. Before consolidation, inspect history, semantic role, inbound references, build inclusion, licensing, generated status, and consumers.
+4. Cross-repository integrations use versioned contracts and tested adapters. They must not import or copy a peer repository's private implementation as an implicit API.
+
+### 9.4 Consolidation sequence and acceptance
+
+1. Map the product graph, module ownership, entrypoints, build targets, runtime boundaries, and consumers.
+2. Classify repeated files as canonical source, generated output, compatibility layer, snapshot, vendor material, fixture, or unresolved candidate.
+3. Select one canonical implementation only after reference and behavior checks; migrate consumers and retain a compatibility bridge where needed.
+4. Verify the root orchestration path, focused module tests, cross-module contract tests, security boundaries, and reproducible release or publication outputs.
+5. Deprecate aliases before removal and record the migration decision.
+
+**Acceptance:** one explicit product graph; one owner and canonical definition per public concept; no unexplained duplicate implementation; a reproducible repository-level verification path; and preserved product-specific behavior. Directory count or file count is not a completion metric.
