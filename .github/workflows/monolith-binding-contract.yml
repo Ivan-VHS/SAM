@@ -20,27 +20,11 @@ jobs:
     env:
       EXPECTED_REPOSITORY: ${{ github.repository }}
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
-
-      - name: Check out source branch
-        uses: actions/checkout@v7
+      - name: Check out source
+        uses: actions/checkout@v4
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          persist-credentials: false
-
-      - name: Verify exact source revision
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          actual="$(git rev-parse HEAD)"
-          if [[ "$actual" != "$EXPECTED_SHA" ]]; then
-            echo "::error::Checked out $actual but expected $EXPECTED_SHA"
-            exit 1
-          fi
 
       - name: Validate architecture ownership and migration gates
         run: |

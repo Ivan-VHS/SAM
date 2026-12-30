@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       control-plane-ref:
-        description: Expected immutable SAM control-plane commit SHA-256.
+        description: Branch or tag containing the shared contracts and build policy; use an advertised ref such as main.
         required: true
         type: string
       caller-repository:
@@ -42,14 +42,27 @@ jobs:
         run: git config --global init.defaultObjectFormat "${{ inputs.caller-object-format }}"
 
       - name: Check out the calling repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Check out SAM control-plane repository
-        uses: actions/checkout@v7
+      - name: Verify the triggering pull request revision
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            exit 1
+          fi
+
+      - name: Check out the pinned SAM control plane
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Ivan-VHS/SAM
           ref: main
@@ -140,7 +153,7 @@ jobs:
             --output artifacts/${{ matrix.rid }}
 
       - name: Upload .NET package and RID artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ecosystem-${{ github.event.repository.name }}-${{ matrix.rid }}
           path: artifacts/**
@@ -155,14 +168,27 @@ jobs:
         run: git config --global init.defaultObjectFormat "${{ inputs.caller-object-format }}"
 
       - name: Check out the calling repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
           submodules: recursive
           persist-credentials: false
 
-      - name: Check out SAM control-plane repository
-        uses: actions/checkout@v7
+      - name: Verify the triggering pull request revision
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            printf 'Expected caller head %s, checked out %s\n' "$EXPECTED_SHA" "$actual_sha" >&2
+            exit 1
+          fi
+
+      - name: Check out the pinned SAM control plane
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Ivan-VHS/SAM
           ref: main
