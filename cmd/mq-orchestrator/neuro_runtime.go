@@ -40,6 +40,8 @@ type NeuroEndpointConfig struct {
 type NeuroChatMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
+	Images  []NeuroImageReference `json:"-"`
+	resolvedImages []NeuroResolvedImage
 }
 
 // NeuroToolDefinition is a host-approved tool schema. Model-produced calls
@@ -219,6 +221,9 @@ func (runtime *NeuroRuntime) resolveCredential(_ context.Context, provider Neuro
 }
 
 func validateNeuroCompletionRequest(request NeuroCompletionRequest) error {
+	if hasNeuroImages(request) || containsString(request.Route.Modalities, "image") {
+		return errors.New("image inference is disabled until a qualified local vision adapter is installed")
+	}
 	switch request.Route.Task {
 	case "chat", "reasoning", "coding", "summarization":
 	default:
