@@ -1,5 +1,8 @@
 # SAM: Local Ecosystem Control Center
 
+> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
+
+
 <p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 

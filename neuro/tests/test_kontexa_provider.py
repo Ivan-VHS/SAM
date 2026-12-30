@@ -13,6 +13,7 @@ class ProviderContractTests(unittest.TestCase):
     def setUpClass(cls):
         class StubHandler(BaseHTTPRequestHandler):
             redirect_target_calls = 0
+            authorization_headers = []
 
             def do_POST(self):
                 if self.path == "/redirect/v1/chat/completions":
@@ -23,10 +24,11 @@ class ProviderContractTests(unittest.TestCase):
                     return
                 if self.path == "/v1/chat/completions":
                     type(self).redirect_target_calls += 1
+                    type(self).authorization_headers.append(self.headers.get("Authorization", ""))
                 length = int(self.headers.get("Content-Length", "0"))
-                request = json.loads(self.rfile.read(length).decode("utf-8"))
-                payload = {"choices": [{"message": {"content": "Перевод готов."}}]}
-                body = json.dumps(payload).encode("utf-8")
+                json.loads(self.rfile.read(length).decode("utf-8"))
+                payload = {"choices": [{"message": {"content": "Локальный перевод готов."}}]}
+                body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
@@ -47,26 +49,40 @@ class ProviderContractTests(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join(timeout=2)
 
-    def test_openai_compatible_contract(self):
-        provider = OpenAICompatibleProvider(base_url=self.base_url, model="stub-model")
+    def test_local_compatible_contract(self):
+        provider = OpenAICompatibleProvider(base_url=self.base_url, model="local-model")
         text = provider.translate([{"role": "user", "content": "hello"}])
-        self.assertEqual(text, "Перевод готов.")
+        self.assertEqual(text, "Локальный перевод готов.")
         self.assertTrue(provider.endpoint.endswith("/v1/chat/completions"))
+        self.assertEqual(self.server.RequestHandlerClass.authorization_headers[-1], "")
 
-    def test_plain_http_is_rejected_for_non_loopback(self):
-        with self.assertRaises(ProviderError):
-            OpenAICompatibleProvider(base_url="http://example.com/v1", model="m")
+    def test_remote_http_and_https_are_rejected(self):
+        for endpoint in ("http://example.com/v1", "https://api.example.com/v1"):
+            with self.subTest(endpoint=endpoint), self.assertRaises(ProviderError):
+                OpenAICompatibleProvider(base_url=endpoint, model="m")
 
-    def test_https_remote_provider_is_accepted(self):
-        provider = OpenAICompatibleProvider(base_url="https://api.example.com/v1", model="m")
-        self.assertEqual(provider.endpoint, "https://api.example.com/v1/chat/completions")
+    def test_dns_names_and_loopback_lookalikes_are_rejected(self):
+        for endpoint in (
+            "http://localhost:8765/v1",
+            "http://127.0.0.1.evil/v1",
+            "http://127.0.0.2:8765/v1",
+        ):
+            with self.subTest(endpoint=endpoint), self.assertRaises(ProviderError):
+                OpenAICompatibleProvider(base_url=endpoint, model="m")
 
-    def test_provider_redirects_are_rejected_without_forwarding_credentials(self):
+    def test_credentials_are_rejected(self):
+        with self.assertRaisesRegex(ProviderError, "API keys are disabled"):
+            OpenAICompatibleProvider(
+                base_url=self.base_url,
+                model="local-model",
+                api_key="must-not-leave-process",
+            )
+
+    def test_redirects_and_proxy_environment_are_not_followed(self):
         before = self.server.RequestHandlerClass.redirect_target_calls
         provider = OpenAICompatibleProvider(
             base_url=self.base_url.replace("/v1", "/redirect/v1"),
-            model="test-model",
-            api_key="must-not-leave-origin",
+            model="local-model",
         )
         with self.assertRaisesRegex(ProviderError, "redirect"):
             provider.translate([{"role": "user", "content": "private document"}])
