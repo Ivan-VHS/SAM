@@ -44,12 +44,13 @@ jobs:
               owner, repo, pull_number: pullNumber, per_page: 100
             });
             if (!files.length || files.length > (fastLane.max_changed_files || 25)) return;
+            if (files.some((file) => !["added", "modified"].includes(file.status))) return;
             const allowedRootFiles = new Set(fastLane.allowed_root_files || []);
             const allowedPrefixes = fastLane.allowed_prefixes || [];
             const blockedPrefixes = fastLane.blocked_prefixes || [];
             const markdownPath = /\.(md|mdx|rst|txt)$/i;
             const isAllowed = (path) => {
-              if (blockedPrefixes.some((prefix) => path.startsWith(prefix)) return false;
+              if (blockedPrefixes.some((prefix) => path.startsWith(prefix))) return false;
               if (allowedRootFiles.has(path)) return true;
               return markdownPath.test(path) && allowedPrefixes.some((prefix) => path.startsWith(prefix));
             };
