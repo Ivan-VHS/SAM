@@ -9,6 +9,21 @@ import (
 	"testing"
 )
 
+func runtimeProvider(adapter, family string) NeuroProvider {
+	trust := "local"
+	if family == "remote" { trust = "verified_remote" }
+	return NeuroProvider{
+		ID: "runtime.fixture", Family: family, Adapter: adapter, ModelID: "fixture-model",
+		Modalities: []string{"text", "code", "image"},
+		Capabilities: []string{"chat", "reasoning", "coding", "vision", "tool_call"},
+		MaxContext: 32768, MaxOutput: 4096, Trust: trust, Lifecycle: "bound", Priority: 1,
+	}
+}
+
+func runtimeRequest() NeuroCompletionRequest {
+	request := runtimeLocalRequest()
+	return request
+}
 func runtimeLocalProvider() NeuroProvider {
 	return NeuroProvider{
 		ID: "runtime.local", Family: "local", Adapter: "llama_cpp", ModelID: "local-model",
