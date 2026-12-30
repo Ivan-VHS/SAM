@@ -1,4 +1,5 @@
 import { evaluateCanQueue } from "./policy.mjs";
+import { createStatus } from "./status.mjs";
 
 const fixtures = [
   {
@@ -84,13 +85,13 @@ function renderQueue() {
     repoCell.append(mark, title, subtitle);
 
     const checks = document.createElement("td");
-    checks.innerHTML = `<span class="status ${record.checksPresent && record.ciGreen ? "good" : "warn"}">${checkLabel(record)}</span>`;
+    checks.append(createStatus(document, checkLabel(record), record.checksPresent && record.ciGreen ? "good" : "warn"));
     const approvals = document.createElement("td");
     approvals.textContent = approvalLabel(record);
     const threads = document.createElement("td");
-    threads.innerHTML = `<span class="status ${record.threadsResolved ? "good" : "bad"}">${record.threadsResolved ? "RESOLVED" : "OPEN"}</span>`;
+    threads.append(createStatus(document, record.threadsResolved ? "RESOLVED" : "OPEN", record.threadsResolved ? "good" : "bad"));
     const policy = document.createElement("td");
-    policy.innerHTML = `<span class="status ${statusClass(decision)}">${decision.allowed ? "ELIGIBLE" : decision.reason.replaceAll("_", " ").toUpperCase()}</span>`;
+    policy.append(createStatus(document, decision.allowed ? "ELIGIBLE" : decision.reason.replaceAll("_", " ").toUpperCase(), statusClass(decision)));
     row.append(repoCell, checks, approvals, threads, policy);
     queueRows.append(row);
   }

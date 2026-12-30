@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateCanQueue, isConventionalTitle } from "./policy.mjs";
+import { createStatus } from "./status.mjs";
 
 const eligible = () => ({
   open: true,
@@ -47,4 +48,26 @@ test("validates Conventional Commit titles and malformed input", () => {
 test("blocks explicit safety labels case-insensitively", () => {
   assert.deepEqual(evaluateCanQueue({ ...eligible(), labels: ["Security-Review-Pending"] }),
     { allowed: false, reason: "blocking_label" });
+});
+
+test("renders imported status text without interpreting HTML", () => {
+  const documentStub = {
+    createElement(tagName) {
+      return { tagName, className: "", textContent: "" };
+    },
+  };
+  const untrustedLabel = '<img src=x onerror="alert(1)">';
+  const status = createStatus(documentStub, untrustedLabel, "bad");
+  assert.equal(status.tagName, "span");
+  assert.equal(status.className, "status bad");
+  assert.equal(status.textContent, untrustedLabel);
+});
+
+test("normalizes unknown status tones to the neutral warning style", () => {
+  const documentStub = {
+    createElement(tagName) {
+      return { tagName, className: "", textContent: "" };
+    },
+  };
+  assert.equal(createStatus(documentStub, "unknown", "constructor").className, "status warn");
 });
