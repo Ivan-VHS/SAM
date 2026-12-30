@@ -6,7 +6,7 @@ export make PRODUCT_UI_VERSION := 1
 export make PRODUCT_UI_ID := "sam"
 export make PRODUCT_UI_TITLE := "SAM Safe Auto-Merge"
 
-export craft product_ui_page_catalog() { yield [["overview","Merge eligibility overview","sam.policy.inspect"],["repositories","Configured repository allow-list","sam.repositories.read"],["pull-requests","Pull request inventory","sam.pull_requests.read"],["queue","Speculative merge queue","sam.queue.inspect"],["policy","Canonical Reaper merge policy","sam.policy.read"],["checks","Required CI checks","sam.checks.read"],["review-threads","Approval and resolved review threads","sam.reviews.read"],["audit","Merge request audit receipts","sam.audit.read"],["capabilities","Capability Forge — 6,448 actions","sam.capabilities.read"],["settings","Explicit fleet settings","sam.settings.write"]] }
+export craft product_ui_page_catalog() { yield [["overview","Merge eligibility overview","sam.policy.inspect"],["repositories","Configured repository allow-list","sam.repositories.read"],["pull-requests","Pull request inventory","sam.pull_requests.read"],["queue","Speculative merge queue","sam.queue.inspect"],["policy","Canonical Reaper merge policy","sam.policy.read"],["checks","Required CI checks","sam.checks.read"],["review-threads","Approval and resolved review threads","sam.reviews.read"],["audit","Merge request audit receipts","sam.audit.read"],["settings","Explicit fleet settings","sam.settings.write"]] }
 
 export craft product_ui_text_valid(value) {
     when kind(value) != "text" { yield false }
@@ -117,67 +117,6 @@ export craft product_ui_action_decision(page_id, action, scope, capability_grant
 export craft product_ui_status_valid(status) {
     yield contains(["success", "warning", "error", "info", "pending", "unavailable"], status)
 }
-
-
-# Spatial material intent for the safe automation control room.
-# Renderer admission is read-only; it does not grant merge authority.
-export craft product_ui_spatial_material_catalog() {
-    yield [
-        ["control-graphite", [0.014, 0.018, 0.022], 0.08, 0.82, 1, [0, 0, 0]],
-        ["command-gold", [0.55, 0.36, 0.10], 0.94, 0.22, 1, [0, 0, 0]],
-        ["verified-signal", [0.18, 0.52, 0.28], 0.12, 0.42, 1, [0.006, 0.018, 0.008]]
-    ]
-}
-
-export craft product_ui_spatial_material_valid(material) {
-    when kind(material) != "list" or size(material) != 6 or
-         kind(material[0]) != "text" or size(trim(material[0])) == 0 or
-         kind(material[1]) != "list" or size(material[1]) != 3 or
-         kind(material[5]) != "list" or size(material[5]) != 3 { yield false }
-    each channel in material[1] {
-        when kind(channel) != "number" or channel < 0 or channel > 1 { yield false }
-    }
-    each glow in material[5] {
-        when kind(glow) != "number" or glow < 0 or glow > 16 { yield false }
-    }
-    when kind(material[2]) != "number" or material[2] < 0 or material[2] > 1 or
-         kind(material[3]) != "number" or material[3] < 0.04 or material[3] > 1 or
-         kind(material[4]) != "number" or material[4] < 0 or material[4] > 1 { yield false }
-    yield true
-}
-
-export craft product_ui_spatial_material_catalog_valid() {
-    make catalog := product_ui_spatial_material_catalog()
-    when kind(catalog) != "list" or size(catalog) < 2 or size(catalog) > 16 { yield false }
-    vary ids := []
-    each material in catalog {
-        when not product_ui_spatial_material_valid(material) { yield false }
-        change ids := push(ids, material[0])
-    }
-    yield product_ui_unique(ids)
-}
-
-export craft product_ui_spatial_render_contract() {
-    yield [
-        "reaper.product-ui-spatial-profile.v1", PRODUCT_UI_ID, "reaper.ui-spatial.v1",
-        "vulkan-1.3-pbr", "capability-snapshot-required", "current-native-renderer-fallback",
-        ["ray-traced-soft", "variance-shadow-map", "percentage-closer-filtering", "none"],
-        ["msdf", "sdf", "native-text"], ["gpu-compute-spring", "host-spring"],
-        ["linear-hdr-composite", "sdr-premultiplied-alpha"]
-    ]
-}
-
-export craft product_ui_spatial_render_contract_valid() {
-    make profile := product_ui_spatial_render_contract()
-    yield kind(profile) == "list" and size(profile) == 10 and
-          profile[0] == "reaper.product-ui-spatial-profile.v1" and
-          profile[1] == PRODUCT_UI_ID and profile[2] == "reaper.ui-spatial.v1" and
-          profile[4] == "capability-snapshot-required" and
-          profile[5] == "current-native-renderer-fallback"
-}
-
-assert(product_ui_spatial_material_catalog_valid(), "spatial material catalog is invalid")
-assert(product_ui_spatial_render_contract_valid(), "spatial renderer contract is invalid")
 
 assert(product_ui_profile_contract_valid(), "product UI profile is malformed")
 assert(product_ui_page_valid("overview"), "first product route is missing")
