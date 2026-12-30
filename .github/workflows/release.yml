@@ -64,8 +64,9 @@ jobs:
           mkdir -p dist
           suffix=""
           if [[ "$GOOS" == "windows" ]]; then suffix=".exe"; fi
-          go build -trimpath -ldflags="-s -w" -o "dist/sam-mq-orchestrator-${{ matrix.suffix }}$suffix" .
-          sha256sum dist/* > dist/SHA256SUMS
+          binary="sam-mq-orchestrator-${{ matrix.suffix }}$suffix"
+          go build -trimpath -ldflags="-s -w" -o "dist/$binary" .
+          (cd dist && sha256sum "$binary" > "$binary.sha256")
       - uses: actions/upload-artifact@v4
         with:
           name: sam-mq-orchestrator-${{ matrix.suffix }}
@@ -80,13 +81,85 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           pattern: sam-mq-orchestrator-*
           path: release-assets
           merge-multiple: true
-      - name: Publish binaries and checksums
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@f8bdd1d8ac5e901a77a92f111440fdb1b593736b # v0.20.6
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: release-assets/SBOM.cdx.json
+          upload-artifact: false
+      - name: Verify platform checksums and create release manifest
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+          SOURCE_REF: ${{ github.ref }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          shopt -s nullglob
+          binaries=(sam-mq-orchestrator-*)
+          found=0
+          for file in "${binaries[@]}"; do
+            [[ "$file" == *.sha256 ]] && continue
+            [[ -f "$file" ]] || continue
+            sidecar="$file.sha256"
+            test -s "$sidecar"
+            expected="$(awk '{print $1}' "$sidecar")"
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            test "$expected" = "$actual"
+            found=$((found + 1))
+          done
+          test "$found" -eq 3
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path(".")
+          files = sorted(p for p in root.iterdir() if p.is_file() and p.name not in {"RELEASE-MANIFEST.json", "SHA256SUMS.txt"})
+          manifest = {
+              "schema": "ivan-vhs.sam.release-manifest.v1",
+              "schema_version": 1,
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "version": os.environ["RELEASE_VERSION"],
+              "source_ref": os.environ["SOURCE_REF"],
+              "source_commit": os.environ["SOURCE_COMMIT"],
+              "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+              "platforms": ["linux-x86_64", "windows-x64", "macos-arm64"],
+              "artifacts": [
+                  {"name": p.name, "size_bytes": p.stat().st_size,
+                   "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                  for p in files if not p.name.endswith(".sha256")
+              ],
+          }
+          Path("RELEASE-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          with Path("SHA256SUMS.txt").open("w", encoding="ascii", newline="\n") as stream:
+              for path in sorted(p for p in root.iterdir() if p.is_file() and p.name != "SHA256SUMS.txt"):
+                  stream.write(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
+          PY
+          sha256sum --check SHA256SUMS.txt
+      - name: Attest binary release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            release-assets/sam-mq-orchestrator-linux-x86_64
+            release-assets/sam-mq-orchestrator-windows-x64.exe
+            release-assets/sam-mq-orchestrator-macos-arm64
+      - name: Publish binaries, manifests and checksums
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
