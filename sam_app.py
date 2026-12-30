@@ -11,11 +11,12 @@ import threading
 import tkinter as tk
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from typing import Any
 
 from sam import control_center as github_control
 from sam.actuator.service import build_overview
+from sam.native_actions import ACTION_HANDLERS, execute_action, preview_action
 
 ROOT = Path(__file__).resolve().parent
 SAFE_COMMANDS = (
@@ -111,6 +112,7 @@ class SamDesktopApp:
         self._build_collection_tab("branches", "Branches", ("repository", "name", "sha", "protected"))
         self._build_audit_tab()
         self._build_operations_tab()
+        self._build_guarded_actions_tab()
 
         footer = ttk.Frame(shell)
         footer.pack(fill="x", pady=(9, 0))
@@ -216,6 +218,53 @@ class SamDesktopApp:
         ttk.Label(page, text="The request still follows the existing SAM actuator; GitHub branch protection and required checks remain authoritative.",
                   style="Muted.TLabel").grid(row=4, column=0, sticky="w", pady=(8, 0))
         self.tabs.add(page, text="Operations")
+
+    def _build_guarded_actions_tab(self) -> None:
+        page = ttk.Frame(self.tabs, padding=14)
+        page.columnconfigure(0, weight=1)
+        page.rowconfigure(2, weight=1)
+        ttk.Label(page, text="ADVANCED GUARDED ACTIONS", style="Signal.TLabel").grid(
+            row=0, column=0, sticky="w"
+        )
+        ttk.Label(
+            page,
+            text="The action list is allow-listed in sam.native_actions and delegates to existing SAM services.",
+        ).grid(row=1, column=0, sticky="w", pady=(6, 8))
+        action_bar = ttk.Frame(page)
+        action_bar.grid(row=2, column=0, sticky="nsew")
+        action_bar.columnconfigure(0, weight=1)
+        action_bar.rowconfigure(1, weight=1)
+        self.action_var = tk.StringVar(value="create_branch")
+        self.action_select = ttk.Combobox(
+            action_bar, textvariable=self.action_var, values=tuple(sorted(ACTION_HANDLERS)),
+            state="readonly",
+        )
+        self.action_select.grid(row=0, column=0, sticky="ew", pady=(0, 7))
+        self.action_payload = tk.Text(
+            action_bar, height=12, wrap="word", bg="#101214", fg="#E8E8E2",
+            insertbackground="#FFD400", relief="flat", padx=10, pady=10,
+            font=("Consolas", 9),
+        )
+        self.action_payload.grid(row=1, column=0, sticky="nsew")
+        self.action_payload.insert(
+            "1.0",
+            json.dumps({"repo": "Ivan-VHS/SAM", "name": "feature/example", "base": "main"},
+                       ensure_ascii=False, indent=2),
+        )
+        toolbar = ttk.Frame(page)
+        toolbar.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+        ttk.Button(toolbar, text="Preview only", style="Accent.TButton",
+                   command=self.preview_guarded_action).pack(side="left", padx=(0, 7))
+        ttk.Button(toolbar, text="Apply with confirmation",
+                   command=self.apply_guarded_action).pack(side="left")
+        self.guard_output = tk.Text(
+            page, height=8, wrap="word", bg="#101214", fg="#E8E8E2",
+            insertbackground="#FFD400", relief="flat", padx=10, pady=10,
+            font=("Consolas", 9), state="disabled",
+        )
+        self.guard_output.grid(row=4, column=0, sticky="ew", pady=(8, 0))
+        self._pending_guarded_action: tuple[str, dict[str, object], str] | None = None
+        self.tabs.add(page, text="Guarded Actions")
 
     def _selected_repo(self) -> str | None:
         value = self.repo_var.get()
@@ -370,6 +419,49 @@ class SamDesktopApp:
             return
         self._start_task("auto-merge request", lambda: github_control.queue("request"),
                          renderer=lambda value: self._render_json(self.operation_output, value))
+
+    def preview_guarded_action(self) -> None:
+        action = self.action_var.get()
+        source = self.action_payload.get("1.0", "end-1c")
+        try:
+            payload = json.loads(source)
+            preview = preview_action(action, payload)
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
+            self._pending_guarded_action = None
+            self._set_text(self.guard_output, f"PREVIEW REJECTED\n\n{exc}")
+            return
+        self._pending_guarded_action = (action, payload, source)
+        self._render_json(self.guard_output, preview)
+        self.state.set(f"PREVIEW READY · {action}")
+
+    def apply_guarded_action(self) -> None:
+        pending = self._pending_guarded_action
+        current_source = self.action_payload.get("1.0", "end-1c")
+        if pending is None or pending[0] != self.action_var.get() or pending[2] != current_source:
+            messagebox.showinfo("Preview required", "Preview the current action and payload before applying it.", parent=self.root)
+            return
+        action, payload, _source = pending
+        if not messagebox.askyesno(
+            "Confirm guarded GitHub action",
+            f"Invoke SAM service action '{action}' for the target shown in the preview?\n\n"
+            "The owning SAM service performs its own allow-list, policy and state checks.",
+            parent=self.root,
+        ):
+            return
+        confirmation = simpledialog.askstring(
+            "Typed confirmation",
+            "Type APPLY to invoke this action. Any other input cancels.",
+            parent=self.root,
+        )
+        if confirmation != "APPLY":
+            self.state.set("CANCELLED · explicit APPLY confirmation not received")
+            return
+        self._pending_guarded_action = None
+        self._start_task(
+            f"guarded action · {action}",
+            lambda: execute_action(action, payload, confirmation),
+            renderer=lambda value: self._render_json(self.guard_output, value),
+        )
 
     def run_command(self, argv: Sequence[str]) -> None:
         def run() -> object:
