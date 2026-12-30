@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0.0",
+  "system": "IVHS Triad 22",
+  "palette": [
+    {
+      "number": 1,
+      "name": "Pitch Black",
+      "hex": "#0A0A0A",
+      "group": "anchor-dark",
+      "role": "strong-ink"
+    },
+    {
+      "number": 2,
+      "name": "Carbon Signal",
+      "hex": "#141414",
+      "group": "anchor-dark",
+      "role": "base-dark-surface"
+    },
+    {
+      "number": 3,
+      "name": "Asphalt Core",
+      "hex": "#1F1F1F",
+      "group": "anchor-dark",
+      "role": "raised-surface"
+    },
+    {
+      "number": 4,
+      "name": "Graphite Slate",
+      "hex": "#2E2E2E",
+      "group": "anchor-dark",
+      "role": "active-surface"
+    },
+    {
+      "number": 5,
+      "name": "Iron Fog",
+      "hex": "#4A4A4A",
+      "group": "anchor-dark",
+      "role": "strong-border"
+    },
+    {
+      "number": 6,
+      "name": "Steel Ash",
+      "hex": "#737373",
+      "group": "anchor-dark",
+      "role": "muted-on-light"
+    },
+    {
+      "number": 7,
+      "name": "Solar Punch",
+      "hex": "#FFE600",
+      "group": "yellow",
+      "role": "primary-accent"
+    },
+    {
+      "number": 8,
+      "name": "Acid Volt",
+      "hex": "#F7FF00",
+      "group": "yellow",
+      "role": "rare-signal"
+    },
+    {
+      "number": 9,
+      "name": "Amber Hazard",
+      "hex": "#FFC400",
+      "group": "yellow",
+      "role": "warning"
+    },
+    {
+      "number": 10,
+      "name": "Warm Ochre",
+      "hex": "#E09F00",
+      "group": "yellow",
+      "role": "hover-warm"
+    },
+    {
+      "number": 11,
+      "name": "Bronze Rust",
+      "hex": "#A66A00",
+      "group": "yellow",
+      "role": "deep-accent"
+    },
+    {
+      "number": 12,
+      "name": "Lemon Mist",
+      "hex": "#FFF9B0",
+      "group": "yellow",
+      "role": "soft-selection"
+    },
+    {
+      "number": 13,
+      "name": "Pure Chalk",
+      "hex": "#FFFFFF",
+      "group": "light",
+      "role": "light-surface-and-text-on-dark"
+    },
+    {
+      "number": 14,
+      "name": "Paper Snow",
+      "hex": "#FAFAFA",
+      "group": "light",
+      "role": "light-page"
+    },
+    {
+      "number": 15,
+      "name": "Alabaster Card",
+      "hex": "#F2F2F0",
+      "group": "light",
+      "role": "light-card"
+    },
+    {
+      "number": 16,
+      "name": "Warm Stone",
+      "hex": "#E5E3DC",
+      "group": "light",
+      "role": "warm-divider"
+    },
+    {
+      "number": 17,
+      "name": "Silver Hairline",
+      "hex": "#D4D4D4",
+      "group": "light",
+      "role": "light-border"
+    },
+    {
+      "number": 18,
+      "name": "Obsidian Ink",
+      "hex": "#050505",
+      "group": "technical",
+      "role": "deepest-ink"
+    },
+    {
+      "number": 19,
+      "name": "Mustard Gold",
+      "hex": "#CCA000",
+      "group": "technical",
+      "role": "chart-secondary"
+    },
+    {
+      "number": 20,
+      "name": "Sandstone Cream",
+      "hex": "#F5EED6",
+      "group": "technical",
+      "role": "warm-light-surface"
+    },
+    {
+      "number": 21,
+      "name": "Charcoal Haze",
+      "hex": "#3B3B3A",
+      "group": "technical",
+      "role": "warm-dark-surface"
+    },
+    {
+      "number": 22,
+      "name": "Bright Ivory",
+      "hex": "#FCFBF7",
+      "group": "technical",
+      "role": "soft-light-page"
+    }
+  ],
+  "semantic": {
+    "dark": {
+      "page": "#050505",
+      "surface": "#141414",
+      "surfaceRaised": "#1F1F1F",
+      "surfaceActive": "#2E2E2E",
+      "text": "#FFFFFF",
+      "textSecondary": "#F5EED6",
+      "textMuted": "#D4D4D4",
+      "border": "#4A4A4A",
+      "accent": "#FFE600",
+      "accentHover": "#E09F00",
+      "accentSignal": "#F7FF00",
+      "warning": "#FFC400",
+      "warningText": "#0A0A0A",
+      "selection": "#2E2E2E",
+      "selectionBorder": "#FFE600",
+      "input": "#141414",
+      "focus": "#F7FF00"
+    },
+    "light": {
+      "page": "#FCFBF7",
+      "surface": "#FFFFFF",
+      "surfaceRaised": "#F2F2F0",
+      "surfaceActive": "#FFF9B0",
+      "text": "#0A0A0A",
+      "textSecondary": "#2E2E2E",
+      "textMuted": "#4A4A4A",
+      "border": "#D4D4D4",
+      "accent": "#FFE600",
+      "accentHover": "#E09F00",
+      "accentSignal": "#F7FF00",
+      "warning": "#FFC400",
+      "warningText": "#0A0A0A",
+      "selection": "#FFF9B0",
+      "selectionBorder": "#A66A00",
+      "input": "#FFFFFF",
+      "focus": "#0A0A0A"
+    }
+  },
+  "usage": {
+    "composition": {
+      "lightSurfaces": "55-65%",
+      "darkStructure": "20-30%",
+      "yellowAccents": "5-15%"
+    },
+    "chartSequence": [
+      "#FFE600",
+      "#CCA000",
+      "#E09F00",
+      "#A66A00",
+      "#737373",
+      "#F5EED6"
+    ],
+    "rules": [
+      "Use yellow for focused actions and signals, not long body text.",
+      "Use #0A0A0A or #050505 on yellow surfaces; never white.",
+      "Do not use #CCA000 or #E09F00 as small text on white; use #A66A00 or darker ink.",
+      "Use Steel Ash on light surfaces only after contrast verification; prefer Iron Fog for body metadata.",
+      "Status meaning must also be conveyed by text, icon, shape or pattern, never color alone.",
+      "Do not recolor measured audio waveforms, scientific plots or user-provided media as brand chrome.",
+      "The 22-color palette contains no red, green or blue status hues; preserve status meaning through labels and glyphs."
+    ]
+  }
+}

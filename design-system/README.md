@@ -1,106 +1,45 @@
-# IVHS Design System — Portfolio Index
+# IVHS Product Design System
 
-**Status:** shared design-system entrypoint and adoption contract, 2026.  
-**Scope:** visual identity, UI composition, typography, interaction and accessibility across the Ivan-VHS product portfolio.
+**One shared visual grammar. Distinct product identities.**
 
-The goal is one coherent product family: recognizable structure and quality across applications, without flattening their different jobs into one generic interface.
+This directory contains the versioned, project-local snapshot of the Ivan-VHS design contracts. Shared rules make the portfolio feel coherent; they do not turn every product into the same application.
 
-## Shared visual language
+## Canonical contracts
 
-- **Portfolio reference:** IVHS Triad 22 (Noir / Chalk / Signal Yellow) defines the shared palette vocabulary. Duck / Mora uses the strict black, white and yellow treatment. Other products keep their explicitly registered product themes; common components map semantic roles through local adapters instead of forcing a global recolor.
-- **Material language:** Future Luminous Functionalism — calm chassis, raised work surfaces, tactile controls, recessed data wells and useful information layers.
-- **Typography:** use the shared UTS-30 catalogue and semantic font roles. Prefer Inter for interface text and JetBrains Mono / IBM Plex Mono for code, identifiers and measurements. Display and script faces are accents, never substitutes for dense UI text.
-- **Geometry:** consume the local layout and native token adapters where available. Reuse spacing, radii, elevation and focus tokens instead of inventing per-screen values.
-- **Domain integrity:** preserve meaningful product accents, diagnostics, waveform/spectral colors, measurements, code syntax, severity and source evidence. Common chrome may unify; real data must not be cosmetically recolored.
+- [IVHS Triad 22 — shared color system](IVHS_COLOR_SYSTEM_V1.md) and [machine-readable palette](ivhs-color-system-v1.json): black, white and signal yellow form the common visual foundation. Use semantic roles rather than one-off hex values.
+- [Native application tokens](native-application-2026.tokens.json): spacing, surfaces, radii, motion, typography fallbacks, icon geometry, accessibility and rendering guidance.
+- [Unified typography — UTS-30](TYPOGRAPHY_SYSTEM_V1.md), [font register](typography-v1.json), [CSS](typography-v1.css) and [Qt stylesheet](typography-v1.qss): one controlled type vocabulary for interface, editorial and code surfaces.
+- [Future Luminous Functionalism](FUTURE_LUMINOUS_FUNCTIONALISM_V1.md) and [material layer](future-luminous-functionalism-v1.css): depth and tactile treatment without decorative noise.
+- [Responsive layout contract](ui-resolution-layout-v2.json) and [CSS primitives](ui-resolution-layout-v2.css): fluid layouts and deliberate behavior across screen sizes.
 
-## Composition rules
+## Shared interaction rules
 
-1. Limit a viewport to **three visible elevation levels**: foundation, work surface and overlay/control layer.
-2. Keep one clear primary action per work area; group secondary actions by context.
-3. Use the product's registered accent sparingly. For products on the IVHS Triad, reserve Solar Punch for primary actions, selected states and key emphasis; never use yellow as long-form body text on white.
-4. Build depth from restrained borders, contact shadows and subtle achromatic highlights. Avoid heavy blur, neon glow, decorative screws and fake hardware.
-5. Use grids and spacing from the local layout tokens. At 16:9 / 4K and narrow window sizes, reflow content rather than clip actions or shrink text.
-6. Give every interactive control clear default, hover, pressed, selected, disabled and keyboard-focus states.
-7. Keep charts, timelines, waveforms, diagnostics and meters truthful: preserve labels, units, thresholds, color semantics and provenance.
+1. Build on the 8 px layout grid and the documented 4/8/12/16/24/32/40/48 px spacing scale. Use the shared 20/16/10 px window, card and control radii unless a platform-native control requires otherwise.
+2. Prefer semantic surface, text, border, accent, selection and focus tokens. Do not scatter literal colors through components.
+3. Keep the common black/white/yellow foundation recognizable, while preserving documented product accents and domain colors. Never recolor waveforms, scientific plots, measurements, syntax classes or user-authored media just to make them match the shell.
+4. A status must have text and/or a glyph in addition to color. Maintain at least 4.5:1 body-text contrast, visible keyboard focus, reduced-motion support and accessible names.
+5. Keep touch targets at least 44 px where touch input is expected. Do not create density by clipping actions or shrinking text.
+6. Limit a viewport to three elevation levels. Use translucency only for navigation, floating toolbars and non-content overlays; keep code, logs, tables, forms, waveforms and scientific plots opaque and legible.
+7. Motion must communicate state or spatial change, remain interruptible and respect reduced-motion settings. Avoid decorative animation loops.
+8. Treat this directory as a design contract, not proof that every listed component or visual treatment is already implemented.
 
-## Shared component grammar
+## Product-specific expression
 
-Applications should use the same interaction grammar where the platform allows it:
+The shared system is a foundation, not a brand replacement:
 
-- **Application shell:** stable title area, primary navigation and contextual actions.
-- **Workspace:** one dominant work surface with a predictable content hierarchy.
-- **Inspector:** secondary properties and metadata, separate from the primary task.
-- **Collections:** consistent search, filtering, sorting, empty states and selection behavior.
-- **Status:** concise label plus icon/shape where needed; never color alone.
-- **Feedback:** consistent loading, success, warning, error and destructive-confirmation patterns.
-- **Command surface:** predictable keyboard access and discoverable shortcuts where a command palette exists.
+- **Pytyliki:** diagnostics, hardware evidence and operator workbench.
+- **Reaper:** language tooling, compiler surfaces and Reaper Studio.
+- **OPlague:** device inventory, driver evidence and controlled lifecycle operations; retain its scoped product identity.
+- **VentuSample:** audio workstation and deterministic sample generation; preserve audio-domain colors and its product theme.
+- **Duck:** operating-system foundation with the Mora desktop shell; keep host-side and kernel capabilities clearly distinguished. The DAK repository name and legacy machine identifiers are separate from the product name.
+- **Kaskad:** mathematical research, proof records and the K3 positional system.
+- **SAM:** merge orchestration and audit queues; keep terminal and log surfaces text-first.
+- **Kungen:** Shotokan learning and editorial training records; preserve the KUNGEN visual identity.
 
-These are shared patterns, not a mandate to make every product use the same screen layout.
+## Validation
 
-## Accessibility and performance
+Run the canonical palette and contrast check before changing shared colors:
 
-- Preserve keyboard operation, logical focus order, accessible names and visible focus in both themes.
-- Respect reduced-motion and high-contrast settings. Motion should confirm a state change, not decorate idle UI.
-- For touch-operated surfaces, aim for at least 44 CSS px interactive targets.
-- Check contrast at actual text size and surface combination; pair status colors with text or shape.
-- Avoid expensive always-on blur, animated backgrounds and unnecessary polling. Visual polish must not increase idle CPU/GPU load or delay tool launch.
-- Keep data, code, safety and system boundaries more prominent than ornamental styling.
+    python3 design-system/validate_palette.py
 
-## Product-specific direction
-
-The shared system supplies the frame and interaction grammar. Each application keeps the motif that explains its work:
-
-| Product | Role | Visual motif |
-|---|---|---|
-| Reaper | Language, compiler and Studio IDE | Strata Form · Nous Forge · Chronos Weave |
-| Pytyliki | Diagnostics and system utilities | Soma Diagnostics · Terra Ledger · Strata Form |
-| VentuSample | Audio workstation and sample generator | Prism Synth · Aether Flow · Chronos Weave |
-| OPlague | Security and inspection | Soma Diagnostics · Strata Form · Nous Forge |
-| Duck / Mora | Operating system and desktop shell | Strata Form · Aura Interface · Aether Flow |
-| SAM | Automation and coordination | Lumen Collab · Chronos Weave · Terra Ledger |
-| Kaskad | Research, evidence and knowledge | Terra Ledger · Nous Forge · Lumen Collab |
-| Kungen | Editorial knowledge and training | Veil Archive · Terra Ledger · Aura Interface |
-
-## Authority and implementation order
-
-1. **Color:** the product's registered palette is authoritative; IVHS Triad 22 provides shared role names and reference colors where adopted. Use semantic token files, not copied hex values.
-2. **Material / composition:** `FUTURE_LUMINOUS_FUNCTIONALISM_V1.md`.
-3. **Typography:** `TYPOGRAPHY_SYSTEM_V1.md` and its JSON/CSS/QSS/native adapters where present. The shared source of truth is [UTS-30 in Reaper](https://github.com/Ivan-VHS/Reaper/blob/main/design-system/TYPOGRAPHY_SYSTEM_V1.md).
-4. **Layout / native surfaces:** the local `ui-resolution-layout-v2` and `native-application-2026.tokens.json` adapters where present.
-5. **Product theme:** local named theme adapter. A product theme may specialize the frame, but may not silently redefine shared semantic roles.
-
-If an adapter is missing, reference the shared contract and add a local adapter before migrating production screens. Do not invent a parallel token catalog.
-
-## Adoption checklist
-
-- [ ] Reuse semantic tokens from the active product palette; no new hard-coded palette values in shared chrome.
-- [ ] Align typography roles and remove one-off font choices.
-- [ ] Apply shared shell, workspace, inspector and status patterns.
-- [ ] Preserve each product's registered identity and domain-data colors.
-- [ ] Verify keyboard, focus, reduced motion, contrast and touch targets.
-- [ ] Compare screenshots at 16:9 / 4K and narrow-window layouts.
-- [ ] Run the repository's existing build, tests and visual/smoke checks.
-
-**Important:** this index defines the common direction and review contract. It does not claim that every legacy screen has already been migrated. A screen is considered adopted only after implementation and verification.
-
-## Local product profile
-
-**Product role:** Portfolio automation and coordination surfaces.  
-**Recommended motifs:** Lumen Collab + Chronos Weave + Terra Ledger.  
-**Accent / domain boundary:** Use the shared monochrome/yellow frame for orchestration views. Keep terminal output text-first and make queue, audit and dependency states explicit rather than relying on decorative color.
-
-## Available local adapters
-
-- [FUTURE_LUMINOUS_FUNCTIONALISM_V1.md](FUTURE_LUMINOUS_FUNCTIONALISM_V1.md)
-- [TYPOGRAPHY_SYSTEM_V1.md](TYPOGRAPHY_SYSTEM_V1.md)
-- [ivhs-color-system-v1.css](ivhs-color-system-v1.css)
-- [ivhs-color-system-v1.qss](ivhs-color-system-v1.qss)
-- [native-application-2026.tokens.json](native-application-2026.tokens.json)
-- [typography-v1.json](typography-v1.json)
-- [typography-v1.css](typography-v1.css)
-- [typography-v1.qss](typography-v1.qss)
-- [typography-v1.h](typography-v1.h)
-- [ui-resolution-layout-v2.json](ui-resolution-layout-v2.json)
-- [ui-resolution-layout-v2.css](ui-resolution-layout-v2.css)
-- [concept-visual-profile.v1.json](concept-visual-profile.v1.json)
-- [concept-visual-system.v1.css](concept-visual-system.v1.css)
+The design-review workflow runs this check for pull requests. Update the palette JSON, its validator and the documented semantic contract together; do not silently fork shared tokens.
