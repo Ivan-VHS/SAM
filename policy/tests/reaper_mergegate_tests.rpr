@@ -1,0 +1,99 @@
+# SAM Reaper merge-gate regression fixtures.
+import "../reaper_mergegate.rpr" as gate
+
+make eligible := [
+    "PR-1", "feat(queue): test", false, true, true, true,
+    1, 1, true, true, []
+]
+make allowed := gate["sam_mergegate_decision"](eligible)
+assert(allowed[0] == true, "a fully evidenced PR is eligible for an auto-merge request")
+
+make draft := [
+    "PR-2", "feat(queue): draft", true, true, true, true,
+    1, 1, true, true, []
+]
+assert(gate["sam_mergegate_decision"](draft)[0] == false,
+    "draft pull requests are denied")
+
+make closed := [
+    "PR-3", "feat(queue): closed", false, false, true, true,
+    1, 1, true, true, []
+]
+assert(gate["sam_mergegate_decision"](closed)[0] == false,
+    "closed pull requests are denied")
+
+make no_checks := [
+    "PR-4", "feat(queue): missing checks", false, true, true, false,
+    1, 1, true, true, []
+]
+assert(gate["sam_mergegate_decision"](no_checks)[0] == false,
+    "missing required checks fail closed")
+
+make red_checks := [
+    "PR-5", "feat(queue): red checks", false, true, false, true,
+    1, 1, true, true, []
+]
+assert(gate["sam_mergegate_decision"](red_checks)[0] == false,
+    "unsuccessful required checks fail closed")
+
+make no_review := [
+    "PR-6", "feat(queue): review", false, true, true, true,
+    1, 1, false, true, []
+]
+assert(gate["sam_mergegate_decision"](no_review)[0] == false,
+    "unresolved review threads deny queueing")
+
+make no_approval := [
+    "PR-7", "feat(queue): approval", false, true, true, true,
+    0, 1, true, true, []
+]
+assert(gate["sam_mergegate_decision"](no_approval)[0] == false,
+    "missing human approval denies queueing")
+
+make no_intent := [
+    "PR-8", "feat(queue): intent", false, true, true, true,
+    1, 1, true, false, []
+]
+assert(gate["sam_mergegate_decision"](no_intent)[0] == false,
+    "missing auto-merge intent denies queueing")
+
+make blocked := [
+    "PR-9", "feat(queue): blocked", false, true, true, true,
+    1, 1, true, true, ["WIP"]
+]
+assert(gate["sam_mergegate_decision"](blocked)[0] == false,
+    "blocking labels are matched without ASCII case sensitivity")
+
+assert(gate["sam_mergegate_conventional_title_valid"]("feat(queue): plan"),
+    "scoped Conventional Commit title")
+assert(gate["sam_mergegate_conventional_title_valid"]("fix!: reject stale evidence"),
+    "breaking change marker")
+assert(gate["sam_mergegate_conventional_title_valid"]("refactor(gate)!: tighten checks"),
+    "scoped breaking change marker")
+assert(gate["sam_mergegate_conventional_title_valid"]("feat(scope-1)!: breaking change"),
+    "safe punctuation in scope")
+assert(not gate["sam_mergegate_conventional_title_valid"](" quick fix"),
+    "leading whitespace is rejected")
+assert(not gate["sam_mergegate_conventional_title_valid"]("feat:"),
+    "empty subject is rejected")
+assert(not gate["sam_mergegate_conventional_title_valid"]("quick fix"),
+    "non-conventional title is rejected")
+assert(not gate["sam_mergegate_conventional_title_valid"]("feat(scope with space): title"),
+    "scope whitespace is rejected")
+assert(not gate["sam_mergegate_conventional_title_valid"]("feat(one)(two): title"),
+    "duplicate scope groups are rejected")
+assert(not gate["sam_mergegate_conventional_title_valid"]("feat:no separator space"),
+    "separator must be colon followed by a space")
+assert(not gate["sam_mergegate_conventional_title_valid"]("feat: trailing space "),
+    "trailing subject whitespace is rejected")
+assert(not gate["sam_mergegate_conventional_title_valid"]("feat: line one\nline two"),
+    "multiline titles are rejected")
+
+assert(not gate["sam_mergegate_record_valid"](["PR-X"]),
+    "malformed positional record is rejected")
+assert(not gate["sam_mergegate_record_valid"]([
+    "PR-X", "feat: title", false, true, true, true,
+    0, 11, true, true, []
+]), "approval policy is bounded")
+
+emit "SAM_REAPER_MERGEGATE_V1:PASS"

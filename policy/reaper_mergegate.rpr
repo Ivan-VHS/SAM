@@ -1,0 +1,157 @@
+# SAM merge eligibility — Reaper policy port.
+# Pure decision logic only. No GitHub request, merge or branch mutation is performed.
+#
+# Pull request record (fixed positional contract):
+# [id, title, draft, open, ci_green, checks_present, approvals,
+#  required_approvals, threads_resolved, automerge_intent, labels]
+#
+# This first Reaper slice preserves the gate ordering and fail-closed decisions.
+# Scope characters are deliberately restricted to a conservative ASCII subset;
+# the Go implementation remains the compatibility reference until Unicode
+# whitespace/control parity and full differential tests are demonstrated.
+
+export make SAM_MERGEGATE_SCHEMA := "sam.reaper-mergegate.v1"
+export make SAM_MERGEGATE_MAX_APPROVALS := 10
+export make SAM_MERGEGATE_BLOCKING_LABELS := [
+    "DO-NOT-MERGE", "WIP", "HOLD", "SECURITY-REVIEW-PENDING"
+]
+export make SAM_MERGEGATE_ALLOWED_TYPES := [
+    "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert"
+]
+export make SAM_MERGEGATE_SCOPE_CHARS :=
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-"
+
+export craft sam_mergegate_record_valid(pr) {
+    when kind(pr) != "list" or size(pr) != 11 { yield false }
+    when kind(pr[0]) != "text" or size(trim(pr[0])) == 0 { yield false }
+    when kind(pr[1]) != "text" { yield false }
+    when kind(pr[2]) != "boolean" or kind(pr[3]) != "boolean" or
+         kind(pr[4]) != "boolean" or kind(pr[5]) != "boolean" { yield false }
+    when kind(pr[6]) != "number" or kind(pr[7]) != "number" { yield false }
+    when pr[6] < 0 or pr[6] > 100 or pr[6] % 1 != 0 { yield false }
+    when pr[7] < 0 or pr[7] > SAM_MERGEGATE_MAX_APPROVALS or
+         pr[7] % 1 != 0 { yield false }
+    when kind(pr[8]) != "boolean" or kind(pr[9]) != "boolean" { yield false }
+    when kind(pr[10]) != "list" { yield false }
+    each label in pr[10] {
+        when kind(label) != "text" or size(trim(label)) == 0 { yield false }
+    }
+    yield true
+}
+
+export craft sam_mergegate_blocking_label(label) {
+    when kind(label) != "text" { yield false }
+    yield contains(SAM_MERGEGATE_BLOCKING_LABELS, upper(label))
+}
+
+export craft sam_mergegate_strip_last_char(value) {
+    when kind(value) != "text" or size(value) == 0 {
+        yield ""
+    }
+    vary output := ""
+    vary index := 0
+    loop while index < size(value) - 1 {
+        change output := output ++ value[index]
+        change index := index + 1
+    }
+    yield output
+}
+
+export craft sam_mergegate_scope_valid(scope) {
+    when kind(scope) != "text" or size(scope) == 0 { yield false }
+    vary index := 0
+    loop while index < size(scope) {
+        when not contains(SAM_MERGEGATE_SCOPE_CHARS, scope[index]) {
+            yield false
+        }
+        change index := index + 1
+    }
+    yield true
+}
+
+export craft sam_mergegate_conventional_title_valid(title) {
+    when kind(title) != "text" or size(title) == 0 { yield false }
+    when trim(title) != title or contains(title, "\r") or contains(title, "\n") {
+        yield false
+    }
+
+    make parts := split(title, ": ")
+    when size(parts) < 2 { yield false }
+    vary header := parts[0]
+    when size(header) == 0 { yield false }
+
+    vary subject := parts[1]
+    vary part_index := 2
+    loop while part_index < size(parts) {
+        change subject := subject ++ ": " ++ parts[part_index]
+        change part_index := part_index + 1
+    }
+    when size(subject) == 0 or trim(subject) != subject { yield false }
+
+    when ends_with(header, "!") {
+        change header := sam_mergegate_strip_last_char(header)
+    }
+
+    make header_parts := split(header, "(")
+    when size(header_parts) > 2 { yield false }
+
+    make type_name := header_parts[0]
+    when not contains(SAM_MERGEGATE_ALLOWED_TYPES, type_name) {
+        yield false
+    }
+
+    when size(header_parts) == 2 {
+        make scope_suffix := header_parts[1]
+        when not ends_with(scope_suffix, ")") { yield false }
+        make scope := sam_mergegate_strip_last_char(scope_suffix)
+        when not sam_mergegate_scope_valid(scope) { yield false }
+    } otherwise {
+        when contains(header, ")") or contains(header, "!") or contains(header, ":") {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft sam_mergegate_decision(pr) {
+    when not sam_mergegate_record_valid(pr) {
+        yield [false, "SAM-MG-E001: malformed pull request record"]
+    }
+    when pr[3] != true {
+        yield [false, "SAM-MG-H001: pull request is not open"]
+    }
+    when pr[2] == true {
+        yield [false, "SAM-MG-H002: draft pull request"]
+    }
+    when pr[5] != true {
+        yield [false, "SAM-MG-H003: required checks are missing"]
+    }
+    when pr[4] != true {
+        yield [false, "SAM-MG-H004: required checks are not green"]
+    }
+    when pr[8] != true {
+        yield [false, "SAM-MG-H005: review threads are unresolved"]
+    }
+
+    vary minimum_approvals := pr[7]
+    when minimum_approvals < 1 {
+        change minimum_approvals := 1
+    }
+    when pr[6] < minimum_approvals {
+        yield [false, "SAM-MG-H006: human approval threshold not met"]
+    }
+    when pr[9] != true {
+        yield [false, "SAM-MG-H007: auto-merge intent is missing"]
+    }
+
+    each label in pr[10] {
+        when sam_mergegate_blocking_label(label) {
+            yield [false, "SAM-MG-H008: blocked by label " ++ label]
+        }
+    }
+
+    when not sam_mergegate_conventional_title_valid(pr[1]) {
+        yield [false, "SAM-MG-H009: title does not follow Conventional Commits"]
+    }
+    yield [true, "SAM-MG-PASS: all queue gates passed"]
+}
