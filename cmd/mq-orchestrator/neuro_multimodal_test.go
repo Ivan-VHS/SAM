@@ -5,10 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -137,89 +134,27 @@ func TestNeuroImageResolverRejectsRemotePathsBadDigestsAndMIMEConfusion(t *testi
 	}
 }
 
-func TestNeuroRemoteVisionRequiresHostApprovedMediaTransfer(t *testing.T) {
+func TestNeuroRemoteVisionIsDisabledByStrictOfflineProfile(t *testing.T) {
 	data := fixturePNG()
 	provider := fixtureRemoteVisionProvider()
-	var providerCalls int
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		providerCalls++
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"model":"vision-test","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"A small image."}]}],"usage":{"input_tokens":20,"output_tokens":5}}`))
-	}))
-	defer server.Close()
-	runtime := testRuntime(provider, server.URL+"/v1/responses", server.Client())
-	runtime.ArtifactResolver = &fixtureNeuroArtifactResolver{
+	resolver := &fixtureNeuroArtifactResolver{
 		assets: map[string][]byte{"local://assets/fixture.png": data},
 		mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
 	}
-	approval := &fixtureNeuroRemoteApproval{}
-	runtime.RemoteMediaApprovalVerifier = approval
-	request := fixtureImageRequest(data)
-	if _, err := runtime.Complete(context.Background(), request); err == nil ||
-		!strings.Contains(err.Error(), "remote media transfer approval failed") {
-		t.Fatalf("remote image call without approval was not rejected: %v", err)
+	approval := &fixtureNeuroRemoteApproval{approved: true}
+	runtime := &NeuroRuntime{
+		Providers: []NeuroProvider{provider},
+		ArtifactResolver: resolver,
+		RemoteMediaApprovalVerifier: approval,
 	}
-	if providerCalls != 0 {
-		t.Fatal("remote provider was called before image-transfer approval")
+	_, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
+	if err == nil || !strings.Contains(err.Error(), "text chat, reasoning, coding and summarization only") {
+		t.Fatalf("remote vision was not explicitly disabled: %v", err)
 	}
-
-	approval.approved = true
-	result, err := runtime.Complete(context.Background(), request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Text != "A small image." || approval.calls != 2 || providerCalls != 1 {
-		t.Fatalf("approved vision call did not complete: result=%+v approvals=%d provider calls=%d",
-			result, approval.calls, providerCalls)
+	if resolver.calls != 0 || approval.calls != 0 {
+		t.Fatalf("offline runtime attempted image resolution or remote media approval: resolver=%d approval=%d", resolver.calls, approval.calls)
 	}
 }
-
-func TestNeuroVisionProviderReceivesImagesInResponsesWireFormat(t *testing.T) {
-	data := fixturePNG()
-	provider := fixtureRemoteVisionProvider()
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var payload map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-			t.Fatal(err)
-		}
-		input, ok := payload["input"].([]any)
-		if !ok || len(input) != 1 {
-			t.Fatalf("unexpected Responses input: %#v", payload["input"])
-		}
-		message := input[0].(map[string]any)
-		content := message["content"].([]any)
-		foundImage := false
-		for _, raw := range content {
-			part := raw.(map[string]any)
-			if part["type"] == "input_image" {
-				url, _ := part["image_url"].(string)
-				if strings.HasPrefix(url, "data:image/png;base64,") {
-					foundImage = true
-				}
-			}
-		}
-		if !foundImage {
-			t.Fatal("Responses payload did not contain a data-URL image block")
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"model":"vision-test","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"Image payload accepted."}]}],"usage":{"input_tokens":20,"output_tokens":5}}`))
-	}))
-	defer server.Close()
-	runtime := testRuntime(provider, server.URL+"/v1/responses", server.Client())
-	runtime.ArtifactResolver = &fixtureNeuroArtifactResolver{
-		assets: map[string][]byte{"local://assets/fixture.png": data},
-		mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
-	}
-	runtime.RemoteMediaApprovalVerifier = &fixtureNeuroRemoteApproval{approved: true}
-	result, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Text != "Image payload accepted." {
-		t.Fatalf("unexpected vision completion: %+v", result)
-	}
-}
-
 func TestNeuroVisionPayloadAdaptersEncodeImageBlocks(t *testing.T) {
 	image := NeuroResolvedImage{
 		MIMEType: "image/png", Base64Data: "cG5n",
@@ -303,46 +238,22 @@ func TestDirectoryNeuroArtifactResolverRejectsSymlinkedAssets(t *testing.T) {
 }
 
 
-func TestNeuroLocalVisionDoesNotRequireRemoteTransferApproval(t *testing.T) {
+func TestNeuroLocalVisionIsUnavailableUntilAQualifiedLocalAdapterExists(t *testing.T) {
 	data := fixturePNG()
 	provider := fixtureLocalVisionProvider()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var payload map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-			t.Fatal(err)
-		}
-		messages := payload["messages"].([]any)
-		message := messages[len(messages)-1].(map[string]any)
-		parts := message["content"].([]any)
-		foundImage := false
-		for _, raw := range parts {
-			part := raw.(map[string]any)
-			if part["type"] == "image_url" {
-				foundImage = true
-			}
-		}
-		if !foundImage {
-			t.Fatal("local vision provider did not receive an image block")
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"model":"local-vision-test","choices":[{"message":{"content":"Local image accepted."}}],"usage":{"prompt_tokens":10,"completion_tokens":4}}`))
-	}))
-	defer server.Close()
-	runtime := testRuntime(provider, server.URL+"/v1/chat/completions", server.Client())
-	runtime.ArtifactResolver = &fixtureNeuroArtifactResolver{
+	resolver := &fixtureNeuroArtifactResolver{
 		assets: map[string][]byte{"local://assets/fixture.png": data},
 		mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
 	}
-	// Deliberately leave the remote transfer verifier unset. Local inference
-	// must not trigger a remote transfer consent path.
-	request := fixtureImageRequest(data)
-	request.Route.Privacy = "local_only"
-	request.Route.RemoteTransferApproval = ""
-	result, err := runtime.Complete(context.Background(), request)
-	if err != nil {
-		t.Fatal(err)
+	runtime := &NeuroRuntime{
+		Providers: []NeuroProvider{provider},
+		ArtifactResolver: resolver,
 	}
-	if result.Text != "Local image accepted." {
-		t.Fatalf("local image inference returned an unexpected result: %+v", result)
+	_, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
+	if err == nil || !strings.Contains(err.Error(), "text chat, reasoning, coding and summarization only") {
+		t.Fatalf("unqualified local vision path was not rejected explicitly: %v", err)
+	}
+	if resolver.calls != 0 {
+		t.Fatalf("local image data was read despite disabled vision inference: %d reads", resolver.calls)
 	}
 }
