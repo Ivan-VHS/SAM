@@ -11,7 +11,8 @@ on:
     branches: [main]
     paths:
       - "zig/**"
-      - ".github/workflows/zig-integration.yml"
+      - "src/csharp/**"
+      - "Directory.Build.props"
   workflow_dispatch:
 
 permissions:
