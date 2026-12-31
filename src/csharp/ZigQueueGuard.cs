@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Sam.Policy;
@@ -10,7 +9,7 @@ namespace Sam.Policy;
 /// Managed boundary for the versioned Zig queue-capacity validator.
 /// Callers retain ownership of queue storage; the native function only checks counters.
 /// </summary>
-internal static partial class ZigQueueGuard
+internal static class ZigQueueGuard
 {
     private const string LibraryName = "ivhs_sam_zig";
 
@@ -43,13 +42,11 @@ internal static partial class ZigQueueGuard
             $"The Zig native library '{fileName}' was not found under the repository zig/zig-out/lib directory.");
     }
 
-    [LibraryImport(LibraryName, EntryPoint = "ivhs_sam_zig_abi_version")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    private static partial uint NativeAbiVersion();
+    [DllImport(LibraryName, EntryPoint = "ivhs_sam_zig_abi_version", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint NativeAbiVersion();
 
-    [LibraryImport(LibraryName, EntryPoint = "ivhs_sam_validate_queue_reservation")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    private static partial byte NativeValidateQueueReservation(
+    [DllImport(LibraryName, EntryPoint = "ivhs_sam_validate_queue_reservation", CallingConvention = CallingConvention.Cdecl)]
+    private static extern byte NativeValidateQueueReservation(
         uint capacity, uint used, uint requested, out uint remaining);
 
     public static bool TryReserve(uint capacity, uint used, uint requested, out uint remaining)
