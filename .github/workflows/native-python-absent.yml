@@ -21,8 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prove Python is absent
         run: |
-          ! command -v python >/dev/null 2>&1
-          ! command -v python3 >/dev/null 2>&1
+          if command -v python >/dev/null 2>&1; then
+            echo "Python must be absent from this container." >&2
+            exit 1
+          fi
+          if command -v python3 >/dev/null 2>&1; then
+            echo "Python 3 must be absent from this container." >&2
+            exit 1
+          fi
       - run: make test-neuro-native test-bash
   go-adapter:
     runs-on: ubuntu-latest
