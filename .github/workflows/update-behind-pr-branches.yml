@@ -49,12 +49,14 @@ jobs:
             local number="$1"
             local branch="$2"
             local encoded policy workflows workflow_id
+            # shellcheck disable=SC2016
             encoded="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/auto-merge-omega-policy.v1.json" --jq '.content')"
             policy="$(printf '%s' "$encoded" | base64 --decode)"
             workflows="$(jq -r '.required_workflows[]' <<< "$policy")"
 
             while IFS= read -r workflow_name; do
               [[ -n "$workflow_name" ]] || continue
+              # shellcheck disable=SC2016
               workflow_id="$(WORKFLOW_NAME="$workflow_name" gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
                 --jq '.workflows[] | select(.name == env.WORKFLOW_NAME and .state == "active") | .id')"
               if [[ -z "$workflow_id" ]]; then
@@ -83,6 +85,7 @@ jobs:
             fi
 
             local current_sha
+            # shellcheck disable=SC2016
             current_sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.sha')"
             if [[ -z "$expected_sha" || "$current_sha" != "$expected_sha" ]]; then
               echo "SKIP PR #$number: head changed since this sweep was prepared."
@@ -90,6 +93,7 @@ jobs:
             fi
 
             local state
+            # shellcheck disable=SC2016
             state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.mergeable_state // "unknown"')"
 
             if [[ "$state" == "dirty" ]]; then
@@ -101,6 +105,7 @@ jobs:
             # even though the PR branch is behind main. Compare commit ancestry
             # directly instead of treating every non-"behind" state as current.
             local comparison
+            # shellcheck disable=SC2016
             comparison="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$current_sha" \
               --jq '[.ahead_by, .behind_by, .status] | @tsv')"
 
@@ -163,6 +168,7 @@ jobs:
             exit 0
           fi
 
+          # shellcheck disable=SC2016
           pr_rows="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
             --jq '.[] | [.number, .head.sha, (.head.repo.full_name // ""), .base.ref, (.draft | tostring)] | @tsv')"
           while read -r number expected_sha head_repo base_ref draft; do
