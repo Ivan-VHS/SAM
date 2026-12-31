@@ -38,6 +38,7 @@ jobs:
           gh api --paginate --slurp "repos/${repo}/actions/runs?status=in_progress&per_page=100" > "${active_file}"
 
           jq_program="${RUNNER_TEMP}/superseded-runs.jq"
+          # shellcheck disable=SC2016
           cat > "${jq_program}" <<'JQ'
           [($queued[0][] | .workflow_runs[]?)]
           + [($active[0][] | .workflow_runs[]?)]
@@ -69,6 +70,7 @@ jobs:
           # Cap each sweep to stay comfortably within API rate limits.
           head -n 400 "${candidates_file}" > "${batch_file}"
 
+          # shellcheck disable=SC2016
           xargs -r -P 8 -I RUN_ID sh -c '
             if gh api --silent --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${1}/cancel"; then
               printf "%s\\n" "${1}"
