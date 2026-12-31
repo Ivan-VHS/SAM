@@ -78,7 +78,7 @@ jobs:
     name: Publish verified multi-platform SAM release
     if: startsWith(github.ref, 'refs/tags/')
     needs: build
-    uses: Ivan-VHS/Reaper/.github/workflows/reusable-release-bundle.yml@rebuild/release-bundle-contract-2026-12-31
+    uses: Ivan-VHS/Reaper/.github/workflows/reusable-release-bundle.yml@release/reusable-bundle-v1
     with:
       artifact_pattern: "sam-mq-orchestrator-*"
       release_title: "SAM Go Orchestrator"
