@@ -13,6 +13,17 @@ pub fn build(b: *std.Build) void {
         }),
     });
     b.installArtifact(library);
+
+    const shared_library = b.addLibrary(.{
+        .name = "ivhs_sam_zig",
+        .linkage = .dynamic,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/root.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    b.installArtifact(shared_library);
     const tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/root.zig"),
