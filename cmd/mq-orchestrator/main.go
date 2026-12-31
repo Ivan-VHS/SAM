@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,6 +19,7 @@ type PR struct {
 }
 
 type evaluateRequest struct {
+	RequestID         string   `json:"request_id"`
 	Repo              string   `json:"repo"`
 	ID                string   `json:"id"`
 	Title             string   `json:"title"`
@@ -33,6 +35,7 @@ type evaluateRequest struct {
 }
 
 type commandResult struct {
+	RequestID string `json:"request_id,omitempty"`
 	Schema   string                `json:"schema"`
 	OK       bool                  `json:"ok"`
 	Decision *mergegate.GateDecision `json:"decision,omitempty"`
@@ -42,8 +45,18 @@ type commandResult struct {
 // evaluateCommand validates one JSON snapshot and applies the canonical queue gate.
 // Invalid input and denied requests both return exit code 2; only an eligible request
 // returns zero. The JSON response distinguishes malformed input from a policy denial.
+const maxJSONRequestBytes = 1 << 20
+
 func evaluateCommand(input io.Reader, output io.Writer) int {
-	decoder := json.NewDecoder(input)
+	payload, err := io.ReadAll(io.LimitReader(input, maxJSONRequestBytes+1))
+	if err != nil {
+		return writeCommandError(output, fmt.Sprintf("could not read request: %v", err))
+	}
+	if len(payload) > maxJSONRequestBytes {
+		return writeCommandError(output, "request exceeds the 1 MiB limit")
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.DisallowUnknownFields()
 
 	var request evaluateRequest
@@ -81,9 +94,10 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 	})
 
 	result := commandResult{
-		Schema:   "sam.merge-decision.v1",
-		OK:       true,
-		Decision: &decision,
+		RequestID: request.RequestID,
+		Schema:    "sam.merge-decision.v1",
+		OK:        true,
+		Decision:  &decision,
 	}
 	if err := json.NewEncoder(output).Encode(result); err != nil {
 		return 2
@@ -92,6 +106,11 @@ func evaluateCommand(input io.Reader, output io.Writer) int {
 		return 2
 	}
 	return 0
+}
+
+// EvaluateJSON exposes the bounded JSON command for in-process callers.
+func EvaluateJSON(input io.Reader, output io.Writer) int {
+	return evaluateCommand(input, output)
 }
 
 func writeCommandError(output io.Writer, message string) int {
