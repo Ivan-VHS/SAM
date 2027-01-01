@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MANIFEST = ROOT / "manifest.json"
+DEFAULT_MANIFEST = ROOT / ".omni-repo" / "manifest.json"
 ROSTER_SIZE = 13
 DELIVERABLE_COUNT = 5
 TASK_MARKER = re.compile(r"<!--\s*omni-repo-task:([a-z0-9][a-z0-9._-]{2,63})\s*-->")
