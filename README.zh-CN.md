@@ -1,7 +1,7 @@
 <!-- SAM README · 简体中文 · top-tier repository identity v1 -->
 <div align="center">
 <img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%" />
-<img src="ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
+<img src="src/ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
 
 # SAM — GitHub 交付控制中心
 
@@ -53,14 +53,14 @@ Reaper 判断操作是否符合策略，并记录策略证据。宿主适配器�
 
 ## 文档
 
-- [Architecture](ARCHITECTURE.md)
-- [Merge-gate contract](contracts/merge_gate.v1.json)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Merge-gate contract](config/contracts/merge_gate.v1.json)
 - [Control Center](control-center/)
-- [Reaper application core](reaper/application_core.rpr)
-- [Reaper command shell](cmd/mq-orchestrator/console_shell.rpr)
+- [Reaper application core](src/reaper/application_core.rpr)
+- [Reaper command shell](src/cmd/mq-orchestrator/console_shell.rpr)
 - [133 productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md)
 - [Capability Forge catalogue](docs/CAPABILITY_FORGE_6448.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](docs/CONTRIBUTING.md)
 - [License](LICENSE)
 
 ## 审计与验证
@@ -69,7 +69,7 @@ Run the audit and ecosystem verification targets shown above. Remote completion 
 
 ## 参与贡献与许可
 
-Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
+Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
 
 ---
 
