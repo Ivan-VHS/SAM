@@ -1,0 +1,35 @@
+name: Reaper Portfolio Contract
+
+on:
+  push:
+    branches: [main, "integration/reaper-portfolio-fabric-*"]
+    paths: [".reaper/portfolio-fabric.v1.json", ".github/workflows/reaper-portfolio-fabric.yml"]
+  pull_request:
+    paths: [".reaper/portfolio-fabric.v1.json", ".github/workflows/reaper-portfolio-fabric.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-peer-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the pinned Reaper contract authority
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 81f9a3b8688e337fe5cdfa9fec817692ab048cd4
+          path: .reaper-central
+          persist-credentials: false
+      - name: Validate peer identity, exports, imports and route parity
+        run: >-
+          python3 .reaper-central/scripts/validate_portfolio_fabric.py
+          --manifest .reaper-central/ecosystem/portfolio_fabric.v1.json
+          --peer-file .reaper/portfolio-fabric.v1.json
+          --expected-repository Ivan-VHS/SAM
+          --repo-root .
