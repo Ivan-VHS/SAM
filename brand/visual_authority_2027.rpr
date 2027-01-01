@@ -1,0 +1,63 @@
+import "../.reaper-toolchain/reaper/stdlib/visual_authority_2027.rpr" as visual
+import "../.reaper-toolchain/reaper/stdlib/json.rpr" as jsonlib
+
+# Repository adapter for the shared Reaper Visual Authority 2027 contract.
+# Product identity accents are additive; existing product palettes remain authoritative.
+
+export craft product_visual_profile() {
+    yield {
+        "schema": "ivhs.visual-authority.repository-profile.v1",
+        "version": "1.0.0",
+        "repository": "Ivan-VHS/SAM",
+        "display_name": "SAM",
+        "product_domain": "Supreme Auto-Merge and merge-policy orchestration",
+        "identity_primary": "#A5C65D",
+        "identity_technical": "#6DA6A0",
+        "identity_source": "existing portfolio skin",
+        "preserve_existing_product_palette": true,
+        "shared_visual_schema": "ivhs.visual-authority.v1"
+    }
+}
+
+export craft product_visual_profile_json() {
+    yield jsonlib["encode_json"](product_visual_profile())
+}
+
+export craft product_visual_profile_css() {
+    make shared := visual["brand_2027_css_export"]("dark")
+    when shared[0] != "OK" {
+        yield shared
+    }
+    yield ["OK", shared[1] ++ "\n:root {\n" ++
+        "  --product-accent: #A5C65D;\n" ++
+        "  --product-technical-accent: #6DA6A0;\n" ++
+        "  --product-preserve-existing-palette: 1;\n" ++
+        "}\n"]
+}
+
+export craft product_visual_contract_valid() {
+    make profile := product_visual_profile()
+    when profile["schema"] != "ivhs.visual-authority.repository-profile.v1" or
+         profile["shared_visual_schema"] != "ivhs.visual-authority.v1" {
+        yield false
+    }
+    when profile["repository"] == "" or profile["product_domain"] == "" {
+        yield false
+    }
+    when size(profile["identity_primary"]) != 7 or
+         size(profile["identity_technical"]) != 7 or
+         not starts_with(profile["identity_primary"], "#") or
+         not starts_with(profile["identity_technical"], "#") {
+        yield false
+    }
+    when not profile["preserve_existing_product_palette"] {
+        yield false
+    }
+    yield visual["brand_2027_contract_valid"]()
+}
+
+if (__name__ == "__main__") {
+    assert(product_visual_contract_valid(), "repository visual profile does not satisfy the Reaper contract")
+    assert(contains(product_visual_profile_css()[1], "--product-accent"), "product CSS adapter is incomplete")
+    emit "VISUAL_AUTHORITY_2027:PASS|SAM"
+}
