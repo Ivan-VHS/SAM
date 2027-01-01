@@ -148,7 +148,7 @@ def validate_issue_body(body: str, manifest: dict[str, Any]) -> list[str]:
 
 def validate_completion_receipt(task_id: str, manifest: dict[str, Any]) -> list[str]:
     repo = manifest.get("repository", {})
-    path = ROOT / "evidence" / f"{task_id}.json"
+    path = ROOT / ".omni-repo" / "evidence" / f"{task_id}.json"
     if not path.is_file():
         return [f"task PR requires completion receipt: {path.relative_to(ROOT)}"]
     try:
