@@ -1,0 +1,38 @@
+{
+  "schema": "dak.repository-shell-adapter.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "product": "SAM",
+  "role": "release-evidence-provider",
+  "shell_surfaces": [
+    "mora.desktop",
+    "anthem.mobile"
+  ],
+  "runtime_status": "contract-only",
+  "contracts": [
+    "sam.release-receipt.v1"
+  ],
+  "providers": [
+    "release.eligibility",
+    "release.receipt"
+  ],
+  "requested_capabilities": [
+    "release.evidence.read",
+    "release.plan"
+  ],
+  "provider_boundary": "Provides release eligibility and receipts. Does not silently merge, deploy, or grant operating-system privileges.",
+  "trust": {
+    "default_deny": true,
+    "capabilities_granted_by": "DAK native session and capability service",
+    "reaper_is_policy_not_authority": true,
+    "live_data_requires_timestamp_and_provider_status": true
+  },
+  "verification": {
+    "status": "pending-ci",
+    "required": [
+      "schema-validation",
+      "adapter-contract-tests",
+      "native-build-where-applicable"
+    ]
+  }
+}
