@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import{readFileSync}from"node:fs";const c=JSON.parse(readFileSync(new URL("../reaper-runtime.adoption.v1.json",import.meta.url),"utf8"));
+test("Reaper is mandatory for all five formats",()=>{assert.equal(c.runtime_authority.mandatory,true);assert.deepEqual(Object.keys(c.format_routes).sort(),[".gdr",".ka",".most",".opl",".ptl"]);});
+test("GitHub mutations stay explicit and reconcilable",()=>{assert.equal(c.host_boundary.remote_mutations_require_explicit_host_capability,true);assert.equal(c.host_boundary.merge_decisions_require_policy_and_remote_reconciliation,true);});
