@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Ivan-VHS/VHS-Upscale-Fabric/blob/main/upscaling/profile.v1.schema.json",
+  "$id": "urn:vhs:upscaling:profile:v1",
   "title": "VHS Upscale Fabric repository profile v1",
   "type": "object",
   "additionalProperties": false,
