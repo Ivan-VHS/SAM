@@ -4,6 +4,9 @@
 
 [English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
 
+<p align="center"><img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%"></p>
+<p align="center"><sub>Visual identity preview — not a live operational dashboard.</sub></p>
+
 SAM 将本地 Control Center 与 CLI 建立在同一套策略、队列规划、审计和状态协调核心之上。它评估 Pull Request 是否具备所需证据，记录决策，并在操作后核对 GitHub 远端状态。目标是让交付过程可预测、可审计，而不是绕过仓库规则。
 
 ## 交付能力
