@@ -1,0 +1,31 @@
+{
+  "schema": "dak.shell.peer-integration.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "owner": "Ivan-VHS/SAM",
+  "role": "release-evidence-and-merge-policy",
+  "surface": "GitHub release evidence and guarded publishing control",
+  "status": "contract-prepared-adapter-verification-required",
+  "platforms": [
+    "GitHub CI"
+  ],
+  "capabilities": [
+    "PR review/check evidence",
+    "Release asset inventory and SHA-256 review"
+  ],
+  "authority": "GitHub actions through existing permission and branch protection",
+  "verification": [
+    "make fleet-audit",
+    "make test-ecosystem-audit"
+  ],
+  "non_goals": [
+    "No branch-protection bypass",
+    "No GitHub credentials in Android UI"
+  ],
+  "contract_rules": [
+    "Expose only versioned public APIs and bounded outputs.",
+    "Catalogue presence is not proof of executable capability.",
+    "Do not mark runtime adapters verified until named tests pass.",
+    "Preserve the repository product identity and single-owner boundaries."
+  ]
+}
