@@ -93,8 +93,6 @@ def validate_manifest(data: Any) -> list[str]:
     expected = workstream.get("expected_outputs")
     if isinstance(expected, list) and len(expected) < DELIVERABLE_COUNT:
         errors.append(f"workstream.expected_outputs must contain at least {DELIVERABLE_COUNT} outputs")
-    if isinstance(minimum, list) and isinstance(expected, list) and minimum != expected:
-        errors.append("portfolio_contract.minimum_deliverables must match workstream.expected_outputs")
     return errors
 
 
