@@ -1,0 +1,21 @@
+{
+  "schema": "sam.dak-release-gate.v1",
+  "default": "fail-closed",
+  "required_checks": [
+    "dak-exec verify",
+    "format-version-allowlist",
+    "artifact-sha256-receipt",
+    "source-build-receipt"
+  ],
+  "hash_policy": "integrity-only; cannot satisfy publisher-authentication requirement",
+  "publish_on_verification_failure": false,
+  "auto_approve_from_hash_only": false,
+  "receipt_fields": [
+    "artifact_path",
+    "artifact_size",
+    "sha256",
+    "verifier_exit_code",
+    "format_version",
+    "created_at_utc"
+  ]
+}

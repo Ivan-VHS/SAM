@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "repository": "Ivan-VHS/SAM",
+  "project": "SAM",
+  "role": "artifact-release-evidence-gate",
+  "format_version": "1.0",
+  "payload_target": "wasm32-wasip1",
+  "runtime": {
+    "engine": "Wasmtime",
+    "launcher": "dak-exec verify / dak-exec run",
+    "host_policy": "least-privilege-wasi"
+  },
+  "host_compatibility": {
+    "DAK": "DABI64/WASI native adapter planned; not hardware-validated",
+    "Windows": "PE launcher plus compatible Wasmtime; matrix CI configured, remote result pending",
+    "Linux": "ELF launcher plus compatible Wasmtime; matrix CI configured, remote result pending",
+    "macOS": "Mach-O launcher plus compatible Wasmtime; matrix CI configured, remote result pending"
+  },
+  "contract": {
+    "inputs": [
+      "Build artifact path and expected DAK format version",
+      "Verifier exit status and artifact SHA-256"
+    ],
+    "outputs": [
+      "Fail-closed release evidence record",
+      "No auto-approval from a digest alone"
+    ],
+    "capabilities": [],
+    "conformance": [
+      "validate DAKEXE v1.0 header and bounded sections",
+      "verify SHA-256 and WebAssembly 1.0 signature",
+      "reject native payloads and undeclared host permissions"
+    ]
+  },
+  "security": {
+    "native_payloads_allowed": false,
+    "hash_semantics": "integrity-only",
+    "publisher_authentication": "not-defined-in-v1",
+    "host_grants": "runtime-controlled"
+  },
+  "integration_state": "contract-defined"
+}
