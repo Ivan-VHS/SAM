@@ -1,0 +1,56 @@
+import "../src/reaper/portfolio_execution_v1.rpr" as execution
+
+craft portfolio_execution_plus_one(value) {
+    yield value + 1
+}
+
+craft portfolio_execution_allocate() {
+    yield [1, 2, 3, 4, 5, 6]
+}
+
+make valid_task := [
+    "reaper.portfolio-task.v1",
+    "Ivan-VHS/SAM",
+    "repository-smoke",
+    1000,
+    4096,
+    [41],
+    nothing
+]
+make valid_result := execution["execute_repository_task_v1"](
+    valid_task, portfolio_execution_plus_one
+)
+assert(valid_result["status"] == "completed", "Reaper handler did not complete")
+assert(valid_result["value"] == 42, "Reaper handler result was not propagated")
+assert(valid_result["engine"] == "reaper-reference-runtime", "execution engine was misreported")
+
+make foreign_task := [
+    "reaper.portfolio-task.v1",
+    "Ivan-VHS/Reaper",
+    "foreign-repository",
+    1000,
+    4096,
+    [41],
+    nothing
+]
+make foreign_result := execution["execute_repository_task_v1"](
+    foreign_task, portfolio_execution_plus_one
+)
+assert(foreign_result["status"] == "rejected", "foreign repository task was accepted")
+
+make limited_task := [
+    "reaper.portfolio-task.v1",
+    "Ivan-VHS/SAM",
+    "memory-budget",
+    1000,
+    1,
+    [],
+    nothing
+]
+make limited_result := execution["execute_repository_task_v1"](
+    limited_task, portfolio_execution_allocate
+)
+assert(limited_result["status"] == "halted", "worker memory budget did not halt allocation")
+assert(limited_result["isolation"] == "cooperative_reference_runtime", "worker isolation was overstated")
+
+emit "REAPER_EXECUTION_ADAPTER_OK:SAM"

@@ -1,0 +1,40 @@
+name: Reaper portfolio execution
+
+on:
+  pull_request:
+    paths:
+      - "**/*.rpr"
+      - ".github/workflows/reaper-portfolio-execution.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portfolio-execution:
+    name: Execute Reaper portfolio smoke fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: .reaper-runtime
+          persist-credentials: false
+      - name: Install Reaper reference runtime
+        run: python -m pip install --editable ./.reaper-runtime
+      - name: Check Reaper portfolio fixture
+        run: python -m reaper --check tests/portfolio_execution_v1.rpr
+      - name: Execute bounded Reaper portfolio fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper tests/portfolio_execution_v1.rpr | tee "$RUNNER_TEMP/reaper-portfolio.log"
+          grep -Fxq "REAPER_EXECUTION_ADAPTER_OK:SAM" "$RUNNER_TEMP/reaper-portfolio.log"
