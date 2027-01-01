@@ -16,12 +16,17 @@
     "entrypoint_header": "include/reaper/ecosystem_provider.h",
     "entrypoint_symbol": "rpr_ecosystem_invoke",
     "capability_dispatch_symbol": "rpr_ecosystem_invoke_capability",
-    "abi_version": 1
+    "abi_version": 1,
+    "module_host_header": "include/reaper/ecosystem_module_host.h",
+    "module_load_symbol": "rpr_ecosystem_provider_module_load_v1",
+    "module_release_symbol": "rpr_ecosystem_module_host_release_v1",
+    "module_integrity": "absolute module path plus SHA-256 pin; pin is not publisher authentication or sandboxing",
+    "initializer_signature": "ReaperEcosystemStatus(void *host_context, ReaperEcosystemProviderDescriptorV1 *out_descriptor)"
   },
   "provider": {
     "primary_capability": "sam.delivery",
     "registration_symbol_required": "rpr_sam_provider_v1",
-    "registration": "explicit-at-startup",
+    "registration": "explicit-startup-after-hash-and-owner-validation",
     "status": "contract-only",
     "runtime_registered": false,
     "exports": [
@@ -48,7 +53,11 @@
     ],
     "allowed_effects": [
       "network"
-    ]
+    ],
+    "module_initializer": "rpr_sam_provider_v1",
+    "sdk_header": "include/reaper/ecosystem_provider.h",
+    "required_owner_check": true,
+    "required_capability_ownership": true
   },
   "imports_through_reaper": [
     {
