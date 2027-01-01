@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ivanhvs.dev/schemas/hyr-replay-delivery-receipt.v1.schema.json",
+  "title": "HYR Replay Delivery Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "repository",
+    "source_commit",
+    "replay_format",
+    "checks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hyr.replay-delivery-receipt/v1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^Ivan-VHS/[A-Za-z0-9_.-]+$"
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "replay_format": {
+      "const": "HYRRP1"
+    },
+    "zig_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "c_compiler": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "replay_test_binary_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strict_c17",
+        "asan_ubsan",
+        "cmake_ctest",
+        "zig_build",
+        "zig_test",
+        "portfolio_gate"
+      ],
+      "properties": {
+        "strict_c17": {
+          "enum": [
+            "not-run",
+            "pass",
+            "fail"
+          ]
+        },
+        "asan_ubsan": {
+          "enum": [
+            "not-run",
+            "pass",
+            "fail"
+          ]
+        },
+        "cmake_ctest": {
+          "enum": [
+            "not-run",
+            "pass",
+            "fail"
+          ]
+        },
+        "zig_build": {
+          "enum": [
+            "not-run",
+            "pass",
+            "fail"
+          ]
+        },
+        "zig_test": {
+          "enum": [
+            "not-run",
+            "pass",
+            "fail"
+          ]
+        },
+        "portfolio_gate": {
+          "enum": [
+            "not-run",
+            "pass",
+            "fail"
+          ]
+        }
+      }
+    },
+    "workflow_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
