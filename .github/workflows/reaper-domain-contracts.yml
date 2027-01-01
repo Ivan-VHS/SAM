@@ -1,0 +1,44 @@
+name: Reaper Domain Contract Conformance
+
+on:
+  pull_request:
+    paths:
+      - "reaper-migration/**"
+      - "examples/reaper_merge_gate_smoke.rpr"
+      - ".github/workflows/reaper-domain-contracts.yml"
+  push:
+    branches: [main]
+    paths:
+      - "reaper-migration/**"
+      - "examples/reaper_merge_gate_smoke.rpr"
+      - ".github/workflows/reaper-domain-contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  domain-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: .reaper-runtime
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: .reaper-runtime/pyproject.toml
+      - name: Install Reaper reference runtime
+        run: python -m pip install --disable-pip-version-check --editable ./.reaper-runtime
+      - name: Check the Reaper domain contract
+        run: python -m reaper --check "reaper-migration/merge_gate.v1.rpr"
+      - name: Execute domain conformance smoke test
+        run: python -m reaper "examples/reaper_merge_gate_smoke.rpr"
