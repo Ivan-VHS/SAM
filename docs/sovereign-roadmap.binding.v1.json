@@ -14,7 +14,14 @@
     "full_name": "Ivan-VHS/SAM",
     "role": "GitHub delivery control plane and guarded merge orchestration",
     "focus": "PR eligibility, required-check evidence, conflict-aware merge queue, decision receipts and remote reconciliation.",
-    "first_work": "SAM-001"
+    "first_work": "SAM-001",
+    "task_ids": [
+      "SAM-001",
+      "SAM-002",
+      "SAM-003",
+      "SAM-004",
+      "SAM-005"
+    ]
   },
   "constraints": [
     "Fail closed on missing, stale, skipped or unknown required checks.",
@@ -100,6 +107,25 @@
         "artifact_or_test_evidence"
       ],
       "risk": "medium"
+    },
+    {
+      "id": "SAM-005",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Verify versioned ecosystem contract exchange, domain receipts and actuator evidence",
+      "dependencies": [
+        "SAM-001",
+        "SAM-002",
+        "RPR-004"
+      ],
+      "acceptance": "producer and consumer contract identifiers are immutable/version-pinned; canonical exchange envelope and domain receipt are schema-validated; negative tests reject foreign producers, undeclared contracts, stale head SHAs and payload tampering; actuator request accepted is distinct from merge completed; runtime adapters remain unshipped until separately reviewed",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "high"
     }
   ]
 }
