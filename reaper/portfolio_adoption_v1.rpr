@@ -1,0 +1,29 @@
+# Reaper-first repository adoption profile.
+# This executable contract records canonical source ownership and migration gates.
+
+export craft repository_profile_v1() {
+    yield {
+        "schema": "ivan-vhs.reaper-first-repository.v1",
+        "repository": "Ivan-VHS/SAM",
+        "product_role": "merge eligibility, evidence policy, queue planning, audit receipts, reconciliation and GitHub action admission",
+        "canonical_language": "Reaper",
+        "canonical_source_extension": ".rpr",
+        "application_logic_owner": "Reaper",
+        "workflow_and_tooling_owner": "Reaper",
+        "runtime_target": "Reaper-native runtime; compatibility host retirement is gated by native parity",
+        "python_policy": "NOT_ALLOWED_IN_TARGET_PRODUCTION_PATHS",
+        "legacy_migration_policy": "MIGRATE_BEHAVIOR_FIRST; KEEP_OLD_PATHS_UNTIL_PARITY",
+        "migration_status": "IN_PROGRESS",
+        "reaper_surfaces": ["reaper/**/*.rpr", "cmd/mq-orchestrator/*.rpr", "dashboard/*.rpr"],
+        "native_boundaries": ["C#/.NET contract and host adapters", "Control Center presentation and authenticated GitHub transport"],
+        "acceptance_gates": [
+            "All first-party application and domain logic has a canonical Reaper source module.",
+            "Every retained native component has a versioned ABI and a Reaper adapter.",
+            "Shared golden fixtures prove Reaper-to-native observable behavior parity.",
+            "Production build, install, runtime and release paths do not require Python.",
+            "Tests, generators, validators and repository automation execute as Reaper tools.",
+            "A clean host completes the required Reaper-native bootstrap without Python.",
+            "Legacy implementations are removed only after migration evidence passes."
+        ]
+    }
+}
