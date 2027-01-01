@@ -1,0 +1,20 @@
+import "../reaper-migration/merge_gate.v1.rpr" as sam
+
+make evidence := sam["merge_evidence"](
+    42,
+    "0123456789abcdef0123456789abcdef01234567",
+    "abcdef0123456789abcdef0123456789abcdef01",
+    true, true, true, false, true
+)
+assert(evidence[0], "fresh reviewed pull request is eligible")
+assert(not sam["merge_evidence"](42, "0123456789abcdef0123456789abcdef01234567", "abcdef0123456789abcdef0123456789abcdef01", false, true, true, false, true)[0], "missing review blocks merge eligibility")
+assert(not sam["merge_evidence"](42, "0123456789abcdef0123456789abcdef01234567", "abcdef0123456789abcdef0123456789abcdef01", true, false, true, false, true)[0], "stale checks block merge eligibility")
+
+make plan := sam["merge_plan"]([evidence[1]], "abcdef0123456789abcdef0123456789abcdef01")
+assert(plan[0], "eligible evidence builds a merge plan")
+assert(not sam["auto_merge_request"](plan[1], 42, false, "0123456789abcdef0123456789abcdef01234567", "abcdef0123456789abcdef0123456789abcdef01")[0], "unapproved auto-merge is rejected")
+assert(not sam["auto_merge_request"](plan[1], 42, true, "fedcba9876543210fedcba9876543210fedcba98", "abcdef0123456789abcdef0123456789abcdef01")[0], "changed PR head is rejected")
+make request := sam["auto_merge_request"](plan[1], 42, true, "0123456789abcdef0123456789abcdef01234567", "abcdef0123456789abcdef0123456789abcdef01")
+assert(request[0] and request[1][0] == "reaper.web.host-action.v1", "approved merge request is a typed host action")
+
+emit "SAM Reaper merge gate checks passed"
