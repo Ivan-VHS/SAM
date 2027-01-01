@@ -138,7 +138,14 @@
   },
   "compatibility": {
     "policy": "temporary_facade_until_migration_complete",
-    "aliases": [],
+    "aliases": [
+      {
+        "legacy_name": "config/.portfolio/task.json",
+        "canonical_target": ".portfolio/task.json",
+        "status": "active",
+        "removal_gate": "Retire only after local portfolio workflows and task tooling read the root .portfolio/task.json path and CI proves no remaining dependency on the config-prefixed record."
+      }
+    ],
     "preserve_public_contracts": true
   },
   "migration": {
