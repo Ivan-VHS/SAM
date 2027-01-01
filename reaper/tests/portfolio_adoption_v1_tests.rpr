@@ -1,19 +1,31 @@
-# Executable Reaper-first architecture contract test for SAM.
+# Reaper-only repository adoption profile conformance.
 import "../portfolio_adoption_v1.rpr" as adoption
 
 make profile := adoption["repository_profile_v1"]()
-assert(profile["schema"] == "ivan-vhs.reaper-first-repository.v1", "profile schema mismatch")
+assert(profile["schema"] == "ivan-vhs.reaper-only-repository.v1", "profile schema mismatch")
 assert(profile["repository"] == "Ivan-VHS/SAM", "repository identity mismatch")
 assert(profile["canonical_language"] == "Reaper", "Reaper must own canonical source")
-assert(profile["canonical_source_extension"] == ".rpr", "Reaper source extension mismatch")
-assert(profile["application_logic_owner"] == "Reaper", "application logic must be Reaper-owned")
-assert(profile["workflow_and_tooling_owner"] == "Reaper", "workflow and tools must be Reaper-owned")
-assert(profile["python_policy"] == "NOT_ALLOWED_IN_TARGET_PRODUCTION_PATHS", "Python target policy weakened")
+assert(profile["canonical_source_extension"] == ".rpr", "source extension mismatch")
+assert(profile["application_logic_owner"] == "Reaper", "application logic ownership mismatch")
+assert(profile["domain_policy_owner"] == "Reaper", "domain policy ownership mismatch")
+assert(profile["runtime_owner"] == "Reaper", "runtime ownership mismatch")
+assert(profile["compiler_and_codegen_owner"] == "Reaper", "compiler/codegen ownership mismatch")
+assert(profile["workflow_and_tooling_owner"] == "Reaper", "tooling ownership mismatch")
+assert(profile["tests_and_conformance_owner"] == "Reaper", "test ownership mismatch")
+assert(profile["build_package_install_release_owner"] == "Reaper", "delivery ownership mismatch")
+assert(profile["python_policy"] == "FORBIDDEN_IN_ALL_TARGET_PATHS", "Python policy weakened")
+assert(profile["c_cpp_policy"] == "FORBIDDEN_IN_ALL_TARGET_PATHS", "C/C++ policy weakened")
+assert(profile["foreign_language_policy"] == "FORBIDDEN_AS_IMPLEMENTATION_OR_TOOLING", "foreign language policy weakened")
+assert(profile["cmake_policy"] == "FORBIDDEN_AS_BUILD_TEST_PACKAGE_OR_RELEASE_SYSTEM", "CMake policy weakened")
+assert(profile["native_codegen_policy"] == "REAPER_DIRECT_MACHINE_CODE_AND_BINARY_FORMAT_EMISSION", "native code generation must be Reaper-owned")
+assert(profile["platform_boundary_policy"] == "BINARY_ABI_ISA_AND_PROTOCOL_CONTRACTS_ONLY; ALL_ADAPTERS_IN_REAPER", "platform boundary was widened")
+assert(profile["bootstrap_policy"] == "SIGNED_REAPER_STAGE0; NO_FOREIGN_SOURCE_TOOLCHAIN", "bootstrap depends on foreign source toolchain")
 assert(profile["migration_status"] == "IN_PROGRESS", "migration status must remain evidence-based")
-assert(len(profile["reaper_surfaces"]) > 0, "at least one Reaper source surface must be registered")
-assert(len(profile["native_boundaries"]) > 0, "native boundaries must be explicit")
-assert(len(profile["acceptance_gates"]) >= 7, "migration acceptance gates are incomplete")
+assert(size(profile["legacy_implementation_inventory"]) > 0, "legacy blockers must be tracked")
+assert(size(profile["reaper_surfaces"]) > 0, "Reaper source surfaces must be registered")
+assert(size(profile["allowed_platform_contracts"]) > 0, "platform contracts must be explicit")
+assert(size(profile["acceptance_gates"]) >= 8, "acceptance gates are incomplete")
 each gate in profile["acceptance_gates"] {
-    assert(kind(gate) == "text", "acceptance gates must be readable text")
+    assert(kind(gate) == "text", "acceptance gates must be readable")
 }
-emit "SAM REAPER_FIRST_PROFILE: PASS"
+emit "REAPER_ONLY_ADOPTION_SAM:PASS"
