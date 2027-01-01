@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-unified-reaper-ecosystem-kernel",
+  "repository": "Ivan-VHS/SAM",
+  "contribution": "Expose SAM's domain-owned capabilities through the Reaper v1 provider ABI contract while keeping SAM's native runtime and execution authority authoritative.",
+  "deliverables": [
+    "scripts/repository_kernel.rpr",
+    "integrations/reaper/provider.v1.json",
+    "tests/reaper_provider_contract_v1.rpr",
+    ".portfolio/task.json"
+  ],
+  "evidence": "The repository kernel now embeds the Reaper provider contract and the local Reaper conformance fixture covers identity, operation inventory and truthful registration maturity. Native callback implementation, target build and CI execution remain pending; this is not reported as a registered runtime provider.",
+  "status": "implemented"
+}
