@@ -1,0 +1,35 @@
+name: OmniRepo Portfolio Participation
+
+on:
+  push:
+    branches: [main, "omni-repo/**"]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+  issues:
+    types: [opened, edited, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omnirepo-\${{ github.workflow }}-\${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  participation-contract:
+    name: Validate mandatory portfolio participation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate repository workstream and task evidence
+        run: python .omni-repo/validate.py --event "$GITHUB_EVENT_PATH"

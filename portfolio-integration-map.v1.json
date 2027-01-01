@@ -5,9 +5,9 @@
   "control_plane": "Ivan-VHS/SAM",
   "inventory_basis": {
     "owner": "Ivan-VHS",
-    "visible_repository_count": 12,
+    "visible_repository_count": 13,
     "branch": "main",
-    "note": "Inventory reflects repositories visible to the connected GitHub account during this integration pass."
+    "note": "All 13 repositories owned by Ivan-VHS verified through the connected GitHub account on 2027-01-01. Task dispatch participation is mandatory and independent of auto-merge qualification."
   },
   "repositories": [
     {
@@ -141,6 +141,17 @@
         "build plan and execution receipts",
         "portable archive packaging"
       ]
+    },
+    {
+      "id": "hopeyourise",
+      "repository": "Ivan-VHS/HopeYouRise",
+      "domain": "portfolio-incubation-and-acceptance-evidence",
+      "role": "Cross-project prototype and acceptance-evidence workbench. For each portfolio task, create a non-duplicating proof-of-concept, adapter, test fixture or research-backed vertical slice that demonstrates integration with the owning project.",
+      "owns": [
+        "cross-project proof-of-concept fixtures",
+        "acceptance scenarios and reproducible demonstrations",
+        "integration adapters that preserve canonical project ownership"
+      ]
     }
   ],
   "consolidation_families": [
@@ -196,6 +207,14 @@
       "target": "Keep Kaskad as the independent mathematical research source; expose narrowly scoped exact-computation fixtures or evidence to consumers that need them.",
       "ownership_rule": "Definitions, conjectures, proofs and computational observations remain separately classified. A passing finite computation is not promoted to a general proof.",
       "maturity": "independent product with documented DIND evidence mapping"
+    },
+    {
+      "id": "portfolio-incubation",
+      "members": [
+        "hopeyourise"
+      ],
+      "target": "A cross-project prototype and acceptance-evidence workbench that proves task-specific contracts without duplicating owning-project implementations.",
+      "ownership_rule": "HopeYouRise supplies bounded proofs, adapters and acceptance fixtures. The owning repository remains authoritative for product source, runtime and release."
     }
   ],
   "integrations": [
@@ -272,6 +291,20 @@
       "capability": "PR evidence, merge eligibility, controlled auto-merge request and host reconciliation",
       "status": "control_plane_owner",
       "runtime_connected": false
+    },
+    {
+      "from": "reaper",
+      "to": "hopeyourise",
+      "capability": "repository-specific task package and acceptance contract",
+      "status": "specified",
+      "runtime_connected": false
+    },
+    {
+      "from": "sam",
+      "to": "hopeyourise",
+      "capability": "idempotent task issue dispatch and delivery receipt",
+      "status": "dispatch_adapter",
+      "runtime_connected": false
     }
   ],
   "shared_build_system": {
@@ -301,6 +334,7 @@
     "DAK kernel, user-space applications, host previews and browser surfaces must remain separately identified.",
     "No build, provider job, driver action, or host mutation is implied by a manifest or a planned workflow.",
     "Integration maturity must distinguish specified, implemented, tested, integrated and release-verified.",
-    "SAM never bypasses GitHub branch protection or required checks; a request is not a completed merge."
+    "SAM never bypasses GitHub branch protection or required checks; a request is not a completed merge.",
+    "OmniRepo fans every task out to all 13 repositories and requires a substantive project-native contribution from each."
   ]
 }

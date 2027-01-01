@@ -24,6 +24,7 @@ REPOSITORIES = [
     ("noi", "Noi", "media-review-and-look-development"),
     ("kungen", "Kungen", "martial-arts-curriculum"),
     ("builder-upt", "Builder-UPT", "project-build-planning-and-packaging"),
+    ("hopeyourise", "HopeYouRise", "portfolio-incubation-and-acceptance-evidence"),
 ]
 
 
@@ -42,7 +43,7 @@ def valid_documents() -> tuple[dict, dict]:
         "schema": "ivhs.portfolio-integration-map.v1",
         "version": 1,
         "control_plane": "Ivan-VHS/SAM",
-        "inventory_basis": {"owner": "Ivan-VHS", "visible_repository_count": 12},
+        "inventory_basis": {"owner": "Ivan-VHS", "visible_repository_count": 13},
         "repositories": repositories,
         "consolidation_families": [
             {"id": "hardware-workbench", "members": ["pytyliki", "oplague"], "target": "Hardware workbench", "ownership_rule": "Single owners."},
@@ -50,6 +51,7 @@ def valid_documents() -> tuple[dict, dict]:
             {"id": "engineering-and-delivery", "members": ["reaper", "builder-upt", "sam", "dak"], "target": "Delivery fabric", "ownership_rule": "Single owners."},
             {"id": "combat-and-instruction", "members": ["potreby", "kungen"], "target": "Combat and instruction", "ownership_rule": "Potreby uses exactly eight planned slots per fighter: Hand, Foot and Guard; Kungen owns curriculum."},
             {"id": "mathematical-research", "members": ["kaskad"], "target": "Research", "ownership_rule": "Keep research independent."},
+            {"id": "portfolio-incubation", "members": ["hopeyourise"], "target": "Acceptance evidence", "ownership_rule": "Produce non-duplicating adapters and fixtures."},
         ],
         "integrations": [
             {"from": "sam", "to": "dak", "capability": "delivery evidence", "status": "specified", "runtime_connected": False},
@@ -67,7 +69,7 @@ def valid_documents() -> tuple[dict, dict]:
         "merge_method": "squash",
         "automerge_label": "automerge",
         "repositories": [
-            {"repo": f"Ivan-VHS/{name}", "enabled": name in enabled, "base_branches": ["main"]}
+            {"repo": f"Ivan-VHS/{name}", "enabled": name in enabled, "task_dispatch_enabled": True, "base_branches": ["main"]}
             for _, name, _ in REPOSITORIES
         ],
     }
@@ -85,7 +87,7 @@ class PortfolioFabricTests(unittest.TestCase):
         fleet = load_json(ROOT / ".github" / "federation-repos.json")
         self.assertEqual(validate(portfolio, fleet), [])
 
-    def test_valid_twelve_repository_fabric_passes(self) -> None:
+    def test_valid_thirteen_repository_fabric_passes(self) -> None:
         portfolio, fleet = valid_documents()
         self.assertEqual(validate(portfolio, fleet), [])
 
@@ -132,9 +134,21 @@ class PortfolioFabricTests(unittest.TestCase):
     def test_unqualified_repositories_stay_disabled(self) -> None:
         portfolio, fleet = valid_documents()
         by_name = {item["repo"].split("/", 1)[1]: item for item in fleet["repositories"]}
-        for name in ("Potreby", "DIND", "Noi", "Builder-UPT"):
+        for name in ("Potreby", "DIND", "Noi", "Builder-UPT", "HopeYouRise"):
             self.assertFalse(by_name[name]["enabled"])
         self.assertEqual(validate(portfolio, fleet), [])
+
+    def test_every_repository_is_enabled_for_task_dispatch(self) -> None:
+        portfolio, fleet = valid_documents()
+        self.assertEqual(len(fleet["repositories"]), 13)
+        self.assertTrue(all(item["task_dispatch_enabled"] for item in fleet["repositories"]))
+
+    def test_task_dispatch_cannot_be_disabled_even_when_auto_merge_is_deferred(self) -> None:
+        portfolio, fleet = valid_documents()
+        fleet["repositories"][-1]["enabled"] = False
+        fleet["repositories"][-1]["task_dispatch_enabled"] = False
+        errors = validate(portfolio, fleet)
+        self.assertTrue(any("task_dispatch_enabled must be true" in item for item in errors))
 
 
 if __name__ == "__main__":

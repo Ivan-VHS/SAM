@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed conformance check for SAM's unified twelve-repository portfolio."""
+"""Fail-closed conformance check for SAM's unified thirteen-repository portfolio."""
 
 from __future__ import annotations
 
@@ -226,6 +226,8 @@ def validate(portfolio: Any, fleet: Any) -> list[str]:
             errors.append(f"fleet repository is absent from portfolio map: {full_name}")
         if not isinstance(item.get("enabled"), bool):
             errors.append(f"{label}.enabled must be a boolean")
+        if item.get("task_dispatch_enabled") is not True:
+            errors.append(f"{label}.task_dispatch_enabled must be true for every repository")
         branches = item.get("base_branches")
         if not isinstance(branches, list) or "main" not in branches:
             errors.append(f"{label}.base_branches must include main")

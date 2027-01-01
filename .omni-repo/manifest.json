@@ -1,0 +1,47 @@
+{
+  "schema": "ivhs.omni-repo-repository.v1",
+  "program": "OmniRepo",
+  "program_version": "1.0.0",
+  "repository": {
+    "id": "sam",
+    "full_name": "Ivan-VHS/SAM",
+    "default_branch": "main"
+  },
+  "portfolio_contract": {
+    "roster_size": 13,
+    "required": true,
+    "participates_in_every_task": true,
+    "local_contribution_required": true,
+    "forbidden_outcomes": [
+      "not_applicable",
+      "skip",
+      "out_of_scope"
+    ],
+    "minimum_deliverables": [
+      "project-native implementation, adapter, prototype, or authored content artifact",
+      "versioned integration contract or explicit interface",
+      "automated test, executable validation, or reproducible review check",
+      "evidence record with inputs, outputs, and result",
+      "documentation update describing the local contribution"
+    ]
+  },
+  "workstream": {
+    "domain": "repository-delivery-control-and-task-dispatch",
+    "role": "Policy-first GitHub delivery control and portfolio task dispatch",
+    "responsibility": "Translate each task into cross-repository issue fan-out, PR/CI evidence, idempotent delivery receipts, safe eligibility policy, or reconciliation without bypassing GitHub branch protections.",
+    "task_translation": "Translate each task into cross-repository issue fan-out, PR/CI evidence, idempotent delivery receipts, safe eligibility policy, or reconciliation without bypassing GitHub branch protections.",
+    "owned_capabilities": [
+      "portfolio registry and completeness checks",
+      "task issue dispatch across the full roster",
+      "idempotency and delivery receipts",
+      "PR eligibility, merge-queue policy, and reconciliation"
+    ],
+    "expected_outputs": [
+      "project-native implementation, adapter, prototype, or authored content artifact",
+      "versioned integration contract or explicit interface",
+      "automated test, executable validation, or reproducible review check",
+      "evidence record with inputs, outputs, and result",
+      "documentation update describing the local contribution"
+    ]
+  }
+}
