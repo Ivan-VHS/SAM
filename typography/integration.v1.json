@@ -24,15 +24,29 @@
     "ja",
     "ko"
   ],
-  "repository_role": "Analytics, structured data, reporting and automation surfaces",
+  "repository_role": "Analytics and automation surfaces; use humanist UI faces, monospace identifiers and tabular metric columns.",
   "integration_guidance": "Use UI stacks for dashboards, monospace for identifiers and tabular numerals for metrics.",
-  "status": "CONTRACT_LINKED_FALLBACK_ONLY_FONT_BINARY_EMBEDDING_BLOCKED",
-  "font_binary_delivery": "not_embedded",
+  "status": "PULL_REQUEST_EMBEDDING_READY_CANONICAL_RELEASE_PENDING",
+  "font_binary_delivery": "workflow_downloads_verifies_and_opens_reviewable_pr_after_canonical_release",
   "policy": [
     "Do not fabricate or rename font binaries.",
     "Do not claim a custom family is installed until its real binary and SHA-256 have been verified.",
     "Keep script-appropriate platform fallbacks and shaping support.",
     "Preserve upstream licenses and attribution for third-party fonts.",
     "Do not replace product-specific display or game-art assets indiscriminately."
-  ]
+  ],
+  "package_release": {
+    "canonical_repository": "Ivan-VHS/DAK",
+    "tag": "vhs-typography-1.0.0",
+    "archive": "unified-15-language-foundry.zip",
+    "download_url": "https://github.com/Ivan-VHS/DAK/releases/download/vhs-typography-1.0.0/unified-15-language-foundry.zip",
+    "locale_families": 15,
+    "face_records": 50,
+    "native_files": 46,
+    "woff2_files": 44,
+    "cjk_native_collection_files": 2,
+    "asset_target": "assets/fonts/unified-15",
+    "status": "WAITING_FOR_CANONICAL_RELEASE"
+  },
+  "embedding_workflow": ".github/workflows/embed-unified-typography.yml"
 }

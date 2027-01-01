@@ -1,10 +1,11 @@
 <!-- SAM README · English · top-tier repository identity v1 -->
 <!-- SAM / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/brand/readme-cover-2027.svg" alt="SAM editorial identity cover" width="100%" />
 <h1>SAM — GitHub Delivery Control Center</h1>
 <p><strong>A policy-first control plane for pull-request evidence, merge queues and guarded auto-merge.</strong></p>
 <p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<img src="docs/readme-assets/identity-hero.svg" alt="SAM delivery-control identity" width="100%" />
 </div>
 
 ## Overview
@@ -299,3 +300,77 @@ Define the owner, accepted inputs, produced outputs, supported states and explic
 ---
 
 > 证据先行，合并有度。
+
+
+<div align="center">
+<img src="docs/uiux/hero.svg" alt="SAM delivery control center visual" width="100%" />
+<img src="src/ui/sam-control-room-radar.svg" alt="SAM merge queue and evidence radar" width="100%" />
+</div>
+
+<sub>Control-plane and workflow visuals. They describe policy and evidence flow; they are not screenshots of a running desktop application.</sub>
+
+
+## undefined
+
+This engineering guide defines the operating discipline for this repository. Every capability is described through its owner, contract, state, failure mode and verification path. It distinguishes implementation from proposal, local preview from release evidence, and accepted requests from confirmed outcomes.
+
+### Product boundary
+
+Keep product-domain rules, host responsibilities, native mechanisms, external services and generated artifacts separate. The repository is the authority for its own domain. An integration may delegate execution, but it must not silently redefine ownership or bypass domain validation.
+
+### Canonical information
+
+Use one versioned definition for each public contract. Generated files identify their source and regeneration process. Resolve conflicting documentation by locating the authoritative schema, source module or policy, then update dependent material. Never make a visual preview the source of product truth.
+
+### Input discipline
+
+Treat external data as untrusted. Validate types, ranges, encodings, identifiers, paths, file sizes, record counts and required fields. Make defaults explicit. Reject ambiguous or malformed inputs before state changes, and include enough context in diagnostics to help repair them safely.
+
+### State and transaction model
+
+Separate proposed, accepted, executing, completed and failed states. A request accepted by an API is not proof that the remote operation completed. Give mutable state one owner, define its lifetime, and make retries idempotent where the domain permits.
+
+### Determinism and provenance
+
+Record the source revision, configuration, runtime, platform, relevant options and deterministic seed. Keep external or hardware-dependent observations labelled with their conditions. Preserve provenance for screenshots, generated files, manifests, test fixtures and release artifacts.
+
+### Failure handling
+
+Errors need stable identifiers, precise stage information and a safe recovery path. Preserve partial results and state whether a mutation occurred. Never suppress a failure, silently downgrade a required check or claim success based only on an intermediate response.
+
+### Security and least privilege
+
+Authorize state-changing actions explicitly. Keep inspection separate from mutation, use narrow permissions, validate every target and bound resource usage. Do not execute imported content as part of inspection. Redact secrets and treat hashes as byte identity rather than publisher attestation.
+
+### Performance and resource limits
+
+Use bounded memory, queue sizes, timeouts, retries and output. Measure actual workloads and name the platform. Avoid hidden background execution. Cache only data with explicit freshness rules, and make invalidation visible.
+
+### Testing and observability
+
+Test normal, empty, malformed, boundary, stale, repeated, interrupted and partially completed cases. Keep unit, integration, host and platform checks distinct. Structured diagnostics, audit records and test output should make the result reproducible without exposing secrets.
+
+### Compatibility and release
+
+Version public schemas, formats and ABI. Define migration and fallback behavior. Verify packaged contents, checksums and manifests after build. Claim portability, signing or production readiness only after their dedicated checks pass.
+
+### Documentation, accessibility and visual proof
+
+Document exact setup commands, versions, limitations and evidence links. Interactive surfaces need keyboard access, readable contrast and complete loading, empty, error and success states. A screenshot is a capture of a running product at a known revision; architecture diagrams and concept art are labelled separately.
+
+### Project flow
+
+collect pull-request state → verify required review and check evidence → evaluate fail-closed policy → prepare a reviewable merge queue → request the permitted action → reconcile the remote outcome. This path models responsibility and evidence; it does not claim that every optional stage is enabled in every build. Verify exact commands, targets, prerequisites and platform notes before treating a stage as available.
+
+### Operational checklist
+
+
+### Maintenance principle
+
+Keep each boundary explicit: identify its owner, validate its input, define its output and preserve evidence before the next stage begins. A successful earlier stage is never proof that a later stage completed.
+
+---
+
+> “审证而后合，知变而后定。”
+>
+> Verify the evidence before merging; reconcile reality before declaring the result.
