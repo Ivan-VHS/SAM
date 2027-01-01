@@ -47,6 +47,10 @@ S0 — инвентаризация → S1 — Reaper semantics/toolchain → S2
 **Зависимости:** SAM-001, SAM-002, RPR-004  
 **Приёмка:** producer and consumer contract identifiers are immutable/version-pinned; canonical exchange envelope and domain receipt are schema-validated; negative tests reject foreign producers, undeclared contracts, stale head SHAs and payload tampering; actuator request accepted is distinct from merge completed; runtime adapters remain unshipped until separately reviewed
 
+## Глобальное правило SVG
+
+Каждый SVG во всех репозиториях должен быть не менее 209920 байт (205 × 1024). Файл остаётся валидным, визуальный результат и доступность сохраняются; увеличивать размер бессмысленным padding запрещено. Проверку и критерии ведёт RPR-014 в каноническом реестре.
+
 ## Завершение
 
 verified требует реализации на точном commit, свежих обязательных checks и artifact/test evidence с SHA-256. Отсутствующие, пропущенные или устаревшие проверки не считаются PASS. Приоритеты, зависимости и статус меняются только в каноническом реестре Reaper.
