@@ -21,3 +21,9 @@ Only promote an artifact after C17 CTest and Zig conformance have both passed on
 ## Python-free bundle
 
 The HopeYouRise artifact inventory must reject Python source/runtime files and Python-only metadata. This restriction does not rewrite SAM's own orchestration implementation.
+
+## Runtime-expansion coverage
+
+The HopeYouRise CMake suite now adds `test_runtime_expansion` alongside the existing world, physics, replay, rollback, package, editor bridge and host tests. The new fixture exercises normalized input/motion commands, combat hit/block/clash/pushboxes, buffer-capacity atomicity, seeded AI choice, particle lifetime/overflow, camera framing/shake and scheduler cycle rejection.
+
+A delivery receipt must bind the test result to the exact source commit. Report a queued workflow as pending; only a completed successful CTest/ASan/UBSan run can be recorded as verified. Do not infer that all new subsystems pass merely because the files and CMake target exist.
