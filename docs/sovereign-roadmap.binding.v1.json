@@ -1,0 +1,105 @@
+{
+  "schema": "ivhs.sovereign-roadmap.binding.v1",
+  "roadmap_id": "ivhs.sovereign-roadmap",
+  "roadmap_version": "2027.1",
+  "canonical": {
+    "repository": "Ivan-VHS/Reaper",
+    "markdown": "SOVEREIGN-ROADMAP.md",
+    "machine_contract": "sovereign-roadmap.v1.json",
+    "url": "https://github.com/Ivan-VHS/Reaper/blob/main/sovereign-roadmap.v1.json"
+  },
+  "repository": {
+    "id": "sam",
+    "name": "SAM",
+    "full_name": "Ivan-VHS/SAM",
+    "role": "GitHub delivery control plane and guarded merge orchestration",
+    "focus": "PR eligibility, required-check evidence, conflict-aware merge queue, decision receipts and remote reconciliation.",
+    "first_work": "SAM-001"
+  },
+  "constraints": [
+    "Fail closed on missing, stale, skipped or unknown required checks.",
+    "Distinguish accepted auto-merge request from actual merged state.",
+    "Keep review and repository protection rules authoritative; never bypass them.",
+    "Use idempotent actions and hash-linked audit receipts."
+  ],
+  "phase_order": [
+    "S0",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "task_source": "canonical.tasks filtered by owner == repository.id",
+  "tasks": [
+    {
+      "id": "SAM-001",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Freeze fail-closed PR eligibility and required-check contracts",
+      "dependencies": [],
+      "acceptance": "stale/missing/skipped/unknown checks deny merge eligibility",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-002",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Implement idempotent decision receipts and remote status reconciliation",
+      "dependencies": [
+        "SAM-001"
+      ],
+      "acceptance": "request accepted vs merged distinguished; retries produce no duplicate decisions",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-003",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Plan conflict-aware merge queue with repository-order dependencies",
+      "dependencies": [
+        "SAM-001"
+      ],
+      "acceptance": "deterministic queue ordering and dependency/conflict test matrix",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-004",
+      "owner": "sam",
+      "phase": "S6",
+      "title": "Integrate guarded auto-merge only after all policy gates",
+      "dependencies": [
+        "SAM-002",
+        "SAM-003",
+        "RPR-005"
+      ],
+      "acceptance": "protected-branch, approval, CI and audit enforcement; no bypass path",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    }
+  ]
+}
