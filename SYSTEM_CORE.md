@@ -8,7 +8,7 @@ This repository is organized as a domain-owned modular monolith. The composition
 
 ## Composition root
 
-`composition` is the sole declared composition entrypoint. Every subsystem must be reachable through its dependency graph; cyclic dependencies are rejected.
+`composition` is the sole declared composition entrypoint. The former universal two-by-100 engineering/release checklist has been retired; SAM's obligations are defined only by its own merge-admission, actuator and delivery-evidence modules. Every subsystem must be reachable through its dependency graph; cyclic dependencies are rejected.
 
 ## Owned subsystems
 
