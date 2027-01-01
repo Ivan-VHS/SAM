@@ -1,0 +1,46 @@
+name: Reaper mandatory source admission
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.ptl"
+      - "**/*.opl"
+      - "**/*.ka"
+      - "**/*.gdr"
+      - "**/*.most"
+      - "**/*.most-uk"
+      - ".reaper/source-admission.v1.json"
+      - ".github/workflows/reaper-source-admission.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.ptl"
+      - "**/*.opl"
+      - "**/*.ka"
+      - "**/*.gdr"
+      - "**/*.most"
+      - "**/*.most-uk"
+      - ".reaper/source-admission.v1.json"
+      - ".github/workflows/reaper-source-admission.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reaper-source-admission-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-admission:
+    name: Reaper source gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Admit every registered source through Reaper
+        uses: Ivan-VHS/Reaper/.github/actions/source-admission@feature/required-source-admission-v1
+        with:
+          reaper-ref: feature/required-source-admission-v1
