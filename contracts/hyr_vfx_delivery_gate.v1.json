@@ -1,0 +1,45 @@
+{
+  "contract": "sam.hyr_vfx_delivery_gate",
+  "version": 1,
+  "task": "2027-01-01-hyr-next-gen-vfx-open-systems",
+  "policy": {
+    "fail_closed_on_missing_evidence": true,
+    "force_push": false,
+    "merge_without_required_checks": false,
+    "auto_merge_before_review": false,
+    "draft_pull_request_eligible": false
+  },
+  "required_evidence": [
+    {
+      "id": "native-cmake-build",
+      "source": "HopeYouRise engine CMake build",
+      "expected": "success"
+    },
+    {
+      "id": "native-ctest",
+      "source": "HopeYouRise CTest suite including test_hyr_vfx and test_editor_bridge",
+      "expected": "all-tests-pass"
+    },
+    {
+      "id": "studio-dotnet-build",
+      "source": "HopeYouRise Studio .NET build",
+      "expected": "success"
+    },
+    {
+      "id": "reaper-policy-check",
+      "source": "Reaper Hyr VFX policy adapter check",
+      "expected": "success"
+    },
+    {
+      "id": "preset-schema-validation",
+      "source": "VFX preset JSON schema and example",
+      "expected": "valid"
+    }
+  ],
+  "reconciliation": {
+    "accepted_request_is_not_a_merge": true,
+    "merged_state_must_be_read_from_github": true,
+    "record_commit_sha_and_check_run_ids": true
+  },
+  "note": "These are required evidence identifiers for the portfolio integration. They are not asserted to be existing GitHub status-context names; bind them to actual workflow jobs before enabling auto-merge."
+}
