@@ -54,3 +54,8 @@ reaper reaper/tests/portfolio_adoption_v1_tests.rpr
 ```
 
 A passing profile test proves the repository's Reaper-first policy is present and internally consistent. It does not, by itself, prove that every legacy implementation or host dependency has already been removed.
+
+
+## Mandatory foreign-language execution
+
+The default-deny execution authority is defined by [Reaper-mandated execution authority v1](REAPER_MANDATORY_EXECUTION_V1.md) and enforced by its Reaper source contract and CI workflow. Do not enable a foreign runtime until its Reaper dispatcher, adapter, semantic and resource gates pass.
