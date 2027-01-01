@@ -34,8 +34,8 @@ Collect PR state → verify required evidence → evaluate policy → plan queue
 ## Quick start
 
 ```sh
-python sam.py
-python sam.py --help
+reaper reaper/application_core.rpr
+reaper cmd/mq-orchestrator/console_shell.rpr
 ```
 
 Run repository-level audit targets:
