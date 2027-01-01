@@ -26,14 +26,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: a05906175a9a77db6b6a66b90afa0aff934e4fc8
+          ref: 21bc1c236ae5ad9634f34e962d9b79d6d75f2516
           path: .reaper-toolchain
       - name: Set up compatibility host for Reaper source
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install Reaper toolchain
-        run: python -m pip install .reaper-toolchain
+        run: python -m pip install ./.reaper-toolchain
       - name: Check repository profile
         run: reaper --check brand/visual_authority_2027.rpr
       - name: Execute repository profile
