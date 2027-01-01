@@ -1,0 +1,30 @@
+name: media-generation-quality
+
+on:
+  pull_request:
+    paths:
+      - "media_generation/**"
+      - "tests/test_media_generation*.py"
+      - ".github/workflows/media-generation-quality.yml"
+  push:
+    paths:
+      - "media_generation/**"
+      - "tests/test_media_generation*.py"
+      - ".github/workflows/media-generation-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run media-generation tests
+        run: python -m unittest discover -s tests -p 'test_media_generation*.py' -v
+      - name: Validate project profile
+        run: python media_generation/quality_gate.py

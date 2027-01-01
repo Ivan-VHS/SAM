@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "project": "SAM",
+  "creative_focus": "Create clear release-ready visual explainers and media evidence records for GitHub pull requests, merge queues, CI and delivery governance without fabricating status, test results or approvals.",
+  "modalities": {
+    "image": {
+      "min_long_edge_px": 1280,
+      "preferred_formats": [
+        "png",
+        "svg"
+      ],
+      "preferred_quality": "high for reports and diagrams",
+      "alpha_policy": "preserve transparent overlays"
+    },
+    "gif": {
+      "min_frames": 8,
+      "max_frames": 16,
+      "min_short_edge_px": 480,
+      "frame_duration_ms": 100,
+      "loop_policy": "short focused UI demonstration loops"
+    },
+    "video": {
+      "min_width_px": 1920,
+      "min_height_px": 1080,
+      "min_fps": 30,
+      "preferred_video_codecs": [
+        "h264",
+        "prores"
+      ],
+      "require_audio": false,
+      "inspect_with": "ffprobe"
+    },
+    "audio": {
+      "min_sample_rate_hz": 48000,
+      "min_channels": 2,
+      "min_bit_depth": 24,
+      "preferred_format": "wav",
+      "peak_ceiling_dbfs": -1,
+      "scope": "optional narration and instrumental background only"
+    }
+  },
+  "provider_capabilities": {
+    "image": "GPT Image 2.6 is suitable for illustrative release diagrams and report visuals; status tables must be generated from real source records.",
+    "gif": "GPT Image 2.6 supports up to 16 GIF frames for UI explainers; use captured screens for real behavior.",
+    "video": "Sora Web/App and API were discontinued in 2026; use an approved local or external renderer.",
+    "audio": "ChatGPT Work sound generation is interactive, not a public API; instrumentals, effects, ambience and speech are supported."
+  },
+  "modality_directions": {
+    "image": "Distinguish actual state, planned state and illustration. Never render fabricated green checks, PR numbers, approvals, CI runs or merge results.",
+    "gif": "Demonstrate workflows with test repository data, and label mock states as illustrative. Do not imply successful merge by animation alone.",
+    "video": "Capture real CI/PR state with timestamps and source links. Redact tokens and private data. Keep the workflow sequence faithful to policy.",
+    "audio": "Use optional short narration or calm instrumental backing; do not obscure spoken release or incident information."
+  },
+  "project_guardrails": [
+    "SAM decisions require fresh remote evidence and explicit reconciliation; visuals never substitute for GitHub state.",
+    "Generated media cannot assert a PR passed, a merge completed or a policy gate succeeded unless verified source records say so.",
+    "Never render secrets, tokens, private repository content or personal data into media."
+  ],
+  "privacy": {
+    "default": "local-first",
+    "upload": "redact private content and authorize explicitly",
+    "secrets": "never include credentials in prompts, manifests or media"
+  }
+}
