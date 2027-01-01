@@ -1,0 +1,51 @@
+{
+  "schema": "ivhs.chatgpt-motion-profile.v1",
+  "profile_version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "product_role": "github_delivery_workflow_visualizer",
+  "purpose": "Create accurate motion explainers of pull-request evidence, merge queues, policy evaluation and remote reconciliation.",
+  "handoff": {
+    "generation_surface": "ChatGPT user interface",
+    "invocation": "manual_copy_paste_and_manual_download",
+    "direct_chatgpt_api_assumed": false,
+    "credentials": "none stored in repository"
+  },
+  "motion_outputs": {
+    "gif": "small status, review and queue loops (4–8 seconds)",
+    "video": "end-to-end delivery explainers (20–60 seconds)"
+  },
+  "visual_direction": {
+    "style": "technical delivery control center, clear state transitions, precise graph and queue visualization",
+    "palette": [
+      "graphite",
+      "white",
+      "signal yellow"
+    ],
+    "continuity_invariants": [
+      "Use actual PR/CI/review evidence and timestamped remote state for any concrete status shown.",
+      "Separate pending, approved, eligible, auto-merge requested and actually merged states.",
+      "A merge request accepted by GitHub is not proof the PR is merged; remote state must be reconciled.",
+      "Never show bypassing required reviews, branch protection or checks."
+    ],
+    "exclusions": [
+      "fake PR numbers or usernames",
+      "fabricated passing checks",
+      "fake merged status",
+      "branch protection bypass",
+      "invented merge queue outcome",
+      "secret tokens or private repository data"
+    ]
+  },
+  "quality_gates": [
+    "current_source_reference",
+    "truthful_product_or_instructional_state",
+    "consistent_identity_and_layout",
+    "temporal_coherence",
+    "legible_labels_and_action",
+    "safety_and_provenance_review"
+  ],
+  "integration": {
+    "prompt_pack": "prompts/CHATGPT_GIF_VIDEO_PROMPTS.md",
+    "workflow": "docs/CHATGPT_GIF_VIDEO_WORKFLOW.md"
+  }
+}
