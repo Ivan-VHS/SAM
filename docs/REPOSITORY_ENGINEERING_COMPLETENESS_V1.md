@@ -93,6 +93,7 @@ Small tools belong in the existing `tools/` or `scripts/` areas. Each tool must 
 The following workflows are the current project-owned checks. Their presence is structurally verified; their latest run result must be checked in GitHub Actions for the branch or commit being accepted.
 
 ### Verification
+- [`.github/workflows/continuity-doctrine.yml`](../.github/workflows/continuity-doctrine.yml)
 - [`.github/workflows/polyglot-contracts.yml`](../.github/workflows/polyglot-contracts.yml)
 - [`.github/workflows/reusable-ecosystem-contract.yml`](../.github/workflows/reusable-ecosystem-contract.yml)
 - [`.github/workflows/sam-ecosystem.yml`](../.github/workflows/sam-ecosystem.yml)

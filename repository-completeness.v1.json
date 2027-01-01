@@ -32,6 +32,7 @@
   ],
   "workflow_contracts": {
     "verification": [
+      ".github/workflows/continuity-doctrine.yml",
       ".github/workflows/polyglot-contracts.yml",
       ".github/workflows/reusable-ecosystem-contract.yml",
       ".github/workflows/sam-ecosystem.yml",
