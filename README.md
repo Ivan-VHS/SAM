@@ -4,6 +4,9 @@
 
 [English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+<p align="center"><img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%"></p>
+<p align="center"><sub>Visual identity preview — not a live operational dashboard.</sub></p>
+
 SAM brings a local Control Center and CLI onto one shared policy, queue-planning, audit, and reconciliation core. It evaluates whether a pull request has the required evidence, records the decision, and checks the remote GitHub state after an action. The goal is predictable delivery with an auditable trail—not a shortcut around repository rules.
 
 ## Delivery capabilities
