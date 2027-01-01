@@ -2,11 +2,12 @@
   "schema_version": 1,
   "task_id": "2027-01-01-portfolio-roadmap-auto-realization",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Define the delivery-control roadmap covering exact-head evidence collection, idempotent decision receipts, dependency-aware merge queues, authorized PR actions and post-action reconciliation.",
+  "contribution": "Define the delivery-control roadmap covering exact-head evidence collection, idempotent decision receipts, dependency-aware merge queues, authorized PR actions and post-action reconciliation. Add a machine-readable role-specific evidence contract with validation constraints.",
   "deliverables": [
     "docs/PORTFOLIO_ROADMAP_2027.md",
+    "portfolio-integration-contract.v1.schema.json",
     ".portfolio/task.json"
   ],
-  "evidence": "Roadmap committed on feat/portfolio-roadmap-auto-realization-2027-01-01 at 0c00fcbbf4bfe6a1bceb63a85e5bb492b9f0386da145e31ee23986d7c3d76da6. The task record is part of the same branch; local CI and remote main/global portfolio verification remain pending.",
+  "evidence": "Roadmap, local task record and role-specific portfolio evidence schema are committed on feat/portfolio-roadmap-auto-realization-2027-01-01. Repository CI and remote main/global portfolio verification remain pending.",
   "status": "implemented"
 }
