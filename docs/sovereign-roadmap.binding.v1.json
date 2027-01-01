@@ -133,5 +133,15 @@
     "path": "sovereign-roadmap.v1.json",
     "blob_sha": "c34b5f187a8f27f731089bf490698934e52e8b80",
     "branch": "governance/sovereign-roadmap-2027-01-01"
+  },
+  "portfolio_policies": {
+    "svg": {
+      "minimum_bytes": 209920,
+      "minimum_kib": 205,
+      "all_repositories": true,
+      "require_well_formed_xml": true,
+      "preserve_rendering_and_accessibility": true,
+      "forbid_meaningless_padding": true
+    }
   }
 }
