@@ -2,9 +2,10 @@
   "schema_version": 1,
   "task_id": "2027-01-01-hyr-zig-native-profile",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Add a guarded CI delivery gate recording exact Zig version, commit, commands and workflow outcome; release promotion requires C17 and Zig checks together.",
+  "contribution": "Bind the HopeYouRise C17 editor ABI, C# / Avalonia build, native tests and artifact receipts to the exact commit SHA; block promotion while any check is pending, failed or stale.",
   "deliverables": [
-    "docs/engineering/HYR_ZIG_CI_DELIVERY_GATE_V1.md"
+    "docs/engineering/HYR_ZIG_CI_DELIVERY_GATE_V1.md",
+    "docs/engineering/HYR_EDITOR_DELIVERY_GATE_V1.md"
   ],
   "evidence": "GitHub commit da1a625806d80d85e551572e5683923b856e7fc56c0beb3ae3c286067dab65ec adds docs/engineering/HYR_ZIG_CI_DELIVERY_GATE_V1.md on the repository default branch. The local portfolio contribution is recorded; cross-repository Zig CI and final package verification remain pending.",
   "status": "implemented"
