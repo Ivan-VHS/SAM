@@ -1,0 +1,33 @@
+# Executable Reaper mandatory-execution gate tests for Ivan-VHS/SAM.
+import "../mandatory_execution_policy_v1.rpr" as policy
+
+make profile := policy["mandatory_execution_profile_v1"]()
+assert(profile["schema"] == "ivan-vhs.reaper-mandatory-execution.v1", "schema mismatch")
+assert(profile["repository"] == "Ivan-VHS/SAM", "repository identity mismatch")
+assert(profile["canonical_language"] == "Reaper", "Reaper must own execution admission")
+assert(profile["foreign_execution_authority"] == "REAPER_DISPATCH_ONLY", "foreign execution must be Reaper-dispatched")
+assert(profile["direct_foreign_launch"] == "DENY", "direct foreign launch must be denied")
+assert(profile["foreign_adapters_enabled_by_default"] == false, "foreign adapters must default to disabled")
+assert(profile["unqualified_dispatch"] == "DENY", "unqualified dispatch must be denied")
+assert(profile["runtime_dispatch_status"] == "NOT_QUALIFIED; KEEP_FOREIGN_EXECUTION_BLOCKED", "do not claim an unqualified runtime")
+assert(len(profile["acceptance_gates"]) >= 8, "mandatory execution gates are incomplete")
+
+assert(policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, true, true, true, true, true, true), "complete Reaper evidence must admit")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](false, true, true, true, true, true, true, true, true, true), "missing dispatcher must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, false, true, true, true, true, true, true, true, true), "missing frontend must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, false, true, true, true, true, true, true, true), "missing semantic bridge must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, false, true, true, true, true, true, true), "unverified IR must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, false, true, true, true, true, true), "missing backend must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, true, false, true, true, true, true), "missing source maps must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, true, true, false, true, true, true), "failed conformance must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, true, true, true, false, true, true), "missing capability must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, true, true, true, true, false, true), "unbounded execution must deny")
+assert(not policy["foreign_source_dispatch_is_allowed_v1"](true, true, true, true, true, true, true, true, true, false), "missing operator approval must deny")
+
+assert(policy["native_boundary_dispatch_is_allowed_v1"](true, true, true, true, true, true), "qualified native boundary must pass through Reaper admission")
+assert(not policy["native_boundary_dispatch_is_allowed_v1"](false, true, true, true, true, true), "native boundary without Reaper admission must deny")
+assert(not policy["native_boundary_dispatch_is_allowed_v1"](true, false, true, true, true, true), "unversioned native ABI must deny")
+assert(not policy["native_boundary_dispatch_is_allowed_v1"](true, true, true, true, false, true), "native boundary without capability must deny")
+assert(not policy["native_boundary_dispatch_is_allowed_v1"](true, true, true, true, true, false), "unbounded native call must deny")
+
+emit "SAM REAPER_MANDATORY_EXECUTION_V1: PASS"
