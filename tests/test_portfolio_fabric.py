@@ -143,6 +143,13 @@ class PortfolioFabricTests(unittest.TestCase):
         self.assertEqual(len(fleet["repositories"]), 13)
         self.assertTrue(all(item["task_dispatch_enabled"] for item in fleet["repositories"]))
 
+    def test_task_dispatch_cannot_be_disabled_even_when_auto_merge_is_deferred(self) -> None:
+        portfolio, fleet = valid_documents()
+        fleet["repositories"][-1]["enabled"] = False
+        fleet["repositories"][-1]["task_dispatch_enabled"] = False
+        errors = validate(portfolio, fleet)
+        self.assertTrue(any("task_dispatch_enabled must be true" in item for item in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
