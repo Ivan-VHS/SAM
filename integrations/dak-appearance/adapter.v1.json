@@ -1,0 +1,71 @@
+{
+  "contract": "dak.appearance.adapter.v1",
+  "version": 1,
+  "product": "DAK",
+  "consumer": {
+    "repository": "Ivan-VHS/SAM",
+    "role": "policy review, merge queue, evidence and governance dashboards",
+    "surfaces": [
+      "review.dashboard",
+      "policy.report",
+      "queue.surface",
+      "evidence.panel"
+    ]
+  },
+  "themes": [
+    {
+      "id": "signal-gold",
+      "mode": "dark",
+      "tokens": {
+        "canvas": "#0A0A0A",
+        "surface": "#1F1F1F",
+        "text": "#FFFFFF",
+        "muted": "#B5B5B5",
+        "border": "#4A4A4A",
+        "accent": "#FFE600",
+        "accentHover": "#E09F00",
+        "accentContrast": "#0A0A0A"
+      }
+    },
+    {
+      "id": "ivory",
+      "mode": "light",
+      "tokens": {
+        "canvas": "#FCFBF7",
+        "surface": "#FFFFFF",
+        "text": "#141414",
+        "muted": "#737373",
+        "border": "#D4D4D4",
+        "accent": "#A66A00",
+        "accentHover": "#8A5A00",
+        "accentContrast": "#FFFFFF"
+      }
+    },
+    {
+      "id": "blackline",
+      "mode": "dark",
+      "tokens": {
+        "canvas": "#101114",
+        "surface": "#202126",
+        "text": "#F0EEE8",
+        "muted": "#929198",
+        "border": "#34353B",
+        "accent": "#D7FF00",
+        "accentHover": "#B8DC00",
+        "accentContrast": "#101114"
+      }
+    }
+  ],
+  "activation": {
+    "status": "prepared-opt-in",
+    "stylesheet": "theme.css",
+    "root_attribute": "data-dak-theme",
+    "instruction": "Import theme.css into the owning UI and set data-dak-theme on the view root; adapter is inert before opt-in."
+  },
+  "constraints": {
+    "min_touch_target_px": 44,
+    "focus_visible": true,
+    "reduced_motion": true,
+    "guard": "Does not grant repository permissions, execute merge actions or alter governance policy."
+  }
+}
