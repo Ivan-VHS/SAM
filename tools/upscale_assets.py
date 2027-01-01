@@ -43,8 +43,50 @@ def load_profile() -> dict[str, Any]:
         data = json.loads(profile_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise UpscaleError(f"cannot read the Upscale Fabric profile: {exc}") from exc
-    if data.get("schema") != "vhs.upscaling.profile.v1":
+    if not isinstance(data, dict) or data.get("schema") != "vhs.upscaling.profile.v1":
         raise UpscaleError("unsupported or missing upscaling profile schema")
+
+    required_text = ("profile_id", "project", "purpose", "integration",
+                     "entrypoint", "default_method", "source_policy", "output_policy")
+    if any(not isinstance(data.get(key), str) or not data[key].strip()
+           for key in required_text):
+        raise UpscaleError("profile is missing a required non-empty text field")
+    if data["source_policy"] != "read-only":
+        raise UpscaleError("profile must keep source assets read-only")
+
+    def bounded_number(key: str, minimum: float, maximum: float) -> float:
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise UpscaleError(f"profile field {key} must be numeric")
+        number = float(value)
+        if not math.isfinite(number) or not minimum < number <= maximum:
+            raise UpscaleError(f"profile field {key} is outside its allowed range")
+        return number
+
+    bounded_number("default_scale", 1.0, 8.0)
+    bounded_number("max_scale", 1.0, 8.0)
+    if data["default_scale"] > data["max_scale"]:
+        raise UpscaleError("profile default_scale cannot exceed max_scale")
+    for key, ceiling in (("max_dimension", 32768), ("max_output_pixels", 100_000_000)):
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= ceiling:
+            raise UpscaleError(f"profile field {key} must be an integer between 1 and {ceiling}")
+
+    methods = data.get("supported_methods")
+    if (not isinstance(methods, list) or not methods or
+            any(not isinstance(value, str) or value not in RESAMPLERS for value in methods) or
+            len(set(methods)) != len(methods) or data["default_method"] not in methods):
+        raise UpscaleError("profile supported_methods/default_method is invalid")
+    formats = data.get("supported_formats")
+    known_formats = {suffix.lstrip(".") for suffix in FORMATS}
+    if (not isinstance(formats, list) or not formats or
+            any(not isinstance(value, str) or value not in known_formats for value in formats)):
+        raise UpscaleError("profile supported_formats is invalid")
+    targets = data.get("targets")
+    if not isinstance(targets, list) or not targets or any(
+        not isinstance(value, str) or not value.strip() for value in targets
+    ):
+        raise UpscaleError("profile targets must be a non-empty list of descriptions")
     return data
 
 
