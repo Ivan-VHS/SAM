@@ -54,9 +54,16 @@ SAM does not bypass branch protection, required reviews or status checks. An acc
 - [Architecture](ARCHITECTURE.md)
 - [Merge-gate contract](contracts/merge_gate.v1.json)
 - [Control Center](control-center/)
-- [CLI entry point](sam.py)
+- [Reaper application core](reaper/application_core.rpr)\n- [Reaper command shell](cmd/mq-orchestrator/console_shell.rpr)
 - [133 productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md)
 - [Capability Forge catalogue](docs/CAPABILITY_FORGE_6448.md)
+
+
+Reaper decides whether an operation is admissible; the host adapter performs remote GitHub effects and must reconcile the actual remote state.
+
+## Reaper-first architecture
+
+Reaper (`.rpr`) is the canonical language for this repository's application logic, domain rules, workflow orchestration, validation, tests and developer tools. Native components are retained only for the documented platform, ABI, hardware, rendering, media or real-time boundaries. Python is not an accepted target dependency for shipped runtime or first-party tooling; remaining legacy paths are migration work and must be replaced behavior-first with parity evidence. See [Reaper-first architecture](docs/REAPER_FIRST_ARCHITECTURE_V1.md).
 
 ## Maintainer
 
