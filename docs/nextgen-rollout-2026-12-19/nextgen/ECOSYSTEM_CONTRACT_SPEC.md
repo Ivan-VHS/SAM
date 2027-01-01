@@ -1,4 +1,6 @@
-# SAM — NextGen roadmap
+> **Authority:** This is a subordinate protocol specification for contract exchange and evidence receipts, not an independent rollout roadmap. Portfolio priority and delivery status are controlled by SAM-001 through SAM-005 in the [sovereign roadmap](../../../SOVEREIGN-ROADMAP.md). Its own text explicitly requires runtime adapters to be treated as unshipped until implemented and reviewed.
+
+# SAM — NextGen Ecosystem Contract and Receipt Specification
 
 **Repository:** Ivan-VHS/SAM  
 **Domain:** Policy-first pull-request eligibility, merge queue planning and GitHub auto-merge actuation  

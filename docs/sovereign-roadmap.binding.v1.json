@@ -1,0 +1,169 @@
+{
+  "schema": "ivhs.sovereign-roadmap.binding.v1",
+  "roadmap_id": "ivhs.sovereign-roadmap",
+  "roadmap_version": "2027.1",
+  "canonical": {
+    "repository": "Ivan-VHS/Reaper",
+    "markdown": "SOVEREIGN-ROADMAP.md",
+    "machine_contract": "sovereign-roadmap.v1.json",
+    "url": "https://github.com/Ivan-VHS/Reaper/blob/main/sovereign-roadmap.v1.json"
+  },
+  "repository": {
+    "id": "sam",
+    "name": "SAM",
+    "full_name": "Ivan-VHS/SAM",
+    "role": "GitHub delivery control plane and guarded merge orchestration",
+    "focus": "PR eligibility, required-check evidence, conflict-aware merge queue, decision receipts and remote reconciliation.",
+    "first_work": "SAM-001",
+    "task_ids": [
+      "SAM-001",
+      "SAM-002",
+      "SAM-003",
+      "SAM-004",
+      "SAM-005",
+      "SAM-006"
+    ]
+  },
+  "constraints": [
+    "Fail closed on missing, stale, skipped or unknown required checks.",
+    "Distinguish accepted auto-merge request from actual merged state.",
+    "Keep review and repository protection rules authoritative; never bypass them.",
+    "Use idempotent actions and hash-linked audit receipts."
+  ],
+  "phase_order": [
+    "S0",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "task_source": "canonical.tasks filtered by owner == repository.id",
+  "tasks": [
+    {
+      "id": "SAM-001",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Freeze fail-closed PR eligibility and required-check contracts",
+      "dependencies": [],
+      "acceptance": "stale/missing/skipped/unknown checks deny merge eligibility",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-002",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Implement idempotent decision receipts and remote status reconciliation",
+      "dependencies": [
+        "SAM-001"
+      ],
+      "acceptance": "request accepted vs merged distinguished; retries produce no duplicate decisions",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-003",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Plan conflict-aware merge queue with repository-order dependencies",
+      "dependencies": [
+        "SAM-001"
+      ],
+      "acceptance": "deterministic queue ordering and dependency/conflict test matrix",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-004",
+      "owner": "sam",
+      "phase": "S6",
+      "title": "Integrate guarded auto-merge only after all policy gates",
+      "dependencies": [
+        "SAM-002",
+        "SAM-003",
+        "RPR-005"
+      ],
+      "acceptance": "protected-branch, approval, CI and audit enforcement; no bypass path",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "SAM-005",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Verify versioned ecosystem contract exchange, domain receipts and actuator evidence",
+      "dependencies": [
+        "SAM-001",
+        "SAM-002",
+        "RPR-004"
+      ],
+      "acceptance": "producer and consumer contract identifiers are immutable/version-pinned; canonical exchange envelope and domain receipt are schema-validated; negative tests reject foreign producers, undeclared contracts, stale head SHAs and payload tampering; actuator request accepted is distinct from merge completed; runtime adapters remain unshipped until separately reviewed",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "high"
+    },
+    {
+      "id": "SAM-006",
+      "owner": "sam",
+      "phase": "S2",
+      "title": "Enforce and complete the portfolio SVG asset floor in SAM",
+      "dependencies": [
+        "RPR-014"
+      ],
+      "acceptance": "Baseline audit: 12 SVG files, 0 below 209920 bytes as of 2027-01-01. all 12 SVG files remain above the floor and pass XML/render/accessibility checks; CI prevents new undersized files. No meaningless padding, invalid XML or visual/functional regressions.",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "low"
+    }
+  ],
+  "generated_from": {
+    "repository": "Ivan-VHS/Reaper",
+    "path": "sovereign-roadmap.v1.json",
+    "blob_sha": "fd95fe6060b0b294b42e82d220b257b1d670580a",
+    "branch": "governance/sovereign-roadmap-2027-01-01"
+  },
+  "portfolio_policies": {
+    "svg": {
+      "minimum_bytes": 209920,
+      "minimum_kib": 205,
+      "all_repositories": true,
+      "require_well_formed_xml": true,
+      "preserve_rendering_and_accessibility": true,
+      "forbid_meaningless_padding": true,
+      "baseline": {
+        "total_svg": 12,
+        "below_floor": 0
+      }
+    }
+  }
+}
