@@ -1,0 +1,12 @@
+# Converted from C#: Ecosystem.Contracts/LoopModifiers.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public readonly record struct LoopModifiers(
+    # cs: float SpeedScale,
+    # cs: float WindowScale,
+    # cs: bool InvertPolarity,
+    # cs: bool ReverseDirection,
+    # cs: bool BlindPulse
+# cs: );

@@ -1,0 +1,51 @@
+# Converted from JavaScript Module: ui/policy.mjs
+# Target language: Reaper (.rpr)
+
+make BLOCKING_LABELS := new Set([
+  # mjs: "do-not-merge",
+  # mjs: "wip",
+  # mjs: "hold",
+  # mjs: "security-review-pending",
+# mjs: ]);
+
+make CONVENTIONAL_KINDS := new Set([
+  # mjs: "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert",
+# mjs: ]);
+
+craft isConventionalTitle(title) {
+  # mjs: if (typeof title !== "string" || !title || title.trim() !== title) return false;
+
+  make colon := title.indexOf(":")
+  # mjs: if (colon < 1 || !title.slice(colon + 1).trim()) return false;
+
+  vary header := title.slice(0, colon)
+  # mjs: if (header.endsWith("!")) header = header.slice(0, -1);
+
+  make open := header.indexOf("(")
+  # mjs: if (open >= 0) {
+    # mjs: if (!header.endsWith(")") || open === 0 || open === header.length - 2) return false;
+    # mjs: header = header.slice(0, open);
+  }
+
+  yield CONVENTIONAL_KINDS.has(header)
+}
+
+craft evaluateCanQueue(pr) {
+  # mjs: if (!pr || typeof pr !== "object") return { allowed: false, reason: "invalid_context" };
+  # mjs: if (!pr.open) return { allowed: false, reason: "not_open" };
+  # mjs: if (pr.draft) return { allowed: false, reason: "draft" };
+  # mjs: if (!pr.checksPresent) return { allowed: false, reason: "missing_checks" };
+  # mjs: if (!pr.ciGreen) return { allowed: false, reason: "checks_not_green" };
+  # mjs: if (!pr.threadsResolved) return { allowed: false, reason: "threads_unresolved" };
+  # mjs: if (Number(pr.approvals) < Math.max(1, Number(pr.requiredApprovals) || 0)) {
+    yield { allowed: false, reason: "approval_required" }
+  }
+  # mjs: if (!pr.autoMergeIntent) return { allowed: false, reason: "missing_intent" };
+  # mjs: if (Array.isArray(pr.labels) && pr.labels.some(label =>
+    # mjs: BLOCKING_LABELS.has(String(label).toLowerCase())
+  # mjs: )) {
+    yield { allowed: false, reason: "blocking_label" }
+  }
+  # mjs: if (!isConventionalTitle(pr.title)) return { allowed: false, reason: "invalid_title" };
+  yield { allowed: true, reason: "eligible" }
+}

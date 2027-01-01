@@ -1,0 +1,107 @@
+# Converted from C#: src/csharp/MergeQueueGate.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System;
+# cs: using System.Collections.Generic;
+# cs: using System.Linq;
+
+# cs: namespace Sam.Policy;
+
+# cs: public enum PrState { Draft, OpenReview, QueuedLocked, Merged, Released, Closed }
+# cs: public enum RiskTier { Tier0ZeroRisk, Tier1LowRisk, Tier2MediumRisk, Tier3HighRisk }
+
+# cs: public sealed record PullRequestContext(
+    # cs: string Id,
+    # cs: PrState State,
+    # cs: string ConventionalTitle,
+    # cs: bool ChecksPresent,
+    # cs: bool CiGreen,
+    # cs: int Approvals,
+    # cs: int RequiredApprovals,
+    # cs: bool AllThreadsResolved,
+    # cs: bool HasAutoMergeIntent,
+    # cs: IReadOnlyCollection<string> Labels,
+    # cs: IReadOnlyCollection<string> ChangedPaths
+# cs: );
+
+# cs: public sealed record RepositoryPermissionPolicy(
+    # cs: bool AutoMergeEnabled,
+    # cs: bool ForcePushEnabled,
+    # cs: IReadOnlyCollection<string> AllowedMergeMethods
+# cs: );
+
+# cs: public sealed record GateDecision(bool Allowed, string Reason, RiskTier Risk);
+
+# cs: public static class MergeQueueGate
+# cs: {
+    # cs: private static readonly HashSet<string> BlockingLabels = new(StringComparer.OrdinalIgnoreCase)
+    # cs: {
+        # cs: "do-not-merge", "wip", "hold", "security-review-pending"
+    }
+
+    # cs: private static readonly string[] ValidPrefixes =
+    # cs: {
+        # cs: "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert"
+    }
+
+    craft ClassifyRisk(changedPaths) {
+    # cs: {
+        vary paths := changedPaths.ToList()
+        # cs: if (paths.Any(p => p.StartsWith(".github/workflows/", StringComparison.OrdinalIgnoreCase)
+                      # cs: || p.Equals(".github/CODEOWNERS", StringComparison.OrdinalIgnoreCase)
+                      # cs: || p.Contains("/auth/", StringComparison.OrdinalIgnoreCase)
+                      # cs: || p.Contains("/billing/", StringComparison.OrdinalIgnoreCase)))
+            yield RiskTier.Tier3HighRisk
+
+        # cs: if (paths.Any(p => p.StartsWith("packages/", StringComparison.OrdinalIgnoreCase)
+                      # cs: || p.Contains("migrations/", StringComparison.OrdinalIgnoreCase)))
+            yield RiskTier.Tier2MediumRisk
+
+        # cs: if (paths.Count > 0 && paths.All(p => p.StartsWith("docs/", StringComparison.OrdinalIgnoreCase)
+                                           # cs: || p.Equals(".github/renovate.json", StringComparison.OrdinalIgnoreCase)))
+            yield RiskTier.Tier0ZeroRisk
+
+        yield RiskTier.Tier1LowRisk
+    }
+
+    craft EvaluateCanQueue(pr) {
+    # cs: {
+        vary risk := ClassifyRisk(pr.ChangedPaths)
+        # cs: if (pr.State != PrState.OpenReview) return new(false, "Invalid PR state", risk);
+        # cs: if (!pr.ChecksPresent) return new(false, "Required checks are missing", risk);
+        # cs: if (!pr.CiGreen) return new(false, "Required CI checks are not green", risk);
+        # cs: if (!pr.AllThreadsResolved) return new(false, "Unresolved review threads remain", risk);
+
+        vary minApprovals := Math.Max(1, pr.RequiredApprovals)
+        # cs: if (pr.Approvals < minApprovals) return new(false, $"Insufficient approvals: {pr.Approvals}/{minApprovals}", risk);
+        # cs: if (!pr.HasAutoMergeIntent) return new(false, "Missing auto-merge intent", risk);
+        # cs: if (pr.Labels.Any(label => BlockingLabels.Contains(label))) return new(false, "Blocked by label", risk);
+        # cs: if (!HasConventionalTitle(pr.ConventionalTitle)) return new(false, "Title violates Conventional Commits", risk);
+
+        yield new(true, $"Eligible ({risk})", risk)
+    }
+
+    craft CanUseRepositoryPermissions(policy, mergeMethod) {
+    # cs: {
+        yield policy.AutoMergeEnabled
+            # cs: && policy.AllowedMergeMethods.Contains(mergeMethod, StringComparer.OrdinalIgnoreCase);
+    }
+
+    craft HasConventionalTitle(title) {
+    # cs: {
+        # cs: if (string.IsNullOrWhiteSpace(title) || title != title.Trim()) return false;
+        vary colon := title.IndexOf(':')
+        # cs: if (colon <= 0 || colon == title.Length - 1 || string.IsNullOrWhiteSpace(title[(colon + 1)..])) return false;
+
+        vary header := title[..colon]
+        # cs: if (header.EndsWith('!')) header = header[..^1];
+        vary scopeStart := header.IndexOf('(')
+        # cs: if (scopeStart >= 0)
+        # cs: {
+            # cs: if (!header.EndsWith(')') || scopeStart == 0 || scopeStart == header.Length - 2) return false;
+            # cs: header = header[..scopeStart];
+        }
+        yield ValidPrefixes.Contains(header, StringComparer.OrdinalIgnoreCase)
+    }
+}
+}}}}

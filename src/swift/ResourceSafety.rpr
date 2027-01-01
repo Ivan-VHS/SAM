@@ -1,0 +1,423 @@
+# Converted from Swift: src/swift/ResourceSafety.swift
+# Target language: Reaper (.rpr)
+
+# swift: import Foundation
+
+# swift: public enum SafetyResourceKind: String { case file, memory, device, dma, library, process }
+# swift: public enum SafetyBorrowMode { case shared, exclusive }
+# swift: public enum SafetyOwnership { case value, borrowShared, borrowExclusive, move }
+# swift: public enum SafetyEffect: String, Hashable {
+    # swift: case consoleRead, consoleWrite, filesystemRead, filesystemWrite
+    # swift: case networkReceive, networkSend, processSpawn, nativeInvoke
+    # swift: case deviceRead, deviceWrite, memoryAllocate, memoryRelease
+}
+
+# swift: public struct ResourceSafetyError: Error, Equatable {
+    # swift: public let code: String
+    # swift: public init(_ code: String) { self.code = code }
+}
+
+# swift: private final class ResourceState<Value> {
+    vary lock := NSRecursiveLock()
+    # swift: var value: Value
+    # swift: let kind: SafetyResourceKind
+    # swift: let rights: Set<String>
+    vary generation := 1
+    # swift: var ownerID: UInt64
+    vary active := true
+    vary nextLease := 1
+    vary leases := [:]
+
+    # swift: init(_ value: Value, kind: SafetyResourceKind, rights: Set<String>, ownerID: UInt64) {
+        # swift: self.value = value
+        # swift: self.kind = kind
+        # swift: self.rights = rights
+        # swift: self.ownerID = ownerID
+    }
+}
+
+# swift: private enum OwnerSequence {
+    # swift: static let lock = NSLock()
+    # swift: static var value: UInt64 = 1
+    craft next() {
+        # swift: lock.lock(); defer { lock.unlock() }
+        # swift: guard value < UInt64.max else { throw ResourceSafetyError("identity-exhausted") }
+        vary result := value
+        # swift: value += 1
+        yield result
+    }
+}
+
+# swift: public protocol LinearOwnerBox: AnyObject {
+    craft canMove() {
+    craft canBorrow(_) {
+    craft moveBoxed() {
+    craft borrowBoxed(_) {
+}
+
+# swift: public final class ResourceOwner<Value>: LinearOwnerBox {
+    # swift: private let state: ResourceState<Value>
+    # swift: private let generation: UInt64
+    # swift: private let ownerID: UInt64
+    # swift: private var valid = true
+
+    # swift: private init(state: ResourceState<Value>, generation: UInt64, ownerID: UInt64) {
+        # swift: self.state = state
+        # swift: self.generation = generation
+        # swift: self.ownerID = ownerID
+    }
+
+    # swift: public static func create(
+        # swift: _ value: Value,
+        # swift: kind: SafetyResourceKind,
+        # swift: rights: Set<String>
+    # swift: ) throws -> ResourceOwner<Value> {
+        vary allowed := ["read", "write", "move", "release", "execute", "manage"]
+        # swift: guard !rights.isEmpty, rights.isSubset(of: allowed) else {
+            # swift: throw ResourceSafetyError("invalid-rights")
+        }
+        vary id := try OwnerSequence.next()
+        vary state := ResourceState(value, kind: kind, rights: rights, ownerID: id)
+        yield ResourceOwner(state: state, generation: 1, ownerID: id)
+    }
+
+    craft validate(_) {
+        # swift: guard valid, state.active, state.generation == generation, state.ownerID == ownerID else {
+            # swift: throw ResourceSafetyError("stale-owner")
+        }
+        # swift: if let right, !state.rights.contains(right) { throw ResourceSafetyError("permission-denied") }
+    }
+
+    # swift: public var resourceKind: SafetyResourceKind { state.kind }
+    # swift: public var currentGeneration: UInt64 { generation }
+
+    craft read() {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate("read")
+        # swift: if state.leases.values.contains(.exclusive) { throw ResourceSafetyError("borrow-conflict") }
+        yield state.value
+    }
+
+    craft write(_) {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate("write")
+        # swift: guard state.leases.isEmpty else { throw ResourceSafetyError("borrow-conflict") }
+        # swift: state.value = value
+    }
+
+    craft canMove() {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        yield valid && state.active && state.generation == generation &&
+            # swift: state.ownerID == ownerID && state.rights.contains("move") && state.leases.isEmpty
+    }
+
+    craft canBorrow(_) {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: guard valid && state.active && state.generation == generation && state.ownerID == ownerID else { return false }
+        # swift: if mode == .shared && !state.rights.contains("read") { return false }
+        # swift: if mode == .exclusive && !state.rights.contains("write") { return false }
+        # swift: if mode == .exclusive { return state.leases.isEmpty }
+        yield !state.leases.values.contains(.exclusive)
+    }
+
+    craft move() {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate("move")
+        # swift: guard state.leases.isEmpty else { throw ResourceSafetyError("borrow-conflict") }
+        vary id := try OwnerSequence.next()
+        # swift: state.ownerID = id
+        # swift: valid = false
+        yield ResourceOwner(state: state, generation: generation, ownerID: id)
+    }
+
+    craft moveBoxed() {
+
+    craft borrow(_) {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate(mode == .shared ? "read" : "write")
+        # swift: if mode == .exclusive ? !state.leases.isEmpty : state.leases.values.contains(.exclusive) {
+            # swift: throw ResourceSafetyError("borrow-conflict")
+        }
+        # swift: guard state.nextLease < UInt64.max else { throw ResourceSafetyError("lease-exhausted") }
+        vary id := state.nextLease
+        # swift: state.nextLease += 1
+        # swift: state.leases[id] = mode
+        yield BorrowLease(state: state, generation: generation, id: id, mode: mode)
+    }
+
+    craft borrowBoxed(_) {
+
+    craft release() {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate("release")
+        # swift: guard state.leases.isEmpty else { throw ResourceSafetyError("borrow-conflict") }
+        # swift: state.active = false
+        # swift: state.ownerID = 0
+        # swift: state.generation &+= 1
+        # swift: valid = false
+    }
+}
+
+# swift: public final class BorrowLease<Value>: AnyObject {
+    # swift: private let state: ResourceState<Value>
+    # swift: private let generation: UInt64
+    # swift: private let id: UInt64
+    # swift: public let mode: SafetyBorrowMode
+    # swift: private var active = true
+
+    # swift: fileprivate init(state: ResourceState<Value>, generation: UInt64, id: UInt64, mode: SafetyBorrowMode) {
+        # swift: self.state = state
+        # swift: self.generation = generation
+        # swift: self.id = id
+        # swift: self.mode = mode
+    }
+
+    craft validate() {
+        # swift: guard active, state.active, state.generation == generation, state.leases[id] == mode else {
+            # swift: throw ResourceSafetyError("stale-lease")
+        }
+    }
+
+    craft read() {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate()
+        yield state.value
+    }
+
+    craft write(_) {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate()
+        # swift: guard mode == .exclusive else { throw ResourceSafetyError("permission-denied") }
+        # swift: state.value = value
+    }
+
+    craft close() {
+        # swift: state.lock.lock(); defer { state.lock.unlock() }
+        # swift: try validate()
+        # swift: state.leases.removeValue(forKey: id)
+        # swift: active = false
+    }
+}
+
+# swift: public struct CapabilityRequest {
+    # swift: public let principal: String
+    # swift: public let resource: String
+    # swift: public let objectID: String
+    # swift: public let generation: UInt64
+    # swift: public let operation: SafetyEffect
+    # swift: public let range: Range<UInt64>
+}
+
+# swift: public struct CapabilityToken: Hashable { fileprivate let id: UUID }
+
+# swift: public final class HostCapabilityAuthority {
+    # swift: private struct Grant {
+        # swift: let request: CapabilityRequest
+        # swift: let expiresAt: UInt64
+        # swift: var remaining: UInt64
+    }
+    # swift: private let lock = NSRecursiveLock()
+    # swift: private var grants: [CapabilityToken: Grant] = [:]
+
+    # swift: public init() {}
+
+    craft issue(_, expiresAt, quota) {
+        # swift: guard !request.principal.isEmpty, !request.resource.isEmpty, !request.objectID.isEmpty,
+            # swift: request.generation > 0, !request.range.isEmpty, expiresAt > 0, quota > 0 else {
+            # swift: throw ResourceSafetyError("invalid-grant")
+        }
+        vary token := CapabilityToken(id: UUID())
+        # swift: lock.lock(); defer { lock.unlock() }
+        # swift: grants[token] = Grant(request: request, expiresAt: expiresAt, remaining: quota)
+        yield token
+    }
+
+    craft authorizeBatch(_, CapabilityRequest) {
+        # swift: lock.lock(); defer { lock.unlock() }
+        vary seen := Set<CapabilityToken>()
+        vary selected := []
+        # swift: for (token, request) in requests {
+            # swift: guard seen.insert(token).inserted else { throw ResourceSafetyError("duplicate-grant") }
+            # swift: guard let grant = grants[token] else { throw ResourceSafetyError("missing-grant") }
+            # swift: guard grant.expiresAt > now else { throw ResourceSafetyError("expired-grant") }
+            # swift: guard grant.request.principal == request.principal && grant.request.resource == request.resource else {
+                # swift: throw ResourceSafetyError("wrong-principal")
+            }
+            # swift: guard grant.request.objectID == request.objectID && grant.request.generation == request.generation else {
+                # swift: throw ResourceSafetyError("wrong-object")
+            }
+            # swift: guard grant.request.operation == request.operation else { throw ResourceSafetyError("wrong-operation") }
+            # swift: guard request.range.lowerBound >= grant.request.range.lowerBound &&
+                # swift: request.range.upperBound <= grant.request.range.upperBound && !request.range.isEmpty else {
+                # swift: throw ResourceSafetyError("out-of-range")
+            }
+            # swift: guard grant.remaining > 0 else { throw ResourceSafetyError("quota-exceeded") }
+            # swift: selected.append(token)
+        }
+        # swift: for token in selected { grants[token]!.remaining -= 1 }
+    }
+}
+
+# swift: public enum DynamicOwnership { case value, borrowShared, borrowExclusive, move }
+# swift: public struct DynamicParameter {
+    # swift: public let validate: (Any) -> Bool
+    # swift: public let ownership: DynamicOwnership
+    # swift: public init(ownership: DynamicOwnership, validate: @escaping (Any) -> Bool) {
+        # swift: self.ownership = ownership
+        # swift: self.validate = validate
+    }
+}
+
+# swift: public struct DynamicContext {
+    # swift: public let principal: String
+    # swift: public let resource: String
+    # swift: public let objectID: String
+    # swift: public let generation: UInt64
+    # swift: public let range: Range<UInt64>
+    # swift: public let now: UInt64
+}
+
+# swift: public struct DynamicCallContract {
+    # swift: public let signature: String
+    # swift: public let parameters: [DynamicParameter]
+    # swift: public let effects: [SafetyEffect]
+    # swift: public let validateResult: (Any) -> Bool
+    # swift: public let implementation: ([Any]) throws -> Any
+}
+
+# swift: public final class DynamicCallRegistry {
+    # swift: private let lock = NSRecursiveLock()
+    # swift: private var entries: [String: DynamicCallContract] = [:]
+
+    # swift: public init() {}
+
+    craft register(_, contract) {
+        # swift: lock.lock(); defer { lock.unlock() }
+        # swift: guard !name.isEmpty, !contract.signature.isEmpty, entries[name] == nil,
+            # swift: Set(contract.effects).count == contract.effects.count else {
+            # swift: throw ResourceSafetyError("invalid-registration")
+        }
+        # swift: entries[name] = contract
+    }
+
+    # swift: public func dispatch(
+        # swift: _ name: String,
+        # swift: signature: String,
+        # swift: args: [Any],
+        # swift: authority: HostCapabilityAuthority,
+        # swift: grants: [SafetyEffect: CapabilityToken],
+        # swift: context: DynamicContext
+    # swift: ) throws -> Any {
+        # swift: lock.lock()
+        vary contract := entries[name]
+        # swift: lock.unlock()
+        # swift: guard let contract else { throw ResourceSafetyError("unknown-symbol") }
+        # swift: guard contract.signature == signature && args.count == contract.parameters.count else {
+            # swift: throw ResourceSafetyError("signature-mismatch")
+        }
+
+        vary linearCount := 0
+        # swift: for (value, parameter) in zip(args, contract.parameters) {
+            # swift: guard parameter.validate(value) else { throw ResourceSafetyError("type-mismatch") }
+            # swift: if case .value = parameter.ownership { continue }
+            # swift: guard let owner = value as? LinearOwnerBox else { throw ResourceSafetyError("ownership-mismatch") }
+            # swift: linearCount += 1
+            # swift: guard linearCount <= 1 else { throw ResourceSafetyError("linear-arity") }
+            # swift: switch parameter.ownership {
+            # swift: case .move: guard owner.canMove() else { throw ResourceSafetyError("move-unavailable") }
+            # swift: case .borrowShared: guard owner.canBorrow(.shared) else { throw ResourceSafetyError("borrow-unavailable") }
+            # swift: case .borrowExclusive: guard owner.canBorrow(.exclusive) else { throw ResourceSafetyError("borrow-unavailable") }
+            # swift: case .value: break
+            }
+        }
+
+        vary requests := []
+        # swift: for effect in contract.effects {
+            # swift: guard let token = grants[effect] else { throw ResourceSafetyError("missing-grant") }
+            # swift: requests.append((token, CapabilityRequest(
+                # swift: principal: context.principal, resource: context.resource,
+                # swift: objectID: context.objectID, generation: context.generation,
+                # swift: operation: effect, range: context.range
+            # swift: )))
+        }
+        # swift: try authority.authorizeBatch(requests, now: context.now)
+
+        vary prepared := args
+        vary leases := []
+        # swift: defer { for lease in leases.reversed() { try? lease.closeBoxed() } }
+        # swift: for (index, parameter) in contract.parameters.enumerated() {
+            # swift: if case .borrowShared = parameter.ownership {
+                vary lease := try (args[index] as! LinearOwnerBox).borrowBoxed(.shared) as! BorrowLeaseBox
+                # swift: leases.append(lease); prepared[index] = lease
+            # swift: } else if case .borrowExclusive = parameter.ownership {
+                vary lease := try (args[index] as! LinearOwnerBox).borrowBoxed(.exclusive) as! BorrowLeaseBox
+                # swift: leases.append(lease); prepared[index] = lease
+            }
+        }
+        # swift: for (index, parameter) in contract.parameters.enumerated() {
+            # swift: if case .move = parameter.ownership { prepared[index] = try (args[index] as! LinearOwnerBox).moveBoxed() }
+        }
+        vary result := try contract.implementation(prepared)
+        # swift: guard contract.validateResult(result) else { throw ResourceSafetyError("result-mismatch") }
+        yield result
+    }
+}
+
+# swift: public protocol BorrowLeaseBox: AnyObject {
+    craft closeBoxed() {
+}
+
+# swift: extension BorrowLease: BorrowLeaseBox {
+    craft closeBoxed() {
+}
+
+# swift: public enum ResourceSafetyProbe {
+    craft run() {
+        vary owner := try ResourceOwner<Int>.create(41, kind: .memory, rights: ["read", "write", "move", "release"])
+        vary sharedA := try owner.borrow(.shared)
+        vary sharedB := try owner.borrow(.shared)
+        # swift: guard try sharedA.read() == 41 else { throw ResourceSafetyError("bad-shared-read") }
+        # swift: do { _ = try owner.move(); throw ResourceSafetyError("move-with-borrow-accepted") }
+        # swift: catch let error as ResourceSafetyError where error.code == "borrow-conflict" {}
+        # swift: try sharedA.close(); try sharedB.close()
+        vary exclusive := try owner.borrow(.exclusive)
+        # swift: do { _ = try owner.read(); throw ResourceSafetyError("owner-read-during-exclusive") }
+        # swift: catch let error as ResourceSafetyError where error.code == "borrow-conflict" {}
+        # swift: try exclusive.write(42); try exclusive.close()
+        # swift: guard try owner.read() == 42 else { throw ResourceSafetyError("exclusive-write-lost") }
+
+        vary registry := DynamicCallRegistry()
+        # swift: try registry.register("storage.consume", contract: DynamicCallContract(
+            # swift: signature: "v1(move:Memory)->int",
+            # swift: parameters: [DynamicParameter(ownership: .move, validate: { $0 is ResourceOwner<Int> })],
+            # swift: effects: [.filesystemRead],
+            # swift: validateResult: { $0 is Int },
+            # swift: implementation: { values in try (values[0] as! ResourceOwner<Int>).read() }
+        # swift: ))
+        vary target := try ResourceOwner<Int>.create(77, kind: .memory, rights: ["read", "move", "release"])
+        vary authority := HostCapabilityAuthority()
+        vary context := DynamicContext(
+            # swift: principal: "sam-host", resource: "storage/log", objectID: "file-1",
+            # swift: generation: 3, range: 0..<64, now: 10
+        # swift: )
+        # swift: do {
+            # swift: _ = try registry.dispatch("storage.consume", signature: "v1(move:Memory)->int",
+                # swift: args: [target], authority: authority, grants: [:], context: context)
+            # swift: throw ResourceSafetyError("declared-effect-authorized-call")
+        # swift: } catch let error as ResourceSafetyError where error.code == "missing-grant" {}
+        # swift: guard try target.read() == 77 else { throw ResourceSafetyError("failed-grant-consumed-owner") }
+        vary request := CapabilityRequest(
+            # swift: principal: context.principal, resource: context.resource,
+            # swift: objectID: context.objectID, generation: context.generation,
+            # swift: operation: .filesystemRead, range: context.range
+        # swift: )
+        vary token := try authority.issue(request, expiresAt: 100, quota: 1)
+        vary result := try registry.dispatch("storage.consume", signature: "v1(move:Memory)->int",
+            # swift: args: [target], authority: authority, grants: [.filesystemRead: token], context: context)
+        # swift: guard (result as? Int) == 77 else { throw ResourceSafetyError("dynamic-result-mismatch") }
+        # swift: do { _ = try target.read(); throw ResourceSafetyError("moved-owner-still-valid") }
+        # swift: catch let error as ResourceSafetyError where error.code == "stale-owner" {}
+        emit "SAM_SWIFT_RESOURCE_SAFETY:PASS"
+    }
+}
+}}}}}}}}

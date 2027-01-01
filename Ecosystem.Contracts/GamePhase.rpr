@@ -1,0 +1,11 @@
+# Converted from C#: Ecosystem.Contracts/GamePhase.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public enum GamePhase
+# cs: {
+    # cs: LoopA,
+    # cs: Fever,
+    # cs: LoopB
+}

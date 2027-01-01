@@ -1,0 +1,155 @@
+# Converted from C#: src/csharp/ManagedAssemblyArtifacts.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System.Security.Cryptography;
+
+# cs: namespace Sam.Policy;
+
+# / <summary>
+# / Describes a managed .NET DLL as a build/release artifact. Inspection never loads
+# / the assembly or executes module initializers.
+# / </summary>
+# cs: public sealed record ManagedAssemblyMetadata(
+    # cs: string FullPath,
+    # cs: string Architecture,
+    # cs: long FileSize,
+    # cs: string Sha256,
+    # cs: uint ClrHeaderRva,
+    # cs: uint ClrHeaderSize);
+
+# cs: public static class ManagedAssemblyArtifacts
+# cs: {
+    # cs: private const long MaximumFileSize = 512L * 1024L * 1024L;
+    # cs: private const ushort ImageFileDll = 0x2000;
+    # cs: private const ushort Pe32Magic = 0x010b;
+    # cs: private const ushort Pe32PlusMagic = 0x020b;
+    # cs: private const int MaximumSections = 96;
+    # cs: private const int ClrDirectoryIndex = 14;
+
+    craft Inspect(path) {
+    # cs: {
+        # cs: ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        vary fullPath := Path.GetFullPath(path)
+        # cs: if (!string.Equals(Path.GetExtension(fullPath), ".dll", StringComparison.OrdinalIgnoreCase))
+            # cs: throw new InvalidDataException("SAM assembly artifact must use the .dll extension.");
+
+        # cs: using var stream = new FileStream(
+            # cs: fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024,
+            # cs: FileOptions.SequentialScan);
+        # cs: if (stream.Length < 64 || stream.Length > MaximumFileSize)
+            # cs: throw new InvalidDataException("SAM managed DLL size is outside the supported bounds.");
+
+        # cs: Span<byte> dosHeader = stackalloc byte[64];
+        # cs: stream.Position = 0;
+        # cs: stream.ReadExactly(dosHeader);
+        # cs: if (dosHeader[0] != (byte)'M' || dosHeader[1] != (byte)'Z')
+            # cs: throw new InvalidDataException("SAM .dll artifact is missing the DOS MZ signature.");
+
+        vary peOffset := ReadUInt32(dosHeader, 0x3c)
+        # cs: RequireRange(stream, peOffset, 24, "PE/COFF header");
+        # cs: stream.Position = peOffset;
+
+        # cs: Span<byte> peHeader = stackalloc byte[24];
+        # cs: stream.ReadExactly(peHeader);
+        # cs: if (peHeader[0] != (byte)'P' || peHeader[1] != (byte)'E'
+            # cs: || peHeader[2] != 0 || peHeader[3] != 0)
+            # cs: throw new InvalidDataException("SAM .dll artifact is missing the PE signature.");
+
+        vary machine := ReadUInt16(peHeader, 4)
+        vary sectionCount := ReadUInt16(peHeader, 6)
+        vary optionalHeaderSize := ReadUInt16(peHeader, 20)
+        vary characteristics := ReadUInt16(peHeader, 22)
+        # cs: if (sectionCount > MaximumSections)
+            # cs: throw new InvalidDataException("SAM managed DLL declares too many PE sections.");
+        # cs: if ((characteristics & ImageFileDll) == 0)
+            # cs: throw new InvalidDataException("SAM assembly artifact is not marked as a DLL.");
+
+        vary optionalHeaderOffset := checked((long)peOffset + 24L)
+        # cs: RequireRange(stream, optionalHeaderOffset, optionalHeaderSize, "optional header");
+        vary optionalHeader := new byte[optionalHeaderSize]
+        # cs: stream.Position = optionalHeaderOffset;
+        # cs: stream.ReadExactly(optionalHeader);
+
+        # cs: if (optionalHeader.Length < 2)
+            # cs: throw new InvalidDataException("SAM DLL optional header is truncated.");
+
+        vary magic := ReadUInt16(optionalHeader, 0)
+        # cs: var (architecture, directoryCountOffset, directoryTableOffset) = magic switch
+        # cs: {
+            # cs: Pe32Magic => (Architecture(machine, false), 92, 96),
+            # cs: Pe32PlusMagic => (Architecture(machine, true), 108, 112),
+            # cs: _ => throw new InvalidDataException("SAM DLL has an unsupported PE optional-header format.")
+        }
+
+        # cs: if (optionalHeader.Length < directoryCountOffset + sizeof(uint))
+            # cs: throw new InvalidDataException("SAM DLL optional header does not contain a data-directory count.");
+
+        vary directoryCount := ReadUInt32(optionalHeader, directoryCountOffset)
+        vary availableDirectories := (optionalHeader.Length - directoryTableOffset) / 8
+        # cs: if (directoryCount > availableDirectories || directoryCount <= ClrDirectoryIndex)
+            # cs: throw new InvalidDataException("SAM DLL has no complete CLR runtime directory.");
+
+        vary clrEntryOffset := checked(directoryTableOffset + ClrDirectoryIndex * 8)
+        vary clrHeaderRva := ReadUInt32(optionalHeader, clrEntryOffset)
+        vary clrHeaderSize := ReadUInt32(optionalHeader, clrEntryOffset + 4)
+        # cs: if (clrHeaderRva == 0 || clrHeaderSize < 0x48)
+            # cs: throw new InvalidDataException("SAM .dll artifact is a native PE DLL, not a managed CLR assembly.");
+
+        vary sectionTableOffset := checked(optionalHeaderOffset + optionalHeaderSize)
+        vary sectionTableSize := checked((long)sectionCount * 40L)
+        # cs: RequireRange(stream, sectionTableOffset, sectionTableSize, "section table");
+
+        # cs: stream.Position = 0;
+        vary digest := Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant()
+        yield new ManagedAssemblyMetadata(
+            # cs: fullPath, architecture, stream.Length, digest, clrHeaderRva, clrHeaderSize);
+    }
+
+    craft Verify(path, expectedSha256) {
+    # cs: {
+        # cs: ArgumentException.ThrowIfNullOrWhiteSpace(expectedSha256);
+        # cs: if (expectedSha256.Length != 64
+            # cs: || expectedSha256.Any(character =>
+                # cs: !((character >= '0' && character <= '9') || (character >= 'a' && character <= 'f'))))
+            # cs: throw new ArgumentException("Expected SHA-256 must be 64 lowercase hexadecimal characters.",
+                # cs: nameof(expectedSha256));
+
+        vary metadata := Inspect(path)
+        vary expected := Convert.FromHexString(expectedSha256)
+        vary actual := Convert.FromHexString(metadata.Sha256)
+        # cs: if (!CryptographicOperations.FixedTimeEquals(actual, expected))
+            # cs: throw new InvalidDataException("SAM managed DLL SHA-256 does not match the pinned artifact digest.");
+
+        yield metadata
+    }
+
+    craft Architecture(machine, pe32Plus) {
+    # cs: {
+        vary value := machine switch
+        # cs: {
+            # cs: 0x014c => "x86",
+            # cs: 0x8664 => "x86_64",
+            # cs: 0xAA64 => "aarch64",
+            # cs: 0x01c4 => "arm",
+            # cs: _ => $"unknown-0x{machine:x4}"
+        }
+        # cs: if (pe32Plus && value == "x86")
+            # cs: throw new InvalidDataException("SAM DLL machine and PE32+ bitness do not match.");
+        # cs: if (!pe32Plus && (value == "x86_64" || value == "aarch64"))
+            # cs: throw new InvalidDataException("SAM DLL machine and PE32 bitness do not match.");
+        yield value
+    }
+
+    craft ReadUInt16(bytes, offset) {
+        # cs: System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(offset, sizeof(ushort)));
+
+    craft ReadUInt32(bytes, offset) {
+        # cs: System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset, sizeof(uint)));
+
+    craft RequireRange(stream, offset, size, label) {
+    # cs: {
+        # cs: if (offset < 0 || size < 0 || offset > stream.Length || size > stream.Length - offset)
+            # cs: throw new InvalidDataException($"SAM DLL has a truncated {label}.");
+    }
+}
+}}}}}}

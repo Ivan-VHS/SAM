@@ -1,0 +1,582 @@
+# Converted from JavaScript: control-center/app.js
+# Target language: Reaper (.rpr)
+
+# /* Ivan-VHS Control Center shell v1.2.0.
+ # * Catalogue links and integration contracts are data-driven and source-attributed.
+ # */
+make _ := (selector) => document.querySelector(selector)
+
+make STATUS_LABELS := Object.freeze({
+  # js: primary: "ОСНОВНАЯ",
+  # js: host: "HOST-ПРИЛОЖЕНИЕ",
+  # js: partial: "ЧАСТИЧНО / ПРОТОТИП",
+  # js: docs: "КОНТРАКТ / ДОКУМЕНТАЦИЯ",
+  # js: tool: "ИНСТРУМЕНТ"
+# js: });
+make OWNER_STATUS_LABELS := Object.freeze({
+  # js: implemented: "У ВЛАДЕЛЬЦА: РЕАЛИЗОВАНО",
+  # js: alpha: "У ВЛАДЕЛЬЦА: ALPHA",
+  # js: partial: "У ВЛАДЕЛЬЦА: ЧАСТИЧНО",
+  # js: not_supported: "У ВЛАДЕЛЬЦА: НЕ ПОДДЕРЖИВАЕТСЯ",
+  # js: contract: "У ВЛАДЕЛЬЦА: КОНТРАКТ"
+# js: });
+make SAM_STATUS_LABELS := Object.freeze({
+  # js: implemented: "SAM: РЕАЛИЗОВАНО",
+  # js: partial: "SAM: ЧАСТИЧНО",
+  # js: contract: "SAM: КОНТРАКТ",
+  # js: planned: "SAM: СЛЕДУЮЩИЙ АДАПТЕР",
+  # js: not_supported: "SAM: НЕ ПОДКЛЮЧЕНО"
+# js: });
+make ALLOWED_STATUSES := new Set(Object.keys(STATUS_LABELS))
+make OWNER_STATUSES := new Set(Object.keys(OWNER_STATUS_LABELS))
+make SAM_STATUSES := new Set(Object.keys(SAM_STATUS_LABELS))
+make REQUIRED_LINKS := ["repo", "readme", "architecture", "actions", "releases", "security"]
+make ALLOWED_SOURCE_REPOSITORIES := new Set(["Ivan-VHS/SAM", "Ivan-VHS/Reaper"])
+# js: let catalog;
+# js: let integrations;
+vary activeFilter := "all"
+vary activeIntegrationFilter := "all"
+vary searchQuery := ""
+
+craft requireText(value, label) {
+  # js: if (typeof value !== "string" || value.trim() === "") {
+    # js: throw new Error(label + " must be a non-empty string");
+  }
+  yield value
+}
+
+craft validateRelativePath(value, label) {
+  # js: requireText(value, label);
+  # js: if (value.includes("\\") || value.includes("\0") || value.startsWith("/")) {
+    # js: throw new Error(label + " must be a repository-relative path");
+  }
+  make segments := value.split("/")
+  # js: if (segments.some((part) => !part || part === "." || part === ".." || part.includes(":"))) {
+    # js: throw new Error(label + " contains an unsafe path segment");
+  }
+  yield value
+}
+
+craft trustedRepositoryUrl(value, repository, label) {
+  # js: let url;
+  # js: try {
+    # js: url = new URL(requireText(value, label));
+  # js: } catch {
+    # js: throw new Error(label + " is not a valid absolute URL");
+  }
+
+  make repositoryRoot := "/" + repository
+  make path := url.pathname.replace(/\/+$/, "")
+  # js: let decodedPath;
+  # js: try {
+    # js: decodedPath = decodeURIComponent(url.pathname);
+  # js: } catch {
+    # js: throw new Error(label + " contains an invalid escaped path");
+  }
+  # js: if (decodedPath.split("/").some((part) =>
+    # js: part === "." || part === ".." || part.includes("\\") || part.includes("\0")
+  # js: )) {
+    # js: throw new Error(label + " contains an unsafe URL path segment");
+  }
+  # js: if (
+    # js: url.protocol !== "https:" ||
+    # js: !url.href.startsWith("https://github.com/") ||
+    # js: url.hostname !== "github.com" ||
+    # js: url.username ||
+    # js: url.password ||
+    # js: url.port ||
+    # js: url.search ||
+    # js: url.hash ||
+    # js: (path !== repositoryRoot && !path.startsWith(repositoryRoot + "/"))
+  # js: ) {
+    # js: throw new Error(label + " must be an HTTPS link inside " + repository);
+  }
+  yield url.href
+}
+
+craft trustedIntegrationSourceUrl(value, label) {
+  # js: let url;
+  # js: try {
+    # js: url = new URL(requireText(value, label));
+  # js: } catch {
+    # js: throw new Error(label + " is not a valid absolute URL");
+  }
+  make decodedPath := decodeURIComponent(url.pathname)
+  make segments := decodedPath.split("/")
+  # js: if (
+    # js: url.protocol !== "https:" ||
+    # js: url.hostname !== "github.com" ||
+    # js: url.username ||
+    # js: url.password ||
+    # js: url.port ||
+    # js: url.search ||
+    # js: url.hash ||
+    # js: segments.some((part) => part === "." || part === ".." || part.includes("\\") || part.includes("\0"))
+  # js: ) {
+    # js: throw new Error(label + " must be a safe HTTPS GitHub URL");
+  }
+  make repository := segments.slice(1, 3).join("/")
+  # js: if (!ALLOWED_SOURCE_REPOSITORIES.has(repository)) {
+    # js: throw new Error(label + " points outside the reviewed source repositories");
+  }
+  yield url.href
+}
+
+craft validateCatalog(value) {
+  # js: if (!value || typeof value !== "object" || Array.isArray(value)) {
+    # js: throw new Error("catalog root must be an object");
+  }
+
+  make repository := requireText(value.repo, "repo")
+  # js: if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
+    # js: throw new Error("repo must use owner/name form");
+  }
+  # js: requireText(value.product, "product");
+  # js: requireText(value.center, "center");
+  # js: requireText(value.tagline, "tagline");
+  # js: requireText(value.description, "description");
+
+  # js: if (!value.links || typeof value.links !== "object" || Array.isArray(value.links)) {
+    # js: throw new Error("links must be an object");
+  }
+  # js: for (const key of REQUIRED_LINKS) {
+    # js: trustedRepositoryUrl(value.links[key], repository, "links." + key);
+  }
+  make repoUrl := new URL(value.links.repo)
+  # js: if (repoUrl.pathname.replace(/\/+$/, "") !== "/" + repository) {
+    # js: throw new Error("links.repo must point to the exact repository root");
+  }
+
+  make main := value.mainApplication
+  # js: if (!main || typeof main !== "object" || Array.isArray(main)) {
+    # js: throw new Error("mainApplication must be an object");
+  }
+  # js: requireText(main.name, "mainApplication.name");
+  # js: requireText(main.role, "mainApplication.role");
+  # js: validateRelativePath(main.path, "mainApplication.path");
+  # js: if (!ALLOWED_STATUSES.has(main.status)) {
+    # js: throw new Error("mainApplication.status is not recognized");
+  }
+
+  # js: if (!Array.isArray(value.groups) || value.groups.length === 0) {
+    # js: throw new Error("groups must be a non-empty array");
+  }
+  make seenIds := new Set()
+  # js: for (const group of value.groups) {
+    # js: if (!group || typeof group !== "object" || Array.isArray(group)) {
+      # js: throw new Error("each group must be an object");
+    }
+    make id := requireText(group.id, "group.id")
+    # js: requireText(group.title, "group.title");
+    # js: if (!/^[a-z][a-z0-9_-]*$/.test(id) || seenIds.has(id)) {
+      # js: throw new Error("group ids must be unique lowercase identifiers");
+    }
+    # js: seenIds.add(id);
+    # js: if (!Array.isArray(group.items)) {
+      # js: throw new Error("group.items must be an array");
+    }
+    # js: for (const item of group.items) {
+      # js: if (!item || typeof item !== "object" || Array.isArray(item)) {
+        # js: throw new Error("each catalog item must be an object");
+      }
+      # js: requireText(item.name, "item.name");
+      # js: requireText(item.detail, "item.detail");
+      # js: validateRelativePath(item.path, "item.path");
+      # js: if (!ALLOWED_STATUSES.has(item.status)) {
+        # js: throw new Error("item.status is not recognized");
+      }
+    }
+  }
+  yield value
+}
+
+craft validateIntegrations(value) {
+  # js: if (!value || typeof value !== "object" || Array.isArray(value)) {
+    # js: throw new Error("integrations root must be an object");
+  }
+  # js: if (value.schema !== "sam.knowledge-bridge.v1") {
+    # js: throw new Error("integrations schema is not supported");
+  }
+  # js: requireText(value.title, "integrations.title");
+  # js: requireText(value.summary, "integrations.summary");
+  # js: requireText(value.intro, "integrations.intro");
+  # js: if (!Array.isArray(value.systems) || value.systems.length !== 2) {
+    # js: throw new Error("integrations must define MEMENTO and Ynifed");
+  }
+
+  make ids := new Set()
+  # js: for (const system of value.systems) {
+    # js: requireText(system.id, "system.id");
+    # js: requireText(system.name, "system.name");
+    # js: requireText(system.role, "system.role");
+    # js: requireText(system.summary, "system.summary");
+    # js: if (!["memento", "ynifed"].includes(system.id) || ids.has(system.id)) {
+      # js: throw new Error("integration system ids must be unique MEMENTO / Ynifed identifiers");
+    }
+    # js: ids.add(system.id);
+    # js: if (!OWNER_STATUSES.has(system.ownerStatus) || !SAM_STATUSES.has(system.samStatus)) {
+      # js: throw new Error("integration maturity state is not recognized");
+    }
+    # js: if (!Array.isArray(system.capabilities) || system.capabilities.length === 0) {
+      # js: throw new Error("each integration system must expose capabilities");
+    }
+    make capabilityIds := new Set()
+    # js: for (const capability of system.capabilities) {
+      # js: requireText(capability.id, "capability.id");
+      # js: requireText(capability.title, "capability.title");
+      # js: requireText(capability.detail, "capability.detail");
+      # js: if (capabilityIds.has(capability.id)) {
+        # js: throw new Error("capability ids must be unique within each system");
+      }
+      # js: capabilityIds.add(capability.id);
+      # js: if (!OWNER_STATUSES.has(capability.ownerStatus) || !SAM_STATUSES.has(capability.samStatus)) {
+        # js: throw new Error("capability maturity state is not recognized");
+      }
+    }
+    # js: if (!Array.isArray(system.sourceLinks) || system.sourceLinks.length === 0) {
+      # js: throw new Error("each system must include source links");
+    }
+    # js: for (const source of system.sourceLinks) {
+      # js: requireText(source.label, "source.label");
+      # js: trustedIntegrationSourceUrl(source.url, "source.url");
+    }
+  }
+
+  # js: if (!Array.isArray(value.flows) || value.flows.length < 3) {
+    # js: throw new Error("integration workflow must contain at least three steps");
+  }
+  # js: for (const step of value.flows) {
+    # js: requireText(step.title, "flow.title");
+    # js: requireText(step.owner, "flow.owner");
+    # js: requireText(step.detail, "flow.detail");
+  }
+  # js: if (!Array.isArray(value.boundaries) || value.boundaries.length === 0) {
+    # js: throw new Error("integration safety boundaries are required");
+  }
+  # js: for (const boundary of value.boundaries) requireText(boundary, "integration boundary");
+  yield value
+}
+
+craft pathUrl(path) {
+  # js: validateRelativePath(path, "catalog path");
+  make file := /\.[\w-]+$/.test(path) || path === "CMakeLists.txt" || path === "Makefile"
+  make kind := file ? "blob" : "tree"
+  make encodedPath := path.split("/").map(encodeURIComponent).join("/")
+  yield catalog.links.repo + "/" + kind + "/main/" + encodedPath
+}
+
+craft addLink(root, url, label) {
+  make link := document.createElement("a")
+  # js: link.textContent = label;
+  # js: link.href = url;
+  # js: link.target = "_blank";
+  # js: link.rel = "noopener noreferrer";
+  # js: root.append(link);
+}
+
+craft renderFilters() {
+  make root := $("#filters")
+  # js: root.replaceChildren();
+  make groups := [{ id: "all", title: "ВСЕ СЛОИ" }, ...catalog.groups]
+
+  # js: for (const group of groups) {
+    make button := document.createElement("button")
+    # js: button.className = "filter" + (activeFilter === group.id ? " active" : "");
+    # js: button.textContent = group.title.toUpperCase();
+    # js: button.type = "button";
+    # js: button.setAttribute("aria-pressed", String(activeFilter === group.id));
+    # js: button.addEventListener("click", () => {
+      # js: activeFilter = group.id;
+      # js: renderFilters();
+      # js: renderCards();
+    # js: });
+    # js: root.append(button);
+  }
+}
+
+craft renderCards() {
+  make root := $("#cards")
+  # js: root.replaceChildren();
+  vary visibleCount := 0
+
+  # js: for (const group of catalog.groups) {
+    # js: if (activeFilter !== "all" && activeFilter !== group.id) continue;
+    # js: for (const item of group.items) {
+      make searchable := (group.title + " " + item.name + " " + item.detail + " " + item.path).toLowerCase()
+      # js: if (searchQuery && !searchable.includes(searchQuery)) continue;
+
+      make card := document.createElement("article")
+      # js: card.className = "card";
+      make top := document.createElement("div")
+      # js: top.className = "cardTop";
+
+      make category := document.createElement("span")
+      # js: category.className = "category";
+      # js: category.textContent = group.title.toUpperCase();
+
+      make status := document.createElement("span")
+      # js: status.className = "pill";
+      # js: status.textContent = STATUS_LABELS[item.status];
+      # js: top.append(category, status);
+
+      make title := document.createElement("h3")
+      # js: title.textContent = item.name;
+      make detail := document.createElement("p")
+      # js: detail.textContent = item.detail;
+      # js: card.append(top, title, detail);
+
+      make bottom := document.createElement("div")
+      # js: bottom.className = "cardBottom";
+      make path := document.createElement("code")
+      # js: path.textContent = item.path;
+      # js: bottom.append(path);
+      # js: addLink(bottom, pathUrl(item.path), "ОТКРЫТЬ ↗");
+      # js: card.append(bottom);
+      # js: root.append(card);
+      # js: visibleCount += 1;
+    }
+  }
+
+  make totalCount := catalog.groups.reduce((sum, group) => sum + group.items.length, 0)
+  # js: $("#count").textContent = visibleCount + " / " + totalCount + " COMPONENTS";
+  # js: $("#empty").hidden = visibleCount !== 0;
+}
+
+craft renderCatalog() {
+  # js: document.title = catalog.center + " · " + catalog.product;
+  # js: $("#product").textContent = catalog.product.toUpperCase();
+  # js: $("#title").textContent = catalog.center;
+  # js: $("#tag").textContent = catalog.tagline;
+  # js: $("#desc").textContent = catalog.description;
+  # js: $("#repoName").textContent = catalog.repo + " / MAIN";
+
+  # js: $("#mainName").textContent = catalog.mainApplication.name;
+  # js: $("#mainRole").textContent = catalog.mainApplication.role;
+  # js: $("#mainPath").textContent = catalog.mainApplication.path;
+  # js: $("#mainStatus").textContent = STATUS_LABELS[catalog.mainApplication.status];
+  # js: $("#mainLink").href = pathUrl(catalog.mainApplication.path);
+
+  # js: $("#repo").href = catalog.links.repo;
+  # js: $("#actions").href = catalog.links.actions;
+  # js: $("#releases").href = catalog.links.releases;
+  # js: $("#footRepo").textContent = catalog.repo;
+
+  make total := catalog.groups.reduce((sum, group) => sum + group.items.length, 0)
+  make apps := catalog.groups.find((group) => group.id === "apps")?.items.length || 0
+  # js: for (const [value, label] of [
+    # js: [catalog.groups.length, "PROGRAM LAYERS"],
+    # js: [total, "CATALOGUE ENTRIES"],
+    # js: [apps + 1, "APP ENTRY POINTS"],
+    # js: [integrations.systems.length, "BRIDGED SYSTEMS"]
+  # js: ]) {
+    make stat := document.createElement("div")
+    # js: stat.className = "stat";
+    make number := document.createElement("b")
+    # js: number.textContent = String(value);
+    make caption := document.createElement("span")
+    # js: caption.textContent = label;
+    # js: stat.append(number, caption);
+    # js: $("#stats").append(stat);
+  }
+
+  # js: renderFilters();
+  # js: renderCards();
+  # js: for (const [label, url] of [
+    # js: ["README", catalog.links.readme],
+    # js: ["ARCHITECTURE", catalog.links.architecture],
+    # js: ["SECURITY", catalog.links.security]
+  # js: ]) {
+    # js: addLink($("#quickLinks"), url, label + " ↗");
+  }
+  # js: $("#q").addEventListener("input", (event) => {
+    # js: searchQuery = event.target.value.trim().toLowerCase();
+    # js: renderCards();
+  # js: });
+  # js: document.addEventListener("keydown", (event) => {
+    # js: if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      # js: event.preventDefault();
+      # js: $("#q").focus();
+    }
+    # js: if (event.key === "/" && document.activeElement !== $("#q")) {
+      # js: event.preventDefault();
+      # js: $("#q").focus();
+    }
+    # js: if (event.key === "Escape") {
+      # js: $("#q").value = "";
+      # js: searchQuery = "";
+      # js: renderCards();
+    }
+  # js: });
+}
+
+craft appendStatus(root, text, kind) {
+  make status := document.createElement("span")
+  # js: status.className = "integrationStatus " + kind;
+  # js: status.textContent = text;
+  # js: root.append(status);
+}
+
+craft renderIntegrationTabs() {
+  make root := $("#integrationTabs")
+  # js: root.replaceChildren();
+  make tabs := [
+    # js: { id: "all", title: "ОБЕ СИСТЕМЫ" },
+    # js: ...integrations.systems.map((system) => ({ id: system.id, title: system.name.toUpperCase() }))
+  # js: ];
+  # js: for (const tab of tabs) {
+    make button := document.createElement("button")
+    # js: button.type = "button";
+    # js: button.className = "integrationTab" + (activeIntegrationFilter === tab.id ? " active" : "");
+    # js: button.textContent = tab.title;
+    # js: button.setAttribute("aria-pressed", String(activeIntegrationFilter === tab.id));
+    # js: button.addEventListener("click", () => {
+      # js: activeIntegrationFilter = tab.id;
+      # js: renderIntegrationTabs();
+      # js: renderIntegrationSystems();
+    # js: });
+    # js: root.append(button);
+  }
+}
+
+craft renderIntegrationSystems() {
+  make root := $("#integrationSystems")
+  # js: root.replaceChildren();
+  make selected := integrations.systems.filter((system) =>
+    # js: activeIntegrationFilter === "all" || activeIntegrationFilter === system.id
+  # js: );
+
+  # js: for (const system of selected) {
+    make card := document.createElement("article")
+    # js: card.className = "integrationCard " + system.id;
+    make header := document.createElement("div")
+    # js: header.className = "integrationCardHead";
+    make identity := document.createElement("div")
+    make eyebrow := document.createElement("p")
+    # js: eyebrow.className = "integrationEyebrow";
+    # js: eyebrow.textContent = system.role;
+    make title := document.createElement("h3")
+    # js: title.textContent = system.name;
+    make summary := document.createElement("p")
+    # js: summary.className = "integrationCardSummary";
+    # js: summary.textContent = system.summary;
+    # js: identity.append(eyebrow, title, summary);
+
+    make maturity := document.createElement("div")
+    # js: maturity.className = "integrationMaturity";
+    # js: appendStatus(maturity, OWNER_STATUS_LABELS[system.ownerStatus], "owner");
+    # js: appendStatus(maturity, SAM_STATUS_LABELS[system.samStatus], "sam");
+    # js: header.append(identity, maturity);
+    # js: card.append(header);
+
+    make featureHeading := document.createElement("p")
+    # js: featureHeading.className = "integrationSubhead";
+    # js: featureHeading.textContent = "ВОЗМОЖНОСТИ";
+    # js: card.append(featureHeading);
+
+    make features := document.createElement("div")
+    # js: features.className = "integrationCapabilities";
+    # js: for (const capability of system.capabilities) {
+      make item := document.createElement("article")
+      # js: item.className = "integrationCapability";
+      make top := document.createElement("div")
+      # js: top.className = "integrationCapabilityTop";
+      make name := document.createElement("h4")
+      # js: name.textContent = capability.title;
+      # js: top.append(name);
+      make states := document.createElement("div")
+      # js: states.className = "integrationCapabilityStates";
+      # js: appendStatus(states, OWNER_STATUS_LABELS[capability.ownerStatus], "owner");
+      # js: appendStatus(states, SAM_STATUS_LABELS[capability.samStatus], "sam");
+      make detail := document.createElement("p")
+      # js: detail.textContent = capability.detail;
+      # js: item.append(top, states, detail);
+      # js: features.append(item);
+    }
+    # js: card.append(features);
+
+    make sources := document.createElement("div")
+    # js: sources.className = "integrationSources";
+    make sourceLabel := document.createElement("span")
+    # js: sourceLabel.textContent = "ИСТОЧНИКИ";
+    # js: sources.append(sourceLabel);
+    # js: for (const source of system.sourceLinks) {
+      # js: addLink(sources, source.url, source.label + " ↗");
+    }
+    # js: card.append(sources);
+    # js: root.append(card);
+  }
+}
+
+craft renderIntegrationFlow() {
+  make root := $("#integrationFlow")
+  # js: root.replaceChildren();
+  # js: for (const [index, step] of integrations.flows.entries()) {
+    make item := document.createElement("li")
+    # js: item.className = "integrationFlowStep";
+    make number := document.createElement("span")
+    # js: number.className = "integrationFlowNumber";
+    # js: number.textContent = String(index + 1).padStart(2, "0");
+    make owner := document.createElement("span")
+    # js: owner.className = "integrationFlowOwner";
+    # js: owner.textContent = step.owner;
+    make title := document.createElement("h4")
+    # js: title.textContent = step.title;
+    make detail := document.createElement("p")
+    # js: detail.textContent = step.detail;
+    # js: item.append(number, owner, title, detail);
+    # js: root.append(item);
+  }
+}
+
+craft renderIntegrationBoundaries() {
+  make root := $("#integrationBoundaries")
+  # js: root.replaceChildren();
+  make heading := document.createElement("h3")
+  # js: heading.textContent = "Границы интеграции";
+  make note := document.createElement("p")
+  # js: note.className = "integrationBoundaryIntro";
+  # js: note.textContent = "Статусы владельцев и уровень подключения к SAM показываются раздельно. Каталог возможностей не равен готовому end-to-end адаптеру.";
+  make list := document.createElement("ul")
+  # js: for (const boundary of integrations.boundaries) {
+    make item := document.createElement("li")
+    # js: item.textContent = boundary;
+    # js: list.append(item);
+  }
+  # js: root.append(heading, note, list);
+}
+
+craft renderIntegrations() {
+  # js: $("#integrationSummary").textContent = integrations.summary;
+  # js: $("#integrationIntro").textContent = integrations.intro;
+  # js: renderIntegrationTabs();
+  # js: renderIntegrationSystems();
+  # js: renderIntegrationFlow();
+  # js: renderIntegrationBoundaries();
+}
+
+craft loadJson(path) {
+  make response := await fetch(path, {
+    # js: cache: "no-store",
+    # js: headers: { Accept: "application/json" }
+  # js: });
+  # js: if (!response.ok) throw new Error(path + " · HTTP " + response.status);
+  yield response.json()
+}
+
+craft start() {
+  # js: try {
+    # js: const [catalogData, integrationData] = await Promise.all([
+      # js: loadJson("./catalog.json"),
+      # js: loadJson("./integrations.json")
+    # js: ]);
+    # js: catalog = validateCatalog(catalogData);
+    # js: integrations = validateIntegrations(integrationData);
+    # js: renderIntegrations();
+    # js: renderCatalog();
+  # js: } catch (error) {
+    # js: $("#title").textContent = "Каталог не загружен";
+    # js: $("#desc").textContent = "Проверь control-center/catalog.json и control-center/integrations.json. " + error.message;
+  }
+}
+
+# js: start();

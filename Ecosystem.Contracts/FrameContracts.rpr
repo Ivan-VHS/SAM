@@ -1,0 +1,48 @@
+# Converted from C#: Ecosystem.Contracts/FrameContracts.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System;
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public readonly record struct FrameInput(
+    # cs: uint Kind,
+    # cs: ulong Sequence,
+    # cs: ulong CapturedMonotonicNs,
+    # cs: ulong DeviceId,
+    # cs: uint Code,
+    # cs: int ValueX,
+    # cs: int ValueY
+# cs: );
+
+# cs: public enum GamePhase
+# cs: {
+    # cs: LoopA,
+    # cs: Fever,
+    # cs: LoopB
+}
+
+# cs: public readonly record struct LoopModifiers(
+    # cs: float SpeedScale,
+    # cs: float WindowScale,
+    # cs: bool InvertPolarity,
+    # cs: bool ReverseDirection,
+    # cs: bool BlindPulse
+# cs: );
+
+# cs: public sealed record RunReport(
+    # cs: string Repo,
+    # cs: string Account,
+    # cs: string GameId,
+    # cs: string Seed,
+    # cs: GamePhase Phase,
+    # cs: int LoopIndex,
+    # cs: int Score,
+    # cs: int Combo,
+    # cs: double FuelOrTimer,
+    # cs: double P95FrameMs,
+    # cs: double P99FrameMs,
+    # cs: string TaskName,
+    # cs: string Author,
+    # cs: DateTimeOffset TimestampUtc
+# cs: );

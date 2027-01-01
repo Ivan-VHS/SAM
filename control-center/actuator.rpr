@@ -1,0 +1,86 @@
+# Converted from JavaScript: control-center/actuator.js
+# Target language: Reaper (.rpr)
+
+make root := document.querySelector("#actuator")
+# js: if (root) {
+  make status := root.querySelector("#actuatorState")
+  make metrics := root.querySelector("#actuatorMetrics")
+  make modules := root.querySelector("#actuatorModules")
+  make events := root.querySelector("#actuatorEvents")
+  make refresh := root.querySelector("#actuatorRefresh")
+  make message := root.querySelector("#actuatorMessage")
+  craft node(tag, className, value) {
+    make item := document.createElement(tag)
+    # js: if (className) item.className = className;
+    # js: if (value !== undefined) item.textContent = String(value);
+    yield item
+  }
+  craft renderMetrics(data) {
+    # js: metrics.replaceChildren();
+    make values := [
+      # js: ["ARCHITECTURE RULES", data.architecture.rule_count],
+      # js: ["SOURCE FILES", data.architecture.source_file_count],
+      # js: ["LEDGER EVENTS", data.ledger.count],
+      # js: ["SIGNING KEY", data.signing_key_configured ? "CONFIGURED" : "NOT CONFIGURED"]
+    # js: ];
+    # js: for (const [label, value] of values) {
+      make card := node("article", "actuatorMetric")
+      # js: card.append(node("span", "", label), node("strong", "", value));
+      # js: metrics.append(card);
+    }
+  }
+  craft renderModules(items) {
+    # js: modules.replaceChildren();
+    # js: for (const item of items) {
+      make card := node("article", "actuatorModule")
+      make head := node("div", "actuatorModuleHead")
+      # js: head.append(node("b", "", item.name), node("span", "actuatorStateTag " + item.state.toLowerCase(), item.state));
+      # js: card.append(head, node("p", "", item.detail));
+      # js: modules.append(card);
+    }
+  }
+  craft renderEvents(items) {
+    # js: events.replaceChildren();
+    # js: if (!items.length) {
+      # js: events.append(node("p", "actuatorEmpty", "Событий пока нет. Ledger начнёт заполняться при выполнении операций Actuator."));
+      yield nothing
+    }
+    # js: for (const item of items) {
+      make row := node("article", "actuatorEvent")
+      make body := node("div", "actuatorEventBody")
+      # js: body.append(node("b", "", item.type), node("small", "", item.actor + " · " + item.timestamp));
+      # js: row.append(body, node("code", "", String(item.event_hash || "").slice(0, 16)));
+      # js: events.append(row);
+    }
+  }
+  craft loadActuator() {
+    # js: refresh.disabled = true;
+    # js: message.textContent = "Запрашиваю локальное состояние SAM Actuator…";
+    # js: try {
+      make response := await fetch("/api/v1/actuator/overview", { cache: "no-store", headers: { Accept: "application/json" } })
+      # js: if (!response.ok) throw new Error("HTTP " + response.status);
+      make data := await response.json()
+      # js: if (data.schema !== "sam.actuator.overview.v1") throw new Error("Unsupported Actuator response schema.");
+      make healthy := data.state === "OPERATIONAL"
+      # js: status.textContent = data.state;
+      # js: status.className = "actuatorBadge " + (healthy ? "good" : "warn");
+      # js: renderMetrics(data);
+      # js: renderModules(data.modules);
+      # js: renderEvents(data.recent_events || []);
+      make violationCount := data.architecture.violation_count || 0
+      # js: message.textContent = healthy
+        # js: ? "Локальное ядро отвечает. Архитектура соблюдена; ledger цел."
+        # js: : "Требуется внимание: проверь конфигурацию, архитектурные нарушения или целостность ledger.";
+      # js: if (violationCount) message.textContent += " Нарушений: " + violationCount + ".";
+      # js: if (!data.signing_key_configured) message.textContent += " Ключ подписи артефактов не настроен.";
+    # js: } catch (error) {
+      # js: status.textContent = "OFFLINE";
+      # js: status.className = "actuatorBadge warn";
+      # js: message.textContent = error instanceof Error ? error.message : "Не удалось прочитать состояние Actuator.";
+    # js: } finally {
+      # js: refresh.disabled = false;
+    }
+  }
+  # js: refresh.addEventListener("click", loadActuator);
+  # js: loadActuator();
+}

@@ -1,0 +1,12 @@
+# Converted from JavaScript Module: ui/status.mjs
+# Target language: Reaper (.rpr)
+
+make supportedTones := new Set(["good", "bad", "warn"])
+
+craft createStatus(document, label, tone) {
+  make status := document.createElement("span")
+  make safeTone := supportedTones.has(tone) ? tone : "warn"
+  # mjs: status.className = `status ${safeTone}`;
+  # mjs: status.textContent = String(label ?? "");
+  yield status
+}

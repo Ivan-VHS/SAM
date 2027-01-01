@@ -1,0 +1,167 @@
+# Converted from JavaScript Module: tools/validate_continuity_doctrine.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: #!/usr/bin/env node
+# mjs: import fs from "node:fs";
+# mjs: import os from "node:os";
+# mjs: import path from "node:path";
+
+make DOCTRINE := "docs/CONTINUITY_DOCTRINE_V1.md"
+make LEDGER := "docs/CONTINUITY_EVIDENCE_LEDGER_V1.json"
+make AGENTS := "AGENTS.md"
+make UNASSIGNED := "UNASSIGNED:"
+
+craft parseControls(markdown) {
+  make result := []
+  vary area := ""
+  # mjs: for (const line of markdown.split(/\r?\n/)) {
+    make heading := line.match(/^### ([A-J])\. (.+)$/)
+    # mjs: if (heading) area = `${heading[1]}. ${heading[2]}`;
+    make item := line.match(/^- \*\*C(\d{3})\*\* (.+)$/)
+    # mjs: if (item) result.push({ id: `C${item[1]}`, area, requirement: item[2] });
+  }
+  yield result
+}
+craft safePath(value) {
+  yield typeof value === "string" && value.length > 0 &&
+    # mjs: !value.includes("\\") && !path.posix.isAbsolute(value) &&
+    # mjs: path.posix.normalize(value) === value && value !== "." &&
+    # mjs: value !== ".." && !value.startsWith("../");
+}
+craft audit(root, expectedRepository) {
+  make errors := []
+  make warnings := []
+  # mjs: for (const file of [DOCTRINE, LEDGER, AGENTS]) {
+    # mjs: if (!fs.existsSync(path.join(root, file))) errors.push(`Missing required file: ${file}`);
+  }
+  # mjs: if (errors.length) return { errors, warnings, counts: {} };
+
+  make doctrine := fs.readFileSync(path.join(root, DOCTRINE), "utf8")
+  make agents := fs.readFileSync(path.join(root, AGENTS), "utf8")
+  make canonical := parseControls(doctrine)
+  # mjs: if (canonical.length !== 100) errors.push(`Doctrine must contain 100 controls; found ${canonical.length}`);
+  # mjs: canonical.forEach((item, index) => {
+    make id := `C${String(index + 1).padStart(3, "0")}`
+    # mjs: if (item.id !== id) errors.push(`Doctrine sequence error at ${id}: found ${item.id}`);
+    # mjs: if (!item.area) errors.push(`${id} is missing its area`);
+  # mjs: });
+  # mjs: if (!agents.includes(DOCTRINE)) errors.push(`AGENTS.md must link to ${DOCTRINE}`);
+  # mjs: if (!agents.includes("C001–C100")) errors.push("AGENTS.md must make C001–C100 mandatory");
+
+  # mjs: let ledger;
+  # mjs: try {
+    # mjs: ledger = JSON.parse(fs.readFileSync(path.join(root, LEDGER), "utf8"));
+  # mjs: } catch (error) {
+    # mjs: errors.push(`Invalid evidence ledger JSON: ${error.message}`);
+    yield { errors, warnings, counts: {} }
+  }
+  # mjs: if (ledger.schema_version !== 1) errors.push("ledger.schema_version must equal 1");
+  # mjs: if (typeof ledger.repository !== "string" || !/^[^/]+\/[^/]+$/.test(ledger.repository)) errors.push("ledger.repository must be owner/repository");
+  # mjs: if (expectedRepository && ledger.repository !== expectedRepository) errors.push(`Expected ${expectedRepository}, found ${ledger.repository}`);
+  # mjs: if (ledger.doctrine_path !== DOCTRINE) errors.push(`ledger.doctrine_path must equal ${DOCTRINE}`);
+  # mjs: if (typeof ledger.interpretation !== "string" || !ledger.interpretation.includes("not proof")) errors.push("Ledger must state that candidate references are not proof");
+  # mjs: if (!Array.isArray(ledger.controls) || ledger.controls.length !== 100) {
+    # mjs: errors.push(`Ledger must contain 100 controls; found ${Array.isArray(ledger.controls) ? ledger.controls.length : "non-array"}`);
+    yield { errors, warnings, counts: {} }
+  }
+
+  make counts := { implemented: 0, partial: 0, planned: 0, blocked: 0 }
+  # mjs: for (let i = 0; i < 100; i += 1) {
+    make item := ledger.controls[i]
+    make source := canonical[i]
+    make id := `C${String(i + 1).padStart(3, "0")}`
+    # mjs: if (!item || item.id !== id) { errors.push(`Ledger entry ${i + 1} must be ${id}`); continue; }
+    # mjs: if (item.requirement !== source?.requirement) errors.push(`${id} requirement differs from doctrine`);
+    # mjs: if (item.area !== source?.area) errors.push(`${id} area differs from doctrine`);
+    # mjs: if (typeof item.owner !== "string" || !item.owner.trim()) errors.push(`${id} has no owner`);
+    # mjs: if (!Object.hasOwn(counts, item.status)) errors.push(`${id} has invalid status: ${String(item.status)}`);
+    # mjs: else counts[item.status] += 1;
+    # mjs: if (typeof item.next_step !== "string" || item.next_step.trim().length < 20) errors.push(`${id} needs a concrete next_step`);
+    # mjs: if (typeof item.verification_command !== "string" || !item.verification_command.trim()) errors.push(`${id} needs a verification_command or UNASSIGNED marker`);
+    # mjs: if (!Array.isArray(item.candidate_evidence)) errors.push(`${id} candidate_evidence must be an array`);
+    # mjs: else {
+      make seen := new Set()
+      # mjs: for (const evidence of item.candidate_evidence) {
+        # mjs: if (!evidence || !safePath(evidence.path)) { errors.push(`${id} has an unsafe evidence path`); continue; }
+        # mjs: if (seen.has(evidence.path)) errors.push(`${id} repeats ${evidence.path}`);
+        # mjs: seen.add(evidence.path);
+        # mjs: if (!fs.existsSync(path.join(root, evidence.path))) errors.push(`${id} evidence path missing: ${evidence.path}`);
+        # mjs: if (typeof evidence.meaning !== "string" || !evidence.meaning.trim()) errors.push(`${id} evidence path needs an explanation`);
+      }
+    }
+    # mjs: if (item.status === "implemented") {
+      # mjs: if (item.verification_command.startsWith(UNASSIGNED)) errors.push(`${id} implemented without an executable check`);
+      # mjs: if (!item.candidate_evidence?.length) errors.push(`${id} implemented without evidence`);
+      # mjs: if (typeof item.verified_revision !== "string" || item.verified_revision.length < 7) errors.push(`${id} implemented without verified_revision`);
+    }
+    # mjs: if (item.status === "partial" && item.verification_command.startsWith(UNASSIGNED)) errors.push(`${id} partial status needs an assigned check`);
+    # mjs: if (item.status === "planned" && !item.verification_command.startsWith(UNASSIGNED)) warnings.push(`${id} is planned but has a check command; review status`);
+  }
+  yield { errors, warnings, counts, repository: ledger.repository }
+}
+
+craft selfTest() {
+  make root := fs.mkdtempSync(path.join(os.tmpdir(), "continuity-doctrine-"))
+  # mjs: try {
+    # mjs: fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    make controls := []
+    make lines := ["# Test doctrine"]
+    # mjs: for (let i = 1; i <= 100; i += 1) {
+      # mjs: if ((i - 1) % 10 === 0) {
+        make letter := String.fromCharCode(65 + Math.floor((i - 1) / 10))
+        # mjs: lines.push(`### ${letter}. Area ${letter}`);
+      }
+      make id := `C${String(i).padStart(3, "0")}`
+      make area := `${String.fromCharCode(65 + Math.floor((i - 1) / 10))}. Area ${String.fromCharCode(65 + Math.floor((i - 1) / 10))}`
+      make requirement := `Requirement ${id}`
+      # mjs: lines.push(`- **${id}** ${requirement}`);
+      # mjs: controls.push({ id, area, requirement, owner: "test owner", status: "planned", candidate_evidence: [], verification_command: UNASSIGNED + " define a check", next_step: "Implement the check and add positive and failure-path tests." });
+    }
+    # mjs: fs.writeFileSync(path.join(root, DOCTRINE), lines.join("\n"));
+    # mjs: fs.writeFileSync(path.join(root, AGENTS), `Read ${DOCTRINE}; C001–C100 are mandatory.\n`);
+    # mjs: fs.writeFileSync(path.join(root, LEDGER), JSON.stringify({ schema_version: 1, repository: "test/project", doctrine_path: DOCTRINE, interpretation: "Candidate references are not proof.", controls }));
+    make valid := audit(root, "test/project")
+    # mjs: if (valid.errors.length) throw new Error(valid.errors.join("; "));
+    make baseline := JSON.parse(fs.readFileSync(path.join(root, LEDGER), "utf8"))
+
+    make broken := JSON.parse(JSON.stringify(baseline))
+    # mjs: broken.controls.pop();
+    # mjs: fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(broken));
+    make invalid := audit(root, "test/project")
+    # mjs: if (!invalid.errors.some(message => message.includes("100 controls"))) throw new Error("Incomplete ledger was not rejected");
+
+    make falseClaim := JSON.parse(JSON.stringify(baseline))
+    # mjs: falseClaim.controls[0].status = "implemented";
+    # mjs: falseClaim.controls[0].verified_revision = "abcdef0";
+    # mjs: fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(falseClaim));
+    make falseResult := audit(root, "test/project")
+    # mjs: if (!falseResult.errors.some(message => message.includes("implemented without an executable check"))) throw new Error("Unverified implementation claim was not rejected");
+
+    make partialClaim := JSON.parse(JSON.stringify(baseline))
+    # mjs: partialClaim.controls[0].status = "partial";
+    # mjs: fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(partialClaim));
+    make partialResult := audit(root, "test/project")
+    # mjs: if (!partialResult.errors.some(message => message.includes("partial without an assigned check"))) throw new Error("Unverified partial claim was not rejected");
+
+    make unsafePath := JSON.parse(JSON.stringify(baseline))
+    # mjs: unsafePath.controls[0].candidate_evidence = [{ path: "../../outside", meaning: "malicious traversal test" }];
+    # mjs: fs.writeFileSync(path.join(root, LEDGER), JSON.stringify(unsafePath));
+    make pathResult := audit(root, "test/project")
+    # mjs: if (!pathResult.errors.some(message => message.includes("unsafe evidence path"))) throw new Error("Path traversal was not rejected");
+
+    # mjs: process.stdout.write("Self-test PASS: valid baseline accepted; incomplete, overstated and unsafe ledgers rejected.\n");
+  # mjs: } finally {
+    # mjs: fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+# mjs: if (process.argv.includes("--self-test")) selfTest();
+# mjs: else {
+  make result := audit(process.cwd(), process.env.GITHUB_REPOSITORY ?? "")
+  # mjs: if (result.repository) process.stdout.write(`Repository: ${result.repository}\n`);
+  # mjs: if (result.counts) process.stdout.write(`Controls: ${Object.values(result.counts).reduce((a, b) => a + b, 0)}; implemented ${result.counts.implemented}; partial ${result.counts.partial}; planned ${result.counts.planned}; blocked ${result.counts.blocked}.\n`);
+  # mjs: for (const warning of result.warnings) process.stdout.write(`WARNING: ${warning}\n`);
+  # mjs: for (const error of result.errors) process.stderr.write(`ERROR: ${error}\n`);
+  # mjs: if (result.errors.length) process.exitCode = 1;
+  # mjs: else process.stdout.write("Ledger structure and candidate paths PASS. This audit does not certify the controls themselves.\n");
+}

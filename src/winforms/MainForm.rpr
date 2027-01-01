@@ -1,0 +1,453 @@
+# Converted from C#: src/winforms/MainForm.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System.Drawing;
+# cs: using System.Text.Json;
+# cs: using System.Text.Json.Serialization;
+# cs: using System.Windows.Forms;
+# cs: using Sam.Policy;
+
+# cs: namespace Sam.ControlRoom;
+
+# cs: internal sealed class MainForm : Form
+# cs: {
+    # cs: private static readonly JsonSerializerOptions JsonOptions = new()
+    # cs: {
+        # cs: PropertyNameCaseInsensitive = true,
+        # cs: WriteIndented = true
+    }
+
+    # cs: private readonly DataGridView _grid = new();
+    # cs: private readonly ComboBox _filter = new();
+    # cs: private readonly Label _total = new();
+    # cs: private readonly Label _eligible = new();
+    # cs: private readonly Label _blocked = new();
+    # cs: private readonly Label _status = new();
+    # cs: private readonly ToolStripStatusLabel _statusText = new();
+    # cs: private List<QueueRecord> _records = CreateFixtures();
+    # cs: private List<(QueueRecord Record, GateDecision Decision)> _evaluation = [];
+
+    # cs: public MainForm()
+    # cs: {
+        # cs: Text = "SAM — Merge Control Room";
+        # cs: StartPosition = FormStartPosition.CenterScreen;
+        # cs: MinimumSize = new Size(1050, 650);
+        # cs: ClientSize = new Size(1380, 820);
+        # cs: BackColor = Color.FromArgb(12, 13, 15);
+        # cs: ForeColor = Color.FromArgb(238, 240, 243);
+        # cs: Font = new Font("Segoe UI", 9F);
+
+        # cs: BuildLayout();
+        # cs: EvaluateRecords();
+    }
+
+    craft BuildLayout() {
+    # cs: {
+        vary root := new TableLayoutPanel
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: ColumnCount = 1,
+            # cs: RowCount = 4,
+            # cs: BackColor = BackColor,
+            # cs: Padding = new Padding(18)
+        }
+        # cs: root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
+        # cs: root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+        # cs: root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        # cs: root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        # cs: Controls.Add(root);
+
+        vary header := new Panel { Dock = DockStyle.Fill }
+        vary brand := new Label
+        # cs: {
+            # cs: Text = "SAM  /  MERGE CONTROL ROOM",
+            # cs: AutoSize = true,
+            # cs: Font = new Font("Segoe UI Semibold", 17F, FontStyle.Bold),
+            # cs: ForeColor = Color.FromArgb(246, 230, 120),
+            # cs: Location = new Point(0, 4)
+        }
+        # cs: header.Controls.Add(brand);
+
+        vary boundary := new Label
+        # cs: {
+            # cs: Text = "LOCAL FIXTURES  ·  POLICY EVALUATION ONLY  ·  NO GITHUB WRITE",
+            # cs: AutoSize = true,
+            # cs: ForeColor = Color.FromArgb(169, 176, 185),
+            # cs: Location = new Point(2, 39)
+        }
+        # cs: header.Controls.Add(boundary);
+
+        vary actions := new FlowLayoutPanel
+        # cs: {
+            # cs: Dock = DockStyle.Right,
+            # cs: Width = 670,
+            # cs: FlowDirection = FlowDirection.LeftToRight,
+            # cs: WrapContents = false,
+            # cs: Padding = new Padding(0, 10, 0, 0),
+            # cs: BackColor = BackColor
+        }
+        # cs: actions.Controls.Add(CreateButton("Import JSON", ImportRecords));
+        # cs: actions.Controls.Add(CreateButton("Evaluate", EvaluateRecords, primary: true));
+        # cs: actions.Controls.Add(CreateButton("Export audit", ExportAudit));
+        # cs: actions.Controls.Add(CreateButton("Reset fixtures", ResetFixtures));
+        # cs: header.Controls.Add(actions);
+        # cs: root.Controls.Add(header, 0, 0);
+
+        vary metrics := new TableLayoutPanel
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: ColumnCount = 3,
+            # cs: RowCount = 1,
+            # cs: BackColor = BackColor
+        }
+        # cs: for (var column = 0; column < 3; column++)
+            # cs: metrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+        # cs: metrics.Controls.Add(CreateMetric("QUEUE RECORDS", _total, Color.FromArgb(234, 234, 234)), 0, 0);
+        # cs: metrics.Controls.Add(CreateMetric("ELIGIBLE", _eligible, Color.FromArgb(135, 211, 165)), 1, 0);
+        # cs: metrics.Controls.Add(CreateMetric("BLOCKED", _blocked, Color.FromArgb(236, 132, 132)), 2, 0);
+        # cs: root.Controls.Add(metrics, 0, 1);
+
+        vary body := new TableLayoutPanel
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: ColumnCount = 2,
+            # cs: RowCount = 1,
+            # cs: BackColor = BackColor
+        }
+        # cs: body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 76F));
+        # cs: body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24F));
+
+        vary queue := new Panel
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: BackColor = Color.FromArgb(20, 22, 25),
+            # cs: Padding = new Padding(14)
+        }
+        vary queueHeader := new Panel { Dock = DockStyle.Top, Height = 48 }
+        vary queueTitle := new Label
+        # cs: {
+            # cs: Text = "Pull request eligibility",
+            # cs: AutoSize = true,
+            # cs: Font = new Font("Segoe UI Semibold", 13F, FontStyle.Bold),
+            # cs: ForeColor = Color.White,
+            # cs: Location = new Point(0, 4)
+        }
+        # cs: queueHeader.Controls.Add(queueTitle);
+
+        # cs: _filter.DropDownStyle = ComboBoxStyle.DropDownList;
+        # cs: _filter.Items.AddRange(["All records", "Eligible", "Blocked"]);
+        # cs: _filter.SelectedIndex = 0;
+        # cs: _filter.Width = 150;
+        # cs: _filter.Dock = DockStyle.Right;
+        # cs: _filter.SelectedIndexChanged += (_, _) => RenderGrid();
+        # cs: queueHeader.Controls.Add(_filter);
+        # cs: queue.Controls.Add(queueHeader);
+
+        # cs: ConfigureGrid();
+        # cs: _grid.Dock = DockStyle.Fill;
+        # cs: queue.Controls.Add(_grid);
+        # cs: body.Controls.Add(queue, 0, 0);
+
+        vary inspector := new Panel
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: BackColor = Color.FromArgb(20, 22, 25),
+            # cs: Padding = new Padding(16)
+        }
+        vary inspectorTitle := new Label
+        # cs: {
+            # cs: Text = "Eligibility contract",
+            # cs: Dock = DockStyle.Top,
+            # cs: Height = 38,
+            # cs: Font = new Font("Segoe UI Semibold", 13F, FontStyle.Bold),
+            # cs: ForeColor = Color.White
+        }
+        # cs: inspector.Controls.Add(inspectorTitle);
+
+        vary contract := new Label
+        # cs: {
+            # cs: Dock = DockStyle.Top,
+            # cs: Height = 260,
+            # cs: ForeColor = Color.FromArgb(190, 197, 205),
+            # cs: Text =
+                # cs: "FAIL-CLOSED\r\n\r\n" +
+                # cs: "01  PR is open and ready for review\r\n" +
+                # cs: "02  Required checks exist and are green\r\n" +
+                # cs: "03  Approval threshold is met\r\n" +
+                # cs: "04  All review threads are resolved\r\n" +
+                # cs: "05  Auto-merge intent is explicit\r\n" +
+                # cs: "06  No blocking policy labels\r\n" +
+                # cs: "07  Conventional Commit title is valid\r\n\r\n" +
+                # cs: "The UI never merges a PR. GitHub branch protection and required checks remain authoritative.",
+            # cs: Font = new Font("Segoe UI", 9F),
+            # cs: AutoSize = false
+        }
+        # cs: inspector.Controls.Add(contract);
+
+        # cs: _status.Dock = DockStyle.Top;
+        # cs: _status.Height = 120;
+        # cs: _status.ForeColor = Color.FromArgb(246, 230, 120);
+        # cs: _status.Text = "Policy engine ready.";
+        # cs: inspector.Controls.Add(_status);
+        # cs: body.Controls.Add(inspector, 1, 0);
+        # cs: root.Controls.Add(body, 0, 2);
+
+        vary footer := new StatusStrip
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: BackColor = Color.FromArgb(20, 22, 25),
+            # cs: SizingGrip = false
+        }
+        # cs: _statusText.Text = "Offline mode. Import a JSON fixture to evaluate a local queue.";
+        # cs: footer.Items.Add(_statusText);
+        # cs: root.Controls.Add(footer, 0, 3);
+    }
+
+    craft CreateButton(text, action, primary) {
+    # cs: {
+        vary button := new Button
+        # cs: {
+            # cs: Text = text,
+            # cs: AutoSize = true,
+            # cs: Height = 34,
+            # cs: FlatStyle = FlatStyle.Flat,
+            # cs: BackColor = primary ? Color.FromArgb(231, 216, 100) : Color.FromArgb(38, 42, 48),
+            # cs: ForeColor = primary ? Color.FromArgb(20, 21, 22) : Color.FromArgb(235, 238, 242),
+            # cs: Margin = new Padding(4, 0, 4, 0),
+            # cs: Padding = new Padding(12, 3, 12, 3),
+            # cs: Cursor = Cursors.Hand
+        }
+        # cs: button.FlatAppearance.BorderColor = Color.FromArgb(65, 70, 78);
+        # cs: button.Click += (_, _) => action();
+        yield button
+    }
+
+    craft CreateMetric(title, value, valueColor) {
+    # cs: {
+        vary panel := new Panel
+        # cs: {
+            # cs: Dock = DockStyle.Fill,
+            # cs: BackColor = Color.FromArgb(20, 22, 25),
+            # cs: Margin = new Padding(0, 0, 10, 8),
+            # cs: Padding = new Padding(14)
+        }
+        # cs: panel.Controls.Add(new Label
+        # cs: {
+            # cs: Text = title,
+            # cs: AutoSize = true,
+            # cs: ForeColor = Color.FromArgb(163, 171, 181),
+            # cs: Location = new Point(0, 0)
+        # cs: });
+        # cs: value.Text = "—";
+        # cs: value.AutoSize = true;
+        # cs: value.Font = new Font("Segoe UI Semibold", 24F, FontStyle.Bold);
+        # cs: value.ForeColor = valueColor;
+        # cs: value.Location = new Point(0, 26);
+        # cs: panel.Controls.Add(value);
+        yield panel
+    }
+
+    craft ConfigureGrid() {
+    # cs: {
+        # cs: _grid.BackgroundColor = Color.FromArgb(20, 22, 25);
+        # cs: _grid.BorderStyle = BorderStyle.None;
+        # cs: _grid.GridColor = Color.FromArgb(47, 51, 57);
+        # cs: _grid.RowHeadersVisible = false;
+        # cs: _grid.ReadOnly = true;
+        # cs: _grid.AllowUserToAddRows = false;
+        # cs: _grid.AllowUserToDeleteRows = false;
+        # cs: _grid.AllowUserToResizeRows = false;
+        # cs: _grid.MultiSelect = false;
+        # cs: _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        # cs: _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        # cs: _grid.EnableHeadersVisualStyles = false;
+        # cs: _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(33, 36, 41);
+        # cs: _grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(210, 215, 222);
+        # cs: _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(33, 36, 41);
+        # cs: _grid.DefaultCellStyle.BackColor = Color.FromArgb(20, 22, 25);
+        # cs: _grid.DefaultCellStyle.ForeColor = Color.FromArgb(235, 238, 242);
+        # cs: _grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(54, 58, 65);
+        # cs: _grid.DefaultCellStyle.SelectionForeColor = Color.White;
+        # cs: _grid.RowTemplate.Height = 38;
+        # cs: _grid.Columns.Add("repository", "REPOSITORY");
+        # cs: _grid.Columns.Add("request", "REQUEST");
+        # cs: _grid.Columns.Add("checks", "CI");
+        # cs: _grid.Columns.Add("approval", "APPROVAL");
+        # cs: _grid.Columns.Add("threads", "THREADS");
+        # cs: _grid.Columns.Add("risk", "RISK");
+        # cs: _grid.Columns.Add("decision", "POLICY DECISION");
+    }
+
+    craft ImportRecords() {
+    # cs: {
+        # cs: using var dialog = new OpenFileDialog
+        # cs: {
+            # cs: Title = "Import SAM queue fixtures",
+            # cs: Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+            # cs: CheckFileExists = true,
+            # cs: Multiselect = false
+        }
+        # cs: if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+        # cs: try
+        # cs: {
+            vary json := File.ReadAllText(dialog.FileName)
+            vary imported := JsonSerializer.Deserialize<List<QueueRecord>>(json, JsonOptions)
+                # cs: ?? throw new InvalidDataException("The JSON file did not contain a record array.");
+            # cs: if (imported.Count is < 1 or > 1000)
+                # cs: throw new InvalidDataException("Import must contain between 1 and 1000 records.");
+            # cs: if (imported.Any(record => string.IsNullOrWhiteSpace(record.Id) ||
+                                       # cs: string.IsNullOrWhiteSpace(record.Repository) ||
+                                       # cs: string.IsNullOrWhiteSpace(record.Title) ||
+                                       # cs: record.Labels is null || record.ChangedPaths is null))
+                # cs: throw new InvalidDataException("Each record needs an id, repository and title.");
+
+            # cs: _records = imported;
+            # cs: EvaluateRecords();
+            # cs: _statusText.Text = $"Imported {_records.Count} local records from {Path.GetFileName(dialog.FileName)}.";
+        }
+        # cs: catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        # cs: {
+            # cs: MessageBox.Show(this, error.Message, "Import failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    craft ExportAudit() {
+    # cs: {
+        # cs: if (_evaluation.Count == 0) EvaluateRecords();
+        # cs: using var dialog = new SaveFileDialog
+        # cs: {
+            # cs: Title = "Export SAM policy audit",
+            # cs: Filter = "JSON audit (*.json)|*.json",
+            # cs: FileName = "sam-policy-audit.json",
+            # cs: AddExtension = true
+        }
+        # cs: if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+        vary report := new
+        # cs: {
+            # cs: schema = "sam.native-policy-audit.v1",
+            # cs: generatedAtUtc = DateTimeOffset.UtcNow,
+            # cs: mode = "local-fixtures-only",
+            # cs: githubWritePerformed = false,
+            # cs: records = _evaluation.Select(item => new
+            # cs: {
+                # cs: item.Record.Id,
+                # cs: item.Record.Repository,
+                # cs: item.Record.Number,
+                # cs: item.Record.Title,
+                # cs: eligible = item.Decision.Allowed,
+                # cs: reason = item.Decision.Reason,
+                # cs: risk = item.Decision.Risk.ToString()
+            # cs: }).ToArray()
+        }
+
+        # cs: try
+        # cs: {
+            # cs: File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(report, JsonOptions));
+            # cs: _statusText.Text = $"Audit exported: {Path.GetFileName(dialog.FileName)}";
+        }
+        # cs: catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        # cs: {
+            # cs: MessageBox.Show(this, error.Message, "Export failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    craft ResetFixtures() {
+    # cs: {
+        # cs: _records = CreateFixtures();
+        # cs: EvaluateRecords();
+        # cs: _statusText.Text = "Example fixtures restored.";
+    }
+
+    craft EvaluateRecords() {
+    # cs: {
+        # cs: _evaluation = _records.Select(record =>
+        # cs: {
+            vary state := !record.Open ? PrState.Closed : record.Draft ? PrState.Draft : PrState.OpenReview
+            vary context := new PullRequestContext(
+                # cs: record.Id,
+                # cs: state,
+                # cs: record.Title,
+                # cs: record.ChecksPresent,
+                # cs: record.CiGreen,
+                # cs: record.Approvals,
+                # cs: record.RequiredApprovals,
+                # cs: record.ThreadsResolved,
+                # cs: record.AutoMergeIntent,
+                # cs: record.Labels,
+                # cs: record.ChangedPaths);
+            yield (record, MergeQueueGate.EvaluateCanQueue(context))
+        # cs: }).ToList();
+
+        # cs: _total.Text = _records.Count.ToString();
+        # cs: _eligible.Text = _evaluation.Count(item => item.Decision.Allowed).ToString();
+        # cs: _blocked.Text = _evaluation.Count(item => !item.Decision.Allowed).ToString();
+        vary passing := _evaluation.Count(item => item.Decision.Allowed)
+        # cs: _status.Text = $"{passing} eligible / {_evaluation.Count - passing} blocked. No merge operation is available in this application.";
+        # cs: RenderGrid();
+    }
+
+    craft RenderGrid() {
+    # cs: {
+        vary selected := _filter.SelectedItem?.ToString() ?? "All records"
+        vary rows := _evaluation.Where(item => selected switch
+        # cs: {
+            # cs: "Eligible" => item.Decision.Allowed,
+            # cs: "Blocked" => !item.Decision.Allowed,
+            # cs: _ => true
+        # cs: }).ToList();
+
+        # cs: _grid.Rows.Clear();
+        # cs: foreach (var item in rows)
+        # cs: {
+            vary checks := !item.Record.ChecksPresent ? "MISSING" : item.Record.CiGreen ? "GREEN" : "RED / PENDING"
+            vary approvals := $"{item.Record.Approvals} / {Math.Max(1, item.Record.RequiredApprovals)}"
+            vary threads := item.Record.ThreadsResolved ? "RESOLVED" : "OPEN"
+            vary rowIndex := _grid.Rows.Add(
+                # cs: item.Record.Repository,
+                # cs: $"#{item.Record.Number} · {item.Record.Title}",
+                # cs: checks,
+                # cs: approvals,
+                # cs: threads,
+                # cs: item.Decision.Risk.ToString(),
+                # cs: item.Decision.Allowed ? "ELIGIBLE" : item.Decision.Reason);
+            vary row := _grid.Rows[rowIndex]
+            # cs: row.DefaultCellStyle.ForeColor = item.Decision.Allowed
+                # cs: ? Color.FromArgb(142, 214, 171)
+                # cs: : Color.FromArgb(238, 148, 148);
+            # cs: row.Cells[1].ToolTipText = item.Record.Id;
+            # cs: row.Cells[6].ToolTipText = item.Decision.Reason;
+        }
+    }
+
+    craft CreateFixtures() {
+    # cs: [
+        # cs: new() { Id = "SAM-PR-142", Repository = "Reaper", Number = 142, Title = "feat: typed diagnostics extension", Open = true, ChecksPresent = true, CiGreen = true, Approvals = 1, RequiredApprovals = 1, ThreadsResolved = true, AutoMergeIntent = true },
+        # cs: new() { Id = "DAK-PR-088", Repository = "DAK", Number = 88, Title = "fix: boot image bounds", Open = true, ChecksPresent = true, CiGreen = true, Approvals = 0, RequiredApprovals = 1, ThreadsResolved = true, AutoMergeIntent = true },
+        # cs: new() { Id = "VENTU-PR-063", Repository = "VentuSample", Number = 63, Title = "feat(audio): render queue", Open = true, ChecksPresent = true, CiGreen = false, Approvals = 1, RequiredApprovals = 1, ThreadsResolved = true, AutoMergeIntent = true },
+        # cs: new() { Id = "PYT-PR-207", Repository = "Pytyliki", Number = 207, Title = "perf: memory probe bounds", Open = true, ChecksPresent = true, CiGreen = true, Approvals = 2, RequiredApprovals = 1, ThreadsResolved = true, AutoMergeIntent = true },
+        # cs: new() { Id = "OPL-PR-039", Repository = "OPlague", Number = 39, Title = "chore: driver catalog refresh", Open = true, ChecksPresent = true, CiGreen = true, Approvals = 1, RequiredApprovals = 1, ThreadsResolved = true, AutoMergeIntent = true, Labels = ["security-review-pending"] }
+    # cs: ];
+
+    # cs: private sealed class QueueRecord
+    # cs: {
+        # cs: public QueueRecord() { }
+
+        # cs: public string Id { get; set; } = "";
+        # cs: public string Repository { get; set; } = "";
+        # cs: public int Number { get; set; }
+        # cs: public string Title { get; set; } = "";
+        # cs: public bool Open { get; set; }
+        # cs: public bool Draft { get; set; }
+        # cs: public bool ChecksPresent { get; set; }
+        # cs: public bool CiGreen { get; set; }
+        # cs: public int Approvals { get; set; }
+        # cs: public int RequiredApprovals { get; set; } = 1;
+        # cs: public bool ThreadsResolved { get; set; }
+        # cs: public bool AutoMergeIntent { get; set; }
+        # cs: public List<string> Labels { get; set; } = [];
+        # cs: public List<string> ChangedPaths { get; set; } = [];
+    }
+}
+}}}}}}}}}}

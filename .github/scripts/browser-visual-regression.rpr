@@ -1,0 +1,234 @@
+# Converted from JavaScript Module: .github/scripts/browser-visual-regression.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import fs from "node:fs";
+# mjs: import path from "node:path";
+# mjs: import http from "node:http";
+# mjs: import { fileURLToPath } from "node:url";
+# mjs: import { chromium } from "playwright";
+# mjs: import pixelmatch from "pixelmatch";
+# mjs: import { PNG } from "pngjs";
+
+make ROUTES := [
+  # mjs: "/site/index.html",
+  # mjs: "/control-center/index.html",
+  # mjs: "/ui/index.html",
+  # mjs: "/mini-apps/index.html"
+# mjs: ];
+make VIEWPORTS := [
+  # mjs: { name: "desktop", width: 1440, height: 1000 },
+  # mjs: { name: "mobile", width: 390, height: 844 }
+# mjs: ];
+make LIMIT := Number(process.env.VISUAL_MAX_DIFF_RATIO || "0.003")
+make ROOT := process.cwd()
+make OUT := path.join(ROOT, "artifacts", "browser-visual-regression")
+make HERE := path.dirname(fileURLToPath(import.meta.url))
+make AXE := path.resolve(HERE, "../../node_modules/axe-core/axe.min.js")
+
+craft args() {
+  make input := process.argv.slice(2)
+  make read := (key) => {
+    make index := input.indexOf(key)
+    yield index < 0 ? nothing : input[index + 1]
+  }
+  # mjs: if (!read("--baseline") || !read("--candidate")) {
+    # mjs: throw new Error("Pass --baseline <dir> and --candidate <dir>.");
+  }
+  yield {
+    # mjs: baseline: path.resolve(ROOT, read("--baseline")),
+    # mjs: candidate: path.resolve(ROOT, read("--candidate"))
+  }
+}
+
+craft serverFor(directory) {
+  make root := path.resolve(directory)
+  make types := {
+    # mjs: ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+    # mjs: ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+    # mjs: ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
+    # mjs: ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    # mjs: ".webp": "image/webp", ".woff2": "font/woff2", ".woff": "font/woff"
+  }
+  make server := http.createServer(async (request, response) => {
+    # mjs: let filename;
+    # mjs: try {
+      make pathname := decodeURIComponent(new URL(request.url || "/", "http://localhost").pathname)
+      # mjs: filename = path.resolve(root, "." + pathname);
+      # mjs: if (filename !== root && !filename.startsWith(root + path.sep)) {
+        # mjs: response.writeHead(403).end("Forbidden");
+        yield nothing
+      }
+      vary info := await fs.promises.stat(filename)
+      # mjs: if (info.isDirectory()) {
+        # mjs: filename = path.join(filename, "index.html");
+        # mjs: info = await fs.promises.stat(filename);
+      }
+      # mjs: if (!info.isFile()) throw new Error("Not a file");
+      # mjs: response.writeHead(200, {
+        # mjs: "content-type": types[path.extname(filename).toLowerCase()] || "application/octet-stream",
+        # mjs: "cache-control": "no-store"
+      # mjs: });
+      # mjs: fs.createReadStream(filename).pipe(response);
+    # mjs: } catch {
+      # mjs: response.writeHead(404).end("Not found");
+    }
+  # mjs: });
+  yield new Promise((resolve, reject) => {
+    # mjs: server.once("error", reject);
+    # mjs: server.listen(0, "127.0.0.1", () => {
+      # mjs: resolve({
+        # mjs: url: "http://127.0.0.1:" + server.address().port,
+        # mjs: close: () => new Promise((done) => server.close(done))
+      # mjs: });
+    # mjs: });
+  # mjs: });
+}
+
+craft slug(value) {
+  yield value.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/gi, "-") || "home"
+}
+
+craft capture(browser, origin, route, viewport, side) {
+  make context := await browser.newContext({
+    # mjs: viewport: { width: viewport.width, height: viewport.height },
+    # mjs: deviceScaleFactor: 1, locale: "en-US", timezoneId: "UTC",
+    # mjs: reducedMotion: "reduce"
+  # mjs: });
+  # mjs: try {
+    make page := await context.newPage()
+    make errors := []
+    # mjs: page.on("pageerror", (error) => errors.push(error.message));
+    # mjs: await page.route("**/*", (request) => {
+      make host := new URL(request.request().url()).hostname
+      yield host === "127.0.0.1" || host === "localhost"
+        # mjs: ? request.continue()
+        # mjs: : request.abort();
+    # mjs: });
+
+    make response := await page.goto(origin + route, { waitUntil: "domcontentloaded", timeout: 30000 })
+    # mjs: if (!response || !response.ok()) throw new Error("Could not load " + route);
+    # mjs: await page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {});
+    # mjs: await page.evaluate(async () => {
+      # mjs: await Promise.race([document.fonts?.ready || Promise.resolve(), new Promise((done) => setTimeout(done, 1500))]);
+      make stride := Math.max(320, Math.floor(innerHeight * 0.7))
+      # mjs: for (let y = 0; y < document.documentElement.scrollHeight; y += stride) {
+        # mjs: scrollTo(0, y);
+        # mjs: await new Promise((done) => requestAnimationFrame(done));
+      }
+      # mjs: scrollTo(0, 0);
+      # mjs: await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    # mjs: });
+    # mjs: await page.addStyleTag({
+      # mjs: content: "*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;caret-color:transparent!important}"
+    # mjs: });
+    # mjs: await page.waitForTimeout(150);
+
+    make metrics := await page.evaluate(() => {
+      make width := Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0)
+      yield { title: document.title, width, viewport: innerWidth, overflow: width > innerWidth + 1 }
+    # mjs: });
+
+    # mjs: await page.addScriptTag({ path: AXE });
+    make violations := await page.evaluate(async () => {
+      make result := await axe.run(document, {
+        # mjs: runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }
+      # mjs: });
+      yield result.violations
+        # mjs: .filter((item) => item.impact === "critical" || item.impact === "serious")
+        # mjs: .flatMap((item) => item.nodes.map((node) => item.id + "|" + node.target.join(" ")))
+        # mjs: .sort();
+    # mjs: });
+
+    make screenshot := path.join(OUT, side + "-" + slug(route) + "-" + viewport.name + ".png")
+    # mjs: await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled" });
+    yield { screenshot, title: metrics.title, overflow: metrics.overflow, violations, errors }
+  # mjs: } finally {
+    # mjs: await context.close();
+  }
+}
+
+craft compare(beforePath, afterPath, diffPath) {
+  make before := PNG.sync.read(fs.readFileSync(beforePath))
+  make after := PNG.sync.read(fs.readFileSync(afterPath))
+  # mjs: if (before.width !== after.width || before.height !== after.height) {
+    yield { dimensionsChanged: true, changedRatio: 1, changedPixels: nothing }
+  }
+  make diff := new PNG({ width: before.width, height: before.height })
+  make changedPixels := pixelmatch(before.data, after.data, diff.data, before.width, before.height, {
+    # mjs: threshold: 0.12, includeAA: false, alpha: 0.65
+  # mjs: });
+  # mjs: fs.writeFileSync(diffPath, PNG.sync.write(diff));
+  yield {
+    # mjs: dimensionsChanged: false,
+    # mjs: changedPixels,
+    # mjs: changedRatio: changedPixels / (before.width * before.height)
+  }
+}
+
+craft main() {
+  make refs := args()
+  # mjs: fs.mkdirSync(OUT, { recursive: true });
+  # mjs: if (!fs.existsSync(AXE)) throw new Error("axe-core is missing: " + AXE);
+  make beforeServer := await serverFor(refs.baseline)
+  make afterServer := await serverFor(refs.candidate)
+  make browser := await chromium.launch({ headless: true })
+  make checks := []
+  # mjs: try {
+    # mjs: for (const route of ROUTES) {
+      # mjs: for (const viewport of VIEWPORTS) {
+        make item := { route, viewport: viewport.name, passed: false }
+        # mjs: try {
+          make before := await capture(browser, beforeServer.url, route, viewport, "baseline")
+          make after := await capture(browser, afterServer.url, route, viewport, "candidate")
+          make diff := compare(
+            # mjs: before.screenshot, after.screenshot,
+            # mjs: path.join(OUT, "diff-" + slug(route) + "-" + viewport.name + ".png")
+          # mjs: );
+          make oldViolations := new Set(before.violations)
+          make newViolations := after.violations.filter((entry) => !oldViolations.has(entry))
+          make oldErrors := new Set(before.errors)
+          make newErrors := after.errors.filter((entry) => !oldErrors.has(entry))
+          make newOverflow := after.overflow && !before.overflow
+          make changed := diff.dimensionsChanged || diff.changedRatio > LIMIT
+          # mjs: item.passed = !changed && !newViolations.length && !newErrors.length && !newOverflow;
+          # mjs: Object.assign(item, {
+            # mjs: title: after.title, diff, maxDiffRatio: LIMIT,
+            # mjs: baselineSeriousOrCriticalA11yFindings: before.violations.length,
+            # mjs: candidateSeriousOrCriticalA11yFindings: after.violations.length,
+            # mjs: newA11yFindings: newViolations, newRuntimeErrors: newErrors,
+            # mjs: baselineHorizontalOverflow: before.overflow,
+            # mjs: candidateHorizontalOverflow: after.overflow
+          # mjs: });
+        # mjs: } catch (error) {
+          # mjs: item.error = error.message;
+        }
+        # mjs: checks.push(item);
+        # mjs: process.stdout.write(
+          # mjs: (item.passed ? "PASS " : "FAIL ") + route + " [" + viewport.name + "]" +
+          # mjs: (item.diff ? " · diff " + (item.diff.changedRatio * 100).toFixed(3) + "%" : "") + "\n"
+        # mjs: );
+      }
+    }
+  # mjs: } finally {
+    # mjs: await browser.close();
+    # mjs: await Promise.all([beforeServer.close(), afterServer.close()]);
+  }
+
+  make failed := checks.filter((item) => !item.passed)
+  make report := {
+    # mjs: schemaVersion: 1, generatedAt: new Date().toISOString(),
+    # mjs: browser: "Chromium / Playwright 1.66.1",
+    # mjs: baseline: refs.baseline, candidate: refs.candidate,
+    # mjs: routes: ROUTES, viewports: VIEWPORTS, maxDiffRatio: LIMIT,
+    # mjs: passed: failed.length === 0, checks
+  }
+  # mjs: fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2) + "\n");
+  # mjs: process.stdout.write("\nBrowser visual regression: " + (failed.length ? "FAIL" : "PASS") +
+    # mjs: " — " + (checks.length - failed.length) + "/" + checks.length + " viewports passed.\n");
+  # mjs: if (failed.length) process.exitCode = 1;
+}
+
+# mjs: main().catch((error) => {
+  # mjs: process.stderr.write("Browser visual regression could not complete: " + error.stack + "\n");
+  # mjs: process.exitCode = 1;
+# mjs: });

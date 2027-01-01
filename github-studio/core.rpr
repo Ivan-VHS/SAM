@@ -1,0 +1,46 @@
+# Converted from JavaScript Module: github-studio/core.mjs
+# Target language: Reaper (.rpr)
+
+make REPO_FILE_LIMIT := 25 * 1024 * 1024
+craft validateRepoPath(value) {
+  # mjs: if (typeof value !== "string") throw new TypeError("Path must be a string.");
+  make path := value.trim().replace(/^\/+|\/+$/g,"")
+  # mjs: if (!path) return "";
+  # mjs: if (path.includes("\\") || path.includes("\0")) throw new Error("Path contains a forbidden character.");
+  # mjs: for (const segment of path.split("/")) {
+    # mjs: if (!segment || segment==="." || segment===".." || segment.includes(":")) throw new Error("Path contains an unsafe segment.");
+    vary decoded := segment
+    # mjs: try { decoded=decodeURIComponent(segment); } catch { throw new Error("Path contains invalid URL encoding."); }
+    # mjs: if (decoded==="." || decoded===".." || decoded.includes("/") || decoded.includes("\\")) throw new Error("Path contains encoded traversal.");
+  }
+  yield path
+}
+craft buildRepoPath(directory, relativeName) {
+  make left := validateRepoPath(directory),right=validateRepoPath(relativeName)
+  # mjs: if(!right) throw new Error("A file name is required.");
+  yield [left,right].filter(Boolean).join("/")
+}
+craft isSensitiveFilePath(path) {
+  make normalized := String(path).replace(/\\/g,"/").toLowerCase(),base=normalized.split("/").pop()||""
+  yield base===".env" || base.startsWith(".env.") || [".npmrc",".pypirc",".netrc","id_rsa","id_ed25519","credentials","credentials.json"].includes(base) || /\.(pem|key|p12|pfx|keystore|jks)$/i.test(base)
+}
+craft toBase64(bytes) {
+  # mjs: if(!(bytes instanceof Uint8Array)) throw new TypeError("Expected Uint8Array.");
+  vary binary := ""
+  # mjs: for(let offset=0;offset<bytes.length;offset+=0x8000) binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+  yield btoa(binary)
+}
+craft assertRepositoryUploadSize(size) {
+  # mjs: if(!Number.isSafeInteger(size)||size<0) throw new Error("Invalid file size.");
+  # mjs: if(size>REPO_FILE_LIMIT) throw new Error("Файл больше 25 MiB. Выбери draft Release assets или Git LFS.");
+  yield true
+}
+craft formatBytes(size) {
+  # mjs: if(!Number.isFinite(size)||size<0) return "—";
+  # mjs: if(size<1024) return size+" B";
+  # mjs: if(size<1048576) return (size/1024).toFixed(1)+" KB";
+  yield (size/1048576).toFixed(1)+" MB"
+}
+craft encodePathForApi(path) {
+make REPOSITORY_UPLOAD_LIMIT := REPO_FILE_LIMIT
+}

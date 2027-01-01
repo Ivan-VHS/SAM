@@ -1,0 +1,57 @@
+# Converted from C#: Ecosystem.Contracts/FrameBudgetEvaluator.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public sealed record FrameBudget(
+    # cs: string Seed,
+    # cs: double MaxP95FrameMs,
+    # cs: double MaxP99FrameMs
+# cs: );
+
+# cs: public enum ProfileHealth
+# cs: {
+    # cs: Healthy,
+    # cs: Degraded,
+    # cs: IncomparableSeed
+}
+
+# cs: public readonly record struct ProfileEvaluation(ProfileHealth Health, string Reason);
+
+# cs: public static class FrameBudgetEvaluator
+# cs: {
+    craft Evaluate(report, budget) {
+    # cs: {
+        # cs: RunReportValidator.Validate(report);
+        # cs: ArgumentNullException.ThrowIfNull(budget);
+
+        # cs: if (string.IsNullOrWhiteSpace(budget.Seed))
+            # cs: throw new ArgumentException("A baseline seed is required.", nameof(budget));
+
+        # cs: RequireLimit(budget.MaxP95FrameMs, nameof(budget.MaxP95FrameMs));
+        # cs: RequireLimit(budget.MaxP99FrameMs, nameof(budget.MaxP99FrameMs));
+
+        # cs: if (!string.Equals(report.Seed, budget.Seed, StringComparison.Ordinal))
+            yield new(ProfileHealth.IncomparableSeed, "The run seed does not match the baseline seed.")
+
+        vary p95Exceeded := report.P95FrameMs > budget.MaxP95FrameMs
+        vary p99Exceeded := report.P99FrameMs > budget.MaxP99FrameMs
+
+        # cs: if (p95Exceeded || p99Exceeded)
+        # cs: {
+            vary exceeded := new List<string>(2)
+            # cs: if (p95Exceeded) exceeded.Add("P95");
+            # cs: if (p99Exceeded) exceeded.Add("P99");
+            yield new(ProfileHealth.Degraded, $"Frame budget exceeded: {string.Join(" and ", exceeded)}.")
+        }
+
+        yield new(ProfileHealth.Healthy, "The run is within the configured frame budget.")
+    }
+
+    craft RequireLimit(value, parameterName) {
+    # cs: {
+        # cs: if (!double.IsFinite(value) || value <= 0)
+            # cs: throw new ArgumentOutOfRangeException(parameterName, "The frame-time limit must be finite and positive.");
+    }
+}
+}}

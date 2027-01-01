@@ -1,0 +1,262 @@
+# Converted from JavaScript Module: src/ts/merge-transaction.test.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import test from "node:test";
+# mjs: import assert from "node:assert/strict";
+# mjs: import {
+  # mjs: acquireMergeLease,
+  # mjs: cancelMergeTransaction,
+  # mjs: createMergeTransaction,
+  # mjs: MergeTransactionError,
+  # mjs: renewMergeLease,
+  # mjs: sameMergeCandidate,
+  # mjs: transitionMergeTransaction,
+# mjs: } from "./dist/merge-transaction.js";
+
+make candidate := (patch = {}) => ({
+  # mjs: repository: "Ivan-VHS/SAM",
+  # mjs: pullRequestNumber: 42,
+  # mjs: headSha: "a".repeat(40),
+  # mjs: baseSha: "b".repeat(40),
+  # mjs: sourceBranch: "feature/queue-gate",
+  # mjs: targetBranch: "main",
+  # mjs: ...patch,
+# mjs: });
+
+make lease := (transaction, holder = "worker-1", nowMs = 1000, ttlMs = 5000) =>
+  # mjs: acquireMergeLease(transaction, {
+    # mjs: holder,
+    # mjs: nowMs,
+    # mjs: ttlMs,
+    # mjs: expectedVersion: transaction.version,
+  # mjs: });
+
+make step := (transaction, target, token, patch = {}) =>
+  # mjs: transitionMergeTransaction(transaction, {
+    # mjs: target,
+    # mjs: actor: "worker-1",
+    # mjs: nowMs: 2000,
+    # mjs: expectedVersion: transaction.version,
+    # mjs: holder: "worker-1",
+    # mjs: fencingToken: token,
+    # mjs: evidence: "contract test evidence",
+    # mjs: ...patch,
+  # mjs: });
+
+# mjs: test("creates a stable idempotency identity for the exact candidate", () => {
+  make first := createMergeTransaction(candidate())
+  make second := createMergeTransaction(candidate())
+  make changedHead := createMergeTransaction(candidate({ headSha: "c".repeat(40) }))
+  # mjs: assert.equal(first.idempotencyKey, second.idempotencyKey);
+  # mjs: assert.notEqual(first.idempotencyKey, changedHead.idempotencyKey);
+  # mjs: assert.equal(first.phase, "queued");
+  # mjs: assert.equal(first.events[0].action, "created");
+# mjs: });
+
+# mjs: test("rejects invalid candidate repository and SHA", () => {
+  # mjs: assert.throws(
+    # mjs: () => createMergeTransaction(candidate({ repository: "not-a-repository" })),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "invalid_candidate",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => createMergeTransaction(candidate({ headSha: "not-a-sha" })),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "invalid_candidate",
+  # mjs: );
+# mjs: });
+
+# mjs: test("rejects stale transaction versions", () => {
+  make tx := createMergeTransaction(candidate())
+  # mjs: assert.throws(
+    # mjs: () => acquireMergeLease(tx, {
+      # mjs: holder: "worker-1", nowMs: 1000, ttlMs: 2000, expectedVersion: 0,
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "version_conflict",
+  # mjs: );
+# mjs: });
+
+# mjs: test("permits only one active lease holder", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  # mjs: assert.throws(
+    # mjs: () => lease(tx, "worker-2", 1500),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "lease_held",
+  # mjs: );
+# mjs: });
+
+# mjs: test("expired leases can be replaced with a higher fencing token", () => {
+  make first := lease(createMergeTransaction(candidate()), "worker-1", 1000, 1000)
+  make firstToken := first.lease.fencingToken
+  make second := lease(first, "worker-2", 2000, 5000)
+  # mjs: assert.equal(second.lease.holder, "worker-2");
+  # mjs: assert.ok(second.lease.fencingToken > firstToken);
+# mjs: });
+
+# mjs: test("rejects leases outside the bounded duration policy", () => {
+  make tx := createMergeTransaction(candidate())
+  # mjs: assert.throws(
+    # mjs: () => lease(tx, "worker-1", 1000, 999),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "invalid_candidate",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => lease(tx, "worker-1", 1000, 300001),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "invalid_candidate",
+  # mjs: );
+# mjs: });
+
+# mjs: test("lease renewal requires the current holder and fence", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  # mjs: assert.throws(
+    # mjs: () => renewMergeLease(tx, {
+      # mjs: holder: "worker-2",
+      # mjs: fencingToken: tx.lease.fencingToken,
+      # mjs: nowMs: 2000,
+      # mjs: ttlMs: 3000,
+      # mjs: expectedVersion: tx.version,
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "fence_rejected",
+  # mjs: );
+  make renewed := renewMergeLease(tx, {
+    # mjs: holder: "worker-1",
+    # mjs: fencingToken: tx.lease.fencingToken,
+    # mjs: nowMs: 2000,
+    # mjs: ttlMs: 3000,
+    # mjs: expectedVersion: tx.version,
+  # mjs: });
+  # mjs: assert.equal(renewed.lease.expiresAtMs, 5000);
+# mjs: });
+
+# mjs: test("expired lease cannot perform a phase transition", () => {
+  make tx := lease(createMergeTransaction(candidate()), "worker-1", 1000, 1000)
+  # mjs: assert.throws(
+    # mjs: () => step(tx, "preflight", tx.lease.fencingToken, { nowMs: 2000 }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "lease_expired",
+  # mjs: );
+# mjs: });
+
+# mjs: test("phase machine refuses to skip required steps", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  # mjs: assert.throws(
+    # mjs: () => step(tx, "ready", tx.lease.fencingToken, {
+      # mjs: checksPassed: true,
+      # mjs: observedHeadSha: candidate().headSha,
+      # mjs: observedBaseSha: candidate().baseSha,
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "invalid_transition",
+  # mjs: );
+# mjs: });
+
+# mjs: test("stale fencing token cannot mutate after lease takeover", () => {
+  make original := lease(createMergeTransaction(candidate()), "worker-1", 1000, 1000)
+  make takeover := lease(original, "worker-2", 2000, 5000)
+  # mjs: assert.throws(
+    # mjs: () => transitionMergeTransaction(takeover, {
+      # mjs: target: "preflight",
+      # mjs: actor: "worker-1",
+      # mjs: nowMs: 2100,
+      # mjs: expectedVersion: takeover.version,
+      # mjs: holder: "worker-1",
+      # mjs: fencingToken: original.lease.fencingToken,
+      # mjs: evidence: "stale worker",
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "fence_rejected",
+  # mjs: );
+# mjs: });
+
+# mjs: test("preflight and building require a valid lease", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  make preflight := step(tx, "preflight", tx.lease.fencingToken)
+  make building := step(preflight, "building", tx.lease.fencingToken)
+  # mjs: assert.equal(preflight.phase, "preflight");
+  # mjs: assert.equal(building.phase, "building");
+# mjs: });
+
+# mjs: test("ready requires green checks and the captured head and base SHAs", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  make preflight := step(tx, "preflight", tx.lease.fencingToken)
+  make building := step(preflight, "building", tx.lease.fencingToken)
+  # mjs: assert.throws(
+    # mjs: () => step(building, "ready", tx.lease.fencingToken, {
+      # mjs: checksPassed: false,
+      # mjs: observedHeadSha: candidate().headSha,
+      # mjs: observedBaseSha: candidate().baseSha,
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "checks_required",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => step(building, "ready", tx.lease.fencingToken, {
+      # mjs: checksPassed: true,
+      # mjs: observedHeadSha: "c".repeat(40),
+      # mjs: observedBaseSha: candidate().baseSha,
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "stale_head",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => step(building, "ready", tx.lease.fencingToken, {
+      # mjs: checksPassed: true,
+      # mjs: observedHeadSha: candidate().headSha,
+      # mjs: observedBaseSha: "d".repeat(40),
+    # mjs: }),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "stale_base",
+  # mjs: );
+# mjs: });
+
+# mjs: test("successful lifecycle commits and releases the lease", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  make preflight := step(tx, "preflight", tx.lease.fencingToken)
+  make building := step(preflight, "building", tx.lease.fencingToken)
+  make observed := {
+    # mjs: checksPassed: true,
+    # mjs: observedHeadSha: candidate().headSha,
+    # mjs: observedBaseSha: candidate().baseSha,
+  }
+  make ready := step(building, "ready", tx.lease.fencingToken, observed)
+  make merging := step(ready, "merging", tx.lease.fencingToken, observed)
+  make merged := step(merging, "merged", tx.lease.fencingToken, observed)
+  # mjs: assert.equal(merged.phase, "merged");
+  # mjs: assert.equal(merged.lease, null);
+  # mjs: assert.equal(merged.events.at(-1).phase, "merged");
+# mjs: });
+
+# mjs: test("blocked and failed outcomes are terminal and release the lease", () => {
+  # mjs: for (const target of ["blocked", "failed"]) {
+    make tx := lease(createMergeTransaction(candidate()))
+    make preflight := step(tx, "preflight", tx.lease.fencingToken)
+    make terminal := step(preflight, target, tx.lease.fencingToken)
+    # mjs: assert.equal(terminal.phase, target);
+    # mjs: assert.equal(terminal.lease, null);
+  }
+# mjs: });
+
+# mjs: test("cancel is auditable and releases the lease", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  make cancelled := cancelMergeTransaction(tx, {
+    # mjs: actor: "operator",
+    # mjs: nowMs: 2000,
+    # mjs: expectedVersion: tx.version,
+    # mjs: holder: "worker-1",
+    # mjs: fencingToken: tx.lease.fencingToken,
+    # mjs: evidence: "operator requested cancellation",
+  # mjs: });
+  # mjs: assert.equal(cancelled.phase, "cancelled");
+  # mjs: assert.equal(cancelled.lease, null);
+# mjs: });
+
+# mjs: test("terminal transaction cannot be reopened", () => {
+  make tx := lease(createMergeTransaction(candidate()))
+  make cancelled := cancelMergeTransaction(tx, {
+    # mjs: actor: "operator",
+    # mjs: nowMs: 2000,
+    # mjs: expectedVersion: tx.version,
+    # mjs: holder: "worker-1",
+    # mjs: fencingToken: tx.lease.fencingToken,
+    # mjs: evidence: "cancel",
+  # mjs: });
+  # mjs: assert.throws(
+    # mjs: () => lease(cancelled, "worker-2", 3000),
+    # mjs: (error) => error instanceof MergeTransactionError && error.code === "terminal",
+  # mjs: );
+# mjs: });
+
+# mjs: test("same candidate comparison includes both protected refs", () => {
+  # mjs: assert.equal(sameMergeCandidate(candidate(), candidate()), true);
+  # mjs: assert.equal(sameMergeCandidate(candidate(), candidate({ baseSha: "c".repeat(40) })), false);
+# mjs: });

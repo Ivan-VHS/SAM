@@ -1,0 +1,48 @@
+# Converted from C#: Ecosystem.Contracts/ArcadeGameUri.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public static class ArcadeGameUri
+# cs: {
+    # cs: public const string Scheme = "arcade1b";
+
+    craft TryParse(value, string) {
+    # cs: {
+        # cs: gameId = string.Empty;
+
+        # cs: if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            yield false
+
+        # cs: if (!string.Equals(uri.Scheme, Scheme, StringComparison.OrdinalIgnoreCase)
+            # cs: || !string.Equals(uri.Host, "game", StringComparison.OrdinalIgnoreCase)
+            # cs: || uri.UserInfo.Length != 0
+            # cs: || uri.Port != -1
+            # cs: || uri.Query.Length != 0
+            # cs: || uri.Fragment.Length != 0)
+        # cs: {
+            yield false
+        }
+
+        # cs: if (uri.AbsolutePath.Length != 3 || uri.AbsolutePath[0] != '/')
+            yield false
+
+        vary candidate := uri.AbsolutePath[1..]
+        # cs: if (candidate.Length != 2 || !char.IsAsciiDigit(candidate[0]) || !char.IsAsciiDigit(candidate[1]))
+            yield false
+
+        # cs: gameId = candidate;
+        yield true
+    }
+
+    craft Build(gameId) {
+    # cs: {
+        # cs: ArgumentNullException.ThrowIfNull(gameId);
+
+        # cs: if (gameId.Length != 2 || !char.IsAsciiDigit(gameId[0]) || !char.IsAsciiDigit(gameId[1]))
+            # cs: throw new ArgumentException("Game IDs must contain exactly two ASCII digits.", nameof(gameId));
+
+        yield $"{Scheme}://game/{gameId}"
+    }
+}
+}}

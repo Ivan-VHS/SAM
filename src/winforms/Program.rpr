@@ -1,0 +1,15 @@
+# Converted from C#: src/winforms/Program.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Sam.ControlRoom;
+
+# cs: internal static class Program
+# cs: {
+    # cs: [STAThread]
+    craft Main() {
+    # cs: {
+        # cs: ApplicationConfiguration.Initialize();
+        # cs: Application.Run(new MainForm());
+    }
+}
+}

@@ -1,0 +1,14 @@
+# Converted from C#: Ecosystem.Contracts/FrameInput.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public readonly record struct FrameInput(
+    # cs: uint Kind,
+    # cs: ulong Sequence,
+    # cs: ulong CapturedMonotonicNs,
+    # cs: ulong DeviceId,
+    # cs: uint Code,
+    # cs: int ValueX,
+    # cs: int ValueY
+# cs: );

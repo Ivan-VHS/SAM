@@ -1,0 +1,182 @@
+# Converted from JavaScript: ui/app.js
+# Target language: Reaper (.rpr)
+
+# js: import { evaluateCanQueue } from "./policy.mjs";
+# js: import { createStatus } from "./status.mjs";
+
+make fixtures := [
+  # js: {
+    # js: id: "SAM-PR-142", repository: "Reaper", number: 142,
+    # js: title: "feat: typed diagnostics extension",
+    # js: open: true, draft: false, checksPresent: true, ciGreen: true,
+    # js: approvals: 1, requiredApprovals: 1, threadsResolved: true,
+    # js: autoMergeIntent: true, labels: [],
+  # js: },
+  # js: {
+    # js: id: "DAK-PR-088", repository: "DAK", number: 88,
+    # js: title: "fix: boot image bounds",
+    # js: open: true, draft: false, checksPresent: true, ciGreen: true,
+    # js: approvals: 0, requiredApprovals: 1, threadsResolved: true,
+    # js: autoMergeIntent: true, labels: [],
+  # js: },
+  # js: {
+    # js: id: "VENTU-PR-063", repository: "VentuSample", number: 63,
+    # js: title: "feat(audio): render queue",
+    # js: open: true, draft: false, checksPresent: true, ciGreen: false,
+    # js: approvals: 1, requiredApprovals: 1, threadsResolved: true,
+    # js: autoMergeIntent: true, labels: [],
+  # js: },
+  # js: {
+    # js: id: "PYT-PR-207", repository: "Pytyliki", number: 207,
+    # js: title: "perf: memory probe bounds",
+    # js: open: true, draft: false, checksPresent: true, ciGreen: true,
+    # js: approvals: 2, requiredApprovals: 1, threadsResolved: true,
+    # js: autoMergeIntent: true, labels: [],
+  # js: },
+  # js: {
+    # js: id: "OPL-PR-039", repository: "OPlague", number: 39,
+    # js: title: "chore: driver catalog refresh",
+    # js: open: true, draft: false, checksPresent: true, ciGreen: true,
+    # js: approvals: 1, requiredApprovals: 1, threadsResolved: true,
+    # js: autoMergeIntent: true, labels: ["security-review-pending"],
+  # js: },
+# js: ];
+
+vary records := fixtures.map(record => ({ ...record }))
+vary lastEvaluation := []
+vary activeFilter := "all"
+
+make queueRows := document.querySelector("#queueRows")
+make totalCount := document.querySelector("#totalCount")
+make eligibleCount := document.querySelector("#eligibleCount")
+make blockedCount := document.querySelector("#blockedCount")
+make evaluationMessage := document.querySelector("#evaluationMessage")
+make auditState := document.querySelector("#auditState")
+make auditSource := document.querySelector("#auditSource")
+make auditResult := document.querySelector("#auditResult")
+
+craft checkLabel(record) {
+  # js: if (!record.checksPresent) return "MISSING";
+  yield record.ciGreen ? "GREEN" : "PENDING / RED"
+}
+
+craft approvalLabel(record) {
+  yield `${record.approvals} / ${Math.max(1, record.requiredApprovals)}`
+}
+
+craft statusClass(decision) {
+  yield decision.allowed ? "good" : "bad"
+}
+
+craft renderQueue() {
+  # js: queueRows.replaceChildren();
+  make visible := lastEvaluation.filter(item =>
+    # js: activeFilter === "all" || (activeFilter === "eligible" ? item.decision.allowed : !item.decision.allowed)
+  # js: );
+
+  # js: for (const item of visible) {
+    # js: const { record, decision } = item;
+    make row := document.createElement("tr")
+    make repoCell := document.createElement("td")
+    make title := document.createElement("b")
+    # js: title.textContent = record.repository;
+    make subtitle := document.createElement("small")
+    # js: subtitle.textContent = `${record.title} · #${record.number}`;
+    make mark := document.createElement("span")
+    # js: mark.className = "repo-mark";
+    # js: mark.textContent = record.repository.slice(0, 1).toUpperCase();
+    # js: repoCell.append(mark, title, subtitle);
+
+    make checks := document.createElement("td")
+    # js: checks.append(createStatus(document, checkLabel(record), record.checksPresent && record.ciGreen ? "good" : "warn"));
+    make approvals := document.createElement("td")
+    # js: approvals.textContent = approvalLabel(record);
+    make threads := document.createElement("td")
+    # js: threads.append(createStatus(document, record.threadsResolved ? "RESOLVED" : "OPEN", record.threadsResolved ? "good" : "bad"));
+    make policy := document.createElement("td")
+    # js: policy.append(createStatus(document, decision.allowed ? "ELIGIBLE" : decision.reason.replaceAll("_", " ").toUpperCase(), statusClass(decision)));
+    # js: row.append(repoCell, checks, approvals, threads, policy);
+    # js: queueRows.append(row);
+  }
+
+  # js: totalCount.textContent = String(records.length).padStart(2, "0");
+  make allowed := lastEvaluation.filter(item => item.decision.allowed).length
+  # js: eligibleCount.textContent = String(allowed).padStart(2, "0");
+  # js: blockedCount.textContent = String(lastEvaluation.length - allowed).padStart(2, "0");
+}
+
+craft evaluateAll(sourceLabel) {
+  # js: lastEvaluation = records.map(record => ({
+    # js: record,
+    # js: decision: evaluateCanQueue(record),
+  # js: }));
+  # js: renderQueue();
+  make allowed := lastEvaluation.filter(item => item.decision.allowed).length
+  # js: evaluationMessage.textContent = `Evaluated ${records.length} local records. ${allowed} eligible; ${records.length - allowed} blocked. No merge actions performed.`;
+  # js: auditState.textContent = "EVALUATED";
+  # js: auditSource.textContent = sourceLabel;
+  # js: auditResult.textContent = `${allowed} eligible / ${records.length - allowed} blocked`;
+}
+
+craft importRecords(file) {
+  make reader := new FileReader()
+  # js: reader.onload = () => {
+    # js: try {
+      make payload := JSON.parse(String(reader.result))
+      # js: if (!Array.isArray(payload) || payload.length > 500) {
+        # js: throw new Error("Expected a JSON array with no more than 500 records.");
+      }
+      # js: for (const record of payload) {
+        # js: if (!record || typeof record !== "object" ||
+            # js: typeof record.repository !== "string" ||
+            # js: typeof record.title !== "string" ||
+            # js: !Array.isArray(record.labels)) {
+          # js: throw new Error("Every record must include repository, title and labels.");
+        }
+      }
+      # js: records = payload;
+      # js: evaluateAll(file.name);
+    # js: } catch (error) {
+      # js: evaluationMessage.textContent = error instanceof Error ? error.message : "Could not read fixture file.";
+    }
+  }
+  # js: reader.readAsText(file);
+}
+
+# js: document.querySelector("#evaluateAll").addEventListener("click", () => evaluateAll());
+# js: document.querySelector("#fixtureFile").addEventListener("change", event => {
+  make file := event.target.files?.[0]
+  # js: if (file) importRecords(file);
+  # js: event.target.value = "";
+# js: });
+
+# js: document.querySelectorAll(".filter").forEach(button => {
+  # js: button.addEventListener("click", () => {
+    # js: activeFilter = button.dataset.filter || "all";
+    # js: document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
+    # js: renderQueue();
+  # js: });
+# js: });
+
+# js: document.querySelector("#exportAudit").addEventListener("click", () => {
+  make report := {
+    # js: schema: "sam.local-eligibility-audit.v1",
+    # js: generatedAt: new Date().toISOString(),
+    # js: source: "local-fixture-workbench",
+    # js: actionsPerformed: [],
+    # js: results: lastEvaluation.map(item => ({
+      # js: repository: item.record.repository,
+      # js: number: item.record.number,
+      # js: allowed: item.decision.allowed,
+      # js: reason: item.decision.reason,
+    # js: })),
+  }
+  make url := URL.createObjectURL(new Blob([JSON.stringify(report, nothing, 2)], { type: "application/json" }))
+  make link := document.createElement("a")
+  # js: link.href = url;
+  # js: link.download = "sam-local-eligibility-audit.json";
+  # js: link.click();
+  # js: URL.revokeObjectURL(url);
+# js: });
+
+# js: evaluateAll();

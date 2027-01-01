@@ -1,0 +1,224 @@
+# Converted from JavaScript: github-studio/app.js
+# Target language: Reaper (.rpr)
+
+# js: import {buildRepoPath,isSensitiveFilePath,toBase64,assertRepositoryUploadSize,formatBytes,encodePathForApi} from "./core.mjs";
+make API := "https://api.github.com",VERSION="2022-11-28"
+make state := {token:nothing,user:nothing,repos:[],repo:nothing,path:"",files:[],pulse:"pulls",catalog:[],filtered:[],limit:30}
+make _ := s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s))
+craft toast(message, kind) {
+craft status(message, kind) {
+craft connected(value) {
+  # js: $("#connectionBadge").textContent=value?"● CONNECTED":"● NOT CONNECTED";$("#connectionBadge").classList.toggle("online",value);
+  # js: $("#disconnectButton").hidden=!value;$("#connectCard").hidden=value;$("#connectedStrip").hidden=!value;
+  # js: $("#repoSelect").disabled=!value;$("#branchInput").disabled=!value;$("#refreshTree").disabled=!value;$("#refreshPulse").disabled=!value;
+  # js: $("#uploadButton").disabled=!value||!state.repo||!state.files.length;
+}
+craft api(path, options) {
+  # js: if(!state.token) throw new Error("Сначала подключи GitHub.");
+  make response := await fetch(API+path,{...options,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+state.token,"X-GitHub-Api-Version":VERSION,...(options.headers||{})}})
+  make raw := response.status===204?"":await response.text();let data=nothing
+  # js: if(raw){try{data=JSON.parse(raw);}catch{data={message:raw};}}
+  make remaining := response.headers.get("x-ratelimit-remaining")
+  # js: if(remaining!==null) $("#rateBudget").textContent=remaining+" / "+(response.headers.get("x-ratelimit-limit")||"—");
+  # js: if(!response.ok){const error=new Error(data?.message||("GitHub API error "+response.status));error.status=response.status;throw error;}
+  yield data
+}
+craft repoBase() {
+  # js: if(!state.repo) throw new Error("Выбери репозиторий.");
+  yield "/repos/"+encodeURIComponent(state.repo.owner.login)+"/"+encodeURIComponent(state.repo.name)
+}
+craft loadRepos() {
+  make repos := []
+  # js: for(let page=1;page<=5;page++){
+    make batch := await api("/user/repos?per_page=100&page="+page+"&sort=updated&affiliation=owner,collaborator,organization")
+    # js: repos.push(...batch);if(batch.length<100)break;
+  }
+  # js: state.repos=repos;$("#repoCount").textContent=String(repos.length).padStart(2,"0");
+  make select := $("#repoSelect");select.replaceChildren()
+  # js: for(const repo of repos){const option=document.createElement("option");option.value=repo.full_name;option.textContent=repo.full_name+(repo.private?" · private":"");select.append(option);}
+  # js: if(!repos.length)return;
+  make preferred := repos.find(repo=>repo.full_name==="Ivan-VHS/SAM")||repos[0];select.value=preferred.full_name;chooseRepo(preferred.full_name)
+}
+craft connect(token) {
+  # js: state.token=token;
+  # js: try{
+    # js: state.user=await api("/user");$("#userName").textContent=state.user.name||state.user.login;$("#userLogin").textContent="@"+state.user.login;
+    # js: $("#userAvatar").textContent=state.user.login.slice(0,2).toUpperCase();connected(true);await loadRepos();
+    # js: toast("GitHub подключён. Репозитории загружены.","success");
+  # js: }catch(error){state.token=null;connected(false);throw error;}
+}
+craft chooseRepo(fullName) {
+  # js: state.repo=state.repos.find(repo=>repo.full_name===fullName)||null;if(!state.repo)return;
+  # js: $("#branchInput").value=state.repo.default_branch||"main";state.path="";refreshTree();refreshPulse();
+}
+craft renderBreadcrumbs() {
+  make root := $("#breadcrumbs");root.replaceChildren();const home=document.createElement("button")
+  # js: home.type="button";home.textContent=state.repo?.name||"root";home.addEventListener("click",()=>{state.path="";refreshTree();});root.append(home);
+  vary path := ""
+  # js: for(const part of(state.path?state.path.split("/"):[])){
+    make sep := document.createElement("span");sep.textContent="/";path=path?path+"/"+part:part
+    make button := document.createElement("button");button.type="button";button.textContent=part;const target=path
+    # js: button.addEventListener("click",()=>{state.path=target;refreshTree();});root.append(sep,button);
+  }
+}
+craft renderTree(items) {
+  make root := $("#fileList");root.replaceChildren()
+  # js: if(!items.length){root.textContent="В этой папке пока нет файлов.";return;}
+  # js: items.sort((a,b)=>a.type===b.type?a.name.localeCompare(b.name):a.type==="dir"?-1:1);
+  # js: for(const item of items){
+    make row := document.createElement("div");row.className="file-row";const glyph=document.createElement("span");glyph.className="file-glyph";glyph.textContent=item.type==="dir"?"▰":"▤"
+    make name := document.createElement("b");name.textContent=item.name;const info=document.createElement("small");info.textContent=item.type==="dir"?"DIRECTORY":formatBytes(item.size||0)
+    make open := document.createElement("button");open.type="button";open.className="text-button";open.textContent=item.type==="dir"?"Открыть →":"Открыть ↗"
+    # js: open.addEventListener("click",()=>{if(item.type==="dir"){state.path=item.path;refreshTree();}else window.open(item.html_url,"_blank","noopener,noreferrer");});
+    # js: row.append(glyph,name,info,open);root.append(row);
+  }
+}
+craft refreshTree() {
+  # js: if(!state.repo)return;renderBreadcrumbs();$("#browserMessage").textContent="Загрузка "+(state.path||"/")+"…";
+  # js: try{
+    make branch := $("#branchInput").value.trim()||state.repo.default_branch
+    make url := repoBase()+"/contents"+(state.path?"/"+encodePathForApi(state.path):"")+"?ref="+encodeURIComponent(branch)
+    make data := await api(url);renderTree(Array.isArray(data)?data:[data]);$("#browserMessage").textContent="Branch "+branch+" · "+(state.path||"/")
+  # js: }catch(error){$("#fileList").textContent=error.message;$("#browserMessage").textContent="Не удалось прочитать дерево.";}
+}
+craft paintQueue() {
+  make root := $("#uploadQueue");root.replaceChildren();$("#fileCount").textContent=String(state.files.length).padStart(2,"0")
+  # js: $("#uploadButton").disabled=!state.token||!state.repo||!state.files.length;
+  # js: if(!state.files.length){const empty=document.createElement("p");empty.className="empty-small";empty.textContent="Очередь пока пуста.";root.append(empty);return;}
+  # js: state.files.forEach((file,index)=>{
+    make row := document.createElement("div");row.className="upload-file";const detail=document.createElement("div");detail.className="upload-detail"
+    make name := document.createElement("b");name.textContent=file.webkitRelativePath||file.name;const size=document.createElement("small");size.textContent=formatBytes(file.size);detail.append(name,size)
+    make remove := document.createElement("button");remove.className="text-button";remove.type="button";remove.textContent="×";remove.addEventListener("click",()=>{state.files.splice(index,1);paintQueue();})
+    # js: row.append(detail,remove);root.append(row);
+  # js: });
+}
+craft addFiles(list) {
+  make keys := new Set(state.files.map(file=>(file.webkitRelativePath||file.name)+":"+file.size+":"+file.lastModified))
+  # js: for(const file of Array.from(list||[])){const key=(file.webkitRelativePath||file.name)+":"+file.size+":"+file.lastModified;if(!keys.has(key)){keys.add(key);state.files.push(file);}}
+  # js: paintQueue();
+}
+craft scanTextForSecrets(text) {
+  yield [/github_pat_[A-Za-z0-9_]{20,}/,/\bgh[pousr]_[A-Za-z0-9]{20,}\b/,/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bAKIA[0-9A-Z]{16}\b/].some(pattern=>pattern.test(text))
+}
+craft inspectFile(file, path) {
+  # js: if(isSensitiveFilePath(path))throw new Error("Заблокировано имя файла, похожее на секрет: "+path);
+  # js: if(file.size<=1024*1024&&(file.type.startsWith("text/")||/\.(env|ini|json|ya?ml|toml|cfg|conf|txt|pem|key)$/i.test(file.name))){
+    # js: if(scanTextForSecrets(await file.text()))throw new Error("В файле обнаружен токен или приватный ключ: "+file.name);
+  }
+}
+craft existingSha(path) {
+  # js: try{const file=await api(repoBase()+"/contents/"+encodePathForApi(path)+"?ref="+encodeURIComponent($("#branchInput").value.trim()||state.repo.default_branch));return file.sha||null;}
+  # js: catch(error){if(error.status===404)return null;throw error;}
+}
+craft uploadToRepo() {
+  make branch := $("#branchInput").value.trim()||state.repo.default_branch,message=$("#commitMessage").value.trim(),directory=$("#targetDirectory").value.trim()
+  # js: if(!branch||!message)throw new Error("Заполни branch и commit message.");
+  vary done := 0
+  # js: for(const file of state.files){
+    make path := buildRepoPath(directory,file.webkitRelativePath||file.name);assertRepositoryUploadSize(file.size);await inspectFile(file,path)
+    make sha := await existingSha(path);if(sha&&!$("#overwriteExisting").checked)throw new Error(path+" уже существует. Разреши overwrite или измени путь.")
+    make content := toBase64(new Uint8Array(await file.arrayBuffer()))
+    make body := {message,content,branch};if(sha)body.sha=sha
+    # js: await api(repoBase()+"/contents/"+encodePathForApi(path),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    # js: done++;status("Загружено "+done+" / "+state.files.length+" · "+path,"success");
+  }
+  # js: state.files=[];paintQueue();await refreshTree();toast("Файлы отправлены в репозиторий.","success");
+}
+craft releaseAssetUrl(template, name) {
+  yield template.replace(/\{\?name,label\}$/,"").replace(/\{\/name\}$/,"")+"?name="+encodeURIComponent(name)
+}
+craft uploadReleaseAssets() {
+  make tag := $("#releaseTag").value.trim();if(!tag)throw new Error("Укажи release tag.")
+  make names := state.files.map(file=>file.name);if(new Set(names).size!==names.length)throw new Error("В Release assets имена должны быть уникальными.")
+  make old := await api(repoBase()+"/releases/tags/"+encodeURIComponent(tag)).catch(error=>{if(error.status===404)return nothing;throw error;})
+  # js: if(old)throw new Error("Тег уже занят существующим релизом: "+tag);
+  make release := await api(repoBase()+"/releases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    # js: tag_name:tag,target_commitish:$("#branchInput").value.trim()||state.repo.default_branch,name:$("#releaseTitle").value.trim()||tag,body:$("#releaseNotes").value,draft:true,prerelease:false
+  # js: })});
+  vary done := 0
+  # js: for(const file of state.files){
+    # js: await inspectFile(file,file.name);
+    make response := await fetch(releaseAssetUrl(release.upload_url,file.name),{method:"POST",headers:{
+      # js: Accept:"application/vnd.github+json",Authorization:"Bearer "+state.token,"X-GitHub-Api-Version":VERSION,"Content-Type":file.type||"application/octet-stream"
+    # js: },body:file});
+    make raw := await response.text();let data=nothing;try{data=raw?JSON.parse(raw):nothing;}catch{data={message:raw};}
+    # js: if(!response.ok)throw new Error(data?.message||("Release asset upload error "+response.status));
+    # js: done++;status("Draft Release создан · загружено "+done+" / "+state.files.length+" · "+file.name,"success");
+  }
+  # js: state.files=[];paintQueue();status("Готово. Draft Release: "+release.html_url,"success");toast("Бинарные assets добавлены в черновой релиз.","success");
+  # js: window.open(release.html_url,"_blank","noopener,noreferrer");
+}
+craft startUpload() {
+  # js: if(!state.repo||!state.files.length)return;$("#uploadButton").disabled=true;status("Проверка и загрузка…");
+  # js: try{if($("#uploadMode").value==="release")await uploadReleaseAssets();else await uploadToRepo();}
+  # js: catch(error){status(error.message,"error");toast(error.message,"error");}
+  # js: finally{$("#uploadButton").disabled=!state.token||!state.repo||!state.files.length;}
+}
+craft renderPulse(items, type) {
+  make root := $("#pulseContent");root.replaceChildren()
+  # js: if(!items.length){root.textContent="Открытых записей нет.";return;}
+  # js: for(const item of items){
+    make row := document.createElement("div");row.className="pulse-row";const badge=document.createElement("span");badge.className="pulse-badge"
+    # js: badge.textContent=type==="pulls"?(item.draft?"DRAFT":"PR"):(item.conclusion||item.status||"RUN");
+    make detail := document.createElement("div");detail.className="pulse-detail";const title=document.createElement("b")
+    # js: title.textContent=type==="pulls"?item.title:(item.name||"Workflow run");
+    make small := document.createElement("small");small.textContent=type==="pulls"?"#"+item.number+" · "+(item.user?.login||"unknown")+" · "+item.head.ref+" → "+item.base.ref:(item.head_branch||"branch")+" · "+(item.event||"event")+" · "+new Date(item.updated_at).toLocaleString()
+    # js: detail.append(title,small);const link=document.createElement("a");link.href=item.html_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Открыть ↗";
+    # js: row.append(badge,detail,link);root.append(row);
+  }
+}
+craft refreshPulse() {
+  # js: if(!state.repo)return;$("#pulseContent").textContent="Загрузка…";
+  # js: try{
+    # js: if(state.pulse==="pulls")renderPulse(await api(repoBase()+"/pulls?state=open&per_page=20&sort=updated&direction=desc"),"pulls");
+    # js: else{const runs=await api(repoBase()+"/actions/runs?per_page=20");renderPulse(runs.workflow_runs||[],"actions");}
+  # js: }catch(error){$("#pulseContent").textContent=error.message;}
+}
+craft renderCapabilities() {
+  make query := $("#capabilitySearch").value.trim().toLowerCase(),module=$("#moduleFilter").value
+  # js: state.filtered=state.catalog.filter(item=>(module==="all"||item.moduleId===module)&&(!query||(item.title+" "+item.description+" "+item.moduleTitle+" "+item.id).toLowerCase().includes(query)));
+  # js: $("#catalogSummary").textContent=state.filtered.length+" функций найдено · "+state.filtered.filter(item=>item.status==="available").length+" доступны в этой версии";
+  # js: state.limit=30;paintCapabilities();
+}
+craft paintCapabilities() {
+  make root := $("#capabilityGrid");root.replaceChildren()
+  # js: for(const item of state.filtered.slice(0,state.limit)){
+    make card := document.createElement("article");card.className="capability-card";const head=document.createElement("div");head.className="capability-head"
+    make group := document.createElement("span");group.textContent=item.moduleTitle;const stateLabel=document.createElement("i")
+    # js: stateLabel.className=item.status;stateLabel.textContent=item.status==="available"?"AVAILABLE":"ROADMAP";head.append(group,stateLabel);
+    make title := document.createElement("b");title.textContent=item.title;const summary=document.createElement("p");summary.textContent=item.description
+    make id := document.createElement("small");id.textContent=item.id.toUpperCase();card.append(head,title,summary,id);root.append(card)
+  }
+  # js: $("#showMoreCapabilities").hidden=state.limit>=state.filtered.length;
+}
+craft loadCapabilities() {
+  make response := await fetch("./capabilities.json",{cache:"no-store"});if(!response.ok)throw new Error("Не удалось загрузить каталог возможностей.")
+  make data := await response.json();state.catalog=data.modules.flatMap(module=>module.capabilities.map(item=>({...item,moduleId:module.id,moduleTitle:module.title})))
+  make select := $("#moduleFilter");for(const module of data.modules){const option=document.createElement("option");option.value=module.id;option.textContent=module.title;select.append(option);}
+  # js: renderCapabilities();
+}
+# js: $("#connectForm").addEventListener("submit",async event=>{
+  # js: event.preventDefault();const token=$("#tokenInput").value.trim();$("#tokenInput").value="";if(!token)return;
+  # js: try{await connect(token);}catch(error){toast("GitHub connection failed: "+error.message,"error");}
+# js: });
+# js: $("#disconnectButton").addEventListener("click",()=>{
+  # js: state.token=null;state.user=null;state.repos=[];state.repo=null;state.files=[];$("#repoCount").textContent="—";$("#repoSelect").replaceChildren();
+  # js: $("#fileList").textContent="GitHub отключён.";$("#pulseContent").textContent="GitHub отключён.";$("#rateBudget").textContent="—";$("#branchInput").value="main";
+  # js: paintQueue();connected(false);toast("GitHub session disconnected.");
+# js: });
+# js: $("#repoSelect").addEventListener("change",event=>chooseRepo(event.target.value));
+# js: $("#branchInput").addEventListener("change",refreshTree);$("#refreshTree").addEventListener("click",refreshTree);$("#refreshPulse").addEventListener("click",refreshPulse);
+# js: $("#uploadButton").addEventListener("click",startUpload);$("#clearQueue").addEventListener("click",()=>{state.files=[];paintQueue();});
+# js: $("#fileInput").addEventListener("change",event=>{addFiles(event.target.files);event.target.value="";});
+# js: $("#folderInput").addEventListener("change",event=>{addFiles(event.target.files);event.target.value="";});
+# js: $("#uploadMode").addEventListener("change",event=>{const release=event.target.value==="release";$("#repoUploadFields").hidden=release;$("#releaseUploadFields").hidden=!release;});
+# js: $("#dropzone").addEventListener("click",event=>{if(!event.target.closest("label"))$("#fileInput").click();});
+# js: $("#dropzone").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();$("#fileInput").click();}});
+# js: for(const eventName of ["dragenter","dragover"])$("#dropzone").addEventListener(eventName,event=>{event.preventDefault();$("#dropzone").classList.add("dragging");});
+# js: for(const eventName of ["dragleave","drop"])$("#dropzone").addEventListener(eventName,event=>{event.preventDefault();$("#dropzone").classList.remove("dragging");});
+# js: $("#dropzone").addEventListener("drop",event=>addFiles(event.dataTransfer.files));
+# js: $$("[data-pulse]").forEach(button=>button.addEventListener("click",()=>{state.pulse=button.dataset.pulse;$$("[data-pulse]").forEach(tab=>tab.classList.toggle("active",tab===button));refreshPulse();}));
+# js: $("#capabilitySearch").addEventListener("input",renderCapabilities);$("#moduleFilter").addEventListener("change",renderCapabilities);
+# js: $("#showMoreCapabilities").addEventListener("click",()=>{state.limit+=30;paintCapabilities();});
+# js: connected(false);loadCapabilities().catch(error=>$("#capabilityGrid").textContent=error.message);
+}}

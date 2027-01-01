@@ -1,0 +1,118 @@
+# Converted from C#: src/csharp/Program.cs
+# Target language: Reaper (.rpr)
+
+# cs: using Sam.Policy;
+
+# cs: static PullRequestContext Eligible() => new(
+    # cs: "PR-1", PrState.OpenReview, "feat(queue): add safe gate",
+    # cs: true, true, 1, 1, true, true, Array.Empty<string>(), new[] { "src/queue.cs" });
+
+vary accepted := MergeQueueGate.EvaluateCanQueue(Eligible())
+# cs: if (!accepted.Allowed) throw new InvalidOperationException(accepted.Reason);
+
+vary blocked := MergeQueueGate.EvaluateCanQueue(Eligible() with { CiGreen = false })
+# cs: if (blocked.Allowed) throw new InvalidOperationException("red CI must block queue admission");
+
+vary permissions := new RepositoryPermissionPolicy(true, true, new[] { "squash", "merge", "rebase" })
+# cs: if (!permissions.ForcePushEnabled || !MergeQueueGate.CanUseRepositoryPermissions(permissions, "squash"))
+    # cs: throw new InvalidOperationException("repository permissions do not match the SAM policy");
+
+# cs: if (!ZigQueueGuard.TryReserve(128u, 32u, 16u, out uint queueRemaining) || queueRemaining != 80u)
+    # cs: throw new InvalidOperationException("Zig queue reservation interop returned an invalid remaining capacity.");
+# cs: if (ZigQueueGuard.TryReserve(8u, 9u, 0u, out _))
+    # cs: throw new InvalidOperationException("Zig queue guard accepted corrupt queue state.");
+
+emit "SAM_CSHARP_CONTRACT:PASS"
+
+
+# Linear resource, borrow and host-authority conformance.
+vary memoryOwner := ResourceOwner<int>.Create(
+    # cs: 41, ResourceKind.Memory,
+    # cs: ResourceRights.Read | ResourceRights.Write | ResourceRights.Move | ResourceRights.Release);
+vary sharedOne := memoryOwner.Borrow(BorrowMode.Shared)
+vary sharedTwo := memoryOwner.Borrow(BorrowMode.Shared)
+# cs: if (sharedOne.Read() != 41) throw new InvalidOperationException("shared borrow lost value");
+# cs: try
+# cs: {
+    # cs: memoryOwner.Move();
+    # cs: throw new InvalidOperationException("move with active borrows must fail");
+}
+# cs: catch (ResourceSafetyException error) when (error.Code == "borrow-conflict") { }
+# cs: sharedOne.Dispose();
+# cs: sharedTwo.Dispose();
+vary exclusive := memoryOwner.Borrow(BorrowMode.Exclusive)
+# cs: try
+# cs: {
+    # cs: memoryOwner.Read();
+    # cs: throw new InvalidOperationException("exclusive borrow must block owner reads");
+}
+# cs: catch (ResourceSafetyException error) when (error.Code == "borrow-conflict") { }
+# cs: exclusive.Write(42);
+# cs: exclusive.Dispose();
+# cs: if (memoryOwner.Read() != 42) throw new InvalidOperationException("exclusive borrow write was not retained");
+
+vary registry := new DynamicCallRegistry()
+# cs: registry.Register("storage.read", new DynamicCallContract(
+    # cs: "v1(move:Memory)->int",
+    # cs: new[] { new DynamicParameter(typeof(ResourceOwner<int>), DynamicOwnership.Move) },
+    # cs: new[] { EffectOperation.FilesystemRead },
+    # cs: typeof(int),
+    # cs: values => ((ResourceOwner<int>)values[0]!).Read()));
+vary authority := new HostCapabilityAuthority()
+vary capabilityRequest := new CapabilityRequest(
+    # cs: "sam-host", "storage/log", "file-1", 3,
+    # cs: EffectOperation.FilesystemRead, 0, 64);
+vary oldOwner := ResourceOwner<int>.Create(
+    # cs: 77, ResourceKind.Memory,
+    # cs: ResourceRights.Read | ResourceRights.Move | ResourceRights.Release);
+# cs: try
+# cs: {
+    # cs: registry.Dispatch("storage.read", "v1(move:Memory)->int", new object?[] { oldOwner },
+        # cs: authority, new Dictionary<EffectOperation, CapabilityToken>(),
+        # cs: "sam-host", "storage/log", "file-1", 3, 0, 64, 10);
+    # cs: throw new InvalidOperationException("declared effects must not authorize a host call");
+}
+# cs: catch (ResourceSafetyException error) when (error.Code == "missing-grant") { }
+# cs: if (oldOwner.Read() != 77) throw new InvalidOperationException("failed admission consumed the owner");
+
+vary grant := authority.Issue(capabilityRequest, expiresAt: 100, quota: 1)
+vary authorizedResult := registry.Dispatch(
+    # cs: "storage.read", "v1(move:Memory)->int", new object?[] { oldOwner },
+    # cs: authority, new Dictionary<EffectOperation, CapabilityToken>
+    # cs: {
+        # cs: [EffectOperation.FilesystemRead] = grant
+    # cs: },
+    # cs: "sam-host", "storage/log", "file-1", 3, 0, 64, 10);
+# cs: if (!Equals(authorizedResult, 77)) throw new InvalidOperationException("authorized dispatch failed");
+# cs: try
+# cs: {
+    # cs: oldOwner.Read();
+    # cs: throw new InvalidOperationException("moved-from owner must be stale");
+}
+# cs: catch (ResourceSafetyException error) when (error.Code == "stale-owner") { }
+
+emit "SAM_CSHARP_RESOURCE_SAFETY:PASS"
+
+
+# Managed DLL artifact inspection is read-only; it does not load extensions into the policy process.
+vary policyAssemblyPath := typeof(MergeQueueGate).Assembly.Location
+vary managedArtifact := ManagedAssemblyArtifacts.Inspect(policyAssemblyPath)
+# cs: if (!managedArtifact.FullPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+    # cs: || managedArtifact.ClrHeaderRva == 0
+    # cs: || managedArtifact.Sha256.Length != 64)
+    # cs: throw new InvalidOperationException("SAM policy assembly must be a valid managed DLL artifact");
+
+vary pinnedArtifact := ManagedAssemblyArtifacts.Verify(policyAssemblyPath, managedArtifact.Sha256)
+# cs: if (!string.Equals(pinnedArtifact.Sha256, managedArtifact.Sha256, StringComparison.Ordinal))
+    # cs: throw new InvalidOperationException("SAM assembly digest verification was not stable");
+
+# cs: try
+# cs: {
+    # cs: ManagedAssemblyArtifacts.Verify(policyAssemblyPath, new string('0', 64));
+    # cs: throw new InvalidOperationException("a mismatched managed DLL digest must fail closed");
+}
+# cs: catch (InvalidDataException error) when (error.Message.Contains("SHA-256", StringComparison.Ordinal))
+# cs: {
+}
+
+emit "SAM_MANAGED_DLL_ARTIFACTS:PASS"

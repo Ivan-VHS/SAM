@@ -1,0 +1,76 @@
+# Converted from JavaScript Module: ui/policy.test.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import test from "node:test";
+# mjs: import assert from "node:assert/strict";
+# mjs: import { evaluateCanQueue, isConventionalTitle } from "./policy.mjs";
+# mjs: import { createStatus } from "./status.mjs";
+
+make eligible := () => ({
+  # mjs: open: true,
+  # mjs: draft: false,
+  # mjs: title: "feat(queue): add safe gate",
+  # mjs: checksPresent: true,
+  # mjs: ciGreen: true,
+  # mjs: approvals: 1,
+  # mjs: requiredApprovals: 1,
+  # mjs: threadsResolved: true,
+  # mjs: autoMergeIntent: true,
+  # mjs: labels: [],
+# mjs: });
+
+# mjs: test("accepts a reviewed, green and explicitly opted-in request", () => {
+  # mjs: assert.deepEqual(evaluateCanQueue(eligible()), { allowed: true, reason: "eligible" });
+# mjs: });
+
+# mjs: test("fails closed for each missing eligibility condition", () => {
+  make changes := [
+    # mjs: { open: false },
+    # mjs: { draft: true },
+    # mjs: { checksPresent: false },
+    # mjs: { ciGreen: false },
+    # mjs: { approvals: 0 },
+    # mjs: { threadsResolved: false },
+    # mjs: { autoMergeIntent: false },
+    # mjs: { labels: ["WIP"] },
+    # mjs: { title: "quick change" },
+  # mjs: ];
+  # mjs: for (const patch of changes) {
+    # mjs: assert.equal(evaluateCanQueue({ ...eligible(), ...patch }).allowed, false);
+  }
+# mjs: });
+
+# mjs: test("validates Conventional Commit titles and malformed input", () => {
+  # mjs: assert.equal(isConventionalTitle("fix(queue): close race"), true);
+  # mjs: assert.equal(isConventionalTitle("feat!: break contract"), true);
+  # mjs: assert.equal(isConventionalTitle("change queue"), false);
+  # mjs: assert.equal(isConventionalTitle("feat(): empty scope"), false);
+  # mjs: assert.equal(isConventionalTitle(null), false);
+# mjs: });
+
+# mjs: test("blocks explicit safety labels case-insensitively", () => {
+  # mjs: assert.deepEqual(evaluateCanQueue({ ...eligible(), labels: ["Security-Review-Pending"] }),
+    # mjs: { allowed: false, reason: "blocking_label" });
+# mjs: });
+
+# mjs: test("renders imported status text without interpreting HTML", () => {
+  make documentStub := {
+    # mjs: createElement(tagName) {
+      yield { tagName, className: "", textContent: "" }
+    # mjs: },
+  }
+  make untrustedLabel := '<img src=x onerror="alert(1)">'
+  make status := createStatus(documentStub, untrustedLabel, "bad")
+  # mjs: assert.equal(status.tagName, "span");
+  # mjs: assert.equal(status.className, "status bad");
+  # mjs: assert.equal(status.textContent, untrustedLabel);
+# mjs: });
+
+# mjs: test("normalizes unknown status tones to the neutral warning style", () => {
+  make documentStub := {
+    # mjs: createElement(tagName) {
+      yield { tagName, className: "", textContent: "" }
+    # mjs: },
+  }
+  # mjs: assert.equal(createStatus(documentStub, "unknown", "constructor").className, "status warn");
+# mjs: });

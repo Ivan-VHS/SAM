@@ -1,0 +1,101 @@
+# Converted from Swift: src/swift/RiskAndPolicyEvaluator.swift
+# Target language: Reaper (.rpr)
+
+# swift: import Foundation
+
+# swift: public struct RepositoryPolicy {
+    # swift: public let autoMergeEnabled: Bool
+    # swift: public let forcePushEnabled: Bool
+    # swift: public let allowedMergeMethods: Set<String>
+
+    # swift: public init(
+        # swift: autoMergeEnabled: Bool = true,
+        # swift: forcePushEnabled: Bool = true,
+        # swift: allowedMergeMethods: Set<String> = ["squash", "merge", "rebase"]
+    # swift: ) {
+        # swift: self.autoMergeEnabled = autoMergeEnabled
+        # swift: self.forcePushEnabled = forcePushEnabled
+        # swift: self.allowedMergeMethods = allowedMergeMethods
+    }
+}
+
+# swift: public struct PullRequestEvidence {
+    # swift: public let isOpen: Bool
+    # swift: public let isDraft: Bool
+    # swift: public let checksPresent: Bool
+    # swift: public let checksGreen: Bool
+    # swift: public let approvals: Int
+    # swift: public let requiredApprovals: Int
+    # swift: public let threadsResolved: Bool
+    # swift: public let hasAutoMergeIntent: Bool
+    # swift: public let hasBlockingLabel: Bool
+    # swift: public let title: String
+}
+
+# swift: public struct GateResult {
+    # swift: public let allowed: Bool
+    # swift: public let reason: String
+}
+
+# swift: public enum RiskAndPolicyEvaluator {
+    craft evaluate(_) {
+        # swift: if !evidence.isOpen { return GateResult(allowed: false, reason: "not_open") }
+        # swift: if evidence.isDraft { return GateResult(allowed: false, reason: "draft") }
+        # swift: if !evidence.checksPresent { return GateResult(allowed: false, reason: "missing_checks") }
+        # swift: if !evidence.checksGreen { return GateResult(allowed: false, reason: "checks_not_green") }
+        # swift: if !evidence.threadsResolved { return GateResult(allowed: false, reason: "threads_unresolved") }
+        # swift: if evidence.approvals < max(1, evidence.requiredApprovals) {
+            yield GateResult(allowed: false, reason: "approval_required")
+        }
+        # swift: if !evidence.hasAutoMergeIntent { return GateResult(allowed: false, reason: "missing_intent") }
+        # swift: if evidence.hasBlockingLabel { return GateResult(allowed: false, reason: "blocking_label") }
+        # swift: if !isConventionalTitle(evidence.title) { return GateResult(allowed: false, reason: "invalid_title") }
+        yield GateResult(allowed: true, reason: "eligible")
+    }
+
+    craft allowsMergeMethod(_, policy) {
+        # swift: policy.autoMergeEnabled && policy.allowedMergeMethods.contains(method.lowercased())
+    }
+
+    craft isConventionalTitle(_) {
+        # swift: guard let colon = title.firstIndex(of: ":") else { return false }
+        vary header := String(title[..<colon]).trimmingCharacters(in: .whitespaces)
+        vary description := title[title.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        # swift: guard !description.isEmpty else { return false }
+        vary kinds := ["feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert"]
+        vary cleaned := header.hasSuffix("!") ? String(header.dropLast()) : header
+        vary kind := cleaned.split(separator: "(", maxSplits: 1).first.map(String.init) ?? cleaned
+        yield kinds.contains(kind)
+    }
+}
+
+# swift: #if SAM_CONTRACT_TESTS
+# swift: @main
+# swift: enum SAMSwiftContractProbe {
+    craft main() {
+        vary evidence := PullRequestEvidence(
+            # swift: isOpen: true, isDraft: false, checksPresent: true, checksGreen: true,
+            # swift: approvals: 1, requiredApprovals: 1, threadsResolved: true,
+            # swift: hasAutoMergeIntent: true, hasBlockingLabel: false,
+            # swift: title: "feat(queue): permit verified auto-merge"
+        # swift: )
+        # swift: precondition(RiskAndPolicyEvaluator.evaluate(evidence).allowed)
+        # swift: precondition(!RiskAndPolicyEvaluator.evaluate(
+            # swift: PullRequestEvidence(
+                # swift: isOpen: true, isDraft: false, checksPresent: true, checksGreen: false,
+                # swift: approvals: 1, requiredApprovals: 1, threadsResolved: true,
+                # swift: hasAutoMergeIntent: true, hasBlockingLabel: false, title: evidence.title
+            # swift: )
+        # swift: ).allowed)
+        vary policy := RepositoryPolicy()
+        # swift: precondition(policy.forcePushEnabled)
+        # swift: precondition(RiskAndPolicyEvaluator.allowsMergeMethod("squash", policy: policy))
+        # swift: do {
+            # swift: try ResourceSafetyProbe.run()
+        # swift: } catch {
+            # swift: fatalError("resource safety probe failed: \(error)")
+        }
+        emit "SAM_SWIFT_CONTRACT:PASS"
+    }
+}
+# swift: #endif

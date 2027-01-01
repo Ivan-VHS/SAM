@@ -1,0 +1,87 @@
+# Converted from JavaScript Module: src/ts/neuro-router.test.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import test from "node:test";
+# mjs: import assert from "node:assert/strict";
+# mjs: import { routeNeuroRequest } from "./dist/neuro-router.js";
+
+make local := (patch = {}) => ({
+  # mjs: id: "local.rvoid", family: "local", adapter: "llama_cpp", modelId: "rvoid.base.v1",
+  # mjs: modalities: ["text", "code"],
+  # mjs: capabilities: ["chat", "reasoning", "coding", "tool_call", "streaming", "long_context"],
+  # mjs: maxContext: 32768, maxOutput: 8192, trust: "local", lifecycle: "bound", priority: 10,
+  # mjs: ...patch,
+# mjs: });
+
+make request := (patch = {}) => ({
+  # mjs: id: "req-1", sessionId: "session-1", task: "coding", modalities: ["text", "code"],
+  # mjs: inputTokens: 1200, outputTokens: 1000, privacy: "local_only",
+  # mjs: requestedTools: ["run_tests"], artifactRefs: [], stream: true, deadlineMs: 30000,
+  # mjs: ...patch,
+# mjs: });
+
+# mjs: test("local-only request selects local bound provider", () => {
+  make result := routeNeuroRequest([local()], request())
+  # mjs: assert.equal(result.decision, "admit");
+  # mjs: assert.equal(result.providerId, "local.rvoid");
+  # mjs: assert.equal(result.hostAdapterRequired, true);
+# mjs: });
+
+# mjs: test("local-only request refuses remote-only provider set", () => {
+  make remote := local({
+    # mjs: id: "remote", family: "remote", adapter: "openai_compatible",
+    # mjs: trust: "verified_remote", capabilities: ["coding", "tool_call", "streaming"],
+  # mjs: });
+  # mjs: assert.equal(routeNeuroRequest([remote], request()).decision, "deny");
+# mjs: });
+
+# mjs: test("unbound and untrusted providers are never selected", () => {
+  # mjs: assert.equal(routeNeuroRequest([local({ lifecycle: "validated" })], request()).decision, "deny");
+  make remote := local({
+    # mjs: family: "remote", adapter: "openai_compatible", trust: "untrusted_remote",
+  # mjs: });
+  # mjs: assert.equal(routeNeuroRequest([remote], request({ privacy: "remote_allowed" })).decision, "deny");
+# mjs: });
+
+# mjs: test("priority is stable and capability-aware", () => {
+  make first := local({ id: "first", priority: 10 })
+  make second := local({ id: "second", priority: 10 })
+  # mjs: assert.equal(routeNeuroRequest([first, second], request()).providerId, "first");
+  # mjs: assert.equal(routeNeuroRequest([local({ capabilities: ["chat"] }), second], request()).providerId, "second");
+# mjs: });
+
+# mjs: test("multimodal requests require an opaque artifact reference", () => {
+  # mjs: assert.equal(routeNeuroRequest([local()], request({ modalities: ["text", "image"] })).decision, "deny");
+  # mjs: assert.equal(routeNeuroRequest([local()], request({
+    # mjs: modalities: ["text", "image"], artifactRefs: ["asset:opaque-1"],
+    # mjs: task: "vision", requestedTools: [],
+  # mjs: })).decision, "deny");
+  # mjs: assert.equal(routeNeuroRequest([local()], request({
+    # mjs: artifactRefs: ["https://remote.example/payload"],
+  # mjs: })).decision, "deny");
+  # mjs: assert.equal(routeNeuroRequest([local()], request({
+    # mjs: artifactRefs: ["local://memory/../secret"],
+  # mjs: })).decision, "deny");
+  # mjs: assert.equal(routeNeuroRequest([local()], request({
+    # mjs: artifactRefs: ["asset:"],
+  # mjs: })).decision, "deny");
+  # mjs: assert.equal(routeNeuroRequest([local()], request({
+    # mjs: artifactRefs: ["local://"],
+  # mjs: })).decision, "deny");
+# mjs: });
+
+
+# mjs: test("remote Responses and Anthropic adapters are admitted by the shared registry", () => {
+  make requestArgs := request({ privacy: "remote_allowed" })
+  # mjs: for (const adapter of ["openai_responses", "anthropic_api"]) {
+    make provider := local({
+      # mjs: id: `remote.${adapter}`,
+      # mjs: family: "remote",
+      # mjs: adapter,
+      # mjs: trust: "verified_remote",
+    # mjs: });
+    make result := routeNeuroRequest([provider], requestArgs)
+    # mjs: assert.equal(result.decision, "admit", `${adapter}: ${result.reason}`);
+    # mjs: assert.equal(result.adapter, adapter);
+  }
+# mjs: });

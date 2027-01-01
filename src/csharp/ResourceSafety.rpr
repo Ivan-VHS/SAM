@@ -1,0 +1,393 @@
+# Converted from C#: src/csharp/ResourceSafety.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System;
+# cs: using System.Collections.Generic;
+# cs: using System.Linq;
+
+# cs: namespace Sam.Policy;
+
+# cs: [Flags]
+# cs: public enum ResourceRights
+# cs: {
+    # cs: None = 0, Read = 1, Write = 2, Move = 4, Release = 8, Execute = 16, Manage = 32
+}
+
+# cs: public enum ResourceKind { File, Memory, Device, Dma, Library, Process }
+# cs: public enum BorrowMode { Shared, Exclusive }
+# cs: public enum DynamicOwnership { Value, BorrowShared, BorrowExclusive, Move }
+# cs: public enum EffectOperation
+# cs: {
+    # cs: ConsoleRead, ConsoleWrite, FilesystemRead, FilesystemWrite,
+    # cs: NetworkReceive, NetworkSend, ProcessSpawn, NativeInvoke,
+    # cs: DeviceRead, DeviceWrite, MemoryAllocate, MemoryRelease
+}
+
+# cs: public sealed class ResourceSafetyException(string code, string message) : InvalidOperationException(message)
+# cs: {
+    # cs: public string Code { get; } = code;
+}
+
+# cs: internal sealed class ResourceState<T>(T value, ResourceKind kind, ResourceRights rights)
+# cs: {
+    # cs: internal readonly object Gate = new();
+    # cs: internal T Value = value;
+    # cs: internal readonly ResourceKind Kind = kind;
+    # cs: internal readonly ResourceRights Rights = rights;
+    # cs: internal long Generation = 1;
+    # cs: internal long OwnerId;
+    # cs: internal bool Active = true;
+    # cs: internal long NextLease = 1;
+    # cs: internal readonly Dictionary<long, BorrowMode> Leases = new();
+}
+
+# cs: public interface ILinearOwner
+# cs: {
+    # cs: bool CanMove();
+    # cs: bool CanBorrow(BorrowMode mode);
+    # cs: object MoveBoxed();
+    # cs: IDisposable BorrowBoxed(BorrowMode mode);
+}
+
+# cs: public sealed class ResourceOwner<T> : ILinearOwner, IDisposable
+# cs: {
+    # cs: private static long _nextOwner = 1;
+    # cs: private readonly ResourceState<T> _state;
+    # cs: private readonly long _generation;
+    # cs: private readonly long _ownerId;
+    # cs: private bool _valid = true;
+
+    # cs: private ResourceOwner(ResourceState<T> state, long generation, long ownerId)
+        # cs: => (_state, _generation, _ownerId) = (state, generation, ownerId);
+
+    craft Create(value, kind, rights) {
+    # cs: {
+        # cs: if (rights == ResourceRights.None) throw new ResourceSafetyException("invalid-rights", "owner rights are empty");
+        vary ownerId := System.Threading.Interlocked.Increment(ref _nextOwner)
+        # cs: if (ownerId <= 1) throw new ResourceSafetyException("identity-exhausted", "owner identity exhausted");
+        vary state := new ResourceState<T>(value, kind, rights) { OwnerId = ownerId }
+        yield new ResourceOwner<T>(state, state.Generation, ownerId)
+    }
+
+    craft Validate(required) {
+    # cs: {
+        # cs: if (!_valid || !_state.Active || _state.Generation != _generation || _state.OwnerId != _ownerId)
+            # cs: throw new ResourceSafetyException("stale-owner", "owner was moved, released or invalidated");
+        # cs: if ((_state.Rights & required) != required)
+            # cs: throw new ResourceSafetyException("permission-denied", "resource right was not granted");
+    }
+
+    # cs: public ResourceKind Kind => _state.Kind;
+    # cs: public long Generation => _generation;
+
+    craft Read() {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate(ResourceRights.Read);
+            # cs: if (_state.Leases.Values.Contains(BorrowMode.Exclusive))
+                # cs: throw new ResourceSafetyException("borrow-conflict", "exclusive borrow blocks owner reads");
+            yield _state.Value
+        }
+    }
+
+    craft Write(value) {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate(ResourceRights.Write);
+            # cs: if (_state.Leases.Count != 0)
+                # cs: throw new ResourceSafetyException("borrow-conflict", "active borrow blocks owner writes");
+            # cs: _state.Value = value;
+        }
+    }
+
+    craft Move() {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate(ResourceRights.Move);
+            # cs: if (_state.Leases.Count != 0)
+                # cs: throw new ResourceSafetyException("borrow-conflict", "cannot move while a borrow is active");
+            vary ownerId := System.Threading.Interlocked.Increment(ref _nextOwner)
+            # cs: if (ownerId <= 1) throw new ResourceSafetyException("identity-exhausted", "owner identity exhausted");
+            # cs: _state.OwnerId = ownerId;
+            # cs: _valid = false;
+            yield new ResourceOwner<T>(_state, _generation, ownerId)
+        }
+    }
+
+    craft CanMove() {
+    # cs: {
+        # cs: lock (_state.Gate)
+            yield _valid && _state.Active && _state.Generation == _generation &&
+                   # cs: _state.OwnerId == _ownerId && (_state.Rights & ResourceRights.Move) != 0 &&
+                   # cs: _state.Leases.Count == 0;
+    }
+
+    # cs: object ILinearOwner.MoveBoxed() => Move();
+
+    craft CanBorrow(mode) {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: if (!_valid || !_state.Active || _state.Generation != _generation || _state.OwnerId != _ownerId)
+                yield false
+            # cs: if (mode == BorrowMode.Shared && (_state.Rights & ResourceRights.Read) == 0) return false;
+            # cs: if (mode == BorrowMode.Exclusive && (_state.Rights & ResourceRights.Write) == 0) return false;
+            # cs: if (mode == BorrowMode.Exclusive) return _state.Leases.Count == 0;
+            # cs: if (mode != BorrowMode.Shared) return false;
+            yield !_state.Leases.Values.Contains(BorrowMode.Exclusive)
+        }
+    }
+
+    craft Borrow(mode) {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate(mode == BorrowMode.Shared ? ResourceRights.Read : ResourceRights.Write);
+            # cs: if (mode == BorrowMode.Exclusive ? _state.Leases.Count != 0 :
+                # cs: _state.Leases.Values.Contains(BorrowMode.Exclusive))
+                # cs: throw new ResourceSafetyException("borrow-conflict", "borrow mode conflicts with active lease");
+            vary id := _state.NextLease++
+            # cs: if (id <= 0) throw new ResourceSafetyException("lease-exhausted", "lease identity exhausted");
+            # cs: _state.Leases.Add(id, mode);
+            yield new BorrowLease<T>(_state, _generation, id, mode)
+        }
+    }
+
+    # cs: IDisposable ILinearOwner.BorrowBoxed(BorrowMode mode) => Borrow(mode);
+
+    craft Release() {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate(ResourceRights.Release);
+            # cs: if (_state.Leases.Count != 0)
+                # cs: throw new ResourceSafetyException("borrow-conflict", "cannot release while a borrow is active");
+            # cs: _state.Active = false;
+            # cs: _state.Generation = checked(_state.Generation + 1);
+            # cs: _state.OwnerId = 0;
+            # cs: _valid = false;
+        }
+    }
+
+    craft Dispose() {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: if (!_valid) return;
+        }
+        # cs: Release();
+    }
+}
+
+# cs: public sealed class BorrowLease<T> : IDisposable
+# cs: {
+    # cs: private readonly ResourceState<T> _state;
+    # cs: private readonly long _generation;
+    # cs: private readonly long _id;
+    # cs: private readonly BorrowMode _mode;
+    # cs: private bool _active = true;
+
+    # cs: internal BorrowLease(ResourceState<T> state, long generation, long id, BorrowMode mode)
+        # cs: => (_state, _generation, _id, _mode) = (state, generation, id, mode);
+
+    craft Validate() {
+    # cs: {
+        # cs: if (!_active || !_state.Active || _state.Generation != _generation ||
+            # cs: !_state.Leases.TryGetValue(_id, out var mode) || mode != _mode)
+            # cs: throw new ResourceSafetyException("stale-lease", "borrow lease has expired");
+    }
+
+    craft Read() {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate();
+            yield _state.Value
+        }
+    }
+
+    craft Write(value) {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate();
+            # cs: if (_mode != BorrowMode.Exclusive)
+                # cs: throw new ResourceSafetyException("permission-denied", "shared borrow is read-only");
+            # cs: _state.Value = value;
+        }
+    }
+
+    craft Dispose() {
+    # cs: {
+        # cs: lock (_state.Gate)
+        # cs: {
+            # cs: Validate();
+            # cs: _state.Leases.Remove(_id);
+            # cs: _active = false;
+        }
+    }
+}
+
+# cs: public sealed record CapabilityRequest(
+    # cs: string Principal, string Resource, string ObjectId, long Generation,
+    # cs: EffectOperation Operation, long RangeStart, long RangeEnd);
+
+# cs: public sealed class CapabilityToken
+# cs: {
+    # cs: internal CapabilityToken(Guid id) => Id = id;
+    # cs: internal Guid Id { get; }
+}
+
+# cs: public sealed class HostCapabilityAuthority
+# cs: {
+    # cs: private sealed class Grant(CapabilityRequest request, long expiresAt, int quota)
+    # cs: {
+        # cs: public CapabilityRequest Request { get; } = request;
+        # cs: public long ExpiresAt { get; } = expiresAt;
+        # cs: public int Remaining { get; set; } = quota;
+    }
+
+    # cs: private readonly object _gate = new();
+    # cs: private readonly Dictionary<Guid, Grant> _grants = new();
+
+    craft Issue(request, expiresAt, quota) {
+    # cs: {
+        # cs: if (string.IsNullOrWhiteSpace(request.Principal) || string.IsNullOrWhiteSpace(request.Resource) ||
+            # cs: string.IsNullOrWhiteSpace(request.ObjectId) || request.Generation <= 0 ||
+            # cs: request.RangeStart < 0 || request.RangeEnd <= request.RangeStart || expiresAt <= 0 || quota <= 0)
+            # cs: throw new ResourceSafetyException("invalid-grant", "capability grant is malformed");
+        vary token := new CapabilityToken(Guid.NewGuid())
+        # cs: lock (_gate) _grants.Add(token.Id, new Grant(request, expiresAt, quota));
+        yield token
+    }
+
+    # cs: public void AuthorizeBatch(
+        # cs: IReadOnlyCollection<(CapabilityToken Token, CapabilityRequest Request)> requests,
+        # cs: long now)
+    # cs: {
+        # cs: lock (_gate)
+        # cs: {
+            vary selected := new List<Grant>(requests.Count)
+            vary ids := new HashSet<Guid>()
+            # cs: foreach (var (token, request) in requests)
+            # cs: {
+                # cs: if (!ids.Add(token.Id))
+                    # cs: throw new ResourceSafetyException("duplicate-grant", "one capability cannot authorize multiple operations in a batch");
+                # cs: if (!_grants.TryGetValue(token.Id, out var grant))
+                    # cs: throw new ResourceSafetyException("missing-grant", "declared effect has no host grant");
+                vary actual := grant.Request
+                # cs: if (grant.ExpiresAt <= now) throw new ResourceSafetyException("expired-grant", "capability expired");
+                # cs: if (actual.Principal != request.Principal || actual.Resource != request.Resource)
+                    # cs: throw new ResourceSafetyException("wrong-principal", "host principal/resource mismatch");
+                # cs: if (actual.ObjectId != request.ObjectId || actual.Generation != request.Generation)
+                    # cs: throw new ResourceSafetyException("wrong-object", "capability object generation mismatch");
+                # cs: if (actual.Operation != request.Operation) throw new ResourceSafetyException("wrong-operation", "operation not granted");
+                # cs: if (request.RangeStart < actual.RangeStart || request.RangeEnd > actual.RangeEnd ||
+                    # cs: request.RangeEnd <= request.RangeStart) throw new ResourceSafetyException("out-of-range", "requested range outside grant");
+                # cs: if (grant.Remaining <= 0) throw new ResourceSafetyException("quota-exceeded", "operation quota exhausted");
+                # cs: selected.Add(grant);
+            }
+            # cs: foreach (var grant in selected) grant.Remaining--;
+        }
+    }
+}
+
+# cs: public sealed record DynamicParameter(Type RuntimeType, DynamicOwnership Ownership);
+# cs: public sealed record DynamicCallContract(
+    # cs: string Signature, IReadOnlyList<DynamicParameter> Parameters,
+    # cs: IReadOnlyList<EffectOperation> Effects, Type ResultType,
+    # cs: Func<IReadOnlyList<object?>, object?> Implementation);
+
+# cs: public sealed class DynamicCallRegistry
+# cs: {
+    # cs: private readonly Dictionary<string, DynamicCallContract> _entries = new(StringComparer.Ordinal);
+
+    craft Register(name, contract) {
+    # cs: {
+        # cs: if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(contract.Signature) ||
+            # cs: contract.Implementation is null || _entries.ContainsKey(name) ||
+            # cs: contract.Effects.Distinct().Count() != contract.Effects.Count)
+            # cs: throw new ResourceSafetyException("invalid-registration", "dynamic call contract is invalid or duplicated");
+        # cs: _entries.Add(name, contract);
+    }
+
+    # cs: public object? Dispatch(
+        # cs: string name, string signature, IReadOnlyList<object?> args,
+        # cs: HostCapabilityAuthority authority,
+        # cs: IReadOnlyDictionary<EffectOperation, CapabilityToken> grants,
+        # cs: string principal, string resource, string objectId, long generation,
+        # cs: long rangeStart, long rangeEnd, long now)
+    # cs: {
+        # cs: if (!_entries.TryGetValue(name, out var contract))
+            # cs: throw new ResourceSafetyException("unknown-symbol", "dynamic symbol is not registered");
+        # cs: if (contract.Signature != signature || args.Count != contract.Parameters.Count)
+            # cs: throw new ResourceSafetyException("signature-mismatch", "dynamic signature/arity mismatch");
+
+        vary linearArguments := new List<(ILinearOwner Owner, DynamicOwnership Ownership)>()
+        # cs: for (var i = 0; i < args.Count; i++)
+        # cs: {
+            vary value := args[i]
+            vary parameter := contract.Parameters[i]
+            # cs: if (value is null || !parameter.RuntimeType.IsInstanceOfType(value))
+                # cs: throw new ResourceSafetyException("type-mismatch", $"argument {i} failed runtime type validation");
+            # cs: if (parameter.Ownership == DynamicOwnership.Value) continue;
+            # cs: if (value is not ILinearOwner owner || linearArguments.Any(item => ReferenceEquals(item.Owner, owner)))
+                # cs: throw new ResourceSafetyException("ownership-mismatch", "linear argument is invalid or aliased");
+            vary allowed := parameter.Ownership switch
+            # cs: {
+                # cs: DynamicOwnership.Move => owner.CanMove(),
+                # cs: DynamicOwnership.BorrowShared => owner.CanBorrow(BorrowMode.Shared),
+                # cs: DynamicOwnership.BorrowExclusive => owner.CanBorrow(BorrowMode.Exclusive),
+                # cs: _ => false
+            }
+            # cs: if (!allowed) throw new ResourceSafetyException("ownership-unavailable", "linear operation is not currently admissible");
+            # cs: linearArguments.Add((owner, parameter.Ownership));
+        }
+        # cs: if (linearArguments.Count > 1)
+            # cs: throw new ResourceSafetyException("linear-arity", "v1 dispatch admits one linear argument per call");
+
+        vary requests := new List<(CapabilityToken Token, CapabilityRequest Request)>()
+        # cs: foreach (var effect in contract.Effects)
+        # cs: {
+            # cs: if (!grants.TryGetValue(effect, out var token))
+                # cs: throw new ResourceSafetyException("missing-grant", "declared effect has no host grant");
+            # cs: requests.Add((token, new CapabilityRequest(principal, resource, objectId, generation,
+                # cs: effect, rangeStart, rangeEnd)));
+        }
+        # cs: authority.AuthorizeBatch(requests, now);
+
+        vary prepared := args.ToArray()
+        vary leases := new List<IDisposable>()
+        # cs: try
+        # cs: {
+            # cs: for (var i = 0; i < args.Count; i++)
+            # cs: {
+                vary parameter := contract.Parameters[i]
+                # cs: if (parameter.Ownership is DynamicOwnership.BorrowShared or DynamicOwnership.BorrowExclusive)
+                # cs: {
+                    vary owner := (ILinearOwner)args[i]!
+                    vary mode := parameter.Ownership == DynamicOwnership.BorrowShared ? BorrowMode.Shared : BorrowMode.Exclusive
+                    vary lease := owner.BorrowBoxed(mode)
+                    # cs: leases.Add(lease);
+                    # cs: prepared[i] = lease;
+                }
+            }
+            # cs: for (var i = 0; i < args.Count; i++)
+                # cs: if (contract.Parameters[i].Ownership == DynamicOwnership.Move)
+                    # cs: prepared[i] = ((ILinearOwner)args[i]!).MoveBoxed();
+
+            vary result := contract.Implementation(prepared)
+            # cs: if (result is null || !contract.ResultType.IsInstanceOfType(result))
+                # cs: throw new ResourceSafetyException("result-mismatch", "dynamic result failed its runtime contract");
+            yield result
+        }
+        # cs: finally
+        # cs: {
+            # cs: for (var i = leases.Count - 1; i >= 0; i--) leases[i].Dispose();
+        }
+    }
+}
+}}}}}}}}}}}}}}}}

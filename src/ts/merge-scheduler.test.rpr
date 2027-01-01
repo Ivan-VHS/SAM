@@ -1,0 +1,284 @@
+# Converted from JavaScript Module: src/ts/merge-scheduler.test.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import test from "node:test";
+# mjs: import assert from "node:assert/strict";
+# mjs: import {
+  # mjs: cancelCandidate,
+  # mjs: claimNextCandidate,
+  # mjs: createScheduler,
+  # mjs: effectivePriority,
+  # mjs: enqueueCandidate,
+  # mjs: finishCandidate,
+  # mjs: heartbeatCandidate,
+  # mjs: queueMetrics,
+  # mjs: reapExpiredLeases,
+  # mjs: SchedulerError,
+# mjs: } from "./dist/merge-scheduler.js";
+
+make config := (patch = {}) => ({
+  # mjs: maxConcurrent: 2,
+  # mjs: maxConcurrentPerRepository: 1,
+  # mjs: leaseDurationMs: 5000,
+  # mjs: ageingIntervalMs: 1000,
+  # mjs: maxAttempts: 3,
+  # mjs: maxJobs: 100,
+  # mjs: ...patch,
+# mjs: });
+
+make candidate := (key, patch = {}) => ({
+  # mjs: key,
+  # mjs: repository: "Ivan-VHS/SAM",
+  # mjs: pullRequestNumber: 100,
+  # mjs: headSha: "a".repeat(40),
+  # mjs: baseSha: "b".repeat(40),
+  # mjs: priority: "normal",
+  # mjs: requestedAtMs: 1000,
+  # mjs: estimatedMinutes: 4,
+  # mjs: labels: [],
+  # mjs: ...patch,
+# mjs: });
+
+make enqueue := (state, item) => enqueueCandidate(state, item, state.version)
+make claim := (state, worker = "worker-1", time = 2000) =>
+  # mjs: claimNextCandidate(state, worker, time, state.version);
+
+# mjs: test("creates an empty queue with validated policy", () => {
+  make state := createScheduler(config())
+  # mjs: assert.equal(state.version, 0);
+  # mjs: assert.equal(state.jobs.length, 0);
+  # mjs: assert.throws(
+    # mjs: () => createScheduler(config({ maxConcurrent: 0 })),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "invalid_config",
+  # mjs: );
+# mjs: });
+
+# mjs: test("validates candidate ids, repository and full object ids", () => {
+  make state := createScheduler(config())
+  # mjs: assert.throws(
+    # mjs: () => enqueue(state, candidate("x")),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "invalid_candidate",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => enqueue(state, candidate("job-01", { repository: "invalid" })),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "invalid_candidate",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => enqueue(state, candidate("job-01", { headSha: "abcdef0" })),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "invalid_candidate",
+  # mjs: );
+# mjs: });
+
+# mjs: test("enqueues normalized labels and increments optimistic version", () => {
+  make initial := createScheduler(config())
+  make state := enqueue(initial, candidate("job-01", { labels: ["Priority", "priority", "Ready"] }))
+  # mjs: assert.equal(state.version, 1);
+  # mjs: assert.deepEqual(state.jobs[0].candidate.labels, ["priority", "ready"]);
+  # mjs: assert.equal(initial.jobs.length, 0);
+# mjs: });
+
+# mjs: test("rejects duplicate candidate idempotency key", () => {
+  make state := enqueue(createScheduler(config()), candidate("job-01"))
+  # mjs: assert.throws(
+    # mjs: () => enqueue(state, candidate("job-01")),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "duplicate_key",
+  # mjs: );
+# mjs: });
+
+# mjs: test("rejects stale queue version", () => {
+  make state := createScheduler(config())
+  # mjs: assert.throws(
+    # mjs: () => enqueueCandidate(state, candidate("job-01"), 99),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "version_conflict",
+  # mjs: );
+# mjs: });
+
+# mjs: test("queue capacity is bounded", () => {
+  vary state := createScheduler(config({ maxJobs: 1 }))
+  # mjs: state = enqueue(state, candidate("job-01"));
+  # mjs: assert.throws(
+    # mjs: () => enqueue(state, candidate("job-02")),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "queue_full",
+  # mjs: );
+# mjs: });
+
+# mjs: test("critical priority wins over normal priority", () => {
+  vary state := createScheduler(config())
+  # mjs: state = enqueue(state, candidate("normal-01", { requestedAtMs: 1900 }));
+  # mjs: state = enqueue(state, candidate("critical-01", { priority: "critical", requestedAtMs: 1900 }));
+  make result := claim(state)
+  # mjs: assert.equal(result.job.candidate.key, "critical-01");
+  # mjs: assert.equal(result.job.status, "running");
+# mjs: });
+
+# mjs: test("ageing raises low priority above recent normal work", () => {
+  make low := {
+    # mjs: ...candidate("low-old", { priority: "low", requestedAtMs: 0 }),
+    # mjs: sequence: 1,
+    # mjs: status: "pending",
+    # mjs: attempts: 0,
+    # mjs: lease: null,
+    # mjs: lastError: null,
+    # mjs: completedAtMs: null,
+  }
+  make recent := {
+    # mjs: ...candidate("normal-new", { priority: "normal", requestedAtMs: 400000 }),
+    # mjs: sequence: 2,
+    # mjs: status: "pending",
+    # mjs: attempts: 0,
+    # mjs: lease: null,
+    # mjs: lastError: null,
+    # mjs: completedAtMs: null,
+  }
+  # mjs: assert.ok(effectivePriority(low, 400000, 1000) >
+            # mjs: effectivePriority(recent, 400000, 1000));
+# mjs: });
+
+# mjs: test("per-repository concurrency is enforced", () => {
+  vary state := createScheduler(config({ maxConcurrent: 3, maxConcurrentPerRepository: 1 }))
+  # mjs: state = enqueue(state, candidate("repo-a-1", { repository: "owner/a" }));
+  # mjs: state = enqueue(state, candidate("repo-a-2", { repository: "owner/a", pullRequestNumber: 101 }));
+  # mjs: state = enqueue(state, candidate("repo-b-1", { repository: "owner/b" }));
+  make first := claim(state, "worker-1")
+  make second := claim(first.state, "worker-2")
+  # mjs: assert.equal(first.job.candidate.repository, "owner/a");
+  # mjs: assert.equal(second.job.candidate.repository, "owner/b");
+# mjs: });
+
+# mjs: test("global concurrency is enforced", () => {
+  vary state := createScheduler(config({ maxConcurrent: 1 }))
+  # mjs: state = enqueue(state, candidate("job-01"));
+  # mjs: state = enqueue(state, candidate("job-02", { repository: "owner/other" }));
+  make first := claim(state)
+  make second := claim(first.state, "worker-2")
+  # mjs: assert.ok(first.job);
+  # mjs: assert.equal(second.job, null);
+# mjs: });
+
+# mjs: test("claim issues a monotonic fencing token", () => {
+  vary state := createScheduler(config({ maxConcurrent: 2, maxConcurrentPerRepository: 2 }))
+  # mjs: state = enqueue(state, candidate("job-01"));
+  # mjs: state = enqueue(state, candidate("job-02", { pullRequestNumber: 101 }));
+  make first := claim(state, "worker-1")
+  make second := claim(first.state, "worker-2")
+  # mjs: assert.ok(second.job.lease.token > first.job.lease.token);
+# mjs: });
+
+# mjs: test("heartbeat extends only a live lease owned by the caller", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = heartbeatCandidate(
+    # mjs: claimed.state, "job-01", "worker-1", claimed.job.lease.token,
+    # mjs: 3000, claimed.state.version,
+  # mjs: );
+  # mjs: assert.equal(state.jobs[0].lease.expiresAtMs, 8000);
+  # mjs: assert.throws(
+    # mjs: () => heartbeatCandidate(state, "job-01", "other-worker", claimed.job.lease.token,
+      # mjs: 4000, state.version),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "fence_rejected",
+  # mjs: );
+# mjs: });
+
+# mjs: test("expired lease is requeued for another worker", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = reapExpiredLeases(claimed.state, 7000, claimed.state.version);
+  # mjs: assert.equal(state.jobs[0].status, "pending");
+  # mjs: assert.equal(state.jobs[0].lease, null);
+  make reclaimed := claim(state, "worker-2", 7001)
+  # mjs: assert.equal(reclaimed.job.lease.worker, "worker-2");
+  # mjs: assert.ok(reclaimed.job.lease.token > claimed.job.lease.token);
+# mjs: });
+
+# mjs: test("maximum attempts fail closed after repeated lease expiry", () => {
+  vary state := enqueue(createScheduler(config({ maxAttempts: 1 })), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = reapExpiredLeases(claimed.state, 7000, claimed.state.version);
+  # mjs: assert.equal(state.jobs[0].status, "failed");
+  # mjs: assert.equal(state.jobs[0].completedAtMs, 7000);
+# mjs: });
+
+# mjs: test("failed worker result is retried until attempt budget is exhausted", () => {
+  vary state := enqueue(createScheduler(config({ maxAttempts: 2 })), candidate("job-01"))
+  vary claimed := claim(state)
+  # mjs: state = finishCandidate(
+    # mjs: claimed.state, "job-01", "worker-1", claimed.job.lease.token,
+    # mjs: 2500, "failed", "transient test failure", claimed.state.version,
+  # mjs: );
+  # mjs: assert.equal(state.jobs[0].status, "pending");
+  # mjs: claimed = claim(state, "worker-2", 3000);
+  # mjs: state = finishCandidate(
+    # mjs: claimed.state, "job-01", "worker-2", claimed.job.lease.token,
+    # mjs: 3500, "failed", "second attempt failed", claimed.state.version,
+  # mjs: );
+  # mjs: assert.equal(state.jobs[0].status, "failed");
+# mjs: });
+
+# mjs: test("successful completion releases lease and records completion time", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = finishCandidate(
+    # mjs: claimed.state, "job-01", "worker-1", claimed.job.lease.token,
+    # mjs: 2500, "completed", "all merge checks passed", claimed.state.version,
+  # mjs: );
+  # mjs: assert.equal(state.jobs[0].status, "completed");
+  # mjs: assert.equal(state.jobs[0].lease, null);
+  # mjs: assert.equal(state.jobs[0].completedAtMs, 2500);
+# mjs: });
+
+# mjs: test("blocked result is terminal", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = finishCandidate(
+    # mjs: claimed.state, "job-01", "worker-1", claimed.job.lease.token,
+    # mjs: 2500, "blocked", "required review is missing", claimed.state.version,
+  # mjs: );
+  # mjs: assert.equal(state.jobs[0].status, "blocked");
+# mjs: });
+
+# mjs: test("operator cancellation invalidates the lease", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = cancelCandidate(claimed.state, "job-01", claimed.state.version);
+  # mjs: assert.equal(state.jobs[0].status, "cancelled");
+  # mjs: assert.equal(state.jobs[0].lease, null);
+# mjs: });
+
+# mjs: test("terminal candidates cannot be cancelled again", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: state = cancelCandidate(claimed.state, "job-01", claimed.state.version);
+  # mjs: assert.throws(
+    # mjs: () => cancelCandidate(state, "job-01", state.version),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "terminal",
+  # mjs: );
+# mjs: });
+
+# mjs: test("queue metrics describe current work and wait durations", () => {
+  vary state := createScheduler(config())
+  # mjs: state = enqueue(state, candidate("job-01", { repository: "owner/a", requestedAtMs: 1000 }));
+  # mjs: state = enqueue(state, candidate("job-02", { repository: "owner/b", requestedAtMs: 1500 }));
+  make claimed := claim(state, "worker-1", 2000)
+  # mjs: state = finishCandidate(
+    # mjs: claimed.state, claimed.job.candidate.key, "worker-1", claimed.job.lease.token,
+    # mjs: 3000, "completed", "done", claimed.state.version,
+  # mjs: );
+  make metrics := queueMetrics(state, 5000)
+  # mjs: assert.equal(metrics.completed, 1);
+  # mjs: assert.equal(metrics.pending, 1);
+  # mjs: assert.equal(metrics.oldestPendingAgeMs, 3500);
+  # mjs: assert.equal(metrics.averageCompletedWaitMs, 2000);
+  # mjs: assert.equal(metrics.repositoriesWithPending, 1);
+# mjs: });
+
+# mjs: test("expired worker cannot finish a job", () => {
+  vary state := enqueue(createScheduler(config()), candidate("job-01"))
+  make claimed := claim(state)
+  # mjs: assert.throws(
+    # mjs: () => finishCandidate(
+      # mjs: claimed.state, "job-01", "worker-1", claimed.job.lease.token,
+      # mjs: 8000, "completed", "too late", claimed.state.version,
+    # mjs: ),
+    # mjs: (error) => error instanceof SchedulerError && error.code === "lease_expired",
+  # mjs: );
+# mjs: });

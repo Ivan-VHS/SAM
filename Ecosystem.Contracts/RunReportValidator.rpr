@@ -1,0 +1,56 @@
+# Converted from C#: Ecosystem.Contracts/RunReportValidator.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public static class RunReportValidator
+# cs: {
+    craft Validate(report) {
+    # cs: {
+        # cs: ArgumentNullException.ThrowIfNull(report);
+
+        # cs: RequireText(report.Repo, nameof(report.Repo));
+        # cs: RequireText(report.Account, nameof(report.Account));
+        # cs: RequireText(report.GameId, nameof(report.GameId));
+        # cs: if (report.GameId.Length != 2
+            # cs: || !char.IsAsciiDigit(report.GameId[0])
+            # cs: || !char.IsAsciiDigit(report.GameId[1]))
+            # cs: throw new ArgumentException("GameId must contain exactly two ASCII digits.", nameof(report.GameId));
+
+        # cs: RequireText(report.Seed, nameof(report.Seed));
+        # cs: RequireText(report.TaskName, nameof(report.TaskName));
+        # cs: RequireText(report.Author, nameof(report.Author));
+
+        # cs: if (!Enum.IsDefined(typeof(GamePhase), report.Phase))
+            # cs: throw new ArgumentOutOfRangeException(nameof(report.Phase));
+
+        # cs: if (report.LoopIndex < 0)
+            # cs: throw new ArgumentOutOfRangeException(nameof(report.LoopIndex));
+
+        # cs: if (report.Combo < 0)
+            # cs: throw new ArgumentOutOfRangeException(nameof(report.Combo));
+
+        # cs: RequireFiniteNonNegative(report.FuelOrTimer, nameof(report.FuelOrTimer));
+        # cs: RequireFiniteNonNegative(report.P95FrameMs, nameof(report.P95FrameMs));
+        # cs: RequireFiniteNonNegative(report.P99FrameMs, nameof(report.P99FrameMs));
+
+        # cs: if (report.P99FrameMs < report.P95FrameMs)
+            # cs: throw new ArgumentException("P99FrameMs cannot be lower than P95FrameMs.", nameof(report));
+
+        # cs: if (report.TimestampUtc.Offset != TimeSpan.Zero)
+            # cs: throw new ArgumentException("TimestampUtc must use the UTC offset.", nameof(report.TimestampUtc));
+    }
+
+    craft RequireText(value, parameterName) {
+    # cs: {
+        # cs: if (string.IsNullOrWhiteSpace(value))
+            # cs: throw new ArgumentException("The value must contain non-whitespace text.", parameterName);
+    }
+
+    craft RequireFiniteNonNegative(value, parameterName) {
+    # cs: {
+        # cs: if (!double.IsFinite(value) || value < 0)
+            # cs: throw new ArgumentOutOfRangeException(parameterName, "The value must be finite and non-negative.");
+    }
+}
+}}}

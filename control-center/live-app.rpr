@@ -1,0 +1,1367 @@
+# Converted from JavaScript: control-center/live-app.js
+# Target language: Reaper (.rpr)
+
+make _ := (selector, root = document) => root.querySelector(selector)
+# js: const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+make state := {
+  # js: overview: null,
+  # js: pulls: [],
+  # js: runs: [],
+  # js: issues: [],
+  # js: releases: [],
+  # js: branches: [],
+  # js: workflows: [],
+  # js: docs: [],
+  # js: currentDoc: null,
+  # js: access: null,
+  # js: loaded: new Set(),
+  # js: page: "overview",
+  # js: busy: false
+}
+make PAGE_TITLES := {
+  # js: overview: "Обзор", repositories: "Репозитории", branches: "Ветки",
+  # js: pulls: "Pull Requests", reviews: "Ревью", runs: "CI / Runs", workflows: "Workflows",
+  # js: issues: "Issues", releases: "Релизы", docs: "Документация",
+  # js: automation: "Автоматизация", governance: "Правила", access: "Доступы",
+  # js: audit: "Аудит и ресурсы", system: "Система"
+}
+
+craft request(path, options) {
+  make response := await fetch(path, {
+    # js: cache: "no-store",
+    # js: ...options,
+    # js: headers: { Accept: "application/json", ...(options.headers || {}) }
+  # js: });
+  make payload := await response.json().catch(() => ({}))
+  # js: if (!response.ok) throw new Error(payload.error || payload.message || "HTTP " + response.status);
+  yield payload
+}
+
+craft node(tag, className, value) {
+  make item := document.createElement(tag)
+  # js: if (className) item.className = className;
+  # js: if (value !== undefined && value !== null) item.textContent = String(value);
+  yield item
+}
+
+craft safeLink(url, label, className) {
+  make anchor := node("a", className, label)
+  # js: try {
+    make parsed := new URL(url)
+    # js: if (parsed.protocol !== "https:" || parsed.hostname !== "github.com") throw new Error("untrusted URL");
+    # js: anchor.href = parsed.href;
+    # js: anchor.target = "_blank";
+    # js: anchor.rel = "noopener noreferrer";
+  # js: } catch {
+    # js: anchor.removeAttribute("href");
+    # js: anchor.classList.add("disabled-link");
+  }
+  yield anchor
+}
+
+craft repoName(item) {
+  # js: if (typeof item.repository === "string") return item.repository;
+  # js: if (item.repository && typeof item.repository.full_name === "string") return item.repository.full_name;
+  # js: if (typeof item._repository === "string") return item._repository;
+  yield "—"
+}
+
+craft dateLabel(value) {
+  # js: if (!value) return "—";
+  make date := new Date(value)
+  # js: if (Number.isNaN(date.getTime())) return "—";
+  yield new Intl.DateTimeFormat("ru-RU", {
+    # js: day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+  # js: }).format(date);
+}
+
+craft statusInfo(item) {
+  # js: if (item.draft) return ["Черновик", "neutral"];
+  make value := item.conclusion || item.status || item.state || ""
+  make map := {
+    # js: success: ["Успешно", "success"], completed: ["Завершено", "neutral"],
+    # js: failure: ["Ошибка", "danger"], timed_out: ["Тайм-аут", "danger"],
+    # js: cancelled: ["Отменено", "neutral"], in_progress: ["Выполняется", "active"],
+    # js: queued: ["В очереди", "warning"], waiting: ["Ожидание", "warning"],
+    # js: requested: ["Ожидание", "warning"], open: ["Открыт", "active"],
+    # js: closed: ["Закрыт", "neutral"]
+  }
+  yield map[value] || [value || "Неизвестно", "neutral"]
+}
+
+craft pill(label, tone) {
+  yield node("span", "status-pill " + tone, label)
+}
+
+craft setConnection(ok, title, detail) {
+  make dot := $("#connection-dot")
+  # js: dot.className = "connection-dot " + (ok ? "is-online" : "is-offline");
+  # js: $("#connection-title").textContent = title;
+  # js: $("#connection-detail").textContent = detail || "";
+}
+
+craft notify(message, tone) {
+  make toast := $("#toast")
+  # js: toast.textContent = message;
+  # js: toast.className = "toast visible " + tone;
+  # js: window.clearTimeout(notify.timer);
+  # js: notify.timer = window.setTimeout(() => toast.className = "toast", 3600);
+}
+
+craft updateTime() {
+  # js: $("#last-updated").textContent = "ОБНОВЛЕНО " + new Intl.DateTimeFormat("ru-RU", {
+    # js: hour: "2-digit", minute: "2-digit", second: "2-digit"
+  # js: }).format(new Date());
+}
+
+craft showPage(name) {
+  # js: if (!PAGE_TITLES[name]) return;
+  # js: state.page = name;
+  # js: $$$(".page").forEach(page => page.classList.toggle("active", page.id === "page-" + name));
+  # js: $$$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === name));
+  # js: $("#page-breadcrumb").textContent = PAGE_TITLES[name];
+  # js: if (!state.loaded.has(name)) loadPage(name);
+  # js: else if (name === "repositories") renderRepoGrid();
+  # js: else if (name === "pulls") renderPulls();
+  # js: else if (name === "runs") renderRuns();
+  # js: else if (name === "issues") renderIssues();
+  # js: else if (name === "releases") renderReleases();
+  # js: else if (name === "system") renderSystem();
+}
+
+craft renderMetric(label, value, caption, tone) {
+  make card := node("article", "metric")
+  # js: card.append(node("span", "", label), node("strong", tone, value), node("small", "", caption));
+  yield card
+}
+
+craft renderRepoRow(repo, compact) {
+  make row := node("article", compact ? "repo-row compact" : "repo-row")
+  make mark := node("span", "repo-mark", (repo.name || repo.repository || "R").slice(0, 1).toUpperCase())
+  make body := node("div", "repo-row-main")
+  make title := node("strong", "", repo.name || repo.repository)
+  make meta := node("small", "", repo.description || repo.repository)
+  # js: body.append(title, meta);
+  make stats := node("div", "repo-row-stats")
+  # js: if (repo.error) {
+    # js: stats.append(pill("Нет доступа", "danger"));
+  # js: } else {
+    # js: stats.append(pill(repo.archived ? "Архив" : repo.visibility || "active", repo.archived ? "neutral" : "success"));
+    # js: stats.append(node("span", "repo-stat", repo.open_prs + " PR"));
+    # js: stats.append(node("span", "repo-stat", repo.failed_runs + " CI"));
+  }
+  make link := safeLink(repo.url || "https://github.com/" + repo.repository, "↗", "repo-open")
+  # js: row.append(mark, body, stats, link);
+  yield row
+}
+
+craft renderCompactPull(item) {
+  make row := node("div", "compact-row")
+  make titleWrap := node("div", "compact-row-main")
+  make title := safeLink(item.html_url, "#" + item.number + "  " + (item.title || "Без заголовка"), "compact-title")
+  make meta := node("small", "", repoName(item) + " · " + (item.user?.login || "—"))
+  # js: titleWrap.append(title, meta);
+  # js: const [label, tone] = statusInfo(item);
+  # js: row.append(titleWrap, pill(label, tone));
+  yield row
+}
+
+craft renderCompactRun(item) {
+  make row := node("div", "compact-row")
+  make titleWrap := node("div", "compact-row-main")
+  # js: titleWrap.append(node("strong", "", item.name || "GitHub Actions"));
+  # js: titleWrap.append(node("small", "", repoName(item) + " · " + dateLabel(item.updated_at)));
+  # js: const [label, tone] = statusInfo(item);
+  # js: row.append(titleWrap, pill(label, tone));
+  yield row
+}
+
+craft loadOverview() {
+  # js: $("#overview-state").textContent = "СИНХРОНИЗАЦИЯ";
+  make overview := await request("/api/overview")
+  # js: state.overview = overview;
+  # js: state.pulls = (await request("/api/pulls")).items || [];
+  # js: state.runs = (await request("/api/runs")).items || [];
+  # js: $("#overview-metrics").replaceChildren(
+    # js: renderMetric("РЕПОЗИТОРИИ", overview.totals.repositories, overview.totals.configured + " в конфигурации", overview.totals.repositories === overview.totals.configured ? "good" : "warn"),
+    # js: renderMetric("ОТКРЫТЫЕ PR", overview.totals.open_prs, "во всех доступных проектах"),
+    # js: renderMetric("СБОИ CI", overview.totals.failed_runs, "среди последних запусков", overview.totals.failed_runs ? "bad" : "good"),
+    # js: renderMetric("ПОЛИТИКА", "ACTIVE", "единый SAM merge gate", "good")
+  # js: );
+  # js: $("#overview-repositories").replaceChildren();
+  # js: overview.repositories.forEach(repo => $("#overview-repositories").append(renderRepoRow(repo, true)));
+  # js: if (!overview.repositories.length) $("#overview-repositories").append(node("p", "empty-state", "Нет репозиториев в allow-list."));
+  # js: $("#overview-pulls").replaceChildren();
+  # js: [...state.pulls].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 5)
+    # js: .forEach(item => $("#overview-pulls").append(renderCompactPull(item)));
+  # js: $("#overview-runs").replaceChildren();
+  # js: [...state.runs].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 5)
+    # js: .forEach(item => $("#overview-runs").append(renderCompactRun(item)));
+  # js: if (!state.pulls.length) $("#overview-pulls").append(node("p", "empty-state", "Открытых PR не найдено."));
+  # js: if (!state.runs.length) $("#overview-runs").append(node("p", "empty-state", "Запусков Actions не найдено."));
+  # js: $("#nav-repo-count").textContent = overview.totals.repositories;
+  # js: $("#nav-pr-count").textContent = overview.totals.open_prs;
+  # js: $("#overview-state").textContent = overview.totals.repositories === overview.totals.configured ? "ВСЕ ПРОЕКТЫ ДОСТУПНЫ" : "ЧАСТИЧНАЯ ДОСТУПНОСТЬ";
+  # js: state.loaded.add("overview");
+  # js: state.loaded.add("repositories");
+  # js: updateTime();
+  yield overview
+}
+
+craft filtered(items, inputId) {
+  make query := ($(inputId)?.value || "").trim().toLowerCase()
+  # js: if (!query) return items;
+  yield items.filter(item => [
+    # js: item.title, item.name, item.tag_name, item.repository, repoName(item),
+    # js: item.user?.login, item.head?.ref, item.base?.ref
+  # js: ].filter(Boolean).join(" ").toLowerCase().includes(query));
+}
+
+craft renderRepoGrid() {
+  make root := $("#repositories-list")
+  make rows := filtered(state.overview?.repositories || [], "#repo-search")
+  # js: root.replaceChildren();
+  # js: rows.forEach(repo => {
+    make card := node("article", "repo-card")
+    make head := node("div", "repo-card-head")
+    # js: head.append(node("span", "repo-mark large", (repo.name || "R").slice(0, 1).toUpperCase()));
+    make badges := node("div", "repo-card-badges")
+    # js: if (repo.error) badges.append(pill("Нет доступа", "danger"));
+    # js: else {
+      # js: badges.append(pill(repo.archived ? "Архив" : repo.visibility, repo.archived ? "neutral" : "success"));
+      # js: if (repo.failed_runs) badges.append(pill(repo.failed_runs + " CI fail", "danger"));
+    }
+    # js: head.append(badges);
+    # js: card.append(head, node("h3", "", repo.name), node("p", "repo-description", repo.description || "Описание не задано."));
+    make stats := node("div", "repo-card-stats")
+    # js: stats.append(node("span", "", (repo.open_prs ?? "—") + " открытых PR"));
+    # js: stats.append(node("span", "", (repo.failed_runs ?? "—") + " сбоев CI"));
+    # js: card.append(stats);
+    make foot := node("div", "repo-card-foot")
+    # js: foot.append(node("small", "", "Ветка: " + (repo.default_branch || "—")));
+    # js: foot.append(safeLink(repo.url, "Открыть GitHub ↗"));
+    # js: card.append(foot);
+    # js: root.append(card);
+  # js: });
+  # js: $("#repo-total").textContent = rows.length + " / " + (state.overview?.repositories?.length || 0);
+}
+
+craft makeTable(headers, rows) {
+  make table := node("table", "data-table")
+  make thead := node("thead")
+  make headRow := node("tr")
+  # js: headers.forEach(label => headRow.append(node("th", "", label)));
+  # js: thead.append(headRow);
+  make tbody := node("tbody")
+  # js: rows.forEach(row => {
+    make tr := node("tr")
+    # js: row.forEach(cell => {
+      make td := node("td")
+      # js: if (cell instanceof Node) td.append(cell);
+      # js: else td.textContent = cell === undefined || cell === null || cell === "" ? "—" : String(cell);
+      # js: tr.append(td);
+    # js: });
+    # js: tbody.append(tr);
+  # js: });
+  # js: table.append(thead, tbody);
+  yield table
+}
+
+craft renderPulls() {
+  make rows := filtered(state.pulls, "#pull-search").filter(item => {
+    make f := $("#pull-filter").value
+    yield f === "all" || (f === "draft" && item.draft) || (f === "ready" && !item.draft)
+  # js: }).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  make data := rows.map(item => {
+    # js: const [label, tone] = statusInfo(item);
+    yield [
+      # js: repoName(item),
+      # js: safeLink(item.html_url, "#" + item.number + "  " + (item.title || "Без заголовка")),
+      # js: pill(label, tone),
+      # js: item.user?.login || "—",
+      # js: dateLabel(item.updated_at)
+    # js: ];
+  # js: });
+  make root := $("#pulls-table")
+  # js: root.replaceChildren(rows.length ? makeTable(["Репозиторий", "Изменение", "Статус", "Автор", "Обновлён"], data) : node("div", "empty-state", "По текущим фильтрам Pull Requests не найдены."));
+  # js: $("#pull-total").textContent = rows.length + " PR";
+}
+
+craft renderRuns() {
+  make filter := $("#run-filter").value
+  make rows := filtered(state.runs, "#run-search").filter(item => {
+    make status := item.conclusion || item.status
+    # js: if (filter === "all") return true;
+    # js: if (filter === "failure") return ["failure", "timed_out"].includes(status);
+    # js: if (filter === "success") return status === "success";
+    yield status === filter
+  # js: }).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  make data := rows.map(item => {
+    # js: const [label, tone] = statusInfo(item);
+    make actions := node("div", "table-actions")
+    # js: actions.append(safeLink(item.html_url, "Открыть ↗"));
+    # js: if (["queued", "in_progress", "waiting", "pending"].includes(item.status)) {
+      make cancel := node("button", "small-action danger-action", "Отменить")
+      # js: cancel.type = "button";
+      # js: cancel.addEventListener("click", () => cancelRun(item));
+      # js: actions.append(cancel);
+    }
+    # js: if (item.status === "completed" && ["failure", "timed_out"].includes(item.conclusion)) {
+      make retry := node("button", "small-action", "Повторить сбои")
+      # js: retry.type = "button";
+      # js: retry.addEventListener("click", () => retryFailed(item));
+      # js: actions.append(retry);
+    }
+    yield [
+      # js: repoName(item),
+      # js: node("div", "table-primary", item.name || "GitHub Actions"),
+      # js: pill(label, tone),
+      # js: item.head_branch || "—",
+      # js: dateLabel(item.updated_at),
+      # js: actions
+    # js: ];
+  # js: });
+  make root := $("#runs-table")
+  # js: root.replaceChildren(rows.length ? makeTable(["Репозиторий", "Workflow", "Статус", "Ветка", "Обновлён", "Действия"], data) : node("div", "empty-state", "Запусков по выбранному фильтру нет."));
+  # js: $("#run-total").textContent = rows.length + " запусков";
+}
+
+craft renderIssues() {
+  make rows := filtered(state.issues, "#issue-search").sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+  make data := rows.map(item => [
+    # js: repoName(item),
+    # js: safeLink(item.html_url, "#" + item.number + "  " + item.title),
+    # js: (item.labels || []).map(label => label.name).join(", ") || "—",
+    # js: (item.assignees || []).map(user => user.login).join(", ") || "—",
+    # js: dateLabel(item.updated_at)
+  # js: ]);
+  make root := $("#issues-table")
+  # js: root.replaceChildren(rows.length ? makeTable(["Репозиторий", "Задача", "Метки", "Назначено", "Обновлена"], data) : node("div", "empty-state", "Открытые Issues не найдены."));
+  # js: $("#issue-total").textContent = rows.length + " задач";
+}
+
+craft renderReleases() {
+  make rows := filtered(state.releases, "#release-search").sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
+  make root := $("#releases-list")
+  # js: root.replaceChildren();
+  # js: rows.forEach(item => {
+    make card := node("article", "release-card")
+    make repo := repoName(item)
+    # js: card.append(node("p", "eyebrow", repo), node("h3", "", item.name || item.tag_name || "Release"));
+    # js: card.append(node("p", "release-tag", item.tag_name || "Без тега"));
+    # js: card.append(node("p", "release-date", dateLabel(item.published_at || item.created_at)));
+    make foot := node("div", "release-foot")
+    # js: foot.append(pill(item.draft ? "Draft" : item.prerelease ? "Pre-release" : "Published",
+      # js: item.draft ? "warning" : item.prerelease ? "warning" : "success"));
+    # js: foot.append(safeLink(item.html_url, "Открыть выпуск ↗"));
+    # js: if (item.draft) {
+      make publish := node("button", "small-action", "Опубликовать")
+      # js: publish.type = "button";
+      # js: publish.addEventListener("click", () => publishReleaseAction(item));
+      # js: foot.append(publish);
+    }
+    # js: card.append(foot);
+    # js: root.append(card);
+  # js: });
+  # js: if (!rows.length) root.append(node("div", "empty-state", "Опубликованных релизов пока нет."));
+  # js: $("#release-total").textContent = rows.length + " выпусков";
+}
+
+craft loadCollection(kind) {
+  make response := await request("/api/" + kind)
+  make rows := response.items || []
+  make errors := rows.filter(item => item.error)
+  # js: state[kind] = rows.filter(item => !item.error);
+  # js: if (errors.length) notify(kind + ": недоступны данные из " + errors.length + " репозиториев.", "error");
+  yield state[kind]
+}
+
+craft loadPage(name) {
+  # js: try {
+    # js: if (name === "overview" || name === "repositories") {
+      # js: await loadOverview();
+      # js: if (name === "repositories") renderRepoGrid();
+      yield nothing
+    }
+    # js: if (!state.overview) await loadOverview();
+    # js: if (name === "branches") {
+      # js: populateRepoSelect("#branch-repo");
+      # js: await loadBranches(selectedRepo("#branch-repo"));
+    # js: } else if (name === "reviews") {
+      # js: populateRepoSelect("#review-repo");
+      # js: $("#review-details").replaceChildren(node("p", "empty-state", "Введите номер PR и загрузите историю ревью."));
+    # js: } else if (name === "workflows") {
+      # js: populateRepoSelect("#workflow-repo");
+      make repo := selectedRepo("#workflow-repo")
+      # js: await Promise.all([loadWorkflows(repo), loadBranches(repo)]);
+    # js: } else if (name === "access") {
+      # js: populateRepoSelect("#access-repo");
+      # js: await loadAccess(selectedRepo("#access-repo"));
+    # js: } else if (name === "docs") {
+      # js: populateRepoSelect("#docs-repo");
+      # js: await loadDocs(selectedRepo("#docs-repo"));
+    # js: } else if (name === "audit") {
+      # js: await loadAuditPage();
+    # js: } else if (name === "pulls") {
+      # js: populateRepoSelect("#pr-repo");
+      # js: await loadCollection("pulls");
+      # js: renderPulls();
+    # js: } else if (name === "runs") {
+      # js: await loadCollection("runs");
+      # js: renderRuns();
+    # js: } else if (name === "issues") {
+      # js: populateRepoSelect("#issue-create-repo");
+      # js: populateRepoSelect("#issue-edit-repo");
+      # js: await loadCollection("issues");
+      # js: renderIssues();
+    # js: } else if (name === "releases") {
+      # js: populateRepoSelect("#release-repo");
+      # js: await loadCollection("releases");
+      # js: renderReleases();
+    # js: } else if (name === "system") {
+      # js: await renderSystem();
+    }
+    # js: state.loaded.add(name);
+    # js: updateTime();
+  # js: } catch (error) {
+    # js: notify("Не удалось загрузить раздел: " + error.message, "error");
+  }
+}
+
+craft checkHealth() {
+  # js: try {
+    make health := await request("/api/health")
+    # js: setConnection(health.authenticated, health.authenticated ? "GitHub подключён" : "GitHub не подключён", health.login || health.message);
+    yield health
+  # js: } catch (error) {
+    # js: setConnection(false, "Нет соединения", error.message);
+    yield { authenticated: false, message: error.message }
+  }
+}
+
+craft renderSystem() {
+  make health := await checkHealth()
+  make root := $("#system-status")
+  # js: root.replaceChildren();
+  make rows := [
+    # js: ["Локальный API", "Активен", "success"],
+    # js: ["GitHub CLI", health.authenticated ? "Авторизован" : "Нет авторизации", health.authenticated ? "success" : "danger"],
+    # js: ["Аккаунт", health.login || "Не определён", "neutral"],
+    # js: ["Fleet allow-list", (state.overview?.totals?.repositories ?? "—") + " доступно", "neutral"],
+    # js: ["Конфигурация", (state.overview?.totals?.configured ?? "—") + " включено", "neutral"],
+    # js: ["Канал действий", "Только localhost + явное подтверждение", "success"]
+  # js: ];
+  # js: rows.forEach(([label, value, tone]) => {
+    make row := node("div", "system-row")
+    # js: row.append(node("span", "", label), node("strong", "", value), pill(tone === "danger" ? "Проверить" : "OK", tone));
+    # js: root.append(row);
+  # js: });
+}
+
+craft confirmAction(title, copy, actionLabel) {
+  make dialog := $("#confirm-dialog")
+  # js: $("#dialog-title").textContent = title;
+  # js: $("#dialog-copy").textContent = copy;
+  # js: $("#dialog-confirm").textContent = actionLabel || "Подтвердить";
+  # js: dialog.showModal();
+  yield new Promise(resolve => {
+    # js: dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+  # js: });
+}
+
+craft postAction(path, payload) {
+  yield request(path, {
+    # js: method: "POST",
+    # js: headers: { "Content-Type": "application/json", "X-SAM-Action": "confirm" },
+    # js: body: JSON.stringify({ ...payload, confirm: true })
+  # js: });
+}
+
+craft runDryRun() {
+  make button := $("#dry-run-button")
+  # js: button.disabled = true;
+  # js: $("#queue-output").textContent = "Проверяем очередь по текущей политике SAM…";
+  # js: try {
+    make result := await request("/api/queue/dry-run")
+    # js: $("#queue-output").textContent = result.output || "Dry-run завершён. Подробный вывод отсутствует.";
+    # js: notify("Проверка очереди завершена.");
+  # js: } catch (error) {
+    # js: $("#queue-output").textContent = "Ошибка dry-run:\n" + error.message;
+    # js: notify(error.message, "error");
+  # js: } finally {
+    # js: button.disabled = false;
+  }
+}
+
+craft requestAutoMerge() {
+  make accepted := await confirmAction(
+    # js: "Запросить GitHub Auto-Merge?",
+    # js: "SAM повторно проверит все PR в разрешённом списке и запросит Auto-Merge только там, где действующая политика, независимое одобрение, проверки, review threads и явный opt-in выполнены. Немедленного merge и обхода branch protection не будет.",
+    # js: "Запросить Auto-Merge"
+  # js: );
+  # js: if (!accepted) return;
+  make button := $("#request-queue-button")
+  # js: button.disabled = true;
+  # js: $("#queue-output").textContent = "Повторная проверка допуска и отправка разрешённых Auto-Merge запросов…";
+  # js: try {
+    make result := await postAction("/api/queue/request", {})
+    # js: $("#queue-output").textContent = result.output || "Запрос обработан.";
+    # js: notify("SAM завершил обработку запросов Auto-Merge.", "success");
+    # js: state.loaded.delete("overview");
+    # js: await loadOverview();
+  # js: } catch (error) {
+    # js: $("#queue-output").textContent = "Запрос не выполнен:\n" + error.message;
+    # js: notify(error.message, "error");
+  # js: } finally {
+    # js: button.disabled = false;
+  }
+}
+
+craft cancelRun(item) {
+  make repo := repoName(item)
+  make accepted := await confirmAction(
+    # js: "Отменить workflow run?",
+    # js: "GitHub остановит активный запуск " + item.id + " в " + repo + ". Уже завершённые шаги не откатываются.",
+    # js: "Отменить запуск"
+  # js: );
+  # js: if (!accepted) return;
+  # js: try {
+    # js: await postAction("/api/runs/cancel", {repo, run_id: String(item.id)});
+    # js: notify("Отмена workflow отправлена.", "success");
+    # js: state.loaded.delete("runs");
+    # js: await loadPage("runs");
+  # js: } catch (error) { notify("Не удалось отменить запуск: " + error.message, "error"); }
+}
+
+craft retryFailed(item) {
+  make repo := repoName(item)
+  make accepted := await confirmAction(
+    # js: "Повторить только упавшие задания?",
+    # js: "Workflow run " + item.id + " в " + repo + " завершился со статусом " + item.conclusion + ". GitHub повторит только failed jobs. Успешные задания не перезапускаются.",
+    # js: "Повторить сбои"
+  # js: );
+  # js: if (!accepted) return;
+  # js: try {
+    # js: await postAction("/api/runs/retry-failed", { repo, run_id: String(item.id) });
+    # js: notify("Повтор упавших заданий отправлен.", "success");
+    # js: state.loaded.delete("runs");
+    # js: await loadPage("runs");
+  # js: } catch (error) {
+    # js: notify("Повтор не выполнен: " + error.message, "error");
+  }
+}
+
+craft refreshCurrent() {
+  # js: state.loaded.delete(state.page);
+  # js: if (state.page === "overview" || state.page === "repositories") state.loaded.delete("overview");
+  # js: await loadPage(state.page);
+  # js: if (state.page === "system") await renderSystem();
+}
+
+
+craft selectedRepo(selector) {
+  make value := $(selector)?.value
+  # js: if (!value) throw new Error("Сначала выберите репозиторий.");
+  yield value
+}
+
+craft populateRepoSelect(selector, preferred) {
+  make select := $(selector)
+  # js: if (!select || !state.overview) return;
+  make previous := preferred || select.value
+  # js: select.replaceChildren();
+  # js: state.overview.repositories.forEach(repo => {
+    make option := node("option", "", repo.repository)
+    # js: option.value = repo.repository;
+    # js: if (repo.error) option.textContent += " · недоступен";
+    # js: select.append(option);
+  # js: });
+  # js: if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+craft populateBranchSelect(selector, rows, preferred) {
+  make select := $(selector)
+  # js: if (!select) return;
+  make previous := preferred || select.value
+  # js: select.replaceChildren();
+  # js: rows.forEach(branch => {
+    make option := node("option", "", branch.name + (branch.protected ? " · protected" : ""))
+    # js: option.value = branch.name;
+    # js: select.append(option);
+  # js: });
+  # js: if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+craft humanBytes(value) {
+  vary amount := Number(value || 0)
+  make units := ["B", "KiB", "MiB", "GiB", "TiB"]
+  vary index := 0
+  # js: while (amount >= 1024 && index < units.length - 1) { amount /= 1024; index++; }
+  yield amount.toFixed(index ? 1 : 0) + " " + units[index]
+}
+
+craft shortDuration(seconds) {
+  vary value := Math.max(0, Number(seconds || 0))
+  make hours := Math.floor(value / 3600)
+  make minutes := Math.floor((value % 3600) / 60)
+  make remaining := Math.floor(value % 60)
+  yield hours ? hours + " ч " + minutes + " мин" : minutes + " мин " + remaining + " с"
+}
+
+craft confirmedPost(title, description, label, path, payload, successMessage) {
+  make accepted := await confirmAction(title, description, label)
+  # js: if (!accepted) return null;
+  make result := await postAction(path, payload)
+  # js: notify(successMessage || "Операция выполнена.", "success");
+  yield result
+}
+
+craft loadBranches(repo) {
+  make response := await request("/api/branches?repo=" + encodeURIComponent(repo))
+  # js: state.branches = response.items || [];
+  make meta := state.overview?.repositories?.find(item => item.repository === repo)
+  make defaultBranch := meta?.default_branch
+  # js: populateBranchSelect("#branch-base", state.branches, defaultBranch);
+  # js: populateBranchSelect("#compare-base", state.branches, defaultBranch);
+  # js: populateBranchSelect("#compare-head", state.branches, state.branches.find(item => item.name !== defaultBranch)?.name || defaultBranch);
+  # js: populateBranchSelect("#dispatch-branch", state.branches, defaultBranch);
+  # js: renderBranches();
+  yield state.branches
+}
+
+craft renderBranches() {
+  make rows := state.branches.filter(item =>
+    # js: (item.name || "").toLowerCase().includes(($("#branch-search").value || "").trim().toLowerCase())
+  # js: );
+  make data := rows.map(item => {
+    make isDefault := state.overview?.repositories?.find(repo => repo.repository === $("#branch-repo").value)?.default_branch === item.name
+    make protection := item.protected ? pill("Protected", "success") : pill("Обычная", "neutral")
+    make actions := node("div", "table-actions")
+    # js: actions.append(safeLink(item.url, "Открыть ↗"));
+    # js: if (!item.protected && !isDefault) {
+      make remove := node("button", "small-action danger-action", "Удалить")
+      # js: remove.type = "button";
+      # js: remove.addEventListener("click", () => removeBranch(item.name));
+      # js: actions.append(remove);
+    }
+    yield [item.name, (item.sha || "").slice(0, 12), protection, isDefault ? pill("Default", "warning") : "—", actions]
+  # js: });
+  make root := $("#branches-list")
+  # js: root.replaceChildren(rows.length ? makeTable(["Ветка", "HEAD SHA", "Защита", "Роль", "Действия"], data) : node("div", "empty-state", "Ветки не найдены."));
+  # js: $("#branch-total").textContent = rows.length + " веток";
+}
+
+craft removeBranch(name) {
+  # js: try {
+    # js: await confirmedPost(
+      # js: "Удалить ветку " + name + "?",
+      # js: "SAM удалит только нез защищённую не-default ветку в выбранном репозитории. Защищённые и default ветки блокируются сервером.",
+      # js: "Удалить ветку", "/api/branches/delete",
+      # js: {repo: selectedRepo("#branch-repo"), name},
+      # js: "Ветка удалена."
+    # js: );
+    # js: await loadBranches(selectedRepo("#branch-repo"));
+  # js: } catch (error) { notify("Не удалось удалить ветку: " + error.message, "error"); }
+}
+
+craft createBranchAction() {
+  make repo := selectedRepo("#branch-repo")
+  make name := $("#branch-name").value.trim()
+  make base := $("#branch-base").value
+  # js: if (!name) { notify("Введите имя новой ветки.", "error"); return; }
+  # js: try {
+    make result := await confirmedPost(
+      # js: "Создать ветку?",
+      # js: "Будет создана новая ветка " + name + " от " + base + " в " + repo + ".",
+      # js: "Создать ветку", "/api/branches/create", {repo, name, base},
+      # js: "Ветка создана."
+    # js: );
+    # js: if (result) {
+      # js: $("#branch-name").value = "";
+      # js: await loadBranches(repo);
+    }
+  # js: } catch (error) { notify("Не удалось создать ветку: " + error.message, "error"); }
+}
+
+craft compareBranchesAction() {
+  # js: try {
+    make repo := selectedRepo("#branch-repo")
+    make base := $("#compare-base").value
+    make head := $("#compare-head").value
+    make result := await request("/api/branches/compare?repo=" + encodeURIComponent(repo) +
+      # js: "&base=" + encodeURIComponent(base) + "&head=" + encodeURIComponent(head));
+    make root := $("#branch-compare-result")
+    # js: root.replaceChildren();
+    make summary := node("div", "compare-summary")
+    # js: summary.append(
+      # js: node("strong", "", result.status || "unknown"),
+      # js: node("span", "", base + " → " + head),
+      # js: node("span", "", String(result.ahead_by ?? "—") + " ahead"),
+      # js: node("span", "", String(result.behind_by ?? "—") + " behind"),
+      # js: node("span", "", String(result.total_commits ?? "—") + " commits")
+    # js: );
+    # js: root.append(summary);
+    make changes := result.files || []
+    # js: if (changes.length) {
+      make tableRows := changes.map(file => [
+        # js: file.filename, pill(file.status || "changed", "neutral"),
+        # js: "+" + (file.additions || 0), "−" + (file.deletions || 0)
+      # js: ]);
+      # js: root.append(makeTable(["Файл", "Статус", "Добавлено", "Удалено"], tableRows));
+    # js: } else root.append(node("p", "hint", "GitHub не вернул список файлов для сравнения."));
+  # js: } catch (error) { notify("Сравнение не выполнено: " + error.message, "error"); }
+}
+
+craft loadReviewDetails() {
+  make repo := selectedRepo("#review-repo")
+  make number := Number($("#review-pr").value)
+  # js: if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер PR.");
+  make result := await request("/api/reviews?repo=" + encodeURIComponent(repo) + "&pr=" + number)
+  make root := $("#review-details")
+  # js: root.replaceChildren();
+  make header := node("div", "review-summary")
+  # js: header.append(
+    # js: safeLink(result.url, "#" + result.number + " · " + result.title, "compact-title"),
+    # js: pill(result.state === "open" ? "Открыт" : result.state, result.state === "open" ? "success" : "neutral"),
+    # js: node("span", "hint", "Автор: " + (result.author || "—")),
+    # js: node("span", "hint", "HEAD: " + (result.head_sha || "").slice(0, 12))
+  # js: );
+  # js: root.append(header);
+  make reviews := (result.reviews || []).map(item => [
+    # js: item.user?.login || "—",
+    # js: pill(item.state || "PENDING", item.state === "APPROVED" ? "success" : item.state === "CHANGES_REQUESTED" ? "danger" : "neutral"),
+    # js: dateLabel(item.submitted_at),
+    # js: item.body || "—"
+  # js: ]);
+  # js: root.append(node("h3", "subsection-title", "История ревью"));
+  # js: root.append(reviews.length ? makeTable(["Пользователь", "Решение", "Дата", "Комментарий"], reviews) : node("p", "empty-state", "Ревью ещё нет."));
+  make comments := (result.inline_comments || []).map(item => [
+    # js: item.user?.login || "—", item.path || "—", item.line || "—", item.body || "—", dateLabel(item.created_at)
+  # js: ]);
+  # js: root.append(node("h3", "subsection-title", "Inline-комментарии"));
+  # js: root.append(comments.length ? makeTable(["Пользователь", "Файл", "Строка", "Комментарий", "Дата"], comments) : node("p", "empty-state", "Inline-комментариев нет."));
+  # js: root.append(node("h3", "subsection-title", "Review threads"));
+  make threads := result.review_threads || []
+  # js: threads.forEach(thread => {
+    make item := node("div", "review-thread")
+    make details := node("div", "review-thread-main")
+    # js: details.append(
+      # js: node("strong", "", (thread.path || "Файл") + (thread.line ? ":" + thread.line : "")),
+      # js: node("small", "", thread.isResolved ? "Resolved" : "Unresolved")
+    # js: );
+    make firstComment := thread.comments?.nodes?.[0]
+    # js: if (firstComment) details.append(node("p", "", (firstComment.author?.login || "reviewer") + ": " + (firstComment.body || "")));
+    make toggle := node("button", "small-action", thread.isResolved ? "Снова открыть" : "Resolve")
+    # js: toggle.type = "button";
+    # js: toggle.addEventListener("click", () => toggleReviewThread(thread));
+    # js: item.append(details, toggle);
+    # js: root.append(item);
+  # js: });
+  # js: if (!threads.length) root.append(node("p", "empty-state", result.review_threads_error || "Review threads не обнаружены или недоступны."));
+  # js: if (result.review_threads_truncated) root.append(node("p", "hint", "Показаны первые 100 review threads; полный список доступен в GitHub."));
+  # js: root.append(node("p", "hint", "GitHub остаётся источником истины для состояния review threads и окончательного допуска к merge."));
+}
+
+craft toggleReviewThread(thread) {
+  make repo := selectedRepo("#review-repo")
+  make number := Number($("#review-pr").value)
+  make resolved := !thread.isResolved
+  make accepted := await confirmAction(
+    # js: resolved ? "Пометить обсуждение решённым?" : "Снова открыть обсуждение?",
+    # js: "GitHub обновит состояние inline review thread в PR #" + number + ". Это влияет на состояние review discussion и может влиять на merge gate.",
+    # js: resolved ? "Resolve thread" : "Reopen thread"
+  # js: );
+  # js: if (!accepted) return;
+  # js: try {
+    # js: await postAction("/api/reviews/thread", {
+      # js: repo, pr_number: number, thread_id: thread.id, resolved
+    # js: });
+    # js: notify(resolved ? "Обсуждение отмечено решённым." : "Обсуждение снова открыто.", "success");
+    # js: await loadReviewDetails();
+  # js: } catch (error) { notify("Не удалось изменить review thread: " + error.message, "error"); }
+}
+
+craft submitReviewAction() {
+  make repo := selectedRepo("#review-repo")
+  make number := Number($("#review-pr").value)
+  make action := $("#review-action").value
+  make review := $("#review-body").value
+  make descriptions := {
+    # js: APPROVE: "Отправить APPROVE от текущего GitHub-аккаунта. Автор PR не может одобрить собственный PR.",
+    # js: COMMENT: "Отправить комментарий как GitHub review.",
+    # js: REQUEST_CHANGES: "Отправить REQUEST_CHANGES. Это блокирующее решение для PR до исправления."
+  }
+  make result := await confirmedPost(
+    # js: "Отправить " + action + "?",
+    # js: descriptions[action], "Отправить", "/api/reviews/submit",
+    # js: {repo, pr_number: number, action, review}, "Ревью отправлено."
+  # js: );
+  # js: if (result) { await loadReviewDetails(); }
+}
+
+craft removeReviewRequestsAction() {
+  make repo := selectedRepo("#review-repo")
+  make number := Number($("#review-pr").value)
+  make reviewers := $("#reviewers-list").value.split(",").map(item => item.trim()).filter(Boolean)
+  make teams := $("#review-teams").value.split(",").map(item => item.trim()).filter(Boolean)
+  make result := await confirmedPost(
+    # js: "Снять запрос на ревью?",
+    # js: "GitHub удалит ожидающие запросы на ревью для перечисленных пользователей и команд. Уже отправленные ревью не удаляются.",
+    # js: "Снять запрос", "/api/reviews/remove-request",
+    # js: {repo, pr_number: number, reviewers, teams}, "Запросы на ревью сняты."
+  # js: );
+  # js: if (result) await loadReviewDetails();
+}
+
+craft requestReviewersAction() {
+  make repo := selectedRepo("#review-repo")
+  make number := Number($("#review-pr").value)
+  make reviewers := $("#reviewers-list").value.split(",").map(item => item.trim()).filter(Boolean)
+  make teams := $("#review-teams").value.split(",").map(item => item.trim()).filter(Boolean)
+  make result := await confirmedPost(
+    # js: "Запросить рецензентов?",
+    # js: "GitHub отправит запрос на ревью для указанных пользователей и команд.",
+    # js: "Запросить", "/api/reviews/request",
+    # js: {repo, pr_number: number, reviewers, teams}, "Запрос на ревью отправлен."
+  # js: );
+  # js: if (result) await loadReviewDetails();
+}
+
+craft loadWorkflows(repo) {
+  make response := await request("/api/workflows?repo=" + encodeURIComponent(repo))
+  # js: state.workflows = response.items || [];
+  # js: renderWorkflows();
+}
+
+craft renderWorkflows() {
+  make query := ($("#workflow-search").value || "").trim().toLowerCase()
+  make rows := state.workflows.filter(item => (item.name + " " + item.path).toLowerCase().includes(query))
+  make root := $("#workflow-list")
+  # js: root.replaceChildren();
+  # js: rows.forEach(item => {
+    make card := node("article", "workflow-card")
+    make head := node("div", "workflow-card-head")
+    # js: head.append(node("span", "workflow-icon", "⌘"), pill(item.state || "unknown", item.state === "active" ? "success" : "warning"));
+    # js: card.append(head, node("h3", "", item.name || "Workflow"), node("p", "repo-description", item.path || ""));
+    make actions := node("div", "workflow-actions")
+    make toggle := node("button", "small-action", item.state === "active" ? "Отключить" : "Включить")
+    # js: toggle.type = "button";
+    # js: toggle.addEventListener("click", () => toggleWorkflowAction(item));
+    make dispatch := node("button", "small-action", "Запустить")
+    # js: dispatch.type = "button";
+    # js: dispatch.disabled = item.state !== "active";
+    # js: dispatch.addEventListener("click", () => {
+      # js: $("#dispatch-workflow").value = String(item.id);
+      # js: $("#dispatch-branch").focus();
+    # js: });
+    make edit := node("button", "small-action", "Изменить YAML")
+    # js: edit.type = "button";
+    # js: edit.addEventListener("click", async () => {
+      # js: $("#workflow-editor-path").value = item.path || "";
+      # js: $("#workflow-change-title").value = "ci: update " + (item.name || "workflow");
+      # js: try { await loadWorkflowSource(item.path); }
+      # js: catch (error) { notify("Не удалось загрузить workflow: " + error.message, "error"); }
+      # js: $("#workflow-editor-content").focus();
+    # js: });
+    # js: actions.append(toggle, dispatch, edit);
+    # js: actions.append(safeLink(item.url, "GitHub ↗"));
+    # js: card.append(actions);
+    # js: root.append(card);
+  # js: });
+  # js: if (!rows.length) root.append(node("p", "empty-state", "Workflow не найдены."));
+  # js: $("#workflow-total").textContent = rows.length + " workflow";
+  make select := $("#dispatch-workflow")
+  # js: select.replaceChildren();
+  # js: rows.forEach(item => {
+    make option := node("option", "", item.name + " · " + item.state)
+    # js: option.value = String(item.id);
+    # js: option.disabled = item.state !== "active";
+    # js: select.append(option);
+  # js: });
+}
+
+craft toggleWorkflowAction(item) {
+  make enabled := item.state !== "active"
+  # js: try {
+    make result := await confirmedPost(
+      # js: enabled ? "Включить workflow?" : "Отключить workflow?",
+      # js: "Изменение состояния workflow " + item.name + ". Обязательные workflows SAM защищены серверной политикой.",
+      # js: enabled ? "Включить" : "Отключить", "/api/workflows/toggle",
+      # js: {repo: selectedRepo("#workflow-repo"), workflow_id: String(item.id), enabled},
+      # js: enabled ? "Workflow включён." : "Workflow отключён."
+    # js: );
+    # js: if (result) await loadWorkflows(selectedRepo("#workflow-repo"));
+  # js: } catch (error) { notify("Состояние workflow не изменено: " + error.message, "error"); }
+}
+
+craft dispatchWorkflowAction() {
+  make repo := selectedRepo("#workflow-repo")
+  make workflow_id := $("#dispatch-workflow").value
+  make branch := $("#dispatch-branch").value
+  # js: let inputs;
+  # js: try { inputs = JSON.parse($("#dispatch-inputs").value || "{}"); }
+  # js: catch { notify("Inputs должны быть корректным JSON-объектом.", "error"); return; }
+  make result := await confirmedPost(
+    # js: "Запустить workflow вручную?",
+    # js: "SAM проверил наличие workflow_dispatch в выбранном файле. GitHub создаст новый запуск в ветке " + branch + ".",
+    # js: "Запустить", "/api/workflows/dispatch",
+    # js: {repo, workflow_id, branch, inputs}, "Workflow dispatch отправлен."
+  # js: );
+  # js: if (result) { state.loaded.delete("runs"); await loadPage("runs"); }
+}
+
+
+craft loadWorkflowSource(pathValue) {
+  make repo := selectedRepo("#workflow-repo")
+  make path := pathValue || $("#workflow-editor-path").value.trim()
+  # js: if (!path) throw new Error("Укажите путь workflow YAML.");
+  make result := await request("/api/workflows/source?repo=" + encodeURIComponent(repo) +
+    # js: "&path=" + encodeURIComponent(path));
+  # js: $("#workflow-editor-path").value = result.path;
+  # js: $("#workflow-editor-content").value = result.content;
+  # js: $("#workflow-change-title").value = $("#workflow-change-title").value.trim() ||
+    # js: "ci: update " + result.path.split("/").pop();
+  # js: $("#workflow-change-description").value = "";
+  # js: notify("Workflow загружен из " + result.branch + ".");
+  yield result
+}
+
+craft saveWorkflowChangeAction() {
+  make repo := selectedRepo("#workflow-repo")
+  make path := $("#workflow-editor-path").value.trim()
+  make title := $("#workflow-change-title").value.trim()
+  make description := $("#workflow-change-description").value
+  make content := $("#workflow-editor-content").value
+  # js: if (!path || !title || !content.trim()) throw new Error("Путь, заголовок и YAML содержимое обязательны.");
+  make result := await confirmedPost(
+    # js: "Создать Draft PR с изменением workflow?",
+    # js: "SAM создаст новую ветку и Draft Pull Request для " + path + " в " + repo +
+      # js: ". Изменение не попадёт в default branch и не будет запущено автоматически.",
+    # js: "Создать Draft PR", "/api/workflows/change",
+    # js: {repo, path, title, description, content},
+    # js: "Draft PR для workflow создан."
+  # js: );
+  # js: if (result) {
+    # js: notify("Создан Draft PR #" + result.pull_request, "success");
+    # js: await loadWorkflows(repo);
+  }
+}
+
+craft loadAccess(repo) {
+  # js: state.access = await request("/api/access?repo=" + encodeURIComponent(repo));
+  # js: renderAccess();
+}
+
+craft renderAccess() {
+  make data := state.access
+  # js: if (!data) return;
+  # js: $("#access-settings-link").href = data.settings_url;
+  # js: $("#branch-rules-link").href = data.branch_rules_url;
+  make rows := (data.collaborators || []).map(item => [
+    # js: item.login, item.type || "User", item.permission || "unknown"
+  # js: ]);
+  # js: $("#access-list").replaceChildren(rows.length ? makeTable(["Пользователь", "Тип", "Роль"], rows) :
+    # js: node("div", "empty-state", data.collaborators_error || "Список участников недоступен или пуст."));
+  make root := $("#access-protection")
+  # js: root.replaceChildren();
+  # js: root.append(node("p", "hint", "Default branch: " + data.default_branch));
+  # js: root.append(node("p", "hint", "Права текущего GitHub-аккаунта: " + JSON.stringify(data.current_user_permissions)));
+  # js: if (data.branch_protection) {
+    make protection := data.branch_protection
+    make required := protection.required_status_checks?.contexts || []
+    # js: root.append(node("p", "hint", "Защита включена. Required status checks: " + (required.length ? required.join(", ") : "нет данных")));
+    # js: root.append(node("p", "hint", "Required reviews: " + (protection.required_pull_request_reviews?.required_approving_review_count ?? "не указано")));
+  # js: } else root.append(node("p", "hint", "Детали branch protection недоступны: " + (data.branch_protection_error || "не настроена или недостаточно прав.")));
+  make rules := data.rulesets || []
+  # js: root.append(node("h3", "subsection-title", "Repository rulesets"));
+  # js: root.append(rules.length ? makeTable(["ID", "Название", "Состояние", "Target"], rules.map(item => [
+    # js: item.id, item.name, item.enforcement, item.target
+  # js: ])) : node("p", "hint", data.rulesets_error || "Rulesets не обнаружены."));
+}
+
+craft accessUpdateAction() {
+  make repo := selectedRepo("#access-repo")
+  make username := $("#access-username").value.trim()
+  make permission := $("#access-permission").value
+  make result := await confirmedPost(
+    # js: "Изменить доступ?",
+    # js: "GitHub отправит приглашение или установит роль " + permission + " для " + username + ". Роль admin недоступна в SAM.",
+    # js: "Сохранить доступ", "/api/access/update",
+    # js: {repo, username, permission}, "Изменение доступа отправлено."
+  # js: );
+  # js: if (result) await loadAccess(repo);
+}
+
+craft accessRemoveAction() {
+  make repo := selectedRepo("#access-repo")
+  make username := $("#access-remove-user").value.trim()
+  make result := await confirmedPost(
+    # js: "Отозвать доступ?",
+    # js: "Пользователь " + username + " будет удалён из collaborators выбранного репозитория. Владелец репозитория и текущий оператор защищены.",
+    # js: "Отозвать", "/api/access/remove", {repo, username}, "Доступ отозван."
+  # js: );
+  # js: if (result) await loadAccess(repo);
+}
+
+craft loadDocs(repo) {
+  make response := await request("/api/docs?repo=" + encodeURIComponent(repo))
+  # js: state.docs = response.items || [];
+  # js: renderDocs();
+}
+
+craft renderDocs() {
+  make query := ($("#docs-search").value || "").trim().toLowerCase()
+  make rows := state.docs.filter(item => item.path.toLowerCase().includes(query))
+  make root := $("#docs-list")
+  # js: root.replaceChildren();
+  # js: rows.forEach(item => {
+    make row := node("div", "doc-row")
+    make name := node("button", "doc-open", item.path)
+    # js: name.type = "button";
+    # js: name.addEventListener("click", () => loadDocument(item.path));
+    # js: row.append(name, node("small", "", humanBytes(item.size || 0)));
+    # js: root.append(row);
+  # js: });
+  # js: $("#docs-total").textContent = rows.length + " / " + state.docs.length;
+  # js: if (!rows.length) root.append(node("p", "empty-state", "Документы не найдены."));
+}
+
+craft loadDocument(path) {
+  make repo := selectedRepo("#docs-repo")
+  make document := await request("/api/docs/content?repo=" + encodeURIComponent(repo) + "&path=" + encodeURIComponent(path))
+  # js: state.currentDoc = document;
+  # js: $("#doc-path").value = document.path;
+  # js: $("#doc-title").value = "docs: update " + path.split("/").pop();
+  # js: $("#doc-content").value = document.content;
+  # js: notify("Документ загружен из " + document.branch + ".");
+}
+
+craft saveDocumentAction() {
+  make repo := selectedRepo("#docs-repo")
+  make path := $("#doc-path").value.trim()
+  make title := $("#doc-title").value.trim()
+  make description := $("#doc-description").value
+  make content := $("#doc-content").value
+  make result := await confirmedPost(
+    # js: "Создать PR с документацией?",
+    # js: "SAM создаст отдельную ветку, сохранит Markdown-файл и откроет Pull Request в default branch " +
+      # js: (state.overview?.repositories?.find(item => item.repository === repo)?.default_branch || "main") +
+      # js: ". Изменение не попадёт в основную ветку автоматически.",
+    # js: "Создать PR", "/api/docs/change",
+    # js: {repo, path, title, description, content}, "PR с документацией создан."
+  # js: );
+  # js: if (result) {
+    # js: notify("Документация отправлена в PR #" + result.pull_request, "success");
+    # js: await loadDocs(repo);
+  }
+}
+
+craft loadAuditPage() {
+  # js: const [resources, events] = await Promise.all([
+    # js: request("/api/resources"), request("/api/audit/events")
+  # js: ]);
+  make totals := resources.totals || {}
+  make root := $("#resource-metrics")
+  # js: root.replaceChildren(
+    # js: renderMetric("РЕПОЗИТОРИИ", totals.repositories || 0, "в измерении"),
+    # js: renderMetric("РАЗМЕР РЕПОЗИТОРИЕВ", humanBytes((totals.repository_size_kib || 0) * 1024), "GitHub repository size"),
+    # js: renderMetric("ОТКРЫТЫЕ PR", totals.open_prs || 0, "текущий снимок"),
+    # js: renderMetric("АРТЕФАКТЫ", humanBytes(totals.artifact_bytes || 0), (totals.artifact_count || 0) + " артефактов")
+  # js: );
+  # js: $("#resource-note").textContent = resources.measurement_note || "";
+  make rows := (resources.repositories || []).map(item => [
+    # js: item.repository, humanBytes((item.size_kib || 0) * 1024), item.open_prs,
+    # js: item.workflow_runs_sampled, shortDuration(item.workflow_wall_seconds_sampled),
+    # js: item.artifact_count, humanBytes(item.artifact_bytes), (item.errors || []).join("; ") || "—"
+  # js: ]);
+  # js: $("#resources-table").replaceChildren(makeTable(
+    # js: ["Репозиторий", "Размер", "PR", "Runs sample", "Wall time", "Артефакты", "Storage sample", "Ограничения"], rows
+  # js: ));
+  # js: renderAuditEvents(events.items || []);
+}
+
+craft renderAuditEvents(events) {
+  make rows := events.map(item => [
+    # js: item.created_at, item.actor, item.repository || "—", item.action, item.target
+  # js: ]);
+  # js: $("#audit-events").replaceChildren(rows.length ? makeTable(
+    # js: ["Время", "Оператор", "Репозиторий", "Действие", "Объект"], rows
+  # js: ) : node("div", "empty-state", "Локальный журнал SAM пока пуст."));
+}
+
+craft runLocalAudit() {
+  make button := $("#audit-run")
+  # js: button.disabled = true;
+  # js: $("#audit-summary").textContent = "Выполняется read-only аудит локальных клонов...";
+  # js: try {
+    make result := await request("/api/audit")
+    make summary := result.summary || {}
+    make root := $("#audit-summary")
+    # js: root.replaceChildren();
+    # js: root.append(node("p", "hint", "Сканирование: " + result.repos_root + " · " + (result.generated_at || "")));
+    # js: root.append(makeTable(["Показатель", "Значение"], [
+      # js: ["Репозитории в конфигурации", summary.configured_repositories],
+      # js: ["Локальные клоны", summary.cloned_repositories],
+      # js: ["Не клонированы локально", summary.repositories_not_cloned],
+      # js: ["Workflow-файлы", summary.workflow_files],
+      # js: ["Группы дубликатов workflow", summary.cross_repository_duplicate_groups]
+    # js: ]));
+    make rows := (result.repositories || []).map(item => [
+      # js: item.repository, item.clone_status, item.workflow_count || 0,
+      # js: item.git?.branch_count ?? "—", item.git?.stale_branch_candidates?.length ?? "—",
+      # js: item.unpinned_action_ref_count || 0
+    # js: ]);
+    # js: root.append(makeTable(["Репозиторий", "Clone", "Workflows", "Ветки", "Stale candidates", "Unpinned refs"], rows));
+    # js: root.append(node("p", "hint", "Read-only: никаких веток, файлов, настроек и Git history не изменено."));
+    # js: notify("Аудит завершён.", "success");
+  # js: } catch (error) {
+    # js: $("#audit-summary").textContent = "Аудит недоступен: " + error.message;
+    # js: notify(error.message, "error");
+  # js: } finally { button.disabled = false; }
+}
+
+
+craft csvValues(selector) {
+  yield $(selector).value.split(",").map(item => item.trim()).filter(Boolean)
+}
+
+craft updatePullMetadataAction() {
+  make repo := selectedRepo("#pr-repo")
+  make number := Number($("#pr-number").value)
+  # js: if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер PR.");
+  make title := $("#pr-title").value.trim()
+  make body := $("#pr-body").value
+  make stateValue := $("#pr-state").value
+  make base := $("#pr-base").value.trim()
+  make payload := {
+    # js: repo, pr_number: number,
+    # js: title: title || null, body: body.trim() ? body : null,
+    # js: state: stateValue || null, base: base || null
+  }
+  # js: if (!payload.title && payload.body === null && !payload.state && !payload.base) {
+    # js: throw new Error("Нет изменений для сохранения.");
+  }
+  make changes := [
+    # js: payload.title ? "заголовок" : null,
+    # js: payload.body !== null ? "описание" : null,
+    # js: payload.state ? "статус " + payload.state : null,
+    # js: payload.base ? "base " + payload.base : null
+  # js: ].filter(Boolean).join(", ");
+  make result := await confirmedPost(
+    # js: "Изменить Pull Request?",
+    # js: "GitHub обновит " + repo + " #" + number + ": " + changes + ". Слияние не выполняется.",
+    # js: "Сохранить", "/api/pulls/update", payload, "Pull Request обновлён."
+  # js: );
+  # js: if (result) {
+    # js: $("#pr-title").value = "";
+    # js: $("#pr-body").value = "";
+    # js: $("#pr-state").value = "";
+    # js: $("#pr-base").value = "";
+    # js: state.loaded.delete("pulls");
+    # js: await loadPage("pulls");
+  }
+}
+
+craft changePullDraftAction(ready) {
+  make repo := selectedRepo("#pr-repo")
+  make number := Number($("#pr-number").value)
+  # js: if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер PR.");
+  make result := await confirmedPost(
+    # js: ready ? "Отметить PR как готовый?" : "Вернуть PR в Draft?",
+    # js: ready ? "GitHub переведёт pull request из Draft в Ready for review." :
+      # js: "GitHub переведёт pull request обратно в Draft. Это не закрывает PR.",
+    # js: ready ? "Mark ready" : "Convert to draft",
+    # js: "/api/pulls/draft", {repo, pr_number: number, ready},
+    # js: ready ? "PR отмечен готовым." : "PR переведён в Draft."
+  # js: );
+  # js: if (result) {
+    # js: state.loaded.delete("pulls");
+    # js: await loadPage("pulls");
+  }
+}
+
+craft createIssueAction() {
+  make repo := selectedRepo("#issue-create-repo")
+  make title := $("#issue-create-title").value.trim()
+  make body := $("#issue-create-body").value
+  make labels := csvValues("#issue-create-labels")
+  make assignees := csvValues("#issue-create-assignees")
+  # js: if (!title) throw new Error("Введите заголовок задачи.");
+  make result := await confirmedPost(
+    # js: "Создать Issue?",
+    # js: "GitHub создаст новую задачу в " + repo + " с указанными описанием, метками и ответственными.",
+    # js: "Создать Issue", "/api/issues/create",
+    # js: {repo, title, body, labels, assignees}, "Issue создана."
+  # js: );
+  # js: if (result) {
+    # js: $("#issue-create-title").value = "";
+    # js: $("#issue-create-body").value = "";
+    # js: $("#issue-create-labels").value = "";
+    # js: $("#issue-create-assignees").value = "";
+    # js: notify("Создана задача #" + result.number, "success");
+    # js: state.loaded.delete("issues");
+    # js: await loadPage("issues");
+  }
+}
+
+craft updateIssueAction() {
+  make repo := selectedRepo("#issue-edit-repo")
+  make number := Number($("#issue-edit-number").value)
+  # js: if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер Issue.");
+  make title := $("#issue-edit-title").value.trim()
+  make body := $("#issue-edit-body").value
+  make stateValue := $("#issue-edit-state").value
+  make labelsText := $("#issue-edit-labels").value.trim()
+  make assigneesText := $("#issue-edit-assignees").value.trim()
+  make labels := labelsText ? labelsText.split(",").map(item => item.trim()).filter(Boolean) : nothing
+  make assignees := assigneesText ? assigneesText.split(",").map(item => item.trim()).filter(Boolean) : nothing
+  make payload := {
+    # js: repo, issue_number: number,
+    # js: title: title || null, body: body.trim() ? body : null,
+    # js: state: stateValue || null, labels, assignees
+  }
+  # js: if (!payload.title && payload.body === null && !payload.state && labels === null && assignees === null) {
+    # js: throw new Error("Нет изменений для сохранения.");
+  }
+  make result := await confirmedPost(
+    # js: "Обновить Issue?",
+    # js: "GitHub обновит метаданные задачи #" + number + ". Полные списки меток и assignees заменяются только тогда, когда поля заполнены.",
+    # js: "Обновить", "/api/issues/update", payload, "Issue обновлена."
+  # js: );
+  # js: if (result) {
+    # js: $("#issue-edit-title").value = "";
+    # js: $("#issue-edit-body").value = "";
+    # js: $("#issue-edit-state").value = "";
+    # js: $("#issue-edit-labels").value = "";
+    # js: $("#issue-edit-assignees").value = "";
+    # js: state.loaded.delete("issues");
+    # js: await loadPage("issues");
+  }
+}
+
+craft commentIssueAction() {
+  make repo := selectedRepo("#issue-edit-repo")
+  make number := Number($("#issue-edit-number").value)
+  make body := $("#issue-comment-body").value
+  # js: if (!Number.isInteger(number) || number < 1) throw new Error("Укажите корректный номер Issue или PR.");
+  make result := await confirmedPost(
+    # js: "Добавить комментарий?",
+    # js: "Комментарий будет опубликован в GitHub в открытой задаче или pull request #" + number + ".",
+    # js: "Добавить комментарий", "/api/issues/comment",
+    # js: {repo, issue_number: number, body}, "Комментарий добавлен."
+  # js: );
+  # js: if (result) $("#issue-comment-body").value = "";
+}
+
+
+craft createDraftReleaseAction() {
+  make repo := selectedRepo("#release-repo")
+  make tag := $("#release-tag").value.trim()
+  make name := $("#release-name").value.trim()
+  make body := $("#release-notes").value
+  make prerelease := $("#release-prerelease").checked
+  # js: if (!tag) throw new Error("Укажите тег релиза.");
+  make result := await confirmedPost(
+    # js: "Создать draft release?",
+    # js: "GitHub подготовит черновик выпуска " + tag + " в " + repo + ". Публичная публикация не выполняется.",
+    # js: "Создать draft", "/api/releases/create-draft",
+    # js: {repo, tag, name, body, prerelease}, "Draft release создан."
+  # js: );
+  # js: if (result) {
+    # js: $("#release-tag").value = "";
+    # js: $("#release-name").value = "";
+    # js: $("#release-notes").value = "";
+    # js: $("#release-prerelease").checked = false;
+    # js: state.loaded.delete("releases");
+    # js: await loadPage("releases");
+  }
+}
+
+craft publishReleaseAction(item) {
+  make repo := repoName(item)
+  make accepted := await confirmAction(
+    # js: "Опубликовать release?",
+    # js: "Draft release " + (item.tag_name || item.name) + " в " + repo + " станет опубликованным и видимым как выпуск проекта.",
+    # js: "Опубликовать"
+  # js: );
+  # js: if (!accepted) return;
+  # js: try {
+    # js: await postAction("/api/releases/publish", {repo, release_id: String(item.id)});
+    # js: notify("Release опубликован.", "success");
+    # js: state.loaded.delete("releases");
+    # js: await loadPage("releases");
+  # js: } catch (error) { notify("Не удалось опубликовать release: " + error.message, "error"); }
+}
+
+craft wire() {
+  # js: $$(".nav-item").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
+  # js: $$("[data-open]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.open)));
+  # js: $("#refresh-button").addEventListener("click", refreshCurrent);
+  # js: $("#system-refresh").addEventListener("click", async () => { await renderSystem(); updateTime(); });
+  # js: $("#dry-run-button").addEventListener("click", runDryRun);
+  # js: $("#request-queue-button").addEventListener("click", requestAutoMerge);
+  # js: $("#repo-search").addEventListener("input", renderRepoGrid);
+  # js: $("#pull-search").addEventListener("input", renderPulls);
+  # js: $("#pull-filter").addEventListener("change", renderPulls);
+  # js: $("#pr-update").addEventListener("click", () => updatePullMetadataAction().catch(error => notify(error.message, "error")));
+  # js: $("#pr-ready").addEventListener("click", () => changePullDraftAction(true).catch(error => notify(error.message, "error")));
+  # js: $("#pr-draft").addEventListener("click", () => changePullDraftAction(false).catch(error => notify(error.message, "error")));
+  # js: $("#issue-create").addEventListener("click", () => createIssueAction().catch(error => notify(error.message, "error")));
+  # js: $("#issue-update").addEventListener("click", () => updateIssueAction().catch(error => notify(error.message, "error")));
+  # js: $("#issue-comment").addEventListener("click", () => commentIssueAction().catch(error => notify(error.message, "error")));
+  # js: $("#run-search").addEventListener("input", renderRuns);
+  # js: $("#run-filter").addEventListener("change", renderRuns);
+  # js: $("#issue-search").addEventListener("input", renderIssues);
+  # js: $("#release-search").addEventListener("input", renderReleases);
+  # js: $("#release-create").addEventListener("click", () => createDraftReleaseAction().catch(error => notify(error.message, "error")));
+
+  # js: $("#branch-repo").addEventListener("change", () => loadBranches(selectedRepo("#branch-repo")).catch(error => notify(error.message, "error")));
+  # js: $("#branch-search").addEventListener("input", renderBranches);
+  # js: $("#branch-refresh").addEventListener("click", () => loadBranches(selectedRepo("#branch-repo")).catch(error => notify(error.message, "error")));
+  # js: $("#branch-create").addEventListener("click", () => createBranchAction().catch(error => notify(error.message, "error")));
+  # js: $("#branch-compare").addEventListener("click", compareBranchesAction);
+
+  # js: $("#review-load").addEventListener("click", () => loadReviewDetails().catch(error => notify(error.message, "error")));
+  # js: $("#review-submit").addEventListener("click", () => submitReviewAction().catch(error => notify(error.message, "error")));
+  # js: $("#review-request").addEventListener("click", () => requestReviewersAction().catch(error => notify(error.message, "error")));
+  # js: $("#review-remove-request").addEventListener("click", () => removeReviewRequestsAction().catch(error => notify(error.message, "error")));
+
+  # js: $("#workflow-repo").addEventListener("change", async () => {
+    # js: try { const repo = selectedRepo("#workflow-repo"); await Promise.all([loadWorkflows(repo), loadBranches(repo)]); }
+    # js: catch (error) { notify(error.message, "error"); }
+  # js: });
+  # js: $("#workflow-search").addEventListener("input", renderWorkflows);
+  # js: $("#workflow-dispatch").addEventListener("click", () => dispatchWorkflowAction().catch(error => notify(error.message, "error")));
+  # js: $("#workflow-editor-load").addEventListener("click", () => loadWorkflowSource().catch(error => notify(error.message, "error")));
+  # js: $("#workflow-change-pr").addEventListener("click", () => saveWorkflowChangeAction().catch(error => notify(error.message, "error")));
+
+  # js: $("#access-repo").addEventListener("change", () => loadAccess(selectedRepo("#access-repo")).catch(error => notify(error.message, "error")));
+  # js: $("#access-refresh").addEventListener("click", () => loadAccess(selectedRepo("#access-repo")).catch(error => notify(error.message, "error")));
+  # js: $("#access-update").addEventListener("click", () => accessUpdateAction().catch(error => notify(error.message, "error")));
+  # js: $("#access-remove").addEventListener("click", () => accessRemoveAction().catch(error => notify(error.message, "error")));
+
+  # js: $("#docs-repo").addEventListener("change", () => loadDocs(selectedRepo("#docs-repo")).catch(error => notify(error.message, "error")));
+  # js: $("#docs-search").addEventListener("input", renderDocs);
+  # js: $("#docs-refresh").addEventListener("click", () => loadDocs(selectedRepo("#docs-repo")).catch(error => notify(error.message, "error")));
+  # js: $("#doc-submit").addEventListener("click", () => saveDocumentAction().catch(error => notify(error.message, "error")));
+
+  # js: $("#resources-refresh").addEventListener("click", () => loadAuditPage().catch(error => notify(error.message, "error")));
+  # js: $("#events-refresh").addEventListener("click", async () => {
+    # js: try { const events = await request("/api/audit/events"); renderAuditEvents(events.items || []); }
+    # js: catch (error) { notify(error.message, "error"); }
+  # js: });
+  # js: $("#audit-run").addEventListener("click", runLocalAudit);
+}
+
+craft start() {
+  # js: wire();
+  # js: await checkHealth();
+  # js: try {
+    # js: await loadOverview();
+  # js: } catch (error) {
+    # js: $("#overview-state").textContent = "НЕТ ПОДКЛЮЧЕНИЯ";
+    # js: $("#overview-repositories").replaceChildren(node("p", "empty-state", error.message));
+    # js: notify("Проверьте gh auth login и настройки GitHub App: " + error.message, "error");
+  }
+}
+# js: start();

@@ -1,0 +1,13 @@
+# Standalone Reaper entrypoint for Ivan-VHS/SAM
+# Runtime host: https://github.com/Ivan-VHS/Reaper (runtime/reaper_self_exec.rpr)
+
+make REPO_NAME := "Ivan-VHS/SAM"
+make PRIMARY_LANGUAGE := "reaper"
+make SOURCE_EXTENSION := ".rpr"
+make STANDALONE_CONVERSION_COUNT := 40
+
+craft describe_runtime() {
+    yield REPO_NAME ++ " | lang=" ++ PRIMARY_LANGUAGE ++ " | ext=" ++ SOURCE_EXTENSION
+}
+
+emit describe_runtime()

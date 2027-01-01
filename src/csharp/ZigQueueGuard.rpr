@@ -1,0 +1,64 @@
+# Converted from C#: src/csharp/ZigQueueGuard.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System;
+# cs: using System.IO;
+# cs: using System.Reflection;
+# cs: using System.Runtime.InteropServices;
+
+# cs: namespace Sam.Policy;
+
+# / <summary>
+# / Managed boundary for the versioned Zig queue-capacity validator.
+# / Callers retain ownership of queue storage; the native function only checks counters.
+# / </summary>
+# cs: internal static class ZigQueueGuard
+# cs: {
+    # cs: private const string LibraryName = "ivhs_sam_zig";
+
+    # cs: static ZigQueueGuard()
+    # cs: {
+        # cs: NativeLibrary.SetDllImportResolver(typeof(ZigQueueGuard).Assembly, ResolveLibrary);
+    }
+
+    craft ResolveLibrary(libraryName, assembly, searchPath) {
+    # cs: {
+        # cs: if (!string.Equals(libraryName, LibraryName, StringComparison.Ordinal))
+            yield IntPtr.Zero
+
+        # cs: string fileName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            # cs: ? "ivhs_sam_zig.dll"
+            # cs: : RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
+                # cs: ? "libivhs_sam_zig.dylib"
+                # cs: : "libivhs_sam_zig.so";
+
+        # cs: for (DirectoryInfo? directory = new(AppContext.BaseDirectory);
+             # cs: directory is not null;
+             # cs: directory = directory.Parent)
+        # cs: {
+            # cs: string candidate = Path.Combine(directory.FullName, "zig", "zig-out", "lib", fileName);
+            # cs: if (File.Exists(candidate))
+                yield NativeLibrary.Load(candidate)
+        }
+
+        # cs: throw new DllNotFoundException(
+            # cs: $"The Zig native library '{fileName}' was not found under the repository zig/zig-out/lib directory.");
+    }
+
+    # cs: [DllImport(LibraryName, EntryPoint = "ivhs_sam_zig_abi_version", CallingConvention = CallingConvention.Cdecl)]
+    # cs: private static extern uint NativeAbiVersion();
+
+    # cs: [DllImport(LibraryName, EntryPoint = "ivhs_sam_validate_queue_reservation", CallingConvention = CallingConvention.Cdecl)]
+    # cs: private static extern byte NativeValidateQueueReservation(
+        # cs: uint capacity, uint used, uint requested, out uint remaining);
+
+    craft TryReserve(capacity, used, requested, uint) {
+    # cs: {
+        # cs: remaining = 0;
+        # cs: if (NativeAbiVersion() != 1u)
+            yield false
+
+        yield NativeValidateQueueReservation(capacity, used, requested, out remaining) == 0
+    }
+}
+}}

@@ -1,0 +1,21 @@
+# Converted from C#: Ecosystem.Contracts/RunReport.cs
+# Target language: Reaper (.rpr)
+
+# cs: namespace Ecosystem.Contracts;
+
+# cs: public sealed record RunReport(
+    # cs: string Repo,
+    # cs: string Account,
+    # cs: string GameId,
+    # cs: string Seed,
+    # cs: GamePhase Phase,
+    # cs: int LoopIndex,
+    # cs: int Score,
+    # cs: int Combo,
+    # cs: double FuelOrTimer,
+    # cs: double P95FrameMs,
+    # cs: double P99FrameMs,
+    # cs: string TaskName,
+    # cs: string Author,
+    # cs: DateTimeOffset TimestampUtc
+# cs: );

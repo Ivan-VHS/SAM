@@ -1,0 +1,125 @@
+# Converted from C#: Ecosystem.Contracts.SmokeTests/Program.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System.Runtime.InteropServices;
+# cs: using System.Text.Json;
+# cs: using Ecosystem.Contracts;
+# cs: using Ecosystem.Contracts.Interop;
+# cs: using Ecosystem.Telemetry;
+
+# cs: static void Require(bool condition, string message)
+# cs: {
+    # cs: if (!condition)
+        # cs: throw new InvalidOperationException(message);
+}
+
+# cs: static void RequireThrows<TException>(Action action, string message)
+    # cs: where TException : Exception
+# cs: {
+    # cs: try
+    # cs: {
+        # cs: action();
+    }
+    # cs: catch (TException)
+    # cs: {
+        yield nothing
+    }
+
+    # cs: throw new InvalidOperationException(message);
+}
+
+vary report := new RunReport(
+    # cs: Repo: "Ivan-VHS/DAK",
+    # cs: Account: "Ivan-VHS",
+    # cs: GameId: "01",
+    # cs: Seed: "smoke-seed-0001",
+    # cs: Phase: GamePhase.LoopA,
+    # cs: LoopIndex: 1,
+    # cs: Score: 100,
+    # cs: Combo: 4,
+    # cs: FuelOrTimer: 12.5,
+    # cs: P95FrameMs: 6.8,
+    # cs: P99FrameMs: 7.1,
+    # cs: TaskName: "contract-smoke",
+    # cs: Author: "ecosystem-ci",
+    # cs: TimestampUtc: DateTimeOffset.UtcNow
+# cs: );
+
+# cs: RunReportValidator.Validate(report);
+# cs: Require(ArcadeGameUri.TryParse("arcade1b://game/12", out var gameId) && gameId == "12",
+    # cs: "The Arcade1B URI parser did not accept a valid game URI.");
+# cs: Require(ArcadeGameUri.Build("01") == "arcade1b://game/01",
+    # cs: "The Arcade1B URI builder returned an unexpected value.");
+# cs: Require(!ArcadeGameUri.TryParse("arcade1b://game/123", out _),
+    # cs: "The Arcade1B URI parser accepted a non-two-digit game ID.");
+# cs: Require(!ArcadeGameUri.TryParse("arcade1b://other/12", out _),
+    # cs: "The Arcade1B URI parser accepted an unexpected host.");
+# cs: Require(!ArcadeGameUri.TryParse("arcade1b://game//12", out _),
+    # cs: "The Arcade1B URI parser accepted a non-canonical path.");
+# cs: Require(!ArcadeGameUri.TryParse("arcade1b://game/12/", out _),
+    # cs: "The Arcade1B URI parser accepted a trailing slash.");
+
+vary budget := new FrameBudget(report.Seed, MaxP95FrameMs: 8.0, MaxP99FrameMs: 9.0)
+# cs: Require(FrameBudgetEvaluator.Evaluate(report, budget).Health == ProfileHealth.Healthy,
+    # cs: "A report within the frame budget was marked unhealthy.");
+# cs: Require(FrameBudgetEvaluator.Evaluate(report, budget with { Seed = "different-seed" }).Health
+        # cs: == ProfileHealth.IncomparableSeed,
+    # cs: "A report with a different seed was compared to the baseline.");
+# cs: Require(FrameBudgetEvaluator.Evaluate(report, budget with { MaxP95FrameMs = 6.0 }).Health
+        # cs: == ProfileHealth.Degraded,
+    # cs: "A report exceeding the P95 budget was not marked degraded.");
+
+vary managedModifiers := new LoopModifiers(1.25f, 0.9f, true, false, true)
+# cs: Span<byte> bytes = stackalloc byte[LoopModifiersInterop.Size];
+# cs: LoopModifiersInterop.Write(managedModifiers, bytes);
+vary restoredModifiers := LoopModifiersInterop.Read(bytes)
+# cs: Require(restoredModifiers == managedModifiers, "The Span<T> native interop round-trip failed.");
+# cs: Require(LoopModifiersInterop.Size == 12, "The C# native structure size is not 12 bytes.");
+# cs: Require(Marshal.OffsetOf<NativeLoopModifiersV1>(nameof(NativeLoopModifiersV1.InvertPolarity)).ToInt32() == 8,
+    # cs: "The C# native flag offset does not match the C ABI.");
+
+vary frameInput := new FrameInput(
+    # cs: Kind: 2,
+    # cs: Sequence: 17,
+    # cs: CapturedMonotonicNs: 123456789,
+    # cs: DeviceId: 9,
+    # cs: Code: 32,
+    # cs: ValueX: -100,
+    # cs: ValueY: 100
+# cs: );
+# cs: Span<byte> frameBytes = stackalloc byte[FrameInputInterop.Size];
+# cs: FrameInputInterop.Write(frameInput, frameBytes);
+# cs: Require(FrameInputInterop.Read(frameBytes) == frameInput,
+    # cs: "The frame-input Span<T> round-trip failed.");
+# cs: Require(FrameInputInterop.Size == 56, "The frame-input native structure size is not 56 bytes.");
+# cs: Require(Marshal.OffsetOf<NativeFrameInputV1>(nameof(NativeFrameInputV1.Sequence)).ToInt32() == 16,
+    # cs: "The frame-input sequence offset does not match the C ABI.");
+
+vary tempRoot := Path.Combine(Path.GetTempPath(), "ecosystem-contracts", Guid.NewGuid().ToString("N"))
+# cs: try
+# cs: {
+    vary reportPath := EcosystemSink.WriteReport(report, tempRoot)
+    # cs: Require(File.Exists(reportPath), "The telemetry sink did not write the report.");
+    vary json := await File.ReadAllTextAsync(reportPath)
+    # cs: using var document = JsonDocument.Parse(json);
+    # cs: Require(document.RootElement.GetProperty("gameId").GetString() == "01",
+        # cs: "The telemetry JSON did not preserve the game ID.");
+    # cs: Require(document.RootElement.GetProperty("phase").GetString() == "loopA",
+        # cs: "The telemetry JSON did not serialize the phase as a stable string.");
+
+    vary secondPath := EcosystemSink.WriteReport(report, tempRoot)
+    # cs: Require(secondPath == reportPath, "Writing the same run did not replace the previous report atomically.");
+    # cs: Require(!Directory.EnumerateFiles(tempRoot, "*.tmp").Any(),
+        # cs: "The telemetry sink left a temporary file behind.");
+}
+# cs: finally
+# cs: {
+    # cs: if (Directory.Exists(tempRoot))
+        # cs: Directory.Delete(tempRoot, recursive: true);
+}
+
+# cs: RequireThrows<ArgumentException>(
+    # cs: () => RunReportValidator.Validate(report with { P99FrameMs = 2.0 }),
+    # cs: "The report validator accepted P99 lower than P95.");
+
+emit "ECOSYSTEM_CONTRACTS_SMOKE:PASS"

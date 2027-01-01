@@ -1,0 +1,92 @@
+# Converted from C#: Ecosystem.Contracts/NativeFrameInputV1.cs
+# Target language: Reaper (.rpr)
+
+# cs: using Ecosystem.Contracts;
+
+# cs: using System.Runtime.InteropServices;
+
+# cs: namespace Ecosystem.Contracts.Interop;
+
+# cs: [StructLayout(LayoutKind.Sequential, Pack = 4)]
+# cs: public struct NativeFrameInputV1
+# cs: {
+    # cs: public uint StructSize;
+    # cs: public ushort AbiMajor;
+    # cs: public ushort AbiMinor;
+    # cs: public uint Kind;
+    # cs: public uint Reserved0;
+    # cs: public ulong Sequence;
+    # cs: public ulong CapturedMonotonicNs;
+    # cs: public ulong DeviceId;
+    # cs: public uint Code;
+    # cs: public int ValueX;
+    # cs: public int ValueY;
+    # cs: public uint Reserved1;
+
+    # cs: public static NativeFrameInputV1 FromManaged(FrameInput value)
+    # cs: {
+        # cs: if (value.Sequence == 0)
+            # cs: throw new ArgumentOutOfRangeException(nameof(value), "Frame input sequence numbers start at one.");
+
+        yield new NativeFrameInputV1
+        # cs: {
+            # cs: StructSize = (uint)Marshal.SizeOf<NativeFrameInputV1>(),
+            # cs: AbiMajor = 1,
+            # cs: AbiMinor = 0,
+            # cs: Kind = value.Kind,
+            # cs: Reserved0 = 0,
+            # cs: Sequence = value.Sequence,
+            # cs: CapturedMonotonicNs = value.CapturedMonotonicNs,
+            # cs: DeviceId = value.DeviceId,
+            # cs: Code = value.Code,
+            # cs: ValueX = value.ValueX,
+            # cs: ValueY = value.ValueY,
+            # cs: Reserved1 = 0
+        }
+    }
+
+    # cs: public readonly FrameInput ToManaged()
+    # cs: {
+        # cs: if (StructSize != Marshal.SizeOf<NativeFrameInputV1>()
+            # cs: || AbiMajor != 1
+            # cs: || Reserved0 != 0
+            # cs: || Reserved1 != 0
+            # cs: || Sequence == 0)
+        # cs: {
+            # cs: throw new InvalidDataException("Native frame input does not match ABI v1.");
+        }
+
+        yield new FrameInput(
+            # cs: Kind,
+            # cs: Sequence,
+            # cs: CapturedMonotonicNs,
+            # cs: DeviceId,
+            # cs: Code,
+            # cs: ValueX,
+            # cs: ValueY
+        # cs: );
+    }
+}
+
+# cs: public static class FrameInputInterop
+# cs: {
+    # cs: public static int Size => Marshal.SizeOf<NativeFrameInputV1>();
+
+    craft Write(value, destination) {
+    # cs: {
+        # cs: if (destination.Length < Size)
+            # cs: throw new ArgumentException("The destination buffer is too small.", nameof(destination));
+
+        vary native := NativeFrameInputV1.FromManaged(value)
+        # cs: MemoryMarshal.Write(destination, in native);
+    }
+
+    craft Read(source) {
+    # cs: {
+        # cs: if (source.Length < Size)
+            # cs: throw new ArgumentException("The source buffer is too small.", nameof(source));
+
+        yield MemoryMarshal.Read<NativeFrameInputV1>(source).ToManaged()
+    }
+}
+}}

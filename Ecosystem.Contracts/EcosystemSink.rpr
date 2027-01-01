@@ -1,0 +1,113 @@
+# Converted from C#: Ecosystem.Contracts/EcosystemSink.cs
+# Target language: Reaper (.rpr)
+
+# cs: using System.Globalization;
+# cs: using System.Security.Cryptography;
+# cs: using System.Text;
+# cs: using System.Text.Json;
+# cs: using System.Text.Json.Serialization;
+# cs: using Ecosystem.Contracts;
+
+# cs: namespace Ecosystem.Telemetry;
+
+# cs: public static class EcosystemSink
+# cs: {
+    # cs: private static readonly JsonSerializerOptions SerializerOptions = new()
+    # cs: {
+        # cs: WriteIndented = true,
+        # cs: PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        # cs: Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    }
+
+    craft WriteReport(report, rootOverride) {
+    # cs: {
+        # cs: RunReportValidator.Validate(report);
+
+        vary baseDirectory := Path.GetFullPath(rootOverride ?? ResolveDefaultRoot())
+        # cs: Directory.CreateDirectory(baseDirectory);
+
+        vary timestamp := report.TimestampUtc.ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture)
+        vary components := new[]
+        # cs: {
+            # cs: report.Author,
+            # cs: report.TaskName,
+            # cs: report.Repo,
+            # cs: report.GameId,
+            # cs: report.Phase.ToString(),
+            # cs: report.LoopIndex.ToString("D3", CultureInfo.InvariantCulture),
+            # cs: timestamp,
+            # cs: report.Seed
+        }
+
+        vary safeName := string.Join("_", components.Select(SanitizeComponent))
+        vary targetPath := Path.Combine(baseDirectory, $"{safeName}.json")
+        vary temporaryPath := Path.Combine(baseDirectory, $".{safeName}.{Guid.NewGuid():N}.tmp")
+
+        # cs: try
+        # cs: {
+            vary json := JsonSerializer.SerializeToUtf8Bytes(report, SerializerOptions)
+            # cs: using (var stream = new FileStream(
+                # cs: temporaryPath,
+                # cs: FileMode.CreateNew,
+                # cs: FileAccess.Write,
+                # cs: FileShare.None,
+                # cs: bufferSize: 16 * 1024,
+                # cs: options: FileOptions.WriteThrough))
+            # cs: {
+                # cs: stream.Write(json);
+                # cs: stream.Flush(flushToDisk: true);
+            }
+
+            # cs: File.Move(temporaryPath, targetPath, overwrite: true);
+            yield targetPath
+        }
+        # cs: finally
+        # cs: {
+            # cs: if (File.Exists(temporaryPath))
+                # cs: File.Delete(temporaryPath);
+        }
+    }
+
+    craft ResolveDefaultRoot() {
+    # cs: {
+        vary duckState := Environment.GetEnvironmentVariable("DUCKOS_STATE_HOME")
+        # cs: if (!string.IsNullOrWhiteSpace(duckState))
+            yield Path.Combine(duckState, "Arcade1B", "C#")
+
+        vary xdgState := Environment.GetEnvironmentVariable("XDG_STATE_HOME")
+        # cs: if (!string.IsNullOrWhiteSpace(xdgState))
+            yield Path.Combine(xdgState, "Arcade1B", "C#")
+
+        vary appData := Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
+        # cs: if (string.IsNullOrWhiteSpace(appData))
+            # cs: appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        # cs: if (string.IsNullOrWhiteSpace(appData))
+            # cs: appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+
+        yield Path.Combine(appData, "Arcade1B", "C#")
+    }
+
+    craft SanitizeComponent(value) {
+    # cs: {
+        vary builder := new StringBuilder(value.Length)
+        # cs: foreach (var character in value)
+        # cs: {
+            # cs: if (char.IsLetterOrDigit(character) || character is '.' or '_' or '-')
+                # cs: builder.Append(character);
+            # cs: else
+                # cs: builder.Append('_');
+        }
+
+        vary sanitized := builder.ToString().Trim('.', '_', '-', ' ')
+        # cs: if (string.IsNullOrEmpty(sanitized))
+            # cs: sanitized = "item";
+
+        # cs: if (sanitized.Length <= 40)
+            yield sanitized
+
+        vary digest := Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sanitized)))[..8].ToLowerInvariant()
+        yield $"{sanitized[..31]}-{digest}"
+    }
+}
+}}}

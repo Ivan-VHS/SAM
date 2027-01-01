@@ -1,0 +1,128 @@
+# Converted from JavaScript Module: src/ts/linear-resource.test.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import test from "node:test";
+# mjs: import assert from "node:assert/strict";
+# mjs: import {
+  # mjs: DynamicCallRegistry,
+  # mjs: HostCapabilityAuthority,
+  # mjs: ResourceOwner,
+  # mjs: ResourceSafetyError,
+# mjs: } from "./dist/linear-resource.js";
+
+make owner := (value = 7) =>
+  # mjs: ResourceOwner.create(value, "memory", ["read", "write", "move", "release"]);
+
+# mjs: test("move consumes old owner identity and preserves generation", () => {
+  make original := owner()
+  make generation := original.currentGeneration
+  make moved := original.move()
+  # mjs: assert.equal(moved.currentGeneration, generation);
+  # mjs: assert.equal(moved.read(), 7);
+  # mjs: assert.throws(() => original.read(), (error) => error.code === "stale-owner");
+# mjs: });
+
+# mjs: test("shared borrows coexist and exclusive borrow blocks all aliases", () => {
+  make value := owner(3)
+  make first := value.borrow("shared")
+  make second := value.borrow("shared")
+  # mjs: assert.equal(first.read(), 3);
+  # mjs: assert.throws(() => value.write(4), (error) => error.code === "borrow-conflict");
+  # mjs: assert.throws(() => value.borrow("exclusive"), (error) => error.code === "borrow-conflict");
+  # mjs: first.close();
+  # mjs: second.close();
+  make exclusive := value.borrow("exclusive")
+  # mjs: assert.throws(() => value.read(), (error) => error.code === "borrow-conflict");
+  # mjs: exclusive.write(5);
+  # mjs: exclusive.close();
+  # mjs: assert.equal(value.read(), 5);
+# mjs: });
+
+# mjs: test("release is one-shot and generation-qualified", () => {
+  make value := owner()
+  # mjs: value.release();
+  # mjs: assert.throws(() => value.read(), (error) => error.code === "stale-owner");
+  # mjs: assert.throws(() => value.release(), (error) => error.code === "stale-owner");
+# mjs: });
+
+# mjs: test("unknown dynamic symbol and signature mismatch fail closed", () => {
+  make registry := new DynamicCallRegistry()
+  # mjs: registry.register("memory.read", "v1(read:Owner)->number",
+    # mjs: [{ validate: (value) => value instanceof ResourceOwner, ownership: "value" }],
+    # mjs: [], (result) => typeof result === "number",
+    # mjs: (value) => value.read());
+  make value := owner()
+  make authority := new HostCapabilityAuthority()
+  # mjs: assert.throws(
+    # mjs: () => registry.dispatch("unknown", "v1", [], authority, new Map(), {
+      # mjs: principal: "sam", resource: "memory", objectId: "1",
+      # mjs: generation: 1, rangeStart: 0, rangeEnd: 1, now: 1,
+    # mjs: }),
+    # mjs: (error) => error.code === "unknown-dynamic-symbol",
+  # mjs: );
+  # mjs: assert.throws(
+    # mjs: () => registry.dispatch("memory.read", "wrong", [value], authority, new Map(), {
+      # mjs: principal: "sam", resource: "memory", objectId: "1",
+      # mjs: generation: 1, rangeStart: 0, rangeEnd: 1, now: 1,
+    # mjs: }),
+    # mjs: (error) => error.code === "signature-mismatch",
+  # mjs: );
+# mjs: });
+
+# mjs: test("missing host grant cannot consume a move argument", () => {
+  make registry := new DynamicCallRegistry()
+  # mjs: registry.register("storage.consume", "v1(move:Memory)->number",
+    # mjs: [{ validate: (value) => value instanceof ResourceOwner, ownership: "move" }],
+    # mjs: ["filesystem.read"], (result) => typeof result === "number",
+    # mjs: (value) => value.read());
+  make value := owner(99)
+  make authority := new HostCapabilityAuthority()
+  make context := {
+    # mjs: principal: "sam", resource: "storage/file", objectId: "file-1",
+    # mjs: generation: 1, rangeStart: 0, rangeEnd: 64, now: 10,
+  }
+  # mjs: assert.throws(
+    # mjs: () => registry.dispatch("storage.consume", "v1(move:Memory)->number",
+      # mjs: [value], authority, new Map(), context),
+    # mjs: (error) => error.code === "missing-grant",
+  # mjs: );
+  # mjs: assert.equal(value.read(), 99);
+# mjs: });
+
+# mjs: test("dynamic call authorizes first, then moves and validates result", () => {
+  make registry := new DynamicCallRegistry()
+  # mjs: registry.register("storage.consume", "v1(move:Memory)->number",
+    # mjs: [{ validate: (value) => value instanceof ResourceOwner, ownership: "move" }],
+    # mjs: ["filesystem.read"], (result) => typeof result === "number",
+    # mjs: (value) => value.read());
+  make value := owner(42)
+  make authority := new HostCapabilityAuthority()
+  make context := {
+    # mjs: principal: "sam", resource: "storage/file", objectId: "file-1",
+    # mjs: generation: 1, rangeStart: 0, rangeEnd: 64, now: 10,
+  }
+  make token := authority.issue({ ...context, operation: "filesystem.read", expiresAt: 100, quota: 1 })
+  make result := registry.dispatch(
+    # mjs: "storage.consume", "v1(move:Memory)->number", [value], authority,
+    # mjs: new Map([["filesystem.read", token]]), context,
+  # mjs: );
+  # mjs: assert.equal(result, 42);
+  # mjs: assert.throws(() => value.read(), (error) => error.code === "stale-owner");
+# mjs: });
+
+# mjs: test("dynamic exclusive borrow is scoped to the call", () => {
+  make registry := new DynamicCallRegistry()
+  # mjs: let escaped;
+  # mjs: registry.register("memory.update", "v1(borrow-exclusive:Memory)->number",
+    # mjs: [{ validate: (value) => value instanceof ResourceOwner, ownership: "borrow_exclusive" }],
+    # mjs: [], (result) => typeof result === "number",
+    # mjs: (lease) => { escaped = lease; lease.write(13); return lease.read(); });
+  make value := owner(1)
+  # mjs: assert.equal(registry.dispatch("memory.update", "v1(borrow-exclusive:Memory)->number",
+    # mjs: [value], new HostCapabilityAuthority(), new Map(), {
+      # mjs: principal: "sam", resource: "memory", objectId: "m1",
+      # mjs: generation: 1, rangeStart: 0, rangeEnd: 1, now: 1,
+    # mjs: }), 13);
+  # mjs: assert.equal(value.read(), 13);
+  # mjs: assert.throws(() => escaped.read(), (error) => error.code === "stale-lease");
+# mjs: });

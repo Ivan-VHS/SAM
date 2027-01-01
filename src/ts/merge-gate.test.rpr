@@ -1,0 +1,32 @@
+# Converted from JavaScript Module: src/ts/merge-gate.test.mjs
+# Target language: Reaper (.rpr)
+
+# mjs: import test from "node:test";
+# mjs: import assert from "node:assert/strict";
+# mjs: import { evaluateCanQueue, isConventionalTitle } from "./dist/merge-gate.js";
+
+make eligible := () => ({
+  # mjs: open: true, draft: false, title: "feat(queue): add safe gate",
+  # mjs: checksPresent: true, ciGreen: true, approvals: 1, requiredApprovals: 1,
+  # mjs: threadsResolved: true, autoMergeIntent: true, labels: [],
+# mjs: });
+
+# mjs: test("accepts a reviewed, green, opted-in PR", () => {
+  # mjs: assert.deepEqual(evaluateCanQueue(eligible()), { allowed: true, reason: "eligible" });
+# mjs: });
+
+# mjs: test("fails closed for draft, missing checks, red CI and missing approval", () => {
+  # mjs: for (const patch of [
+    # mjs: { draft: true }, { checksPresent: false }, { ciGreen: false },
+    # mjs: { approvals: 0 }, { threadsResolved: false }, { autoMergeIntent: false },
+    # mjs: { labels: ["WIP"] }, { title: "quick change" },
+  # mjs: ]) {
+    # mjs: assert.equal(evaluateCanQueue({ ...eligible(), ...patch }).allowed, false);
+  }
+# mjs: });
+
+# mjs: test("validates Conventional Commit titles", () => {
+  # mjs: assert.equal(isConventionalTitle("fix(queue): close race"), true);
+  # mjs: assert.equal(isConventionalTitle("feat!: break contract"), true);
+  # mjs: assert.equal(isConventionalTitle("change queue"), false);
+# mjs: });

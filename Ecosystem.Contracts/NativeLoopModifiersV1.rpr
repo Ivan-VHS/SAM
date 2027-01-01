@@ -1,0 +1,79 @@
+# Converted from C#: Ecosystem.Contracts/NativeLoopModifiersV1.cs
+# Target language: Reaper (.rpr)
+
+# cs: using Ecosystem.Contracts;
+
+# cs: using System.Runtime.InteropServices;
+
+# cs: namespace Ecosystem.Contracts.Interop;
+
+# cs: [StructLayout(LayoutKind.Sequential, Pack = 4)]
+# cs: public struct NativeLoopModifiersV1
+# cs: {
+    # cs: public float SpeedScale;
+    # cs: public float WindowScale;
+    # cs: public byte InvertPolarity;
+    # cs: public byte ReverseDirection;
+    # cs: public byte BlindPulse;
+    # cs: public byte Reserved;
+
+    # cs: public static NativeLoopModifiersV1 FromManaged(LoopModifiers value)
+    # cs: {
+        # cs: if (!float.IsFinite(value.SpeedScale) || value.SpeedScale <= 0)
+            # cs: throw new ArgumentOutOfRangeException(nameof(value), "SpeedScale must be finite and positive.");
+
+        # cs: if (!float.IsFinite(value.WindowScale) || value.WindowScale <= 0)
+            # cs: throw new ArgumentOutOfRangeException(nameof(value), "WindowScale must be finite and positive.");
+
+        yield new NativeLoopModifiersV1
+        # cs: {
+            # cs: SpeedScale = value.SpeedScale,
+            # cs: WindowScale = value.WindowScale,
+            # cs: InvertPolarity = value.InvertPolarity ? (byte)1 : (byte)0,
+            # cs: ReverseDirection = value.ReverseDirection ? (byte)1 : (byte)0,
+            # cs: BlindPulse = value.BlindPulse ? (byte)1 : (byte)0,
+            # cs: Reserved = 0
+        }
+    }
+
+    # cs: public readonly LoopModifiers ToManaged()
+    # cs: {
+        # cs: if (InvertPolarity > 1 || ReverseDirection > 1 || BlindPulse > 1 || Reserved != 0)
+            # cs: throw new InvalidDataException("Native loop modifiers contain invalid flag or reserved bytes.");
+
+        # cs: if (!float.IsFinite(SpeedScale) || SpeedScale <= 0
+            # cs: || !float.IsFinite(WindowScale) || WindowScale <= 0)
+            # cs: throw new InvalidDataException("Native loop modifiers contain invalid scale values.");
+
+        yield new LoopModifiers(
+            # cs: SpeedScale,
+            # cs: WindowScale,
+            # cs: InvertPolarity != 0,
+            # cs: ReverseDirection != 0,
+            # cs: BlindPulse != 0
+        # cs: );
+    }
+}
+
+# cs: public static class LoopModifiersInterop
+# cs: {
+    # cs: public static int Size => Marshal.SizeOf<NativeLoopModifiersV1>();
+
+    craft Write(value, destination) {
+    # cs: {
+        # cs: if (destination.Length < Size)
+            # cs: throw new ArgumentException("The destination buffer is too small.", nameof(destination));
+
+        vary native := NativeLoopModifiersV1.FromManaged(value)
+        # cs: MemoryMarshal.Write(destination, in native);
+    }
+
+    craft Read(source) {
+    # cs: {
+        # cs: if (source.Length < Size)
+            # cs: throw new ArgumentException("The source buffer is too small.", nameof(source));
+
+        yield MemoryMarshal.Read<NativeLoopModifiersV1>(source).ToManaged()
+    }
+}
+}}
