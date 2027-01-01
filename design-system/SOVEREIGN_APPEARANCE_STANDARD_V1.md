@@ -1,7 +1,7 @@
 # Sovereign — Unified Application Appearance Standard
 
 **Standard ID:** SIS-UI-001  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Status:** Normative / default for all ecosystem applications  
 **Canonical tokens:** sovereign.tokens.v1.json  
 **Web adapter:** sovereign-theme.css
@@ -20,7 +20,7 @@ The rule is consistent patterns, not identical screens. Every product retains it
 2. **Functional depth.** Every visible control has a real action, a clear disabled state, and a result that can be understood. A control with no implementation is not shown as active.
 3. **One interaction language.** Navigation, search, command palette, focus behavior, shortcuts, notifications, forms, and diagnostics behave consistently across applications.
 4. **Domain adaptation.** A compiler may prioritize code and diagnostics; a system tool may prioritize live metrics; a creative tool may prioritize waveforms and controls. Shared chrome and interaction rules remain stable.
-5. **Minimal information noise.** Prefer hierarchy, alignment, and whitespace over decorative borders, gradients, shadows, and ornamental effects.
+5. **Maximalist visual expression.** Use deliberate visual abundance: layered depth, rich material surfaces, dimensional illustration, expressive typography, confident color, crafted iconography and meaningful ornament. Never default to minimalist, flat, empty or schematic treatment. Preserve hierarchy, contrast, task clarity and accessibility; maximalism is not uncontrolled clutter.
 6. **User sovereignty.** Data remains inspectable and exportable. Destructive or irreversible actions are explicit and confirmable. Privacy and local control are first-class.
 
 ## 3. Core visual language
@@ -34,7 +34,7 @@ Use semantic roles rather than hard-coded colors inside components. The canonica
 | Canvas | color.canvas | #0A0A0A | Application background |
 | Surface | color.surface | #1A1A1A | Main panels and sidebars |
 | Raised surface | color.surfaceRaised | #2A2A2A | Selected/raised controls and cards |
-| Border | color.border | #383838 | Quiet boundaries only |
+| Border | color.border | #383838 | Crisp layered edges and material separation |
 | Primary text | color.textPrimary | #FFFFFF | Main content and headings |
 | Secondary text | color.textSecondary | #8A8A8A | Metadata and supporting labels |
 | Primary accent | color.accentPrimary | #D4AF37 | Main action, focus, selection, key emphasis |
@@ -54,17 +54,17 @@ Do not introduce a different global palette per repository. Product-specific ide
 - Technical family: JetBrains Mono, Fira Code, Cascadia Code, then platform monospace.
 - Sizes: display 32 px; section heading 24 px; body 16 px; secondary/body-small 14 px; metadata 12 px.
 - Use monospace only for code, logs, identifiers, addresses, numeric telemetry, and technical values.
-- Use stable weight hierarchy: regular for body, medium for controls, semibold for headings. Avoid all-caps paragraphs and excessive bolding.
+- Use stable weight hierarchy for reading, with expressive editorial display typography for major visual anchors. Avoid long all-caps paragraphs and uncontrolled bolding.
 - Never reduce essential UI text below 12 px. Allow user scaling without clipping.
 
 ### 3.3 Geometry and spacing
 
 - Base layout grid: 8 px. Primary spacing steps: 8, 16, 24, 32, and 48 px.
 - Standard shell, card, input, and button corner radius: 4 px.
-- Use 1 px separators sparingly. Prefer spacing and alignment to boxes around every item.
-- Standard icon sizes: 16 px (dense), 24 px (default), 32 px (feature-level); line icon stroke target 1.5 px.
+- Treat spacing as breathing room inside a rich composition; pair it with purposeful frames, layered surfaces, material contrast and detail rather than using emptiness as an aesthetic.
+- Functional glyphs remain crisp at 16/24/32 px; expressive pictograms and feature artwork use complete forms, depth and product-specific details. Thin line-only iconography must not substitute for illustration.
 - Default desktop sidebar: 240 px expanded / 48 px compact. Default top bar: 56 px.
-- Keep primary work content visually dominant; secondary panels must not consume the main task area by default.
+- Build a layered, task-first composition: the primary task stays dominant while meaningful supporting context remains visually developed and easy to scan.
 
 ## 4. Shared application shell
 
@@ -85,7 +85,7 @@ Global interaction conventions:
 - Keyboard focus is always visible. Shortcuts are shown in tooltips or command lists.
 - Notifications are actionable, deduplicated, and dismissible; critical failures remain in the diagnostics/history view.
 
-Do not force IDE tabs, a sidebar, or a floating panel into a simple utility. Use the shared shell only to the degree that it improves the real workflow.
+Do not force IDE tabs, a sidebar, or a floating panel into a utility. When a shell is useful, render it with expressive product character and dimensional detail; never flatten it solely to appear minimalist.
 
 ## 5. Components and states
 
@@ -170,3 +170,12 @@ A product is Sovereign-conformant when all applicable checks pass:
 - [ ] Screenshots and interaction tests are reviewed after the UI is wired to the tokens.
 
 **Adoption status must be recorded honestly:** documented, tokens-integrated, runtime-integrated, or conformant. Adding this document alone means documented, not conformant.
+
+
+## 12. Maximalist artistic conformance
+
+The [Maximalist Art Direction Standard](MAXIMALIST_ART_DIRECTION_V1.md) is normative for every user-facing visual surface and supersedes any conflicting minimalist, flat-placeholder or schematic visual direction. Maximalism is the default: rich composition, meaningful detail, dimensional form, material presence, expressive typography, layered visual depth and finished subject-specific artwork.
+
+Do not represent people with primitive vector figures, generic silhouettes or line-only placeholders. Do not substitute empty abstraction or a flat plane for a scene with perspective, volume, lighting and context. Use vector/SVG formats when appropriate for detailed artwork, technical diagrams, logos and functional glyphs; do not use them to reduce expressive subjects to primitive geometry.
+
+Keep visual richness purposeful. Preserve legibility, data truthfulness, keyboard access, responsive behavior, reduced-motion support, runtime performance and each product's domain identity. A document update alone does not prove that a runtime interface or asset set has been visually migrated.
