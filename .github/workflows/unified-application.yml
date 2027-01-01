@@ -1,0 +1,23 @@
+name: Unified application contract
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-unified-application:
+    name: Validate one application and its module registry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate composition root and module paths
+        run: python .github/scripts/verify_unified_application.py --manifest .application/unified-app.v1.json
