@@ -64,25 +64,25 @@
     },
     {
       "repository": "DIND",
-      "pull_request": null,
+      "pull_request": 174,
       "required": true,
       "contribution": "sprite-sheet brief and asset contract"
     },
     {
       "repository": "Noi",
-      "pull_request": null,
+      "pull_request": 113,
       "required": true,
       "contribution": "nearest-neighbour pixel presentation profile"
     },
     {
       "repository": "Builder-UPT",
-      "pull_request": null,
+      "pull_request": 106,
       "required": true,
       "contribution": "reproducible native build plan"
     },
     {
       "repository": "SAM",
-      "pull_request": null,
+      "pull_request": 388,
       "required": true,
       "contribution": "release gate and evidence reconciliation"
     }
