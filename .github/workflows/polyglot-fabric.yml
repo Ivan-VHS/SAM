@@ -36,9 +36,9 @@ jobs:
             exit 1
           }
       - name: Mandatory Reaper source admission
-        uses: Ivan-VHS/Reaper/.github/actions/source-admission@0fe55ee69947854bcec730c30493430d6e89f394
+        uses: Ivan-VHS/Reaper/.github/actions/source-admission@412f6f0f8850588224076d010b1919328b8e53b6
         with:
-          reaper-ref: cb67ecac5cfefe3ac572b04eac7f952b556a73b1
+          reaper-ref: 412f6f0f8850588224076d010b1919328b8e53b6
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Run Fabric parser and dependency-graph self-tests
