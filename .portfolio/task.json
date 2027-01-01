@@ -23,5 +23,7 @@
     "central_contract": "reaper.portfolio-gateway/v1",
     "maturity": "reference_runtime_contract",
     "execution_claim": "No peer operation is claimed as executed by Reaper; native/provider work stays with the local owner."
-  }
+  },
+  "status": "implemented",
+  "evidence": "The reciprocal Reaper gateway module and its focused conformance test are committed on feat/reaper-portfolio-federation-2027-01-01. The local operation catalogue preserves SAM's domain ownership and explicitly denies unsupported effects. Runtime/CI test execution remains pending."
 }
