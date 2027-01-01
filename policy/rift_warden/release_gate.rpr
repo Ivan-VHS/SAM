@@ -23,7 +23,9 @@ export craft rift_release_receipt_valid(receipt) {
          not contains(["pass", "pending", "fail"], receipt[7]) or
          not contains(["pass", "pending", "fail"], receipt[8]) or
          kind(receipt[9]) != "boolean" { yield false }
-    when receipt[9] and not rift_release_ready(receipt) { yield false }
+    when receipt[9] and (receipt[2] != "pass" or receipt[3] != "pass" or
+        receipt[4] != "pass" or receipt[5] != "pass" or receipt[6] != "pass" or
+        receipt[7] != "pass" or receipt[8] != "pass") { yield false }
     yield true
 }
 
