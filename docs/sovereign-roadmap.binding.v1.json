@@ -127,5 +127,11 @@
       ],
       "risk": "high"
     }
-  ]
+  ],
+  "generated_from": {
+    "repository": "Ivan-VHS/Reaper",
+    "path": "sovereign-roadmap.v1.json",
+    "blob_sha": "cb5c60fa3ab946dc2e64e5469577fb77295b810a",
+    "branch": "governance/sovereign-roadmap-2027-01-01"
+  }
 }
