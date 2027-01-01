@@ -77,3 +77,4 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     transition-duration: 0.01ms !important;
   }
 }
+\n/* Locale selector uses the same compact, keyboard-accessible control language as the header. */\n.locale-select{min-width:112px;max-width:156px;height:32px;padding:0 8px;border:1px solid var(--line,#343c44);border-radius:6px;background:#171d22;color:var(--text,#f2f3f4);font:inherit;font-size:11px;outline-offset:2px}.locale-select:focus-visible{outline:2px solid var(--accent,#e4bf45)}html[dir="rtl"] .shell{direction:rtl}html[dir="rtl"] .sidebar{border-right:0;border-left:1px solid var(--line,#343c44)}html[dir="rtl"] .nav{text-align:right}html[dir="rtl"] .main{direction:rtl}\n
