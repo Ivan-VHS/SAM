@@ -1,14 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-all-repositories-zero-na-rollout",
+  "task_id": "2027-01-01-hyr-engine-consolidation",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Translate each portfolio task into guarded GitHub orchestration, policy evaluation, delivery receipts, PR/CI evidence or merge-safety checks; never bypass repository protections or mutate merge state without eligibility proof.",
+  "contribution": "Define an auditable, idempotent cross-repository delivery receipt for the HYR task, recording task IDs, branch heads, artifact digests and actual CI conclusions without bypassing GitHub protections.",
   "deliverables": [
-    "ALL_REPOSITORIES_EXECUTION_STANDARD.md",
-    "SYSTEM_CONTEXT.prompt",
-    ".portfolio/task.json",
-    ".github/workflows/portfolio-task.yml"
+    "docs/engineering/HYR_PORTFOLIO_DELIVERY_RECEIPT_V1.md"
   ],
-  "evidence": "GitHub Contents API write/read verification; the local GitHub Action validates the task record, role-fit contribution and referenced deliverable paths on every pull request and push.",
+  "evidence": "GitHub artifact commit b2f595c7388e74391ecca52da6e19f4a49854b63295a7f367c65f08e65455e7c created docs/engineering/HYR_PORTFOLIO_DELIVERY_RECEIPT_V1.md on the repository default branch; task manifest is updated separately. Local task CI and the global portfolio gate have not yet been observed.",
   "status": "implemented"
 }
