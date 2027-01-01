@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/SAM/blob/main/docs/DAK_ANTHEM_RELEASE_RECEIPT_V1.schema.json",
+  "title": "DAK Anthem Release Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "release_id",
+    "repository",
+    "source_revision",
+    "plan_id",
+    "target",
+    "image",
+    "signature",
+    "sbom",
+    "checks",
+    "decision"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "release_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "repository": {
+      "const": "Ivan-VHS/DAK"
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "architecture",
+        "device_class",
+        "profile_id",
+        "profile_revision"
+      ],
+      "properties": {
+        "architecture": {
+          "enum": [
+            "arm64",
+            "x86_64",
+            "riscv64",
+            "other"
+          ]
+        },
+        "device_class": {
+          "enum": [
+            "smartphone",
+            "tablet",
+            "foldable",
+            "rugged_handheld",
+            "mobile_pc",
+            "other_mobile"
+          ]
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 2
+        },
+        "profile_revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verified",
+        "signer_fingerprint"
+      ],
+      "properties": {
+        "verified": {
+          "type": "boolean"
+        },
+        "signer_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "sbom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boot",
+        "drivers",
+        "security",
+        "accessibility",
+        "suspend_resume",
+        "update_recovery"
+      ],
+      "properties": {
+        "boot": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        },
+        "drivers": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        },
+        "security": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        },
+        "accessibility": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        },
+        "suspend_resume": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        },
+        "update_recovery": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        }
+      }
+    },
+    "decision": {
+      "enum": [
+        "incomplete",
+        "rejected",
+        "candidate",
+        "approved"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "approved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "signature": {
+            "properties": {
+              "verified": {
+                "const": true
+              }
+            }
+          },
+          "checks": {
+            "properties": {
+              "boot": {
+                "const": "pass"
+              },
+              "drivers": {
+                "const": "pass"
+              },
+              "security": {
+                "const": "pass"
+              },
+              "accessibility": {
+                "const": "pass"
+              },
+              "suspend_resume": {
+                "const": "pass"
+              },
+              "update_recovery": {
+                "const": "pass"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
