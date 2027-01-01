@@ -298,4 +298,9 @@ Define the owner, accepted inputs, produced outputs, supported states and explic
 
 ---
 
-> 证据先行，合并有度。
+## Repository motto
+
+- **Русский:** «Надёжное изменение начинается с доказательств и заканчивается проверяемым результатом.»
+- **Українська:** «Надійна зміна починається з доказів і завершується результатом, який можна перевірити.»
+- **English:** “A reliable change starts with evidence and ends with a verifiable result.”
+- **中文：**「可靠的变更始于证据，终于可验证的结果。」
