@@ -1,0 +1,43 @@
+# Reaper native provider for SAM's real C++ merge-gate policy.
+# Build: cmake -S src/cpp -B build/sam-provider
+# Native FFI is opt-in; supply an explicit trusted shared-library path.
+
+export craft provider_open(library_path) {
+    make library := ffi_open(library_path)
+    make abi_check := ffi_bind(library, "sam_reaper_provider_abi_compatible_v1", "u32", "u32")
+    make title_valid := ffi_bind(library, "sam_reaper_title_valid_v1", "i32", "cstr")
+    make path_risk := ffi_bind(library, "sam_reaper_path_risk_v1", "i32", "cstr")
+    make gate_eligible := ffi_bind(library, "sam_reaper_gate_eligible_v1", "i32", "cstr,cstr,cstr,i32,i32,i32,i32,i32,i32,i32")
+    when abi_check(1) != 1 {
+        ffi_close(library)
+        yield ["ERR", "SAM-REAPER-ABI-0001", "SAM provider ABI v1 is unavailable"]
+    }
+    yield ["OK", library, title_valid, path_risk, gate_eligible]
+}
+
+export craft provider_call(provider, operation, arguments) {
+    when kind(arguments) != "list" {
+        yield ["ERR", "SAM-REAPER-ABI-0002", "arguments must be a list"]
+    }
+    when operation == "title.valid" {
+        when size(arguments) != 1 { yield ["ERR", "SAM-REAPER-ABI-0003", "title.valid expects 1 argument"] }
+        yield ["OK", provider[2](arguments[0])]
+    }
+    when operation == "path.risk" {
+        when size(arguments) != 1 { yield ["ERR", "SAM-REAPER-ABI-0004", "path.risk expects 1 argument"] }
+        yield ["OK", provider[3](arguments[0])]
+    }
+    when operation == "merge.eligible" {
+        when size(arguments) != 10 { yield ["ERR", "SAM-REAPER-ABI-0005", "merge.eligible expects 10 arguments"] }
+        yield ["OK", provider[4](
+            arguments[0], arguments[1], arguments[2], arguments[3], arguments[4],
+            arguments[5], arguments[6], arguments[7], arguments[8], arguments[9]
+        )]
+    }
+    yield ["ERR", "SAM-REAPER-ABI-0006", "unknown SAM provider operation"]
+}
+
+export craft provider_close(provider) {
+    ffi_close(provider[1])
+    yield ["OK"]
+}
