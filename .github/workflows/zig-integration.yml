@@ -1,0 +1,44 @@
+name: Zig integration
+
+on:
+  pull_request:
+    paths:
+      - "zig/**"
+      - "src/csharp/**"
+      - "Directory.Build.props"
+      - ".github/workflows/zig-integration.yml"
+  push:
+    branches: [main]
+    paths:
+      - "zig/**"
+      - "src/csharp/**"
+      - "Directory.Build.props"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zig:
+    name: Zig 0.17.1 / format, tests, archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2.2.1
+        with:
+          version: 0.17.1
+      - name: Format
+        working-directory: zig
+        run: zig fmt --check build.zig src/root.zig
+      - name: Unit tests
+        working-directory: zig
+        run: zig build test --summary all
+      - name: Build static library
+        working-directory: zig
+        run: zig build --summary all
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Run C# host against the Zig native library
+        run: dotnet run --project src/csharp/Sam.Policy.csproj

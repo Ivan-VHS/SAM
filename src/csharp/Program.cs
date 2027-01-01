@@ -14,6 +14,11 @@ var permissions = new RepositoryPermissionPolicy(true, true, new[] { "squash", "
 if (!permissions.ForcePushEnabled || !MergeQueueGate.CanUseRepositoryPermissions(permissions, "squash"))
     throw new InvalidOperationException("repository permissions do not match the SAM policy");
 
+if (!ZigQueueGuard.TryReserve(128u, 32u, 16u, out uint queueRemaining) || queueRemaining != 80u)
+    throw new InvalidOperationException("Zig queue reservation interop returned an invalid remaining capacity.");
+if (ZigQueueGuard.TryReserve(8u, 9u, 0u, out _))
+    throw new InvalidOperationException("Zig queue guard accepted corrupt queue state.");
+
 Console.WriteLine("SAM_CSHARP_CONTRACT:PASS");
 
 
