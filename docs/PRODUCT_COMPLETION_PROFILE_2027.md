@@ -1,5 +1,7 @@
 # SAM — Product Completion Profile (2027)
 
+
+> **Portfolio baseline:** [Free Toolchain and Product Quality Standard — 2027](https://github.com/Ivan-VHS/Reaper/blob/docs/free-toolchain-standard-2027/docs/FREE_TOOLCHAIN_AND_PRODUCT_QUALITY_2027.md). The shared contract owns default free toolchains, release evidence and common security gates; this profile defines the product-specific implementation.
 **Product boundary:** Local policy-first control plane for guarded GitHub pull-request auto-merge. Reaper remains the canonical readable policy owner; SAM owns eligibility, queue planning, idempotent actuation, audit receipts and remote-state reconciliation.
 
 ## Primary toolchain
