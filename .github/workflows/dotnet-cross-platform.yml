@@ -1,0 +1,46 @@
+name: .NET 10 cross-platform contract verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Ecosystem.Contracts/**"
+      - "Ecosystem.Contracts.SmokeTests/**"
+      - "Directory.Build.props"
+      - ".github/workflows/dotnet-cross-platform.yml"
+  pull_request:
+    paths:
+      - "Ecosystem.Contracts/**"
+      - "Ecosystem.Contracts.SmokeTests/**"
+      - "Directory.Build.props"
+      - ".github/workflows/dotnet-cross-platform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-dotnet-cross-platform-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: .NET 10 contracts / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore contract projects
+        run: dotnet restore Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj
+      - name: Build library and ABI smoke-test host
+        run: dotnet build Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release --no-restore
+      - name: Execute contract, JSON and native-layout smoke tests
+        run: dotnet run --project Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release --no-build
