@@ -1,0 +1,54 @@
+{
+  "schema": "ivan-vhs.reaper-participant.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/SAM",
+  "repository_id": "sam",
+  "coordinator": "Ivan-VHS/Reaper",
+  "coordinator_entrypoint": "reaper/portfolio_gateway.rpr",
+  "portfolio_registry": "ecosystem/portfolio.v1.json",
+  "protocol": "ivan-vhs.reaper-peer.v1",
+  "adapter_entrypoint": "integrations/reaper/adapter.rpr",
+  "conformance_entrypoint": "integrations/reaper/tests/adapter_conformance.rpr",
+  "role": "Repository fleet policy, pull-request gates, merge queues and GitHub reconciliation",
+  "domain_authority": "This repository remains the authoritative owner of its domain implementation and data.",
+  "state": "contract-only",
+  "discovery_mode": "metadata-only",
+  "execution_enabled": false,
+  "default_effects": "deny",
+  "capabilities": [
+    {
+      "operation": "github.fleet.audit",
+      "summary": "Audit repository inventory, branch rules and delivery evidence.",
+      "provider": "sam-host",
+      "required_effects": [
+        "github.read"
+      ]
+    },
+    {
+      "operation": "github.pull_request.evaluate",
+      "summary": "Evaluate exact-head reviews, checks and merge policy.",
+      "provider": "sam-host",
+      "required_effects": [
+        "github.read"
+      ]
+    },
+    {
+      "operation": "github.merge.plan",
+      "summary": "Create a deterministic merge-queue plan without mutation.",
+      "provider": "sam-host",
+      "required_effects": [
+        "github.read"
+      ]
+    },
+    {
+      "operation": "github.merge.request",
+      "summary": "Request eligible GitHub auto-merge and reconcile remote state.",
+      "provider": "sam-host",
+      "required_effects": [
+        "github.read",
+        "github.write",
+        "operator.approval"
+      ]
+    }
+  ]
+}
