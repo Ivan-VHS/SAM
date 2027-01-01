@@ -183,8 +183,7 @@
         "reaper",
         "builder-upt",
         "sam",
-        "dak",
-        "hopeyourise"
+        "dak"
       ],
       "target": "A connected development lifecycle from Reaper-authored automation, through manifest-driven build planning, to policy-gated repository delivery and Mora-hosted applications.",
       "ownership_rule": "Builder-UPT plans and executes explicitly confirmed local builds; SAM evaluates repository/PR evidence and requests GitHub auto-merge only; DAK owns OS launch/runtime policy; Reaper owns language semantics. These roles are complementary, not interchangeable.",
