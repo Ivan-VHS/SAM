@@ -25,7 +25,7 @@ endif()
 # existing SAM policy types and delegates all decisions to sam::policy.
 add_library(sam_reaper_provider SHARED ReaperProvider.cpp ReaperProvider.hpp)
 target_link_libraries(sam_reaper_provider PRIVATE sam_policy)
-target_include_directories(sam_reaper_provider PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(sam_reaper_provider PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../sdk/reaper/include)
 target_compile_definitions(sam_reaper_provider PRIVATE SAM_REAPER_PROVIDER_BUILD=1)
 if(MSVC)
     target_compile_options(sam_reaper_provider PRIVATE /W4 /WX /permissive-)
