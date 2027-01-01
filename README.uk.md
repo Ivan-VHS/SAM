@@ -1,17 +1,10 @@
 <!-- SAM README · Українська · top-tier repository identity v1 -->
+<!-- SAM / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%" />
-<img src="src/ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
-
-# SAM — центр керування доставленням GitHub
-
-**Площина керування з пріоритетом політик для доказів Pull Request, черг злиття та контрольованого auto-merge.**
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-<img src="https://img.shields.io/badge/Workflow-PR%20delivery-171717?style=for-the-badge" alt="Pull request delivery" />
-<img src="https://img.shields.io/badge/Policy-Fail--closed-d4af37?style=for-the-badge" alt="Fail-closed policy" />
-<img src="https://img.shields.io/badge/Interface-CLI%20%2B%20Control%20Center-171717?style=for-the-badge" alt="CLI and Control Center" />
+<img src="docs/brand/readme-cover-2027.svg" alt="SAM editorial identity cover" width="100%" />
+<h1>SAM — центр керування доставленням GitHub</h1>
+<p><strong>Площина керування з пріоритетом політик для доказів Pull Request, черг злиття та контрольованого auto-merge.</strong></p>
+<p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
 ## Огляд
@@ -74,3 +67,11 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 ---
 
 <sub>Maintained by [Ivan-VHS](https://github.com/Ivan-VHS). Repository protection and required evidence remain authoritative.</sub>
+
+## Візуальна айдентика та докази
+
+Обкладинка — бренд-матеріал, а не скриншот Control Center. Діаграми процесів пояснюють логіку політик і не доводять, що конкретну дію GitHub було завершено. Справжній знімок продукту має походити з конкретної збірки й не розкривати облікові дані, приватні дані репозиторію або активні токени доступу. Твердження про доставку підтверджуються узгодженим станом GitHub, head SHA pull request і обов’язковими перевірками.
+
+---
+
+> 证据先行，合并有度。
