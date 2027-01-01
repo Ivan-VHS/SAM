@@ -1,0 +1,81 @@
+{
+  "schema": "reaper.native-migration-target.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "project_role": "github-delivery-control-plane",
+  "migration_status": "contract-added",
+  "completion_claim": false,
+  "target": {
+    "application_and_tooling_language": "Reaper",
+    "source_extension": ".rpr",
+    "native_language": "C17",
+    "native_build_system": "CMake",
+    "execution_requirement": "Reaper-native runtime; Python must not be needed to launch or execute production workflows",
+    "native_boundary": "Versioned Reaper FFI/DABI host contracts with bounded buffers, explicit ownership, stable errors and capability-gated side effects",
+    "python_policy": "transitional differential-test oracle only; remove after behavior parity and CI evidence"
+  },
+  "reaper_owned_areas": [
+    "evidence-evaluation",
+    "merge-queue-planning",
+    "decision-receipts",
+    "remote-reconciliation",
+    "cli-control-center"
+  ],
+  "c17_native_areas": [
+    "github-transport",
+    "sha256",
+    "durable-receipts",
+    "bounded-process-adapter"
+  ],
+  "audited_paths": [
+    "sam.py",
+    "sam_app.py",
+    "src/",
+    "tools/",
+    "reaper/"
+  ],
+  "required_gates": [
+    "All native targets use strict C17: C_STANDARD=17, C_STANDARD_REQUIRED=ON, C_EXTENSIONS=OFF",
+    "All native targets are composed and tested through CMake",
+    "Every production workflow has a Reaper .rpr entrypoint",
+    "No production CLI, GUI, service, package, build or release path imports or launches Python",
+    "Every Reaper-to-native call validates ABI version, pointer/length pairs, overflow, ownership and capability grants",
+    "Every migrated behavior has positive, negative, boundary and failure-path conformance tests",
+    "Python differential checks are test-only and are removed after parity is proven",
+    "Release CI records the Reaper runtime/compiler version, native toolchain, target triple and test evidence"
+  ],
+  "migration_phases": [
+    {
+      "id": "M0",
+      "name": "inventory-and-contract-freeze",
+      "status": "pending"
+    },
+    {
+      "id": "M1",
+      "name": "Reaper-application-and-tooling-port",
+      "status": "pending"
+    },
+    {
+      "id": "M2",
+      "name": "C17-CMake-native-substrate",
+      "status": "pending"
+    },
+    {
+      "id": "M3",
+      "name": "native-execution-and-parity",
+      "status": "pending"
+    },
+    {
+      "id": "M4",
+      "name": "remove-transitional-Python",
+      "status": "pending"
+    }
+  ],
+  "evidence": {
+    "document": "REAPER_NATIVE_MIGRATION.md",
+    "implementation_commit": null,
+    "native_build_run": null,
+    "runtime_parity_run": null,
+    "python_exit_run": null
+  }
+}
