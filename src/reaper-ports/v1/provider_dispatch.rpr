@@ -1,0 +1,34 @@
+# Reaper operation router over the repository's existing domain functions.
+# The adapter is executable policy dispatch; it does not itself perform host side effects.
+import "delivery_gate.rpr" as gate
+
+export make PROVIDER_ID := "sam.local"
+export make PROVIDER_RESULT_SCHEMA := "reaper.provider-result.v1"
+export make PROVIDER_ADAPTER_STATE := "partial"
+
+export craft provider_dispatch(operation, arguments) {
+    when kind(operation) != "text" or size(operation) == 0 or kind(arguments) != "list" {
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, "invalid", "error", "invalid-request"]
+    }
+    when operation == "delivery.pull_request_eligible" {
+        when size(arguments) != 7 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", gate["pull_request_eligible"](arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5], arguments[6])]
+    }
+    when operation == "delivery.auto_merge_allowed" {
+        when size(arguments) != 4 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", gate["auto_merge_request_allowed"](arguments[0], arguments[1], arguments[2], arguments[3])]
+    }
+    when operation == "delivery.queue_transition" {
+        when size(arguments) != 2 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", gate["queue_transition_allowed"](arguments[0], arguments[1])]
+    }
+    when operation == "delivery.merge_receipt_valid" {
+        when size(arguments) != 4 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", gate["merge_receipt_valid"](arguments[0], arguments[1], arguments[2], arguments[3])]
+    }
+    when operation == "delivery.secret_safe" {
+        when size(arguments) != 2 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", gate["secret_safe_for_log"](arguments[0], arguments[1])]
+    }
+    yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "unknown-operation"]
+}
