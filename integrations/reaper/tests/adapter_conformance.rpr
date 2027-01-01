@@ -1,0 +1,12 @@
+# Reaper peer adapter conformance — SAM
+# Run with: reaper integrations/reaper/tests/adapter_conformance.rpr
+
+import integrations.reaper.adapter
+
+assert(integrations.reaper.adapter["PEER_ID"] == "sam", "peer identity must be exact")
+assert(integrations.reaper.adapter["PEER_REPOSITORY"] == "Ivan-VHS/SAM", "repository identity must be exact")
+assert(integrations.reaper.adapter["PEER_PROTOCOL"] == "ivan-vhs.reaper-peer.v1", "protocol version must match Reaper")
+assert(integrations.reaper.adapter["PEER_EXECUTION_ENABLED"] == false, "unqualified peer execution must remain disabled")
+assert(size(integrations.reaper.adapter["peer_capabilities"]()) == 4, "capability list must be complete")
+assert(integrations.reaper.adapter["peer_admission"]("unknown.operation", [])[0] == "rejected", "unknown operations must fail closed")
+emit "REAPER_PEER_TEST_SAM_V1:PASS"

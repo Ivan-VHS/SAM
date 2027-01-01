@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-reaper-unified-portfolio-entry",
+  "repository": "Ivan-VHS/SAM",
+  "contribution": "Add a Reaper v1 peer endpoint for repository fleet policy, pull-request gates, merge queues and github reconciliation; publish the local capability contract, deny-by-default admission logic and repository-local conformance fixture while preserving SAM as the authoritative domain implementation.",
+  "deliverables": [
+    "integrations/reaper/participant.v1.json",
+    "integrations/reaper/adapter.rpr",
+    "integrations/reaper/tests/adapter_conformance.rpr",
+    ".portfolio/task.json"
+  ],
+  "evidence": "The Reaper peer contract, local adapter endpoint and conformance fixture are present on feat/reaper-unified-portfolio-entry-2027-01-01. Runtime/provider invocation remains disabled (contract-only) until the actual SAM implementation is bound, owner-repository tests pass, and a reconciled execution receipt is produced. This task record does not claim runtime test execution.",
+  "status": "implemented"
+}
