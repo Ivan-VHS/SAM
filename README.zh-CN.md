@@ -1,17 +1,10 @@
 <!-- SAM README · 简体中文 · top-tier repository identity v1 -->
+<!-- SAM / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%" />
-<img src="src/ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
-
-# SAM — GitHub 交付控制中心
-
-**以策略为先的控制平面，用于 Pull Request 证据、合并队列与受控自动合并。**
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-<img src="https://img.shields.io/badge/Workflow-PR%20delivery-171717?style=for-the-badge" alt="Pull request delivery" />
-<img src="https://img.shields.io/badge/Policy-Fail--closed-d4af37?style=for-the-badge" alt="Fail-closed policy" />
-<img src="https://img.shields.io/badge/Interface-CLI%20%2B%20Control%20Center-171717?style=for-the-badge" alt="CLI and Control Center" />
+<img src="docs/brand/readme-cover-2027.svg" alt="SAM editorial identity cover" width="100%" />
+<h1>SAM — GitHub 交付控制中心</h1>
+<p><strong>以策略为先的控制平面，用于 Pull Request 证据、合并队列与受控自动合并。</strong></p>
+<p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
 ## 项目概览
@@ -74,3 +67,11 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 ---
 
 <sub>Maintained by [Ivan-VHS](https://github.com/Ivan-VHS). Repository protection and required evidence remain authoritative.</sub>
+
+## 视觉识别与证据
+
+封面是品牌素材，并非 Control Center 截图。流程图用于说明策略流程，不能证明某项 GitHub 操作已经完成。真实产品截图必须来自明确的构建版本，且不得泄露凭据、私有仓库数据或有效访问令牌。交付状态必须以已核对的 GitHub 远端状态、拉取请求 head SHA 和必需检查为依据。
+
+---
+
+> 证据先行，合并有度。
