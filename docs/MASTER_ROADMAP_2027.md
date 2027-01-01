@@ -94,3 +94,43 @@ These are source-derived candidate commands. Exact target and current test names
 ## 10. Maintenance
 
 Every decision records snapshot, policy version, exact SHA, action and reconciled host outcome. An accepted auto-merge request is not reported as a merge until GitHub says merged. No force-push, immediate merge, branch-protection bypass, direct main write or secret-bearing receipt.
+
+## 11. Complete legacy planning-source inventory
+
+The following source paths were present in this repository tree when this master was rebuilt. Their requirements, decisions, lists, acceptance constraints and historical context are integrated in the master sections above. The files remain available as subordinate technical sources and provenance; their original status words are not implementation evidence. When a source changes, reconcile both the affected master requirement and this inventory.
+
+- docs/ARCHITECTURE.md
+- docs/CAPABILITY_FORGE_6448.md
+- docs/EVOLUTION_ATLAS_2026-12-13.md
+- docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md
+- docs/OMNI_REPO_TASK_DISPATCH.md
+- docs/POLYGLOT_ARCHITECTURE.md
+- docs/POLYGLOT_FABRIC.md
+- docs/PROJECT_ATLAS.md
+- docs/REAPER_FIRST_ARCHITECTURE_V1.md
+- docs/RELEASE_TRUST.md
+- docs/RELEASE_TRUST_2.md
+- docs/REORG_PLAN.md
+- docs/REPOSITORY_REORGANIZATION_PLAN.md
+- docs/REPOSITORY_TREE_IMPLEMENTATION_GUIDE_RU.md
+- docs/UNIFIED_PORTFOLIO_CAPABILITY_FABRIC.md
+- docs/VISUAL_HELP_ATLAS.md
+- docs/architecture/CORE_FUNCTION_ARCHITECTURE.md
+- docs/architecture/PORTFOLIO_FUNCTION_COMPRESSION_INDEX.md
+- docs/audits/100-200-point-plan-audit-2026-12-25.md
+- docs/design-system/VISUAL_QUALITY_STANDARD_V2.md
+- docs/design-system/ivan-vhs-project-profile.v1.json
+- docs/engineering/CHANGE_PLAN_IMPLEMENTATION_V1.md
+- docs/engineering/HYR_RUNTIME_V2_RELEASE_GATE.md
+- docs/governance/PORTFOLIO_REPOSITORY_REGISTER.v1.json
+- docs/governance/REPOSITORY_RECORDS_AND_ACCOUNTING.md
+- docs/handbook/ARCHITECTURE_MAP.md
+- docs/handbook/QUALITY_AND_COMPLETION.md
+- docs/nextgen-rollout-2026-12-19/nextgen/CROSS_REPOSITORY_CONTRACTS.md
+- docs/nextgen-rollout-2026-12-19/nextgen/ROADMAP.md
+- docs/nextgen-rollout-2026-12-19/tests/test_ecosystem_contracts.rpr
+- docs/nextgen-rollout-2026-12-19/tools/verify_ecosystem_contracts.rpr
+- docs/project-atlas/atlas.json
+- docs/standards/ENGINEERING_AND_RELEASE_200.md
+- docs/uiux/SAM_CONSOLE_VISUAL_CONTRACT_2027.md
+- docs/visual-atlas/IDENTITY.md
