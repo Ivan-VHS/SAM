@@ -1,0 +1,69 @@
+# SAM — Reaper-owned merge eligibility and guarded request contract.
+export make MERGE_EVIDENCE_SCHEMA := "sam.merge-evidence.v1"
+export make MERGE_PLAN_SCHEMA := "sam.merge-plan.v1"
+export make MAX_PLAN_SIZE := 50
+
+export craft merge_evidence(pr_id, head_sha, base_sha, review_approved, checks_current, branch_protected, conflicts, source_is_trusted) {
+    when kind(pr_id) != "number" or pr_id < 1 or pr_id % 1 != 0 {
+        yield [false, [], "pull-request-id-invalid"]
+    }
+    when kind(head_sha) != "text" or size(head_sha) < 40 or
+         kind(base_sha) != "text" or size(base_sha) < 40 {
+        yield [false, [], "commit-identity-invalid"]
+    }
+    each value in [review_approved, checks_current, branch_protected, conflicts, source_is_trusted] {
+        when value != true and value != false { yield [false, [], "evidence-flag-invalid"] }
+    }
+    when review_approved != true { yield [false, [], "required-review-missing"] }
+    when checks_current != true { yield [false, [], "required-checks-stale-or-failing"] }
+    when branch_protected != true { yield [false, [], "branch-protection-not-confirmed"] }
+    when conflicts == true { yield [false, [], "merge-conflicts-present"] }
+    when source_is_trusted != true { yield [false, [], "source-not-admitted"] }
+    yield [true, [
+        MERGE_EVIDENCE_SCHEMA, pr_id, head_sha, base_sha,
+        true, true, true, false, true
+    ], "eligible"]
+}
+
+export craft merge_plan(entries, current_sha) {
+    when kind(entries) != "list" or size(entries) < 1 or size(entries) > MAX_PLAN_SIZE {
+        yield [false, [], "merge-plan-size"]
+    }
+    when kind(current_sha) != "text" or size(current_sha) < 40 {
+        yield [false, [], "base-sha-invalid"]
+    }
+    vary seen := []
+    vary normalized := []
+    each entry in entries {
+        when kind(entry) != "list" or size(entry) != 9 or entry[0] != MERGE_EVIDENCE_SCHEMA {
+            yield [false, [], "merge-evidence-invalid"]
+        }
+        when entry[3] != current_sha { yield [false, [], "base-branch-moved"] }
+        when contains(seen, entry[1]) { yield [false, [], "duplicate-pull-request"] }
+        change seen := push(seen, entry[1])
+        change normalized := push(normalized, entry)
+    }
+    yield [true, [MERGE_PLAN_SCHEMA, current_sha, normalized, "ordered-reviewable-plan"], "ok"]
+}
+
+export craft auto_merge_request(plan, selected_pr, approval, current_head_sha, current_base_sha) {
+    when kind(plan) != "list" or size(plan) != 4 or plan[0] != MERGE_PLAN_SCHEMA {
+        yield [false, [], "merge-plan-invalid"]
+    }
+    when approval != true { yield [false, [], "explicit-approval-required"] }
+    when current_base_sha != plan[1] { yield [false, [], "base-branch-changed"] }
+    vary match := []
+    each entry in plan[2] {
+        when entry[1] == selected_pr { change match := entry }
+    }
+    when size(match) == 0 { yield [false, [], "pull-request-not-in-plan"] }
+    when match[2] != current_head_sha { yield [false, [], "pull-request-head-changed"] }
+    yield [true, [
+        "reaper.web.host-action.v1",
+        "sam.merge.request",
+        "github.pull_request.auto_merge",
+        true,
+        match[1], match[2], match[3],
+        "reconcile-remote-state-after-request"
+    ], "ready-for-guarded-actuator"]
+}
