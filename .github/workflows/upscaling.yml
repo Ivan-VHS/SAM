@@ -32,3 +32,5 @@ jobs:
         run: python -m py_compile tools/upscale_assets.py
       - name: Run in-memory resampler tests
         run: python tools/upscale_assets.py --self-test
+      - name: Run file, profile and safety regression tests
+        run: python -m unittest discover -s tools -p 'test_upscale_assets.py' -v
