@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ivan-vhs.dev/ivhs.system-core.v1.schema.json",
+  "title": "Ivan-VHS System Core v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "repository",
+    "product",
+    "domain",
+    "runtime",
+    "architecture",
+    "invariants",
+    "boundaries",
+    "migration",
+    "verification"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ivhs.system-core.v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.0\\.0$"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^Ivan-VHS/[A-Za-z0-9._-]+$"
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runtime": {
+      "type": "string",
+      "minLength": 1
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entrypoint",
+        "modules",
+        "lifecycle"
+      ],
+      "properties": {
+        "entrypoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modules": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "maturity",
+              "sources",
+              "tests",
+              "depends",
+              "owns"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "maturity": {
+                "enum": [
+                  "implemented",
+                  "partial",
+                  "specified",
+                  "planned"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "tests": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "depends": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "uniqueItems": true
+              },
+              "owns": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "lifecycle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "initial",
+            "states",
+            "transitions",
+            "readiness_rule"
+          ],
+          "properties": {
+            "initial": {
+              "type": "string"
+            },
+            "states": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "transitions": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "readiness_rule": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string",
+        "minLength": 12
+      },
+      "uniqueItems": true
+    },
+    "boundaries": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 12
+      },
+      "uniqueItems": true
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supersedes",
+        "policy"
+      ],
+      "properties": {
+        "supersedes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "policy": {
+          "type": "string",
+          "minLength": 20
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "validator",
+        "command",
+        "ci_status"
+      ],
+      "properties": {
+        "validator": {
+          "const": "tools/validate_system_core.py"
+        },
+        "command": {
+          "const": "python tools/validate_system_core.py"
+        },
+        "ci_status": {
+          "enum": [
+            "pending",
+            "passing",
+            "failing"
+          ]
+        }
+      }
+    }
+  }
+}
