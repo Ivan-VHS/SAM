@@ -1,29 +1,41 @@
-# Reaper-first repository adoption profile.
-# This executable contract records canonical source ownership and migration gates.
+# Reaper-only repository adoption profile.
+# Reaper owns every implementation, runtime, tool and test.
+# Platform ABIs are contracts only; no foreign implementation is retained.
 
 export craft repository_profile_v1() {
     yield {
-        "schema": "ivan-vhs.reaper-first-repository.v1",
+        "schema": "ivan-vhs.reaper-only-repository.v1",
         "repository": "Ivan-VHS/SAM",
-        "product_role": "merge eligibility, evidence policy, queue planning, audit receipts, reconciliation and GitHub action admission",
+        "product_role": "merge eligibility, evidence policy, dependency/queue planning, audit receipts, reconciliation and authenticated GitHub action admission",
         "canonical_language": "Reaper",
         "canonical_source_extension": ".rpr",
         "application_logic_owner": "Reaper",
+        "domain_policy_owner": "Reaper",
+        "runtime_owner": "Reaper",
+        "compiler_and_codegen_owner": "Reaper",
         "workflow_and_tooling_owner": "Reaper",
-        "runtime_target": "Reaper-native runtime; compatibility host retirement is gated by native parity",
-        "python_policy": "NOT_ALLOWED_IN_TARGET_PRODUCTION_PATHS",
-        "legacy_migration_policy": "MIGRATE_BEHAVIOR_FIRST; KEEP_OLD_PATHS_UNTIL_PARITY",
+        "tests_and_conformance_owner": "Reaper",
+        "build_package_install_release_owner": "Reaper",
+        "python_policy": "FORBIDDEN_IN_ALL_TARGET_PATHS",
+        "c_cpp_policy": "FORBIDDEN_IN_ALL_TARGET_PATHS",
+        "foreign_language_policy": "FORBIDDEN_AS_IMPLEMENTATION_OR_TOOLING",
+        "cmake_policy": "FORBIDDEN_AS_BUILD_TEST_PACKAGE_OR_RELEASE_SYSTEM",
+        "native_codegen_policy": "REAPER_DIRECT_MACHINE_CODE_AND_BINARY_FORMAT_EMISSION",
+        "platform_boundary_policy": "BINARY_ABI_ISA_AND_PROTOCOL_CONTRACTS_ONLY; ALL_ADAPTERS_IN_REAPER",
+        "bootstrap_policy": "SIGNED_REAPER_STAGE0; NO_FOREIGN_SOURCE_TOOLCHAIN",
         "migration_status": "IN_PROGRESS",
-        "reaper_surfaces": ["reaper/**/*.rpr", "cmd/mq-orchestrator/*.rpr", "dashboard/*.rpr"],
-        "native_boundaries": ["C#/.NET contract and host adapters", "Control Center presentation and authenticated GitHub transport"],
+        "legacy_implementation_inventory": ["C#/.NET host and business-rule implementations","foreign-language GitHub transport and orchestration helpers","desktop/control-center application logic implemented outside Reaper"],
+        "reaper_surfaces": ["reaper/**/*.rpr", "automation/reaper/", "tests/**/*.rpr", "tools/**/*.rpr"],
+        "allowed_platform_contracts": ["GitHub REST/GraphQL and webhook wire contracts over HTTPS","OAuth/OIDC token and authentication protocol interfaces","OS process, clock, filesystem and cryptographic ABI"],
         "acceptance_gates": [
-            "All first-party application and domain logic has a canonical Reaper source module.",
-            "Every retained native component has a versioned ABI and a Reaper adapter.",
-            "Shared golden fixtures prove Reaper-to-native observable behavior parity.",
-            "Production build, install, runtime and release paths do not require Python.",
-            "Tests, generators, validators and repository automation execute as Reaper tools.",
-            "A clean host completes the required Reaper-native bootstrap without Python.",
-            "Legacy implementations are removed only after migration evidence passes."
+            "Every product and domain behavior is implemented in canonical Reaper modules.",
+            "No C, C++, Python, C#, Rust, Zig, JavaScript or other foreign-language implementation remains in the target paths.",
+            "Every retained external boundary is a documented binary or protocol contract with a Reaper-authored adapter.",
+            "No foreign runtime, interpreter, compiler, assembler, linker or CMake build dependency is needed.",
+            "Shared golden fixtures prove behavior parity for each migrated capability.",
+            "Reaper-native build, test, package, install, rollback and release tooling runs without foreign toolchains.",
+            "A clean host bootstraps from a signed Reaper stage-0 artifact and rebuilds deterministically.",
+            "Legacy source is retired only after positive, negative, boundary, recovery and failure-path evidence passes."
         ]
     }
 }
