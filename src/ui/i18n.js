@@ -25,8 +25,8 @@
         if (!id) return;
         const translated = get(id);
         if (translated && translated !== trimmed) {
-          const leading = original.match(/^\\s*/)?.[0] || "";
-          const trailing = original.match(/\\s*$/)?.[0] || "";
+          const leading = original.match(/^\s*/)?.[0] || "";
+          const trailing = original.match(/\s*$/)?.[0] || "";
           target.nodeValue = leading + translated + trailing;
         } else {
           target.nodeValue = original;
