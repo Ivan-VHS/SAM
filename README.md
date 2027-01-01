@@ -61,3 +61,7 @@ SAM does not bypass branch protection, required reviews or status checks. An acc
 ## Maintainer
 
 [ Ivan-VHS ](https://github.com/Ivan-VHS) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
+
+## Visual asset upscaling
+
+This repository includes the optional [VHS Upscale Fabric workflow](upscaling/README.md) for bounded, offline image enlargement. Install its isolated dependency with `python -m pip install -r tools/requirements-upscale.txt`, then run `python tools/upscale_assets.py path/to/image.png --scale 2`. The repository profile and its schema are in `upscaling/`; original source assets are never overwritten.
