@@ -56,3 +56,45 @@ extern "C" std::int32_t sam_reaper_gate_eligible_v1(
 
     return sam::policy::evaluate_can_queue(request).allowed ? 1 : 0;
 }
+
+
+#include "reaper/provider_sdk_v1.h"
+
+static ReaperTypedStatus sam_title_valid_handler(
+    void *, const ReaperTypedValue *arguments, std::size_t count, ReaperTypedValue *result
+) {
+    if (arguments == nullptr || result == nullptr || count != 1U ||
+        arguments[0].kind != REAPER_TYPED_UTF8 || arguments[0].as.text.data == nullptr ||
+        arguments[0].as.text.length > 2048U)
+        return REAPER_TYPED_INVALID_ARGUMENT;
+    const std::string title(arguments[0].as.text.data, arguments[0].as.text.length);
+    result->kind = REAPER_TYPED_I64;
+    result->flags = 0U;
+    result->as.i64 = sam_reaper_title_valid_v1(title.c_str());
+    return REAPER_TYPED_OK;
+}
+
+extern "C" std::int32_t reaper_provider_register_v1(const ReaperProviderHostV1 *host) {
+    static const ReaperTypedArgumentSpec args[] = {
+        {.kind = REAPER_TYPED_UTF8, .max_length = 2048U}
+    };
+    static const ReaperTypedOperationSpec operation = {
+        .domain = "merge", .name = "title_valid",
+        .abi_major = 1U, .abi_minor = 0U, .required_capabilities = 0U,
+        .arguments = args, .argument_count = 1U,
+        .result = {.kind = REAPER_TYPED_I64},
+        .handler = sam_title_valid_handler, .context = nullptr
+    };
+    static const ReaperProviderExportV1 provider_export = {
+        .struct_size = static_cast<std::uint32_t>(sizeof(ReaperProviderExportV1)),
+        .contract_suffix = "merge.title_valid",
+        .domain = "merge", .name = "title_valid",
+        .abi_major = 1U, .abi_minor = 0U, .effects = 0U,
+        .operation = &operation
+    };
+    if (host == nullptr || host->struct_size < sizeof(*host) ||
+        host->abi_version != REAPER_PROVIDER_SDK_ABI_VERSION ||
+        host->identity == nullptr || host->register_export == nullptr)
+        return REAPER_PROVIDER_SDK_ABI_MISMATCH;
+    return host->register_export(host->context, &provider_export);
+}
