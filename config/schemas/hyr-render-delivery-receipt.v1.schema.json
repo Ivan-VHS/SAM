@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hyr.render-delivery-receipt.v1",
+  "title": "HYR Render Delivery Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "source_revision",
+    "backend_evidence",
+    "test_results",
+    "artifacts",
+    "gate"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hyr.render-delivery-receipt.v1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 7
+    },
+    "backend_evidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_results": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status",
+          "command"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "pending",
+              "not-run"
+            ]
+          },
+          "command": {
+            "type": "string"
+          },
+          "log_digest": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewed_source_revision",
+        "hardware_qualification_required"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "blocked",
+            "review",
+            "approved"
+          ]
+        },
+        "reviewed_source_revision": {
+          "type": "string",
+          "minLength": 7
+        },
+        "hardware_qualification_required": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
