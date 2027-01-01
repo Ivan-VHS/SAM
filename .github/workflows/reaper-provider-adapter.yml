@@ -1,0 +1,48 @@
+name: Reaper local provider adapter
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/reaper/**"
+      - "src/integrations/reaper/**"
+      - ".github/workflows/reaper-provider-adapter.yml"
+  push:
+    branches: ["feat/reaper-provider-fabric-2027-01-01"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider-adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out provider repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up the Reaper reference host
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check out the matching Reaper runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: feat/reaper-provider-fabric-2027-01-01
+          path: .reaper-runtime
+          persist-credentials: false
+      - name: Install Reaper reference host for tests
+        run: python -m pip install --editable ./.reaper-runtime
+      - name: Parse and type-check provider adapter
+        run: python -m src.reaper --check src/reaper/provider_adapter_v1.rpr
+      - name: Parse and type-check provider adapter tests
+        run: python -m src.reaper --check src/reaper/provider_adapter_v1_tests.rpr
+      - name: Execute provider adapter tests in the Reaper reference host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m src.reaper src/reaper/provider_adapter_v1_tests.rpr | tee "$RUNNER_TEMP/provider-adapter.log"
+          grep -Fxq "SAM Reaper provider adapter tests: PASS" "$RUNNER_TEMP/provider-adapter.log"
