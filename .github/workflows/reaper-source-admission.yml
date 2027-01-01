@@ -41,6 +41,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Admit every registered source through Reaper
-        uses: Ivan-VHS/Reaper/.github/actions/source-admission@feature/required-source-admission-v1
+        uses: Ivan-VHS/Reaper/.github/actions/source-admission@0fe55ee69947854bcec730c30493430d6e89f394
         with:
-          reaper-ref: feature/required-source-admission-v1
+          reaper-ref: cb67ecac5cfefe3ac572b04eac7f952b556a73b1
