@@ -1,0 +1,58 @@
+name: Portfolio task participation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  required-portfolio-contribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate this repository's task record and deliverables
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          path = Path(".portfolio/task.json")
+          if not path.is_file():
+              sys.exit("PORTFOLIO GATE FAILED: .portfolio/task.json is required for every task.")
+          try:
+              record = json.loads(path.read_text(encoding="utf-8"))
+          except (OSError, json.JSONDecodeError) as exc:
+              sys.exit(f"PORTFOLIO GATE FAILED: invalid task record: {exc}")
+
+          required = ("schema_version", "task_id", "repository", "contribution", "deliverables", "evidence", "status")
+          missing = [key for key in required if key not in record]
+          if missing:
+              sys.exit("PORTFOLIO GATE FAILED: missing fields: " + ", ".join(missing))
+          current_repo = os.environ.get("GITHUB_REPOSITORY", "")
+          if record["repository"] != current_repo:
+              sys.exit(f"PORTFOLIO GATE FAILED: expected repository {current_repo!r}.")
+          if not isinstance(record["task_id"], str) or len(record["task_id"].strip()) < 8:
+              sys.exit("PORTFOLIO GATE FAILED: task_id must be a stable identifier.")
+          contribution = record["contribution"]
+          if not isinstance(contribution, str) or len(contribution.strip()) < 32:
+              sys.exit("PORTFOLIO GATE FAILED: add a substantive repository-specific contribution.")
+          if record["status"] not in {"implemented", "verified"}:
+              sys.exit("PORTFOLIO GATE FAILED: task status must be implemented or verified.")
+          forbidden = ("n/a", "not applicable", "неприменимо", "не применимо", "skip", "skipped", "no change", "reviewed only")
+          values = [contribution, str(record["evidence"])] + [str(x) for x in record["deliverables"]]
+          if any(token in value.casefold() for value in values for token in forbidden):
+              sys.exit("PORTFOLIO GATE FAILED: omission markers are forbidden.")
+          if not isinstance(record["deliverables"], list) or not record["deliverables"]:
+              sys.exit("PORTFOLIO GATE FAILED: at least one deliverable path is required.")
+          for item in record["deliverables"]:
+              target = Path(item)
+              if target.is_absolute() or ".." in target.parts or not target.is_file():
+                  sys.exit(f"PORTFOLIO GATE FAILED: deliverable does not exist: {item!r}")
+          if not isinstance(record["evidence"], str) or len(record["evidence"].strip()) < 24:
+              sys.exit("PORTFOLIO GATE FAILED: provide verifiable evidence.")
+          print(f"PORTFOLIO GATE PASSED: {current_repo} has a task-specific deliverable and evidence.")
+          PY
