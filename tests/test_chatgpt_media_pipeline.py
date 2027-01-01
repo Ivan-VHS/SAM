@@ -27,7 +27,7 @@ class ChatGPTMediaPipelineTests(unittest.TestCase):
     def test_video_prompt_separates_plan_from_render(self):
         prompt = chatgpt_media.build_prompt(self.profile, "video", "Explain the project.")
         self.assertIn("shot list", prompt.lower())
-        self.assertIn("Do not claim", prompt)
+        self.assertIn("only when", prompt.lower())
 
     def test_manifest_accepts_well_formed_gif(self):
         manifest = {
