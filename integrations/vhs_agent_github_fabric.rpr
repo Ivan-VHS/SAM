@@ -1,6 +1,6 @@
-# ChatGPT x GitHub Fabric v1 - SAM advisory-only merge gate policy.
+# VHS Agent x GitHub Fabric v1 - SAM advisory-only merge gate policy.
 # This integration does not request auto-merge or perform a merge.
-export make CGHF_SCHEMA := "vhs.chatgpt-github-profile.v1"
+export make CGHF_SCHEMA := "vhs.agent-github-profile.v1"
 export make CGHF_REPOSITORY := "Ivan-VHS/SAM"
 export make CGHF_DOMAIN := "safe_auto_merge_policy_and_repository_queue_advisory"
 export make CGHF_MODULES := ["repo_sentinel", "pr_reviewer", "issue_triage", "ci_failure_diagnoser", "merge_gate_advisor", "review_coverage_checker", "check_suite_consistency", "queue_health_monitor", "dependency_order_advisor", "security_boundary_auditor", "policy_drift_detector", "release_readiness", "portfolio_digest", "interactive_repository_assistant"]

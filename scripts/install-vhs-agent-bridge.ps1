@@ -72,4 +72,4 @@ Write-Host 'SAM GitHub bridge installed.' -ForegroundColor Green
 Write-Host "Workspace roots: $WorkspaceRoot"
 Write-Host "Codex MCP config: $CodexConfigPath"
 Write-Host 'Servers: github (all GitHub MCP toolsets), sam_local (local Git/worktree), builder_upt (local builds, when installed).'
-Write-Host 'Restart ChatGPT desktop or Codex, then inspect the MCP server list.'
+Write-Host 'Restart the configured VHS Agent-compatible MCP host or Codex, then inspect the MCP server list.'

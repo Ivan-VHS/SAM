@@ -1,8 +1,8 @@
-# SAM ↔ ChatGPT ↔ GitHub Bridge v1
+# SAM ↔ VHS Agent ↔ GitHub Bridge v1
 
 ## Architecture
 
-This integration gives an MCP-enabled ChatGPT desktop/Codex host three connected layers:
+This integration gives an MCP-enabled VHS Agent desktop/Codex host three connected layers:
 
 1. **Official GitHub MCP** — all available GitHub MCP toolsets, including repository, Git, issue, pull-request, Actions, governance and security tools.
 2. **SAM local workbench** — local Git worktrees, bounded repository file access and SAM Actuator status through MCP stdio.
@@ -29,7 +29,7 @@ For a dedicated unattended service, prefer a GitHub App with only the required r
 
 ## Windows installation
 
-Requirements: Python 3.11+, Git, GitHub CLI, Docker Desktop running, and the ChatGPT desktop app or a Codex MCP host.
+Requirements: Python 3.11+, Git, GitHub CLI, Docker Desktop running, and the VHS Agent desktop app or a Codex MCP host.
 
 Authenticate and verify GitHub:
 
@@ -50,7 +50,7 @@ Place local clones of SAM and Builder-UPT under one parent directory, for exampl
 
 ~~~powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\install-chatgpt-bridge.ps1 -WorkspaceRoot "D:\src"
+.\scripts\install-vhs-agent-bridge.ps1 -WorkspaceRoot "D:\src"
 ~~~
 
 The installer updates only its own marked block in %USERPROFILE%\.codex\config.toml and preserves other MCP entries. It registers:
@@ -59,7 +59,7 @@ The installer updates only its own marked block in %USERPROFILE%\.codex\config.t
 - sam_local — local Git and SAM operations;
 - builder_upt — Builder-UPT operations when its checkout is found beneath the workspace root.
 
-Restart ChatGPT desktop or Codex. In the desktop app open Settings → MCP servers, restart the host, and inspect the available tools. The local tools run on Windows while the host and MCP processes are running.
+Restart the configured VHS Agent-compatible MCP host or Codex. In the desktop app open Settings → MCP servers, restart the host, and inspect the available tools. The local tools run on Windows while the host and MCP processes are running.
 
 ## SAM local tools
 
@@ -88,11 +88,11 @@ python -m unittest discover -s tests -p "test_mcp_server.py" -v
 
 The host MCP list should show github, sam_local and builder_upt. In the desktop app, open Settings → MCP servers or use /mcp where supported.
 
-## ChatGPT web and local desktop
+## VHS Agent web and local desktop
 
-A local stdio server is not visible to ChatGPT web because browser chats do not read local Codex config files. The ChatGPT desktop app, Codex CLI and IDE extension share the local Codex MCP configuration. Custom MCP apps on ChatGPT web are a separate hosted-connection path and their availability depends on the ChatGPT workspace plan and policy. Never publish the local SAM stdio server directly to the public Internet.
+A local stdio server is not visible to VHS Agent web because browser chats do not read local Codex config files. The VHS Agent desktop app, Codex CLI and IDE extension share the local Codex MCP configuration. Custom MCP apps on VHS Agent web are a separate hosted-connection path and their availability depends on the VHS Agent workspace plan and policy. Never publish the local SAM stdio server directly to the public Internet.
 
-The first-party GitHub connector already connected to this ChatGPT account remains a separate account-level connection. The local bridge adds access to local worktrees and the Builder-UPT execution environment.
+The first-party GitHub connector already connected to this VHS Agent account remains a separate account-level connection. The local bridge adds access to local worktrees and the Builder-UPT execution environment.
 
 ## Recovery and revocation
 
