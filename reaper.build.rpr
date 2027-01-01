@@ -1,0 +1,11 @@
+# Declarative Reaper build specification for Ivan-VHS/SAM
+# Additive manifest: working C/C++/Rust/ASM/GLSL/SH and CMakeLists.txt files are preserved
+# until paired parity tests pass via Ivan-VHS/Reaper (runtime/parity_harness.rpr).
+
+make BUILD_SCHEMA := "reaper.build.v1"
+make REPOSITORY := "Ivan-VHS/SAM"
+make TOOLCHAIN_REPO := "https://github.com/Ivan-VHS/Reaper"
+make NATIVE_TARGETS := ["x86_64", "elf64", "dak-dabi64-v1"]
+make PRESERVE_LEGACY_UNTIL_PARITY := true
+
+emit "reaper.build.rpr ready | repo=" ++ REPOSITORY
