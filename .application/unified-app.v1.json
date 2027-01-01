@@ -1,0 +1,82 @@
+{
+  "schema": "ivhs.unified-application.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "application": {
+    "id": "sam.control-room",
+    "name": "SAM Portfolio Control Room",
+    "kind": "repository-operations-application",
+    "primary_entrypoint": "src/ui/app.rpr",
+    "surface": "native-workbench"
+  },
+  "architecture": {
+    "style": "modular-monolith",
+    "one_application_per_repository": true,
+    "composition_rule": "The primary application is the only product composition root. CLI, GUI, editor, automation and compatibility surfaces must delegate into its domain modules; they must not fork product state or duplicate capability ownership.",
+    "orchestration": [
+      "resolve",
+      "plan",
+      "execute",
+      "commit"
+    ],
+    "dependency_rule": "Acyclic dependencies: domain modules do not depend on desktop/CLI adapters; adapters depend inward on the application contracts."
+  },
+  "modules": [
+    {
+      "id": "control-room-ui",
+      "path": "src/ui",
+      "responsibility": "Unified operator-facing control-room surface.",
+      "integration_state": "registered-not-yet-verified"
+    },
+    {
+      "id": "merge-orchestrator",
+      "path": "src/cmd/mq-orchestrator",
+      "responsibility": "Merge evaluation, queue planning and controlled GitHub actuation.",
+      "integration_state": "registered-not-yet-verified"
+    },
+    {
+      "id": "policy-core",
+      "path": "src/reaper",
+      "responsibility": "Canonical policy and workflow contracts.",
+      "integration_state": "registered-not-yet-verified"
+    },
+    {
+      "id": "ecosystem-contracts",
+      "path": "src/Ecosystem.Contracts",
+      "responsibility": "Versioned cross-repository and runtime contracts.",
+      "integration_state": "registered-not-yet-verified"
+    },
+    {
+      "id": "automation-agency",
+      "path": "src/agency",
+      "responsibility": "Agent scheduling and orchestration.",
+      "integration_state": "registered-not-yet-verified"
+    },
+    {
+      "id": "native-integrations",
+      "path": "src/modules",
+      "responsibility": "Native integration modules.",
+      "integration_state": "registered-not-yet-verified"
+    },
+    {
+      "id": "desktop-host",
+      "path": "src/winforms",
+      "responsibility": "Desktop host adapter for the same control-room application.",
+      "integration_state": "registered-not-yet-verified"
+    }
+  ],
+  "capability_ownership": {
+    "rule": "Every capability has exactly one canonical module owner; cross-repository consumers use versioned contracts and adapters.",
+    "duplicates_allowed": false
+  },
+  "readiness": {
+    "stage": "composition-root-and-module-inventory-baseline",
+    "production_ready": false,
+    "blocking_gaps": [
+      "Wire every registered module into the primary composition root through explicit contracts.",
+      "Convert remaining standalone launchers and duplicated workflows into adapters of the same application state.",
+      "Run clean native builds, end-to-end workflows, failure-path tests and release packaging on supported targets."
+    ],
+    "release_evidence": []
+  }
+}
