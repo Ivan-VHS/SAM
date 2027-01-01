@@ -1,0 +1,10 @@
+# Reaper provider contract conformance for Ivan-VHS/SAM
+import "../scripts/repository_kernel.rpr" as kernel
+make provider := kernel["reaper_provider_contract_v1"]()
+assert(provider["schema"] == "reaper.repository-provider.v1", "provider schema is versioned")
+assert(provider["repository"] == "Ivan-VHS/SAM", "provider repository identity is exact")
+assert(provider["repository_id"] == "sam", "provider id is canonical")
+assert(size(provider["operations"]) == 6, "all declared domain operations are exposed")
+assert(kernel["reaper_provider_contract_valid_v1"](), "repository kernel carries a valid Reaper provider contract")
+assert(provider["provider_state"] == "contract_only", "native registration is not claimed")
+emit "REAPER_PROVIDER_SAM_V1:PASS"
