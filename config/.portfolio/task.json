@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
+  "task_id": "2027-01-01-potreby-voicebank-workstream",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Define a same-SHA promotion gate for HopeYouRise C17/CTest, Zig conformance, Reaper reference/VM checks and the 13-repository portfolio receipt; pending or stale checks block promotion.",
+  "contribution": "Define a same-SHA promotion gate for Potreby's binary voice pack, requiring manifest and archive hashes, clip counts, centred-stereo decode evidence and completed Linux/Windows host checks before promotion.",
   "deliverables": [
-    "docs/engineering/HYR_RUNTIME_V2_RELEASE_GATE.md"
+    "docs/policies/POTREBY_VOICE_PACK_PROMOTION_GATE.md",
+    "config/policies/potreby-voice-pack-evidence.v1.json"
   ],
-  "evidence": "GitHub commit 4384e9ad0a17c37ef9cf16c2140d1bcca7354dc653e6684dba36b54a29fcdee0 adds the release gate. Reaper/native workflow results remain pending at last observation; no green receipt is fabricated.",
+  "evidence": "Branch feature/potreby-voicebank-support-2027-01-01 adds the evidence policy and promotion-gate data. Current Potreby host checks remain pending; this task does not mark the PR green or merged.",
   "status": "implemented"
 }

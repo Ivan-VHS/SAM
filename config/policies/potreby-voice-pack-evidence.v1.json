@@ -1,0 +1,39 @@
+{
+  "schema": "ivhs.sam.binary-media-promotion-gate.v1",
+  "subject": "Potreby chiptune voice bank",
+  "same_head_sha_required": true,
+  "binary_artifact": {
+    "filename": "potreby_voice_pack_install.zip",
+    "sha256_required": true,
+    "manifest_required": true
+  },
+  "expected_media": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "codec": "vorbis",
+    "clips_per_register": 67,
+    "registers": [
+      "low",
+      "high"
+    ],
+    "stereo_channel_delta_max": 0
+  },
+  "checks_required": [
+    "portfolio_task_record",
+    "linux_host_build",
+    "windows_host_build",
+    "voice_module_tests",
+    "asset_manifest_validation",
+    "archive_path_and_hash_audit",
+    "centred_preview_decode_check"
+  ],
+  "pending_is_green": false,
+  "stale_check_is_green": false,
+  "release_requires_merged_pr": true,
+  "evidence_statuses": [
+    "pending",
+    "passed",
+    "failed",
+    "not_measured"
+  ]
+}
