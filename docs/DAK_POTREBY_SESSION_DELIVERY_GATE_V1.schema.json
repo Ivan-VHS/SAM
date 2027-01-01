@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://sam.dev/schemas/dak.potreby-session-delivery-gate.v1.schema.json",
+  "title":"DAK Potreby session delivery receipt v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema","repository","pull_request","head_sha","check_name","conclusion","event","observed_at"],
+  "properties":{
+    "schema":{"const":"dak.potreby-session-delivery-gate.v1"},
+    "repository":{"enum":["Ivan-VHS/DAK","Ivan-VHS/Potreby","Ivan-VHS/HopeYouRise"]},
+    "pull_request":{"type":"integer","minimum":1},
+    "head_sha":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "check_name":{"type":"string","minLength":1,"maxLength":200},
+    "conclusion":{"enum":["success","failure","cancelled","startup_failure","skipped","pending","missing","stale"]},
+    "event":{"enum":["pull_request","push","workflow_dispatch"]},
+    "observed_at":{"type":"string","format":"date-time"}
+  }
+}
