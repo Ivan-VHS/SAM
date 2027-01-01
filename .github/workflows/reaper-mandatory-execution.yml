@@ -1,0 +1,42 @@
+name: Reaper mandatory execution policy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-execution-policy:
+    name: Reaper execution admission contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository under test
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out pinned Reaper reference toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: c3edcca2c9a471e143dfeef6db380ae975f8d083
+          path: .reaper-runtime
+          persist-credentials: false
+      - name: Set up transitional Reaper reference host
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Reaper toolchain
+        working-directory: .reaper-runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Check mandatory execution policy source
+        working-directory: .reaper-runtime
+        run: python -m reaper --check ../reaper/mandatory_execution_policy_v1.rpr
+      - name: Run mandatory execution tests
+        working-directory: .reaper-runtime
+        run: python -m reaper ../reaper/tests/mandatory_execution_policy_v1_tests.rpr
