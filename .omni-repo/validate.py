@@ -123,6 +123,12 @@ def validate_issue_body(body: str, manifest: dict[str, Any]) -> list[str]:
         errors.append(f"task package must include the full {ROSTER_SIZE}-repository portfolio")
     if package.get("role") != workstream.get("role"):
         errors.append("task package role does not match the local repository workstream")
+    if package.get("task_translation") != workstream.get("task_translation"):
+        errors.append("task package translation does not match the local repository workstream")
+    if package.get("owned_capabilities") != workstream.get("owned_capabilities"):
+        errors.append("task package capabilities do not match the local repository manifest")
+    if package.get("deliverables") != workstream.get("expected_outputs"):
+        errors.append("task package deliverables do not match the local repository manifest")
     if not non_empty(package.get("task_id")):
         errors.append("task package task_id must be non-empty")
     if not non_empty(package.get("task_translation")):
