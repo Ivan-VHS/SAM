@@ -1,0 +1,130 @@
+{
+  "schema": "dak.i18n-manifest/v1",
+  "project": "SAM",
+  "sourceLocale": "en",
+  "catalogSet": "catalogs.v1.json",
+  "translatedLocales": [
+    "en",
+    "uk",
+    "ru",
+    "zh-Hans",
+    "es",
+    "fr",
+    "de",
+    "pt-BR",
+    "ja",
+    "ko",
+    "ar",
+    "hi",
+    "tr",
+    "it",
+    "pl"
+  ],
+  "catalogMessageCount": 97,
+  "languageTags": {
+    "standard": "BCP-47",
+    "canonicalization": "Use Intl.getCanonicalLocales or the native platform equivalent; persist the explicit user preference."
+  },
+  "fallback": [
+    "exact-tag",
+    "script-parent",
+    "language-parent",
+    "en"
+  ],
+  "unicode": {
+    "encoding": "UTF-8",
+    "normalization": "NFC for catalog text and safe text boundaries only",
+    "bidirectionalText": true,
+    "graphemeAwareEditing": true,
+    "fontFallback": true
+  },
+  "formatting": [
+    "numbers",
+    "dates",
+    "times",
+    "currencies",
+    "units",
+    "plural-rules",
+    "lists",
+    "collation",
+    "relative-time",
+    "calendar"
+  ],
+  "catalogs": {
+    "en": {
+      "file": "en",
+      "status": "source"
+    },
+    "uk": {
+      "file": "uk",
+      "status": "machine-draft"
+    },
+    "ru": {
+      "file": "ru",
+      "status": "machine-draft"
+    },
+    "zh-Hans": {
+      "file": "zh-Hans",
+      "status": "machine-draft"
+    },
+    "es": {
+      "file": "es",
+      "status": "machine-draft"
+    },
+    "fr": {
+      "file": "fr",
+      "status": "machine-draft"
+    },
+    "de": {
+      "file": "de",
+      "status": "machine-draft"
+    },
+    "pt-BR": {
+      "file": "pt-BR",
+      "status": "machine-draft"
+    },
+    "ja": {
+      "file": "ja",
+      "status": "machine-draft"
+    },
+    "ko": {
+      "file": "ko",
+      "status": "machine-draft"
+    },
+    "ar": {
+      "file": "ar",
+      "status": "machine-draft"
+    },
+    "hi": {
+      "file": "hi",
+      "status": "machine-draft"
+    },
+    "tr": {
+      "file": "tr",
+      "status": "machine-draft"
+    },
+    "it": {
+      "file": "it",
+      "status": "machine-draft"
+    },
+    "pl": {
+      "file": "pl",
+      "status": "machine-draft"
+    }
+  },
+  "rules": {
+    "stableMessageIds": true,
+    "neverTranslateProtocolKeys": true,
+    "neverLocaleFormatSerializedNumbers": true,
+    "preserveUserContent": true,
+    "rtlFromLocaleMetadata": true,
+    "missingMessage": "fall back to en and retain the source message id",
+    "cloudTranslation": false
+  },
+  "releaseGate": {
+    "translationReview": "native-speaker-review-required",
+    "sharedCatalogKeyCoverage": "100%",
+    "productUiSurfaceCoverage": "sam-html-control-room-partially-integrated",
+    "releaseReady": false
+  }
+}

@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#050505">
   <title>SAM · Merge Control Room</title>
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./i18n.js"></script>
   <script type="module" src="./app.js"></script>
 <link rel="stylesheet" href="../design-system/ivhs-concept-2027.css">
   <link rel="stylesheet" href="./figma-control-room-v2.css">
@@ -23,7 +24,7 @@
     <main class="main">
       <header class="topbar">
         <div class="crumb">SAM <span>/</span> REPOSITORY OPERATIONS <span>/</span> CONTROL ROOM</div>
-        <div class="top-actions"><span class="mode"><i></i> FIXTURE DATA</span><button class="icon-btn" title="Search">⌕</button><button class="profile">IV</button></div>
+        <div class="top-actions"><span class="mode"><i></i> FIXTURE DATA</span><select id="localeSelect" class="locale-select" aria-label="Language" title="Language"></select><button class="icon-btn" title="Search">⌕</button><button class="profile">IV</button></div>
       </header>
       <section class="page" id="overview">
         <div class="hero">
