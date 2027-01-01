@@ -1,13 +1,14 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-application-modularization",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Specify a guarded DAK Anthem release gate and receipt binding source revision, exact device profile, signed image, SBOM, required test receipts and update/recovery evidence.",
+  "contribution": "Establish a repository-specific modular application target map for SAM: keep its complete user-facing product, give each internal capability one canonical module owner, preserve APIs and all persisted user/project records, and gate legacy deletion on caller inventory, compatibility, parity and rollback evidence.",
   "deliverables": [
-    "docs/DAK_ANTHEM_RELEASE_GATE_V1.md",
-    "docs/DAK_ANTHEM_RELEASE_RECEIPT_V1.schema.json",
+    "docs/APPLICATION_MODULARIZATION_V1.md",
+    "config/application-modules.v1.json",
+    ".portfolio/history/2027-01-01-dak-anthem-mobile-os-platform.json",
     ".portfolio/task.json"
   ],
-  "evidence": "Release gate and receipt schema committed to main: document a8882f9627b4e998f0f8a7a736f131e1d4d0a893e265066286526d29dcbaaf8b and schema 189abffd25c9acee2e4b2cdb6cf72e2c8ffc609008a64438405ff81a6d014c15. No mobile release was approved.",
+  "evidence": "The repository-specific module map, preservation contract and migration/cleanup gates are committed on feat/modular-apps-20270101. Previous portfolio task metadata is retained in the history archive. Source extraction, complete legacy alias inventory, parity verification and physical cleanup remain later gated phases.",
   "status": "implemented"
 }
