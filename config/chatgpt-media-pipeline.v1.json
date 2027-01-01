@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "project": "SAM",
+  "role": "Delivery-control and GitHub evidence visualization pipeline",
+  "asset_domains": [
+    "Pull-request eligibility and required review/status-check evidence",
+    "Merge-queue planning, guarded auto-merge and remote reconciliation",
+    "Decision receipts, audit trails and delivery dashboards"
+  ],
+  "visual_identity": "precise delivery control-room visuals; neutral status colors; readable state transitions",
+  "continuity_locks": [
+    "Do not expose credentials, private repository names or unredacted user data in generated visuals.",
+    "An accepted auto-merge request is not the same as a completed merge.",
+    "Every status shown must be tied to a timestamped evidence snapshot."
+  ],
+  "quality_gates": [
+    "Distinguish eligible, queued, requested, merged and failed states.",
+    "Never fabricate green checks, approvals or merge outcomes.",
+    "Keep audit evidence and human approval boundaries visible."
+  ],
+  "generation": {
+    "gif": {
+      "default_duration_seconds": 4,
+      "max_duration_seconds": 8,
+      "default_fps": 12,
+      "default_aspect_ratio": "1:1",
+      "aspect_ratios": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ]
+    },
+    "video": {
+      "default_duration_seconds": 30,
+      "max_duration_seconds": 180,
+      "default_fps": 24,
+      "default_aspect_ratio": "16:9",
+      "aspect_ratios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:5",
+        "21:9"
+      ]
+    }
+  },
+  "limits": {
+    "max_frames": 2400,
+    "max_dimension": 4096,
+    "max_output_bytes": 1073741824
+  }
+}
