@@ -1,3 +1,14 @@
+ALL-REPOSITORIES / ZERO-N/A — MANDATORY TASK EXECUTION
+- Repository: Ivan-VHS/SAM. Product role: Guarded GitHub delivery, pull-request policy, merge queues, audit records and repository orchestration.
+- Every user-assigned task requires a substantive contribution from all 13 repositories in the Reaper portfolio-work-order.json registry. Never omit or label a repository not applicable.
+- Keep one authoritative owner per capability; this repository must still create a distinct role-fit deliverable for every task: implementation, adapter, contract, test, verification, tool, safety boundary, research evidence, documentation or another useful artifact.
+- For each task inspect all 13 repos, assign a unique shared task_id, update this repository's .portfolio/task.json, and ensure Reaper's portfolio-work-order.json contains all 13 contributions.
+- A plan, mention, empty stub, copied generic text or unverifiable claim is not a contribution. Every task record needs real deliverable paths and exact verification evidence.
+- Do not finish until all 13 contributions are implemented and local plus Reaper portfolio CI gates pass. A blocker means the task remains open.
+- Respect this repository's actual architecture, host stack, safety, licensing and API/ABI contracts. If a requested product change crosses a boundary, contribute a concrete safe contract, denial test, fixture, adapter, migration plan or reproducible impact report instead of fabricating functionality.
+- Reaper is the portfolio coordinator and global verification owner. Product names: Duck is the OS; DAK is its repository slug. Reaper is the programming language.
+- This mandate supersedes older wording that could be read as permitting a repository to be skipped.
+
 IVAN-VHS / INFERNAL SYSTEMS — AI CONTEXT
 Repository: Ivan-VHS/SAM
 Product role: Local ecosystem control center for guarded GitHub delivery and auto-merge.
@@ -5,7 +16,7 @@ Product role: Local ecosystem control center for guarded GitHub delivery and aut
 CANONICAL AUTHORITY AND NAMING
 - Follow the root IVAN_VHS_STYLE_MANIFESTO.md as the shared cross-repository contract.
 - The repository's own source-of-truth map, architecture, security, safety, licensing, public API/ABI, build, test and contribution contracts remain authoritative for local implementation details.
-- The programming language is named Reaper (exact spelling). The operating-system project is named DAK / DAK OS (exact spelling).
+- The programming language is named Reaper (exact spelling). The operating-system product is named Duck (exact spelling); DAK is only the GitHub repository slug.
 - Preserve product names, public API/ABI names, schema fields, serialized formats, protocol versions and diagnostic codes exactly unless a reviewed compatibility change explicitly authorizes migration.
 - Do not weaken a local contract to make repositories appear uniform.
 
