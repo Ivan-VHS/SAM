@@ -1,0 +1,336 @@
+# Converted from Python: .polyglot/fabric.py
+# Target language: Reaper (.rpr)
+
+# Polyglot Fabric bootstrap: validate, inspect and package mixed-language sources.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import concurrent.futures
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make CONFIG_PATH := ((ROOT / ".polyglot") / "fabric.v1.json")
+make HEADER := re["compile"]("^%%\\[language=(?P<language>[A-Za-z0-9_+#.-]+)(?:\\s+id=(?P<id>[A-Za-z0-9_.-]+))?(?:\\s+depends=(?P<depends>[A-Za-z0-9_,.-]+))?(?:\\s+mode=(?P<mode>native|wasm))?\\]$")
+make EXTENSIONS := {"c": ".c", "c11": ".c", "c17": ".c", "c++": ".cpp", "c++20": ".cpp", "cpp": ".cpp", "rust": ".rs", "go": ".go", "python": ".py", "javascript": ".mjs", "typescript": ".ts", "swift": ".swift", "lua": ".lua", "shell": ".sh", "bash": ".sh", "assembly": ".s", "reaper": ".rpr", "erlang": ".erl", "haskell": ".hs", "php": ".php", "kotlin": ".kt", "c#": ".cs", "sql": ".sql", "zig": ".zig", "html": ".html", "web ui": ".html", "css": ".css", "qt style sheets": ".qss"}
+# class FabricError(Exception)
+# pass
+craft read_json(path) {
+    # py-try
+    make value := json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise FabricError(f'cannot read {path}: {exc}') from exc
+    if (not isinstance(value, dict)) {
+        # py-stmt: raise FabricError(f'{path} must contain a JSON object')
+    }
+    yield value
+}
+
+craft load_config() {
+    make config := read_json(CONFIG_PATH)
+    if (config["get"]("schema_version") != 1) {
+        # py-stmt: raise FabricError('fabric.v1.json schema_version must be 1')
+    }
+    if (config["get"]("execution", {})["get"]("strategy") != "parallel-dag") {
+        # py-stmt: raise FabricError('execution.strategy must be parallel-dag')
+    }
+    each backend in ["native", "wasm"] {
+        if (config["get"]("backends", {})["get"](backend, {})["get"]("enabled") != true) {
+            # py-stmt: raise FabricError(f'{backend} backend must be enabled')
+        }
+    }
+    yield config
+}
+
+craft discover_languages(config) {
+    make manifest_path := (ROOT / config["get"]("language_manifest", ".github/language-engineering.v1.json"))
+    vary languages := []
+    if manifest_path["is_file"]() {
+        make manifest := read_json(manifest_path)
+        make raw := manifest["get"]("languages", [])
+        if (not isinstance(raw, list)) {
+            # py-stmt: raise FabricError("language manifest 'languages' must be an array")
+        }
+        each entry in raw {
+            if (isinstance(entry, dict) and str(entry["get"]("name", ""))["strip"]()) {
+                make _ := languages["append"]({"name": str(entry["name"])["strip"](), "extensions": entry["get"]("extensions", [])})
+            }
+        }
+    } else {
+        make seen := {}
+        make ignored := [".git", ".venv", "venv", "node_modules", "build", "dist", "target"]
+        make names := {"rpr": "Reaper", "py": "Python", "c": "C", "h": "C", "cpp": "C++", "hpp": "C++", "rs": "Rust", "go": "Go", "js": "JavaScript", "mjs": "JavaScript", "ts": "TypeScript", "swift": "Swift", "lua": "Lua", "sh": "Shell", "s": "Assembly", "asm": "Assembly", "html": "HTML", "css": "CSS", "qss": "Qt Style Sheets", "cs": "C#", "kt": "Kotlin", "kts": "Kotlin", "sql": "SQL", "erl": "Erlang", "hs": "Haskell", "php": "PHP", "zig": "Zig"}
+        each path in ROOT["rglob"]("*") {
+            if ((not path["is_file"]()) or any("(part in ignored for part in path.parts)")) {
+                continue
+            }
+            make ext := path["suffix"]["lower"]()["lstrip"](".")
+            if (ext in names) {
+                make _ := seen["setdefault"](names[ext], set())["add"](ext)
+            }
+        }
+        change languages := "[{'name': name, 'extensions': sorted(exts)} for name, exts in sorted(seen.items())]"
+    }
+    if (not languages) {
+        # py-stmt: raise FabricError('no source languages found in the repository')
+    }
+    yield languages
+}
+
+craft language_is_declared(language, declared) {
+    craft tokens(value) {
+        make parts := re["split"]("\\s+and\\s+|[/&,]", value, re["IGNORECASE"])
+        yield "{re.sub('[^a-z0-9]', '', part.casefold()) for part in parts if part.strip()}"
+    }
+
+    make wanted := tokens(language)
+    yield any("(wanted & tokens(entry) for entry in declared)")
+}
+
+craft parse_poly(path, declared) {
+    # py-try
+    make lines := path["read_text"]("utf-8")["splitlines"]()
+    # py-except (OSError, UnicodeDecodeError)
+    # py-stmt: raise FabricError(f'cannot read poly source {path}: {exc}') from exc
+    make components := []
+    vary current := nothing
+    vary body := []
+    each _item in enumerate(lines, 1) {
+        if line["startswith"]("%%[language=") {
+            if (current != nothing) {
+                # py-assign: current['source'] = '\n'.join(body) + '\n'
+                vary _tmp_assign := ("\n"["join"](body) + "\n")
+                make _ := components["append"](current)
+            }
+            make match_py := HEADER["fullmatch"](line["strip"]())
+            if (not match_py) {
+                # py-stmt: raise FabricError(f'invalid section header at {path}:{line_number}')
+            }
+            make language := match_py["group"]("language")
+            if (not language_is_declared(language, declared)) {
+                # py-stmt: raise FabricError(f"language '{language}' at line {line_number} is not in the repository language manifest")
+            }
+            change current := {"language": language, "id": (match_py["group"]("id") or "component-" ++ text((len(components) + 1))), "depends": "[x for x in (match.group('depends') or '').split(',') if x]", "mode": (match_py["group"]("mode") or "native"), "line": line_number}
+            change body := []
+        } else {
+            if (line["strip"]() == "%%[end]") {
+                if (current == nothing) {
+                    # py-stmt: raise FabricError(f'orphan %%[end] at {path}:{line_number}')
+                }
+                # py-assign: current['source'] = '\n'.join(body) + '\n'
+                vary _tmp_assign := ("\n"["join"](body) + "\n")
+                make _ := components["append"](current)
+                change current := nothing
+                change body := []
+            } else {
+                if (current != nothing) {
+                    make _ := body["append"](line)
+                } else {
+                    if (line["strip"]() and (not line["lstrip"]()["startswith"]("#"))) {
+                        # py-stmt: raise FabricError(f'content outside a language section at {path}:{line_number}')
+                    }
+                }
+            }
+        }
+    }
+    if (current != nothing) {
+        # py-assign: current['source'] = '\n'.join(body) + '\n'
+        vary _tmp_assign := ("\n"["join"](body) + "\n")
+        make _ := components["append"](current)
+    }
+    if (not components) {
+        # py-stmt: raise FabricError(f'{path} contains no %%[language=...] sections')
+    }
+    make _ := validate_graph(components)
+    yield components
+}
+
+craft validate_graph(components) {
+    make ids := "[item['id'] for item in components]"
+    if (len(ids) != len(set(ids))) {
+        # py-stmt: raise FabricError('component ids must be unique')
+    }
+    make known := set(ids)
+    each item in components {
+        make missing := sorted((set(item["depends"]) - known))
+        if missing {
+            # py-stmt: raise FabricError(f"component {item['id']} depends on unknown component(s): {', '.join(missing)}")
+        }
+    }
+    make state := {}
+    make by_id := "{item['id']: item for item in components}"
+    craft visit(node) {
+        if (state["get"](node) == 1) {
+            # py-stmt: raise FabricError(f'dependency cycle detected at component {node}')
+        }
+        if (state["get"](node) == 2) {
+            yield nothing
+        }
+        # py-assign: state[node] = 1
+        vary _tmp_assign := 1
+        each dependency in by_id[node]["depends"] {
+            make _ := visit(dependency)
+        }
+        # py-assign: state[node] = 2
+        change _tmp_assign := 2
+    }
+
+    each node in ids {
+        make _ := visit(node)
+    }
+}
+
+craft adapter_for(config, language, mode) {
+    make adapters := config["get"]("adapters", {})
+    make key := language["casefold"]()
+    vary entry := adapters["get"](key)
+    if (entry == nothing) {
+        each _item in adapters["items"]() {
+            make aliases := "[str(x).casefold() for x in value.get('aliases', [])]"
+            if ((key == candidate["casefold"]()) or (key in aliases)) {
+                change entry := value
+                break
+            }
+        }
+    }
+    if (not isinstance(entry, dict)) {
+        yield nothing
+    }
+    make command := entry["get"](mode)
+    yield pick((isinstance(command, list) and command), command, nothing)
+}
+
+craft command_tool_exists(command) {
+    yield (bool(command) and (shutil["which"](command[0]) != nothing))
+}
+
+craft inspect(args) {
+    make config := load_config()
+    make languages := discover_languages(config)
+    make declared := "{str(item['name']).casefold() for item in languages}"
+    make components := parse_poly(Path(args["source"]), declared)
+    emit json["dumps"]({"source": str(args["source"]), "components": "[{k: v for k, v in item.items() if k != 'source'} for item in components]"}, 2)
+    yield 0
+}
+
+craft doctor(_) {
+    make config := load_config()
+    make languages := discover_languages(config)
+    emit "POLYGLOT_FABRIC:OK languages=" ++ text(len(languages))
+    each item in languages {
+        make name := item["name"]
+        make native := adapter_for(config, name, "native")
+        make wasm := adapter_for(config, name, "wasm")
+        make native_status := pick((native and command_tool_exists(native)), "configured+available", pick(native, "toolchain-missing", "adapter-unconfigured"))
+        make wasm_status := pick((wasm and command_tool_exists(wasm)), "configured+available", pick(wasm, "toolchain-missing", "adapter-unconfigured"))
+        emit "  " ++ text(name) ++ ": native=" ++ text(native_status) ++ "; wasm=" ++ text(wasm_status)
+    }
+    yield 0
+}
+
+craft build(args) {
+    make config := load_config()
+    make languages := discover_languages(config)
+    make declared := "{str(item['name']).casefold() for item in languages}"
+    make source_path := Path(args["source"])["resolve"]()
+    make components := parse_poly(source_path, declared)
+    make output_root := Path(args["out"])["resolve"]()
+    make _ := output_root["mkdir"](true, true)
+    make by_id := "{item['id']: item for item in components}"
+    make statuses := {}
+    make pending := set(by_id)
+    make max_workers := max(1, int((args["jobs"] or config["get"]("execution", {})["get"]("max_workers") or (os["cpu_count"]() or 2))))
+    craft compile_one(item) {
+        make mode := pick((args["mode"] != "auto"), args["mode"], item["mode"])
+        make suffix := EXTENSIONS["get"](item["language"]["casefold"](), ".txt")
+        make component_dir := (output_root / item["id"])
+        make _ := component_dir["mkdir"](true, true)
+        make source_file := (component_dir / ("source" + suffix))
+        make _ := source_file["write_text"](item["source"], "utf-8")
+        make command := adapter_for(config, item["language"], mode)
+        if (not command) {
+            yield {"id": item["id"], "language": item["language"], "mode": mode, "status": "source-packaged-adapter-unconfigured", "source": str(source_file)}
+        }
+        if (not command_tool_exists(command)) {
+            yield {"id": item["id"], "language": item["language"], "mode": mode, "status": "source-packaged-toolchain-missing", "source": str(source_file), "tool": command[0]}
+        }
+        make output_file := (component_dir / pick((mode == "wasm"), "module.wasm", "module.o"))
+        make argv := "[part.format(source=str(source_file), output=str(output_file), root=str(ROOT), module=item['id']) for part in command]"
+        make result := subprocess["run"](argv, ROOT, true, true, false)
+        if result["returncode"] {
+            # py-stmt: raise FabricError(f"{item['id']} compile failed ({result.returncode}): {result.stderr.strip() or result.stdout.strip()}")
+        }
+        yield {"id": item["id"], "language": item["language"], "mode": mode, "status": "compiled", "source": str(source_file), "artifact": str(output_file), "argv": argv}
+    }
+
+    while pending {
+        make ready := "[by_id[node] for node in sorted(pending) if all((dependency in statuses for dependency in by_id[node]['depends']))]"
+        if (not ready) {
+            # py-stmt: raise FabricError('scheduler stalled: dependency graph is not executable')
+        }
+        # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+        make futures := "{pool.submit(compile_one, item): item['id'] for item in ready}"
+        each future in concurrent["futures"]["as_completed"](futures) {
+            make component_id := futures[future]
+            # py-assign: statuses[component_id] = future.result()
+            vary _tmp_assign := future["result"]()
+            make _ := pending["remove"](component_id)
+        }
+    }
+    make artifact := {"schema_version": 1, "format": "polyglot-component-bundle", "source": str(source_path), "backends": ["native", "wasm"], "execution": "parallel-dag", "components": "[statuses[item['id']] for item in components]", "linking": "adapter-driven; source-only components are not claimed as linked binaries"}
+    make _ := (output_root / "artifact-manifest.v1.json")["write_text"]((json["dumps"](artifact, 2) + "\n"), "utf-8")
+    emit "POLYGLOT_FABRIC:PACKAGED components=" ++ text(len(components)) ++ " compiled=" ++ text(sum("(x['status'] == 'compiled' for x in statuses.values())")) ++ " output=" ++ text(output_root)
+    if (args["strict"] and any("(x['status'] != 'compiled' for x in statuses.values())")) {
+        # py-stmt: raise FabricError('strict build requested but one or more components lack a configured/available adapter')
+    }
+    yield 0
+}
+
+craft self_test(_) {
+    make declared := ["python", "c11/c17", "reaper", "qt style sheets"]
+    # py-import: import tempfile
+    # py-with: tempfile.TemporaryDirectory()
+    make source := (Path(temporary) / "demo.poly")
+    make _ := source["write_text"]("%%[language=Python id=prep]\nprint('prepare')\n%%[end]\n%%[language=C17 id=native depends=prep mode=native]\nint main(void) { return 0; }\n%%[end]\n%%[language=Reaper id=policy depends=native]\napp = 'demo'\n%%[end]\n%%[language=Qt-Style-Sheets id=theme]\nQWidget {}\n%%[end]\n", "utf-8")
+    make parsed := parse_poly(source, declared)
+    # py-stmt: assert [x['id'] for x in parsed] == ['prep', 'native', 'policy', 'theme']
+    make _ := validate_graph(parsed)
+    make _ := source["write_text"]("%%[language=Python id=a depends=b]\nx=1\n%%[end]\n%%[language=C17 id=b depends=a]\ny=2\n%%[end]\n", "utf-8")
+    # py-try
+    make _ := parse_poly(source, declared)
+    # py-except FabricError
+    # py-stmt: assert 'cycle' in str(exc)
+    emit "POLYGLOT_FABRIC_SELF_TEST:PASS parser=1 graph=1 cycle_guard=1"
+    yield 0
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("polyglot-fabric", __doc__)
+    make subparsers := parser["add_subparsers"]("command", true)
+    make _ := subparsers["add_parser"]("doctor", "inspect detected language adapters")["set_defaults"](doctor)
+    make _ := subparsers["add_parser"]("self-test", "run offline contract tests")["set_defaults"](self_test)
+    make inspect_parser := subparsers["add_parser"]("inspect", "parse and validate a .poly source")
+    make _ := inspect_parser["add_argument"]("source")
+    make _ := inspect_parser["set_defaults"](inspect)
+    make build_parser := subparsers["add_parser"]("build", "compile configured adapters and package all components")
+    make _ := build_parser["add_argument"]("source")
+    make _ := build_parser["add_argument"]("--mode", ["auto", "native", "wasm"], "auto")
+    make _ := build_parser["add_argument"]("--out", "build/polyglot-fabric")
+    make _ := build_parser["add_argument"]("--jobs", int, 0)
+    make _ := build_parser["add_argument"]("--strict", "store_true")
+    make _ := build_parser["set_defaults"](build)
+    make args := parser["parse_args"]()
+    # py-try
+    yield args["func"](args)
+    # py-except FabricError
+    emit "POLYGLOT_FABRIC:ERROR: " ++ text(exc)
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

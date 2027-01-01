@@ -1,0 +1,28 @@
+# Converted from Python: tests/test_merge_gate_contract.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+# class MergeGateContractTests(unittest.TestCase)
+craft MergeGateContractTests__test_merge_gate_fails_closed_and_disables_force_push(self) {
+    make contract := json["loads"](((ROOT / "contracts") / "merge_gate.v1.json")["read_text"]("utf-8"))
+    make permissions := contract["repository_permissions"]
+    make force_push := contract["force_push"]
+    make requirements := contract["queue_requirements"]
+    make _ := self["assertFalse"](permissions["force_push_enabled"])
+    make _ := self["assertFalse"](force_push["permitted"])
+    make _ := self["assertFalse"](force_push["performed_by_sam"])
+    make _ := self["assertTrue"](requirements["fail_closed_on_missing_evidence"])
+    make _ := self["assertTrue"](requirements["checks_present"])
+    make _ := self["assertTrue"](requirements["checks_green"])
+    make _ := self["assertTrue"](requirements["threads_resolved"])
+    make _ := self["assertTrue"](requirements["auto_merge_intent"])
+    make _ := self["assertGreaterEqual"](requirements["minimum_approvals"], 1)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

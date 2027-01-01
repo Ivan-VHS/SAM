@@ -1,0 +1,205 @@
+# Converted from Python: tools/validate_ecosystem_rollout.py
+# Target language: Reaper (.rpr)
+
+# Validate SAM's staged rollout contract and the live fleet allow-list format.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import sys
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+craft read_json(path) {
+    # py-try
+    make value := json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise ValueError(f'{path}: {exc}') from exc
+    if (not isinstance(value, dict)) {
+        # py-stmt: raise ValueError(f'{path}: top-level JSON value must be an object')
+    }
+    yield value
+}
+
+craft validate_data(contract, fleet) {
+    make errors := []
+    if (contract["get"]("schema") != "sam.ecosystem-rollout.v1") {
+        make _ := errors["append"]("contract schema must be sam.ecosystem-rollout.v1")
+    }
+    if (contract["get"]("version") != 1) {
+        make _ := errors["append"]("contract version must be 1")
+    }
+    if (contract["get"]("fleet_source") != ".github/federation-repos.json") {
+        make _ := errors["append"]("fleet_source must point to the canonical federation allow-list")
+    }
+    if (contract["get"]("default_branch") != "main") {
+        make _ := errors["append"]("default_branch must be main")
+    }
+    make task := contract["get"]("task_envelope")
+    make required_task_fields := ["task_id", "repository", "base_sha", "scope", "constraints", "acceptance_tests", "dependencies", "risk", "budget"]
+    if (not isinstance(task, dict)) {
+        make _ := errors["append"]("task_envelope must be an object")
+    } else {
+        make fields := task["get"]("required_fields")
+        if ((not isinstance(fields, list)) or (set(fields) != required_task_fields)) {
+            make _ := errors["append"]("task_envelope.required_fields must contain the exact required field set")
+        }
+        if (task["get"]("base_sha_length") != 40) {
+            make _ := errors["append"]("task_envelope.base_sha_length must be 40")
+        }
+    }
+    make commit := contract["get"]("commit_policy")
+    make required_true := ["feature_branch_required", "one_repository_per_branch", "small_reviewable_commits", "conventional_commits", "exact_head_sha_ci_required", "stale_head_invalidates_prior_ci", "auto_merge_request_only"]
+    make required_false := ["direct_default_branch_writes", "force_push", "history_rewrite"]
+    if (not isinstance(commit, dict)) {
+        make _ := errors["append"]("commit_policy must be an object")
+    } else {
+        each key in required_true {
+            if (commit["get"](key) != true) {
+                make _ := errors["append"]("commit_policy." ++ text(key) ++ " must be true")
+            }
+        }
+        each key in required_false {
+            if (commit["get"](key) != false) {
+                make _ := errors["append"]("commit_policy." ++ text(key) ++ " must be false")
+            }
+        }
+    }
+    make gate := contract["get"]("pull_request_gate")
+    if (not isinstance(gate, dict)) {
+        make _ := errors["append"]("pull_request_gate must be an object")
+    } else {
+        each key in ["require_open", "reject_draft", "require_allowlisted_repository", "required_checks_must_be_present", "required_checks_must_succeed", "require_resolved_threads", "require_conventional_title", "require_dependency_satisfaction", "allow_auto_merge_request"] {
+            if (gate["get"](key) != true) {
+                make _ := errors["append"]("pull_request_gate." ++ text(key) ++ " must be true")
+            }
+        }
+        if ((not isinstance(gate["get"]("minimum_human_approvals"), int)) or (gate["minimum_human_approvals"] < 1)) {
+            make _ := errors["append"]("pull_request_gate.minimum_human_approvals must be at least 1")
+        }
+        make conclusions := gate["get"]("fail_closed_conclusions")
+        if ((not isinstance(conclusions, list)) or (not ["failure", "cancelled", "skipped", "missing", "unknown"]["issubset"](set(conclusions)))) {
+            make _ := errors["append"]("pull_request_gate.fail_closed_conclusions is missing fail-closed states")
+        }
+    }
+    make integration := contract["get"]("integration_sequence")
+    if ((not isinstance(integration, list)) or (len(integration) < 7)) {
+        make _ := errors["append"]("integration_sequence must define the full producer-first sequence")
+    } else {
+        make joined := " "["join"]("(str(item) for item in integration)")
+        make ordered_tokens := ["contract-owner", "producer-implements", "producer-pins", "consumer-adapters", "producer-consumer-conformance", "fleet-compatibility", "legacy-path-retired"]
+        make positions := "[joined.find(token) for token in ordered_tokens]"
+        if (any("(position < 0 for position in positions)") or (positions != sorted(positions))) {
+            make _ := errors["append"]("integration_sequence must be contract -> producer -> consumers -> conformance -> retirement")
+        }
+    }
+    make rings := contract["get"]("rollout_rings")
+    make expected_rings := ["canary", "limited", "broad", "stable"]
+    if (not isinstance(rings, list)) {
+        make _ := errors["append"]("rollout_rings must be an array")
+    } else {
+        make ids := "[item.get('id') for item in rings if isinstance(item, dict)]"
+        make orders := "[item.get('order') for item in rings if isinstance(item, dict)]"
+        if ((ids != expected_rings) or (orders != [1, 2, 3, 4])) {
+            make _ := errors["append"]("rollout_rings must be ordered canary, limited, broad, stable")
+        }
+        if ((len(rings) != 4) or any("(not isinstance(item, dict) or not isinstance(item.get('promotion_requires'), list) or (not item['promotion_requires']) for item in rings)")) {
+            make _ := errors["append"]("each rollout ring must declare at least one promotion requirement")
+        }
+    }
+    make rollback := contract["get"]("rollback")
+    if (not isinstance(rollback, dict)) {
+        make _ := errors["append"]("rollback must be an object")
+    } else {
+        each key in ["required", "preserve_last_known_good", "preserve_failed_attempt_receipt", "never_silently_downgrade_user_data", "unknown_restore_safety_requires_operator"] {
+            if (rollback["get"](key) != true) {
+                make _ := errors["append"]("rollback." ++ text(key) ++ " must be true")
+            }
+        }
+        if ((not isinstance(rollback["get"]("migration_strategies"), list)) or (len(rollback["migration_strategies"]) < 3)) {
+            make _ := errors["append"]("rollback must define at least three safe migration strategies")
+        }
+    }
+    if ((not isinstance(contract["get"]("stop_conditions"), list)) or (len(contract["stop_conditions"]) < 5)) {
+        make _ := errors["append"]("stop_conditions must include critical rollout failure conditions")
+    }
+    if ((not isinstance(contract["get"]("receipt_fields"), list)) or (len(contract["receipt_fields"]) < 15)) {
+        make _ := errors["append"]("receipt_fields must preserve task, SHA, CI, artifact and rollout provenance")
+    }
+    if ((not isinstance(contract["get"]("forbidden_actions"), list)) or (len(contract["forbidden_actions"]) < 8)) {
+        make _ := errors["append"]("forbidden_actions must cover unsafe GitHub and deployment side effects")
+    }
+    make repos := fleet["get"]("repositories")
+    if ((not isinstance(repos, list)) or (not repos)) {
+        make _ := errors["append"]("fleet allow-list must contain a non-empty repositories array")
+    } else {
+        make names := []
+        each _item in enumerate(repos) {
+            if (not isinstance(repo, dict)) {
+                make _ := errors["append"]("fleet repository entry " ++ text(index) ++ " must be an object")
+                continue
+            }
+            make name := repo["get"]("repo")
+            if ((not isinstance(name, str)) or (not name["startswith"]("Ivan-VHS/"))) {
+                make _ := errors["append"]("fleet repository entry " ++ text(index) ++ " has an invalid repository name")
+                continue
+            }
+            make _ := names["append"](name)
+            if (repo["get"]("enabled") != true) {
+                make _ := errors["append"]("fleet repository " ++ text(name) ++ " must be explicitly enabled")
+            }
+            make branches := repo["get"]("base_branches")
+            if ((not isinstance(branches, list)) or (not ("main" in branches))) {
+                make _ := errors["append"]("fleet repository " ++ text(name) ++ " must include main as its base branch")
+            }
+        }
+        if (len(names) != len(set(names))) {
+            make _ := errors["append"]("fleet allow-list contains duplicate repository entries")
+        }
+    }
+    make schema := contract["get"]("$schema")
+    if ((not isinstance(schema, str)) or (not schema)) {
+        make _ := errors["append"]("contract must declare its JSON Schema reference")
+    }
+    yield errors
+}
+
+craft validate_repository(root) {
+    make contract_path := ((root / "contracts") / "ecosystem_rollout.v1.json")
+    make schema_path := ((root / "contracts") / "ecosystem_rollout.v1.schema.json")
+    make fleet_path := ((root / ".github") / "federation-repos.json")
+    # py-try
+    make contract := read_json(contract_path)
+    make fleet := read_json(fleet_path)
+    make schema := read_json(schema_path)
+    # py-except ValueError
+    yield [str(exc)]
+    make errors := validate_data(contract, fleet)
+    if (schema["get"]("$schema") != "https://json-schema.org/draft/2020-12/schema") {
+        make _ := errors["append"]("schema must use JSON Schema draft 2020-12")
+    }
+    if (schema["get"]("properties", {})["get"]("schema", {})["get"]("const") != "sam.ecosystem-rollout.v1") {
+        make _ := errors["append"]("schema identity does not match the rollout contract")
+    }
+    if (schema["get"]("additionalProperties") != false) {
+        make _ := errors["append"]("schema must reject undeclared top-level properties")
+    }
+    yield errors
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"](__doc__)
+    make _ := parser["add_argument"]("--repo-root", Path, Path["cwd"]())
+    make args := parser["parse_args"]()
+    make errors := validate_repository(args["repo_root"]["resolve"]())
+    if errors {
+        each error in errors {
+            emit "ERROR: " ++ text(error)
+        }
+        yield 1
+    }
+    emit "Ecosystem staged rollout contract: valid"
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

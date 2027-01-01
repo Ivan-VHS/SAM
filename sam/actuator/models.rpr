@@ -1,0 +1,119 @@
+# Converted from Python: sam/actuator/models.py
+# Target language: Reaper (.rpr)
+
+# Typed, immutable execution context and exception-free result contracts.
+# py-import: from __future__ import annotations
+# py-import: import hashlib
+# py-import: import json
+# py-import: import re
+# py-import: import uuid
+# py-import: from dataclasses import dataclass
+# py-import: from datetime import datetime, timezone
+# py-import: from enum import Enum
+# py-import: from typing import Any, Generic, TypeVar
+make T := TypeVar("T")
+make _SHA_RE := re["compile"]("^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+make _BRANCH_RE := re["compile"]("^[A-Za-z0-9][A-Za-z0-9._/-]{0,249}$")
+# class PactResult(Generic[T])
+# py-ann: ok: bool
+make value := nothing
+make code := ""
+make details := ""
+# @classmethod
+craft PactResult__success(cls, value) {
+    yield cls(true, value)
+}
+
+# @classmethod
+craft PactResult__failure(cls, code, details) {
+    yield cls(false, code, details)
+}
+
+# class ClearanceLevel(str, Enum)
+make UNTRUSTED := "UNTRUSTED"
+make STANDARD := "STANDARD"
+make RELEASE_SIGNER := "RELEASE_SIGNER"
+# class ExecutionContext
+# py-ann: chain_id: str
+# py-ann: head_sha: str
+# py-ann: base_sha: str
+# py-ann: source_branch: str
+# py-ann: target_branch: str
+# py-ann: trigger_actor: str
+# py-ann: initiated_at: str
+# py-ann: spec_version: str
+# py-ann: clearance_level: ClearanceLevel
+# py-ann: context_digest: str
+craft ExecutionContext__canonical_payload(self) {
+    yield {"chain_id": self["chain_id"], "head_sha": self["head_sha"], "base_sha": self["base_sha"], "source_branch": self["source_branch"], "target_branch": self["target_branch"], "trigger_actor": self["trigger_actor"], "initiated_at": self["initiated_at"], "spec_version": self["spec_version"], "clearance_level": self["clearance_level"]["value"]}
+}
+
+craft ExecutionContext__is_sealed(self) {
+    make encoded := json["dumps"](self["canonical_payload"](), true, [",", ":"])["encode"]("utf-8")
+    yield (hashlib["sha256"](encoded)["hexdigest"]() == self["context_digest"])
+}
+
+craft ExecutionContext__verify_integrity(self) {
+    if (not self["is_sealed"]()) {
+        yield PactResult["failure"]("CONTEXT_INTEGRITY_MISMATCH", "Execution context digest does not match its immutable fields.")
+    }
+    yield PactResult["success"](true)
+}
+
+craft _branch_is_valid(value) {
+    if ((not isinstance(value, str)) or (not _BRANCH_RE["fullmatch"](value))) {
+        yield false
+    }
+    if (value["endswith"](["/", "."]) or (".." in value) or ("@{" in value)) {
+        yield false
+    }
+    yield (not any("(ord(char) < 32 or ord(char) == 127 for char in value)"))
+}
+
+craft forge_execution_context(payload) {
+    # Build a sealed context. Unverified webhook data always receives UNTRUSTED clearance.
+    if (not isinstance(payload, dict)) {
+        yield PactResult["failure"]("INVALID_WEBHOOK", "Webhook payload must be an object.")
+    }
+    vary pull_request := payload["get"]("pull_request")
+    if (not isinstance(pull_request, dict)) {
+        change pull_request := payload
+    }
+    vary head := pull_request["get"]("head")
+    vary base := pull_request["get"]("base")
+    change head := pick(isinstance(head, dict), head, {})
+    change base := pick(isinstance(base, dict), base, {})
+    make head_sha := str((head["get"]("sha") or payload["get"]("head_sha") or ""))["lower"]()
+    make base_sha := str((base["get"]("sha") or payload["get"]("base_sha") or ""))["lower"]()
+    make source := (head["get"]("ref") or payload["get"]("source_branch"))
+    make target := (base["get"]("ref") or payload["get"]("target_branch"))
+    make sender := payload["get"]("sender")
+    make actor := pick(isinstance(sender, dict), sender["get"]("login"), payload["get"]("trigger_actor"))
+    if ((not _SHA_RE["fullmatch"](head_sha)) or (not _SHA_RE["fullmatch"](base_sha))) {
+        yield PactResult["failure"]("INVALID_COMMIT_REF", "Both head and base must be full 40- or 64-character hexadecimal commit IDs.")
+    }
+    if ((not _branch_is_valid(source)) or (not _branch_is_valid(target))) {
+        yield PactResult["failure"]("INVALID_BRANCH_REF", "Source and target branch refs must be safe Git refs.")
+    }
+    if ((not isinstance(actor, str)) or (not actor["strip"]()) or (len(actor) > 128)) {
+        yield PactResult["failure"]("INVALID_ACTOR", "A non-empty actor identity is required.")
+    }
+    make permissions := pick(isinstance(actor_permissions, dict), actor_permissions, {})
+    if (not verified_signature) {
+        vary clearance := ClearanceLevel["UNTRUSTED"]
+    } else {
+        if (permissions["get"]("release_signer") == true) {
+            vary clearance := ClearanceLevel["RELEASE_SIGNER"]
+        } else {
+            vary clearance := ClearanceLevel["STANDARD"]
+        }
+    }
+    vary timestamp := (now or datetime["now"](timezone["utc"]))
+    if (timestamp["tzinfo"] == nothing) {
+        change timestamp := timestamp["replace"](timezone["utc"])
+    }
+    make timestamp_text := timestamp["astimezone"](timezone["utc"])["isoformat"]("microseconds")["replace"]("+00:00", "Z")
+    make fields := {"chain_id": uuid["uuid4"]()["hex"], "head_sha": head_sha, "base_sha": base_sha, "source_branch": source, "target_branch": target, "trigger_actor": actor["strip"](), "initiated_at": timestamp_text, "spec_version": spec_version, "clearance_level": clearance["value"]}
+    make digest := hashlib["sha256"](json["dumps"](fields, true, [",", ":"])["encode"]("utf-8"))["hexdigest"]()
+    yield PactResult["success"](ExecutionContext(fields["chain_id"], head_sha, base_sha, source, target, actor["strip"](), timestamp_text, spec_version, clearance, digest))
+}

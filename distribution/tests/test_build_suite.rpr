@@ -1,0 +1,90 @@
+# Converted from Python: distribution/tests/test_build_suite.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: import zipfile
+# py-import: from pathlib import Path
+make _ := sys["path"]["insert"](0, str(Path(__file__)["resolve"]()["parents"][1]))
+# py-import: from build_suite import build
+# class SamSuiteBundleTests(unittest.TestCase)
+craft SamSuiteBundleTests__make_source_tree(self, root) {
+    make sam := (root / "SAM")
+    make _ := (sam / "tools")["mkdir"](true)
+    make _ := (sam / "README.md")["write_text"]("# SAM\n", "utf-8")
+    make _ := ((sam / "tools") / "samctl.py")["write_text"]("print('SAM')\n", "utf-8")
+    make _ := (sam / "LICENSE")["write_text"]("Apache-2.0\n", "utf-8")
+    make reaper := (root / "Reaper")
+    make memento := ((reaper / "applications") / "memento")
+    make _ := (memento / "assets")["mkdir"](true)
+    make _ := (reaper / "design-system")["mkdir"](true)
+    make _ := (reaper / "reaper")["mkdir"](true)
+    make _ := ((reaper / "ecosystem") / "memento")["mkdir"](true)
+    make _ := ((reaper / "ecosystem") / "ynifed")["mkdir"](true)
+    each name in ["index.html", "styles.css", "styles-part-2.css", "styles-part-3.css", "styles-part-4.css", "app.js", "policy.js", "policy.rpr", "policy-vectors.v1.json", "manifest.webmanifest", "application.contract.json"] {
+        make _ := (memento / name)["write_text"]("fixture\n", "utf-8")
+    }
+    make _ := (memento / "index.html")["write_text"]("<link rel=\"stylesheet\" href=\"../../design-system/ivhs-concept-2027.css\">", "utf-8")
+    make _ := (memento / "sw.js")["write_text"]("const APP_SHELL = [\"./\", \"./index.html\"];", "utf-8")
+    make _ := (memento / "version.json")["write_text"]("{\"product\":\"MEMENTO\",\"release\":\"1.0.0-FINAL\"}", "utf-8")
+    make _ := ((memento / "assets") / "memento-mark.svg")["write_text"]("<svg/>", "utf-8")
+    make _ := ((reaper / "design-system") / "ivhs-concept-2027.css")["write_text"]("body { color: white; }\n", "utf-8")
+    make _ := ((reaper / "reaper") / "__init__.py")["write_text"]("__version__ = 'test'\n", "utf-8")
+    make _ := (reaper / "pyproject.toml")["write_text"]("[project]\nname='test'\n", "utf-8")
+    make _ := (reaper / "LICENSE")["write_text"]("Apache-2.0\n", "utf-8")
+    make _ := ((reaper / "ecosystem") / "memento.rpr")["write_text"]("# Memento\n", "utf-8")
+    make _ := (((reaper / "ecosystem") / "memento") / "rift.rpr")["write_text"]("# Rift\n", "utf-8")
+    make _ := ((reaper / "ecosystem") / "ynifed.rpr")["write_text"]("# Ynifed\n", "utf-8")
+    make _ := (((reaper / "ecosystem") / "ynifed") / "repository.rpr")["write_text"]("# Graph\n", "utf-8")
+    yield [sam, reaper]
+}
+
+craft SamSuiteBundleTests__test_builds_a_self_contained_bundle_with_honest_ynifed_status(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    # py-assign: sam, reaper = self.make_source_tree(root)
+    vary _tmp_assign := self["make_source_tree"](root)
+    make sam := _tmp_assign[0]
+    make reaper := _tmp_assign[1]
+    make archive := build(argparse["Namespace"](sam, reaper, nothing, (root / "output"), "0.1.0-test"))
+    # py-with: zipfile.ZipFile(archive)
+    make names := set(zipped["namelist"]())
+    make prefix := "SAM-Suite-0.1.0-test/"
+    make _ := self["assertIn"]((prefix + "SAM/tools/samctl.py"), names)
+    make _ := self["assertIn"]((prefix + "MEMENTO/index.html"), names)
+    make _ := self["assertIn"]((prefix + "ReaperRuntime/reaper/__init__.py"), names)
+    make _ := self["assertIn"]((prefix + "Contracts/Ynifed/repository.rpr"), names)
+    make _ := self["assertIn"]((prefix + "Ynifed/STATUS.md"), names)
+    make html := zipped["read"]((prefix + "MEMENTO/index.html"))["decode"]("utf-8")
+    make worker := zipped["read"]((prefix + "MEMENTO/sw.js"))["decode"]("utf-8")
+    make status := zipped["read"]((prefix + "Ynifed/STATUS.md"))["decode"]("utf-8")
+    make _ := self["assertIn"]("./design-system/ivhs-concept-2027.css", html)
+    make _ := self["assertIn"]("./design-system/ivhs-concept-2027.css", worker)
+    make _ := self["assertIn"]("not available", status)
+}
+
+craft SamSuiteBundleTests__test_can_include_a_separate_ynifed_checkout(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    # py-assign: sam, reaper = self.make_source_tree(root)
+    vary _tmp_assign := self["make_source_tree"](root)
+    make sam := _tmp_assign[0]
+    make reaper := _tmp_assign[1]
+    make ynifed := (root / "Ynifed")
+    make _ := ynifed["mkdir"]()
+    make _ := (ynifed / "README.md")["write_text"]("# Ynifed\n", "utf-8")
+    make archive := build(argparse["Namespace"](sam, reaper, ynifed, (root / "output"), "0.1.0-test"))
+    # py-with: zipfile.ZipFile(archive)
+    make names := set(zipped["namelist"]())
+    make prefix := "SAM-Suite-0.1.0-test/"
+    make _ := self["assertIn"]((prefix + "Ynifed/README.md"), names)
+    make manifest := zipped["read"]((prefix + "bundle-info.json"))["decode"]("utf-8")
+    make _ := self["assertIn"]("\"full-source-included\"", manifest)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

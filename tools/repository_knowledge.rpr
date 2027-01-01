@@ -1,0 +1,285 @@
+# Converted from Python: tools/repository_knowledge.py
+# Target language: Reaper (.rpr)
+
+# Local knowledge-map validator and search utility for this repository.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path, PurePosixPath
+# py-try
+# py-import: import tomllib
+# py-except ModuleNotFoundError
+# py-try
+# py-import: import tomli as tomllib
+# py-except ModuleNotFoundError
+make tomllib := nothing
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make KNOWLEDGE := (ROOT / ".knowledge")
+make GRAPH_FILE := (KNOWLEDGE / "graph.json")
+make CURRICULUM_FILE := (KNOWLEDGE / "curriculum.yaml")
+make GLOSSARY_FILE := (KNOWLEDGE / "glossary.toml")
+make IGNORED_DIRS := [".git", ".venv", "build", "dist", "site", "node_modules", "__pycache__"]
+# class KnowledgeError(Exception)
+# Raised when the local knowledge contract is inconsistent.
+craft safe_file(raw, label) {
+    if ((not isinstance(raw, str)) or (not raw["strip"]())) {
+        # py-stmt: raise KnowledgeError(f'{label}: expected a non-empty relative path')
+    }
+    make rel := PurePosixPath(raw)
+    if (rel["is_absolute"]() or (".." in rel["parts"])) {
+        # py-stmt: raise KnowledgeError(f'{label}: path must stay inside the repository: {raw}')
+    }
+    make target := (ROOT / Path())["resolve"]()
+    # py-try
+    make _ := target["relative_to"](ROOT["resolve"]())
+    # py-except ValueError
+    # py-stmt: raise KnowledgeError(f'{label}: path escapes the repository: {raw}') from exc
+    yield target
+}
+
+craft read_json(path, label) {
+    # py-try
+    make value := json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise KnowledgeError(f'cannot read {label}: {exc}') from exc
+    if (not isinstance(value, dict)) {
+        # py-stmt: raise KnowledgeError(f'{label}: top-level value must be an object')
+    }
+    yield value
+}
+
+craft load_contracts() {
+    make graph := read_json(GRAPH_FILE, "knowledge graph")
+    make curriculum := read_json(CURRICULUM_FILE, "curriculum YAML")
+    if (tomllib == nothing) {
+        # py-stmt: raise KnowledgeError('Python 3.11+ is required to read glossary.toml')
+    }
+    # py-try
+    make glossary := tomllib["loads"](GLOSSARY_FILE["read_text"]("utf-8"))
+    # py-except (OSError, ValueError)
+    # py-stmt: raise KnowledgeError(f'cannot read glossary.toml: {exc}') from exc
+    yield [graph, curriculum, glossary]
+}
+
+craft verify() {
+    # py-try
+    # py-assign: graph, curriculum, glossary = load_contracts()
+    vary _tmp_assign := load_contracts()
+    make graph := _tmp_assign[0]
+    make curriculum := _tmp_assign[1]
+    make glossary := _tmp_assign[2]
+    if (graph["get"]("schema_version") != 1) {
+        # py-stmt: raise KnowledgeError('graph schema_version must equal 1')
+    }
+    make nodes := graph["get"]("nodes")
+    make edges := graph["get"]("edges")
+    if ((not isinstance(nodes, list)) or (not nodes)) {
+        # py-stmt: raise KnowledgeError('graph.nodes must be a non-empty array')
+    }
+    if (not isinstance(edges, list)) {
+        # py-stmt: raise KnowledgeError('graph.edges must be an array')
+    }
+    make by_id := {}
+    each node in nodes {
+        if (not isinstance(node, dict)) {
+            # py-stmt: raise KnowledgeError('every graph node must be an object')
+        }
+        make node_id := node["get"]("id")
+        vary title := node["get"]("title")
+        if ((not isinstance(node_id, str)) or (not node_id["strip"]())) {
+            # py-stmt: raise KnowledgeError('every node needs a non-empty id')
+        }
+        if (node_id in by_id) {
+            # py-stmt: raise KnowledgeError(f'duplicate graph node id: {node_id}')
+        }
+        if ((not isinstance(title, str)) or (not title["strip"]())) {
+            # py-stmt: raise KnowledgeError(f'{node_id}: title is required')
+        }
+        make path := safe_file(node["get"]("path"), "node " ++ text(node_id))
+        if (not path["is_file"]()) {
+            # py-stmt: raise KnowledgeError(f"{node_id}: document not found: {node.get('path')}")
+        }
+        # py-assign: by_id[node_id] = node
+        change _tmp_assign := node
+    }
+    each edge in edges {
+        if (not isinstance(edge, dict)) {
+            # py-stmt: raise KnowledgeError('every graph edge must be an object')
+        }
+        # py-assign: source, target = (edge.get('from'), edge.get('to'))
+        change _tmp_assign := [edge["get"]("from"), edge["get"]("to")]
+        make source := _tmp_assign[0]
+        make target := _tmp_assign[1]
+        make relation := edge["get"]("relation")
+        if ((not (source in by_id)) or (not (target in by_id))) {
+            # py-stmt: raise KnowledgeError(f'edge references an unknown node: {source} -> {target}')
+        }
+        if ((not isinstance(relation, str)) or (not relation["strip"]())) {
+            # py-stmt: raise KnowledgeError(f'edge {source} -> {target}: relation is required')
+        }
+    }
+    if (curriculum["get"]("schema_version") != 1) {
+        # py-stmt: raise KnowledgeError('curriculum schema_version must equal 1')
+    }
+    make tracks := curriculum["get"]("tracks")
+    if ((not isinstance(tracks, dict)) or (not tracks)) {
+        # py-stmt: raise KnowledgeError('curriculum.tracks must be a non-empty object')
+    }
+    each _item in tracks["items"]() {
+        if (not isinstance(track, dict)) {
+            # py-stmt: raise KnowledgeError(f'curriculum track {track_id} must be an object')
+        }
+        vary title := track["get"]("title")
+        make steps := track["get"]("steps")
+        if ((not isinstance(title, str)) or (not title["strip"]())) {
+            # py-stmt: raise KnowledgeError(f'curriculum track {track_id}: title is required')
+        }
+        if ((not isinstance(steps, list)) or (not steps)) {
+            # py-stmt: raise KnowledgeError(f'curriculum track {track_id}: steps are required')
+        }
+        each step in steps {
+            if (not (step in by_id)) {
+                # py-stmt: raise KnowledgeError(f'curriculum track {track_id}: unknown node {step}')
+            }
+        }
+    }
+    make terms := glossary["get"]("terms")
+    if ((not isinstance(terms, dict)) or (not terms)) {
+        # py-stmt: raise KnowledgeError('glossary.toml must define a non-empty [terms.*] table')
+    }
+    each _item in terms["items"]() {
+        if (not isinstance(term, dict)) {
+            # py-stmt: raise KnowledgeError(f'glossary term {term_id} must be a table')
+        }
+        each field in ["name", "definition"] {
+            make value := term["get"](field)
+            if ((not isinstance(value, str)) or (not value["strip"]())) {
+                # py-stmt: raise KnowledgeError(f'glossary term {term_id}: {field} is required')
+            }
+        }
+    }
+    emit "Knowledge map OK: " ++ text(len(nodes)) ++ " documents, " ++ text(len(edges)) ++ " relationships, " ++ text(len(tracks)) ++ " learning paths, " ++ text(len(terms)) ++ " glossary terms."
+    yield 0
+    # py-except KnowledgeError
+    emit "knowledge-map: FAIL — " ++ text(exc)
+    yield 1
+}
+
+craft markdown_sources() {
+    make paths := list(ROOT["glob"]("*.md"))
+    make docs := (ROOT / "docs")
+    if docs["is_dir"]() {
+        each path in docs["rglob"]("*.md") {
+            if (not any("(part in IGNORED_DIRS for part in path.parts)")) {
+                make _ := paths["append"](path)
+            }
+        }
+    }
+    yield sorted("{path.resolve() for path in paths if path.is_file()}")
+}
+
+craft search(query, limit) {
+    make needle := query["casefold"]()
+    vary matches := 0
+    each path in markdown_sources() {
+        # py-try
+        make lines := path["read_text"]("utf-8")["splitlines"]()
+        # py-except (OSError, UnicodeError)
+        continue
+        each _item in enumerate(lines, 1) {
+            if (needle in line["casefold"]()) {
+                make relative := path["relative_to"](ROOT)["as_posix"]()
+                emit text(relative) ++ ":" ++ text(line_number) ++ ": " ++ text(line["strip"]())
+                change matches := (matches + 1)
+                if (matches >= limit) {
+                    emit "... stopped at " ++ text(limit) ++ " matches"
+                    yield 0
+                }
+            }
+        }
+    }
+    if (matches == 0) {
+        emit "No documentation matches for: " ++ text(query)
+    } else {
+        emit text(matches) ++ " documentation match(es)."
+    }
+    yield 0
+}
+
+craft show_paths() {
+    # py-try
+    # py-assign: _, curriculum, _ = load_contracts()
+    vary _tmp_assign := load_contracts()
+    make _ := _tmp_assign[0]
+    make curriculum := _tmp_assign[1]
+    change _ := _tmp_assign[2]
+    # py-assign: graph, _, _ = load_contracts()
+    change _tmp_assign := load_contracts()
+    make graph := _tmp_assign[0]
+    change _ := _tmp_assign[1]
+    change _ := _tmp_assign[2]
+    make titles := "{node['id']: node['title'] for node in graph['nodes']}"
+    each _item in curriculum["tracks"]["items"]() {
+        emit "\n" ++ text(track["title"]) ++ " (" ++ text(track_id) ++ ")"
+        each _item in enumerate(track["steps"], 1) {
+            emit "  " ++ text(index) ++ ". " ++ text(titles[node_id])
+        }
+    }
+    yield 0
+    # py-except (KnowledgeError, KeyError, TypeError)
+    emit "knowledge-map: FAIL — " ++ text(exc)
+    yield 1
+}
+
+craft show_map() {
+    # py-try
+    # py-assign: graph, _, _ = load_contracts()
+    vary _tmp_assign := load_contracts()
+    make graph := _tmp_assign[0]
+    make _ := _tmp_assign[1]
+    change _ := _tmp_assign[2]
+    each node in graph["nodes"] {
+        emit text(node["id"]) ++ ": " ++ text(node["title"]) ++ " [" ++ text(node["path"]) ++ "]"
+    }
+    each edge in graph["edges"] {
+        emit "  " ++ text(edge["from"]) ++ " --" ++ text(edge["relation"]) ++ "--> " ++ text(edge["to"])
+    }
+    yield 0
+    # py-except (KnowledgeError, KeyError, TypeError)
+    emit "knowledge-map: FAIL — " ++ text(exc)
+    yield 1
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Validate and search the local project knowledge map.")
+    make subparsers := parser["add_subparsers"]("command", true)
+    make _ := subparsers["add_parser"]("verify", "validate graph, learning paths and glossary")
+    make _ := subparsers["add_parser"]("paths", "list the available learning paths")
+    make _ := subparsers["add_parser"]("map", "print document nodes and relationships")
+    make search_parser := subparsers["add_parser"]("search", "search local Markdown documentation")
+    make _ := search_parser["add_argument"]("query")
+    make _ := search_parser["add_argument"]("--limit", int, 30)
+    make args := parser["parse_args"]()
+    if (args["command"] == "verify") {
+        yield verify()
+    }
+    if (args["command"] == "paths") {
+        yield show_paths()
+    }
+    if (args["command"] == "map") {
+        yield show_map()
+    }
+    if (args["command"] == "search") {
+        if (args["limit"] < 1) {
+            make _ := parser["error"]("--limit must be positive")
+        }
+        yield search(args["query"], args["limit"])
+    }
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

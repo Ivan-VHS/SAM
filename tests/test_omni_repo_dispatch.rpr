@@ -1,0 +1,87 @@
+# Converted from Python: tests/test_omni_repo_dispatch.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import copy
+# py-import: import sys
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str((ROOT / "tools")))
+# py-import: from omni_repo_dispatch import render_issue_body, validate_plan
+# py-import: from portfolio_fabric import load_json
+# class OmniRepoDispatchTests(unittest.TestCase)
+# @classmethod
+craft OmniRepoDispatchTests__setUpClass(cls) {
+    # py-assign: cls.portfolio = load_json(ROOT / 'portfolio-integration-map.v1.json')
+    vary _tmp_assign := load_json((ROOT / "portfolio-integration-map.v1.json"))
+    # py-assign: cls.fleet = load_json(ROOT / '.github' / 'federation-repos.json')
+    change _tmp_assign := load_json(((ROOT / ".github") / "federation-repos.json"))
+    # py-assign: cls.plan = {'schema': 'ivhs.omni-repo-task-plan.v1', 'program': 'OmniRepo', 'version': '1.0.0', 'task_id': 'dispatch-test-001', 'portfolio_count': 13, 'participation_required': True, 'exclusion_outcomes_forbidden': ['not_applicable', 'skip', 'out_of_scope'], 'task': {'title': 'Test a portfolio-wide engineering task', 'summary': 'Exercise the complete 13-repository task fan-out.', 'acceptance_criteria': ['Each repository publishes a local implementation and evidence.']}, 'work_packages': []}
+    change _tmp_assign := {"schema": "ivhs.omni-repo-task-plan.v1", "program": "OmniRepo", "version": "1.0.0", "task_id": "dispatch-test-001", "portfolio_count": 13, "participation_required": true, "exclusion_outcomes_forbidden": ["not_applicable", "skip", "out_of_scope"], "task": {"title": "Test a portfolio-wide engineering task", "summary": "Exercise the complete 13-repository task fan-out.", "acceptance_criteria": ["Each repository publishes a local implementation and evidence."]}, "work_packages": []}
+    each repository in cls["portfolio"]["repositories"] {
+        make _ := cls["plan"]["work_packages"]["append"]({"schema": "ivhs.omni-repo-task-package.v1", "task_id": cls["plan"]["task_id"], "repository": repository["repository"], "portfolio_count": 13, "role": "Native workstream for " ++ text(repository["repository"]), "task_translation": "Translate the task into the owned workstream of " ++ text(repository["repository"]) ++ ".", "owned_capabilities": ["native capability", "integration contract"], "deliverables": ["project-native implementation", "versioned integration contract", "automated verification", "completion evidence", "documentation update"], "task": copy["deepcopy"](cls["plan"]["task"])})
+    }
+}
+
+craft OmniRepoDispatchTests__test_complete_plan_covers_all_thirteen_repositories(self) {
+    make _ := self["assertEqual"](validate_plan(self["plan"], self["portfolio"], self["fleet"]), [])
+}
+
+craft OmniRepoDispatchTests__test_missing_repository_is_rejected(self) {
+    make plan := copy["deepcopy"](self["plan"])
+    make _ := plan["work_packages"]["pop"]()
+    make _ := self["assertTrue"](any("('13 work packages' in error or 'does not include every' in error for error in validate_plan(plan, self.portfolio, self.fleet))"))
+}
+
+craft OmniRepoDispatchTests__test_duplicate_package_is_rejected(self) {
+    make plan := copy["deepcopy"](self["plan"])
+    # py-assign: plan['work_packages'][-1] = copy.deepcopy(plan['work_packages'][0])
+    vary _tmp_assign := copy["deepcopy"](plan["work_packages"][0])
+    make _ := self["assertTrue"](any("('duplicate work package' in error for error in validate_plan(plan, self.portfolio, self.fleet))"))
+}
+
+craft OmniRepoDispatchTests__test_task_dispatch_cannot_be_disabled(self) {
+    make fleet := copy["deepcopy"](self["fleet"])
+    # py-assign: fleet['repositories'][0]['task_dispatch_enabled'] = False
+    vary _tmp_assign := false
+    make _ := self["assertTrue"](any("('task dispatch is not enabled' in error for error in validate_plan(self.plan, self.portfolio, fleet))"))
+}
+
+craft OmniRepoDispatchTests__test_exclusion_outcomes_are_forbidden(self) {
+    make plan := copy["deepcopy"](self["plan"])
+    # py-assign: plan['exclusion_outcomes_forbidden'] = ['skip']
+    vary _tmp_assign := ["skip"]
+    make _ := self["assertTrue"](any("('must forbid not_applicable' in error for error in validate_plan(plan, self.portfolio, self.fleet))"))
+}
+
+craft OmniRepoDispatchTests__test_auto_merge_deferral_does_not_block_task_dispatch(self) {
+    make fleet := copy["deepcopy"](self["fleet"])
+    each item in fleet["repositories"] {
+        if item["repo"]["endswith"]("/HopeYouRise") {
+            # py-assign: item['enabled'] = False
+            vary _tmp_assign := false
+        }
+    }
+    make _ := self["assertEqual"](validate_plan(self["plan"], self["portfolio"], fleet), [])
+}
+
+craft OmniRepoDispatchTests__test_issue_body_has_machine_package_and_pull_request_marker(self) {
+    make body := render_issue_body(self["plan"]["work_packages"][0])
+    make _ := self["assertIn"]("<!-- omni-repo-task:dispatch-test-001 -->", body)
+    make _ := self["assertIn"]("<!-- omni-repo-task:start -->", body)
+    make _ := self["assertIn"]("<!-- omni-repo-task:end -->", body)
+    make _ := self["assertIn"]("\"portfolio_count\": 13", body)
+    make _ := self["assertIn"]("not_applicable", body)
+}
+
+craft OmniRepoDispatchTests__test_work_packages_match_the_shared_task(self) {
+    make plan := copy["deepcopy"](self["plan"])
+    # py-assign: plan['work_packages'][0]['task']['summary'] = 'Changed locally'
+    vary _tmp_assign := "Changed locally"
+    make _ := self["assertTrue"](any("('must match the shared task' in error for error in validate_plan(plan, self.portfolio, self.fleet))"))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

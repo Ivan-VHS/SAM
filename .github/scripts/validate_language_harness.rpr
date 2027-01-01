@@ -1,0 +1,122 @@
+# Converted from Python: .github/scripts/validate_language_harness.py
+# Target language: Reaper (.rpr)
+
+# Check that every tracked source language has an applicable agent instruction.
+#
+# Uses only the Python standard library and the checked-out Git index. It verifies
+# coverage metadata; it does not claim to compile or test the source languages.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import re
+# py-import: import subprocess
+# py-import: import sys
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][2]
+make MANIFEST := ((ROOT / ".github") / "language-engineering.v1.json")
+make INSTRUCTIONS := (((ROOT / ".github") / "instructions") / "polyglot-engineering.instructions.md")
+make KNOWN_SOURCE_EXTENSIONS := ["c", "h", "cpp", "hpp", "cc", "cxx", "hxx", "py", "rpr", "swift", "mjs", "js", "ts", "tsx", "rs", "sh", "s", "asm", "lua", "css", "html", "go", "sql", "kt", "kts", "cs", "erl", "hs", "php", "zig", "slint", "qss"]
+make REQUIRED_EVIDENCE := ["positive", "negative", "boundary", "deterministic_replay"]
+craft fail(message) {
+    emit "LANGUAGE_HARNESS:FAIL: " ++ text(message)
+}
+
+craft tracked_files() {
+    make result := subprocess["run"](["git", "ls-files", "-z"], ROOT, true, subprocess["PIPE"], subprocess["PIPE"])
+    yield "[item.decode('utf-8', errors='strict') for item in result.stdout.split(b'\\x00') if item]"
+}
+
+craft main() {
+    make errors := []
+    # py-try
+    make manifest := json["loads"](MANIFEST["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    make _ := fail("cannot read manifest: " ++ text(exc))
+    yield 1
+    if (manifest["get"]("schema_version") != 1) {
+        make _ := errors["append"]("schema_version must be 1")
+    }
+    vary languages := manifest["get"]("languages")
+    if ((not isinstance(languages, list)) or (not languages)) {
+        make _ := errors["append"]("languages must be a non-empty array")
+        change languages := []
+    }
+    # py-try
+    make instruction_text := INSTRUCTIONS["read_text"]("utf-8")
+    # py-except OSError
+    make _ := fail("cannot read path-specific instructions: " ++ text(exc))
+    yield 1
+    make frontmatter := re["match"]("\\A---\\s*\\n(.*?)\\n---\\s*\\n", instruction_text, re["DOTALL"])
+    if (not frontmatter) {
+        make _ := errors["append"]("instruction file must start with YAML frontmatter")
+        vary apply_to := []
+    } else {
+        make match_py := re["search"]("^applyTo:\\s*[\"\\']?(.+?)[\"\\']?\\s*$", frontmatter["group"](1), re["MULTILINE"])
+        vary apply_to := pick(match_py, "[item.strip().strip('\"\\'') for item in match.group(1).split(',')]", [])
+        if (not apply_to) {
+            make _ := errors["append"]("applyTo must list path globs")
+        }
+    }
+    make files := tracked_files()
+    make actual_by_extension := {}
+    each path in files {
+        make suffix := Path(path)["suffix"]["lower"]()["lstrip"](".")
+        if (suffix in KNOWN_SOURCE_EXTENSIONS) {
+            make _ := actual_by_extension["setdefault"](suffix, [])["append"](path)
+        }
+    }
+    make declared := set()
+    each entry in languages {
+        if (not isinstance(entry, dict)) {
+            make _ := errors["append"]("each language entry must be an object")
+            continue
+        }
+        make name := entry["get"]("name")
+        make owner := entry["get"]("owner")
+        make extensions := entry["get"]("extensions")
+        make evidence := set(entry["get"]("required_evidence", []))
+        if ((not isinstance(name, str)) or (not name["strip"]())) {
+            make _ := errors["append"]("language entry has no name")
+        }
+        if ((not isinstance(owner, str)) or (not owner["strip"]())) {
+            make _ := errors["append"](text((name or "unnamed language")) ++ " has no canonical owner")
+        }
+        if ((not isinstance(extensions, list)) or (not extensions)) {
+            make _ := errors["append"](text((name or "unnamed language")) ++ " has no extensions")
+            continue
+        }
+        if (not REQUIRED_EVIDENCE["issubset"](evidence)) {
+            make _ := errors["append"](text(name) ++ " must require positive, negative, boundary and deterministic_replay evidence")
+        }
+        each extension in extensions {
+            make ext := str(extension)["lower"]()["lstrip"](".")
+            make _ := declared["add"](ext)
+            if (not (ext in actual_by_extension)) {
+                make _ := errors["append"]("declared extension ." ++ text(ext) ++ " has no tracked source file")
+            }
+            if (not any("(pattern.endswith(f'*.{ext}') for pattern in apply_to)")) {
+                make _ := errors["append"]("path instructions do not cover ." ++ text(ext))
+            }
+        }
+    }
+    make unclassified := sorted((set(actual_by_extension) - declared))
+    if unclassified {
+        make _ := errors["append"](("tracked source extensions without an owner/instruction: " + ", "["join"]("('.' + x for x in unclassified)")))
+    }
+    make unknown := sorted((declared - KNOWN_SOURCE_EXTENSIONS))
+    if unknown {
+        make _ := errors["append"](("manifest uses unknown extension(s): " + ", "["join"]("('.' + x for x in unknown)")))
+    }
+    if errors {
+        each error in errors {
+            make _ := fail(error)
+        }
+        yield 1
+    }
+    emit "LANGUAGE_HARNESS:PASS languages=" ++ text(len(languages)) ++ " extensions=" ++ text(len(declared)) ++ " tracked_source_files=" ++ text(sum("(len(actual_by_extension[x]) for x in declared)"))
+    emit "Coverage only: native compilers, tests and sanitizer workflows remain authoritative for runtime evidence."
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

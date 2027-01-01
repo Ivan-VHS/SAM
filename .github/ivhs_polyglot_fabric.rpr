@@ -1,0 +1,168 @@
+# Converted from Python: .github/ivhs_polyglot_fabric.py
+# Target language: Reaper (.rpr)
+
+# IVHS Polyglot Runtime Fabric: discover source languages and run isolated canaries.
+# py-import: import json
+# py-import: import os
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make SKIP := [".git", ".github", ".forgejo", ".venv", "venv", "__pycache__", ".tox", "node_modules", "vendor", "third_party", "build", "dist", "out", "target", "coverage", "_deps", "archive", "archives", "backup", "backups"]
+make EXT := {".py": "python", ".pyi": "python", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", ".jsx": "javascript", ".ts": "typescript", ".tsx": "typescript", ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".hh": "cpp", ".hpp": "cpp", ".hxx": "cpp", ".rpr": "reaper", ".go": "go", ".rs": "rust", ".java": "java", ".cs": "csharp", ".rb": "ruby", ".php": "php", ".swift": "swift", ".sh": "shell", ".bash": "shell"}
+make MANIFEST := {"pyproject.toml": "python", "requirements.txt": "python", "setup.py": "python", "package.json": "javascript", "tsconfig.json": "typescript", "Cargo.toml": "rust", "go.mod": "go", "pom.xml": "java", "Package.swift": "swift", "Gemfile": "ruby", "composer.json": "php"}
+make UNHANDLED_EXT := {".ka": "KA/Reaper (.ka)", ".kt": "Kotlin (.kt)", ".kts": "Kotlin DSL (.kts)", ".ps1": "PowerShell (.ps1)", ".lua": "Lua (.lua)", ".pl": "Perl (.pl)", ".r": "R (.r)", ".dart": "Dart (.dart)", ".ex": "Elixir (.ex)", ".exs": "Elixir (.exs)", ".erl": "Erlang (.erl)", ".hs": "Haskell (.hs)", ".ml": "OCaml (.ml)", ".zig": "Zig (.zig)", ".jl": "Julia (.jl)", ".asm": "Assembly (.asm)", ".s": "Assembly (.s)"}
+make RUNNER := {"swift": "macos-latest", "reaper": "ubuntu-latest"}
+craft discover() {
+    # py-assign: found, pending = (set(), set())
+    vary _tmp_assign := [set(), set()]
+    make found := _tmp_assign[0]
+    make pending := _tmp_assign[1]
+    each _item in os["walk"](ROOT) {
+        # py-assign: dirs[:] = [name for name in dirs if name not in SKIP]
+        change _tmp_assign := "[name for name in dirs if name not in SKIP]"
+        each name in files {
+            make suffix := Path(name)["suffix"]["lower"]()
+            if (suffix in EXT) {
+                make _ := found["add"](EXT[suffix])
+            }
+            if (suffix in UNHANDLED_EXT) {
+                make _ := pending["add"](UNHANDLED_EXT[suffix])
+            }
+            if (name in MANIFEST) {
+                make _ := found["add"](MANIFEST[name])
+            }
+        }
+    }
+    make lanes := "[{'language': name, 'runner': RUNNER.get(name, 'ubuntu-latest')} for name in sorted(found)]"
+    yield {"include": lanes, "unhandled": sorted(pending)}
+}
+
+craft run(cmd, cwd, marker) {
+    emit ("+ " + " "["join"](cmd))
+    make result := subprocess["run"](cmd, cwd, true, true)
+    if result["stdout"] {
+        emit result["stdout"]
+    }
+    if result["stderr"] {
+        emit result["stderr"]
+    }
+    if result["returncode"] {
+        # py-stmt: raise RuntimeError('command failed: ' + ' '.join(cmd))
+    }
+    if (marker and (not (marker in result["stdout"]))) {
+        # py-stmt: raise RuntimeError('runtime marker missing: ' + marker)
+    }
+}
+
+craft smoke(language) {
+    make marker := ("IVHS_POLYGLOT_RUNTIME_OK:" + language)
+    # py-with: tempfile.TemporaryDirectory(prefix='ivhs-polyglot-')
+    make work := Path(folder)
+    if (language == "reaper") {
+        make runtime_root := pick((((ROOT / "vhs") / "tests") / "language_capabilities.rpr")["is_file"](), ROOT, ((ROOT / "_deps") / "Reaper"))
+        make fixture := ((Path("vhs") / "tests") / "language_capabilities.rpr")
+        if (not (runtime_root / fixture)["is_file"]()) {
+            # py-stmt: raise RuntimeError('Reaper smoke fixture was not found: ' + str(runtime_root / fixture))
+        }
+        make _ := run([sys["executable"], "-m", "reaper", "--check", str(fixture)], runtime_root)
+        make _ := run([sys["executable"], "-m", "reaper", str(fixture)], runtime_root, "VHS_LANGUAGE_CAPABILITY_FABRIC_OK")
+    } else {
+        if (language == "python") {
+            make _ := (work / "main.py")["write_text"]((("print(\"" + marker) + "\")\n"))
+            make _ := run([sys["executable"], "main.py"], work, marker)
+        } else {
+            if (language == "javascript") {
+                make _ := (work / "main.js")["write_text"]((("console.log(\"" + marker) + "\");\n"))
+                make _ := run(["node", "main.js"], work, marker)
+            } else {
+                if (language == "typescript") {
+                    make _ := (work / "main.ts")["write_text"]((("const signal: string = \"" + marker) + "\"; console.log(signal);\n"))
+                    make _ := run(["npx", "--yes", "--package", "typescript", "tsc", "--strict", "--target", "ES2022", "--module", "commonjs", "--outDir", "out", "main.ts"], work)
+                    make _ := run(["node", "out/main.js"], work, marker)
+                } else {
+                    if (language == "c") {
+                        make _ := (work / "main.c")["write_text"]((("#include <stdio.h>\nint main(void) { puts(\"" + marker) + "\"); return 0; }\n"))
+                        make _ := run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "main.c", "-o", "smoke"], work)
+                        make _ := run([str((work / "smoke"))], work, marker)
+                    } else {
+                        if (language == "cpp") {
+                            make _ := (work / "main.cpp")["write_text"]((("#include <iostream>\nint main() { std::cout << \"" + marker) + "\" << std::endl; }\n"))
+                            make _ := run(["c++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "main.cpp", "-o", "smoke"], work)
+                            make _ := run([str((work / "smoke"))], work, marker)
+                        } else {
+                            if (language == "go") {
+                                make _ := (work / "go.mod")["write_text"]("module ivhs-polyglot-smoke\n\ngo 1.22\n")
+                                make _ := (work / "main.go")["write_text"]((("package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"" + marker) + "\") }\n"))
+                                make _ := run(["go", "run", "."], work, marker)
+                            } else {
+                                if (language == "rust") {
+                                    make _ := (work / "main.rs")["write_text"]((("fn main() { println!(\"" + marker) + "\"); }\n"))
+                                    make _ := run(["rustc", "--edition=2021", "main.rs", "-o", "smoke"], work)
+                                    make _ := run([str((work / "smoke"))], work, marker)
+                                } else {
+                                    if (language == "java") {
+                                        make _ := (work / "Main.java")["write_text"]((("public class Main { public static void main(String[] a) { System.out.println(\"" + marker) + "\"); } }\n"))
+                                        make _ := run(["javac", "Main.java"], work)
+                                        make _ := run(["java", "-cp", str(work), "Main"], work, marker)
+                                    } else {
+                                        if (language == "csharp") {
+                                            make _ := (work / "Smoke.csproj")["write_text"]("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>\n")
+                                            make _ := (work / "Program.cs")["write_text"]((("Console.WriteLine(\"" + marker) + "\");\n"))
+                                            make _ := run(["dotnet", "run", "--project", str((work / "Smoke.csproj")), "--configuration", "Release"], work, marker)
+                                        } else {
+                                            if (language == "ruby") {
+                                                make _ := (work / "main.rb")["write_text"]((("puts \"" + marker) + "\"\n"))
+                                                make _ := run(["ruby", "main.rb"], work, marker)
+                                            } else {
+                                                if (language == "php") {
+                                                    make _ := (work / "main.php")["write_text"]((("<?php echo \"" + marker) + "\\n\";\n"))
+                                                    make _ := run(["php", "main.php"], work, marker)
+                                                } else {
+                                                    if (language == "swift") {
+                                                        make _ := (work / "main.swift")["write_text"]((("print(\"" + marker) + "\")\n"))
+                                                        make _ := run(["swiftc", "main.swift", "-o", "smoke"], work)
+                                                        make _ := run([str((work / "smoke"))], work, marker)
+                                                    } else {
+                                                        if (language == "shell") {
+                                                            make _ := (work / "main.sh")["write_text"]((("set -euo pipefail\nprintf \"%s\\n\" \"" + marker) + "\"\n"))
+                                                            make _ := run(["bash", "main.sh"], work, marker)
+                                                        } else {
+                                                            # py-stmt: raise ValueError('no adapter for ' + language)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+craft main() {
+    if ((len(sys["argv"]) == 2) and (sys["argv"][1] == "discover")) {
+        emit json["dumps"](discover(), [",", ":"])
+        yield 0
+    }
+    if ((len(sys["argv"]) == 3) and (sys["argv"][1] == "smoke")) {
+        make _ := smoke(sys["argv"][2])
+        yield 0
+    }
+    emit "usage: ivhs_polyglot_fabric.py discover|smoke LANGUAGE"
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-try
+    # py-stmt: raise SystemExit(main())
+    # py-except Exception
+    emit ("POLYGLOT_FABRIC_ERROR: " + str(error))
+    # py-stmt: raise SystemExit(1)
+}

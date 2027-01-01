@@ -1,0 +1,72 @@
+# Converted from Python: tests/test_ecosystem_rollout_contract.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import sys
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str((ROOT / "tools")))
+# py-import: from validate_ecosystem_rollout import read_json, validate_data, validate_repository
+# class EcosystemRolloutContractTests(unittest.TestCase)
+# @classmethod
+craft EcosystemRolloutContractTests__setUpClass(cls) {
+    # py-assign: cls.contract = read_json(ROOT / 'contracts' / 'ecosystem_rollout.v1.json')
+    vary _tmp_assign := read_json(((ROOT / "contracts") / "ecosystem_rollout.v1.json"))
+    # py-assign: cls.fleet = read_json(ROOT / '.github' / 'federation-repos.json')
+    change _tmp_assign := read_json(((ROOT / ".github") / "federation-repos.json"))
+}
+
+craft EcosystemRolloutContractTests__test_repository_contract_and_schema_are_valid(self) {
+    make _ := self["assertEqual"](validate_repository(ROOT), [])
+}
+
+craft EcosystemRolloutContractTests__test_direct_main_writes_are_rejected(self) {
+    make contract := json["loads"](json["dumps"](self["contract"]))
+    # py-assign: contract['commit_policy']['direct_default_branch_writes'] = True
+    vary _tmp_assign := true
+    make errors := validate_data(contract, self["fleet"])
+    make _ := self["assertTrue"](any("('direct_default_branch_writes' in item for item in errors)"))
+}
+
+craft EcosystemRolloutContractTests__test_force_push_is_rejected(self) {
+    make contract := json["loads"](json["dumps"](self["contract"]))
+    # py-assign: contract['commit_policy']['force_push'] = True
+    vary _tmp_assign := true
+    make errors := validate_data(contract, self["fleet"])
+    make _ := self["assertTrue"](any("('force_push' in item for item in errors)"))
+}
+
+craft EcosystemRolloutContractTests__test_zero_human_approvals_are_rejected(self) {
+    make contract := json["loads"](json["dumps"](self["contract"]))
+    # py-assign: contract['pull_request_gate']['minimum_human_approvals'] = 0
+    vary _tmp_assign := 0
+    make errors := validate_data(contract, self["fleet"])
+    make _ := self["assertTrue"](any("('minimum_human_approvals' in item for item in errors)"))
+}
+
+craft EcosystemRolloutContractTests__test_rollout_ring_reordering_is_rejected(self) {
+    make contract := json["loads"](json["dumps"](self["contract"]))
+    make _ := contract["rollout_rings"]["reverse"]()
+    make errors := validate_data(contract, self["fleet"])
+    make _ := self["assertTrue"](any("('rollout_rings' in item for item in errors)"))
+}
+
+craft EcosystemRolloutContractTests__test_duplicate_fleet_repository_is_rejected(self) {
+    make fleet := json["loads"](json["dumps"](self["fleet"]))
+    make _ := fleet["repositories"]["append"](json["loads"](json["dumps"](fleet["repositories"][0])))
+    make errors := validate_data(self["contract"], fleet)
+    make _ := self["assertTrue"](any("('duplicate repository' in item for item in errors)"))
+}
+
+craft EcosystemRolloutContractTests__test_missing_check_state_is_not_accepted(self) {
+    make contract := json["loads"](json["dumps"](self["contract"]))
+    make _ := contract["pull_request_gate"]["fail_closed_conclusions"]["remove"]("missing")
+    make errors := validate_data(contract, self["fleet"])
+    make _ := self["assertTrue"](any("('fail_closed_conclusions' in item for item in errors)"))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

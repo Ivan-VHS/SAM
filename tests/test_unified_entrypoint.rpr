@@ -1,0 +1,35 @@
+# Converted from Python: tests/test_unified_entrypoint.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import unittest
+# py-import: from unittest.mock import patch
+# py-import: import sam
+# class UnifiedEntrypointTests(unittest.TestCase)
+craft UnifiedEntrypointTests__test_default_launch_opens_control_center(self) {
+    # py-with: patch('sam.ui_main', return_value=0)
+    make _ := self["assertEqual"](sam["main"]([]), 0)
+    make _ := ui_main["assert_called_once_with"]([])
+}
+
+craft UnifiedEntrypointTests__test_dashboard_alias_opens_control_center(self) {
+    # py-with: patch('sam.ui_main', return_value=0)
+    make _ := self["assertEqual"](sam["main"](["dashboard", "--no-browser"]), 0)
+    make _ := ui_main["assert_called_once_with"](["--no-browser"])
+}
+
+craft UnifiedEntrypointTests__test_cli_alias_uses_existing_control_plane(self) {
+    # py-with: patch('sam.cli_main', return_value=3)
+    make _ := self["assertEqual"](sam["main"](["cli", "verify", "--repo", "."]), 3)
+    make _ := cli_main["assert_called_once_with"](["verify", "--repo", "."])
+}
+
+craft UnifiedEntrypointTests__test_direct_cli_commands_remain_supported(self) {
+    # py-with: patch('sam.cli_main', return_value=0)
+    make _ := self["assertEqual"](sam["main"](["fleet", "dry-run"]), 0)
+    make _ := cli_main["assert_called_once_with"](["fleet", "dry-run"])
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

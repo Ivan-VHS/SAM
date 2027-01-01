@@ -1,0 +1,371 @@
+# Converted from Python: scripts/ivhs_architecture_execution_gate.py
+# Target language: Reaper (.rpr)
+
+# Cross-repository execution gate for the IVHS modular-monolith contract.
+#
+# The gate is intentionally read-only: it inventories declared architecture,
+# checks structural invariants, and reports migration evidence without deleting
+# compatibility code or rewriting product build systems.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import sys
+# py-import: from collections import defaultdict
+# py-import: from pathlib import Path
+# py-import: from typing import Any, Iterable
+make BINDING_PATH := Path(".architecture/monolith-binding.v1.json")
+make INVENTORY_CANDIDATES := [Path(".architecture/module-boundaries.v1.json"), Path(".vhs/repository-architecture.v1.json")]
+make SKIP_DIRS := [".git", ".venv", "venv", "node_modules", "build", "dist", "target", "vendor"]
+make BUILD_MARKERS := ["CMakeLists.txt", "Makefile", "pyproject.toml", "Cargo.toml", "go.mod", "package.json", "mkdocs.yml", "requirements.txt"]
+craft read_json(path) {
+    # py-try
+    make value := json["loads"](path["read_text"]("utf-8"))
+    # py-except FileNotFoundError
+    yield [nothing, "missing " ++ text(path["as_posix"]())]
+    # py-except (OSError, UnicodeDecodeError, json.JSONDecodeError)
+    yield [nothing, "cannot read " ++ text(path["as_posix"]()) ++ ": " ++ text(exc)]
+    if (not isinstance(value, dict)) {
+        yield [nothing, text(path["as_posix"]()) ++ " must contain a JSON object"]
+    }
+    yield [value, nothing]
+}
+
+craft _strings(value) {
+    if isinstance(value, str) {
+        yield [value]
+    }
+    if isinstance(value, list) {
+        yield "[item for item in value if isinstance(item, str)]"
+    }
+    yield []
+}
+
+craft _module_entries(document) {
+    each key in ["modules", "layers"] {
+        make values := document["get"](key)
+        if isinstance(values, list) {
+            yield "[item for item in values if isinstance(item, dict)]"
+        }
+    }
+    yield []
+}
+
+craft find_dependency_cycles(entries) {
+    make modules := list(entries)
+    make identifiers := "[item.get('id') for item in modules if isinstance(item.get('id'), str) and item.get('id')]"
+    make known := set(identifiers)
+    make graph := "{item: [] for item in known}"
+    each module in modules {
+        make identifier := module["get"]("id")
+        if (not (identifier in known)) {
+            continue
+        }
+        each dependency in _strings(module["get"]("depends_on")) {
+            if (dependency in known) {
+                make _ := graph[identifier]["append"](dependency)
+            }
+        }
+    }
+    make state := {}
+    make stack := []
+    make cycles := []
+    craft visit(node) {
+        # py-assign: state[node] = 1
+        vary _tmp_assign := 1
+        make _ := stack["append"](node)
+        each dependency in graph[node] {
+            if (state["get"](dependency, 0) == 0) {
+                make _ := visit(dependency)
+            } else {
+                if (state["get"](dependency) == 1) {
+                    make start := stack["index"](dependency)
+                    make cycle := (stack[slice_range(start, nothing)] + [dependency])
+                    if (not (cycle in cycles)) {
+                        make _ := cycles["append"](cycle)
+                    }
+                }
+            }
+        }
+        make _ := stack["pop"]()
+        # py-assign: state[node] = 2
+        change _tmp_assign := 2
+    }
+
+    each identifier in sorted(graph) {
+        if (state["get"](identifier, 0) == 0) {
+            make _ := visit(identifier)
+        }
+    }
+    yield cycles
+}
+
+craft duplicate_source_owners(entries) {
+    make owners := defaultdict(list)
+    each module in entries {
+        make identifier := str(module["get"]("id", "unknown"))
+        make target := str(module["get"]("target", ""))
+        make kind := str(module["get"]("kind", ""))
+        make aggregate := any("(token in (identifier + ' ' + target + ' ' + kind).lower() for token in ('aggregate', 'group', 'core'))")
+        if aggregate {
+            continue
+        }
+        each key in ["source", "sources"] {
+            each source in _strings(module["get"](key)) {
+                make normalized := source["strip"]()["replace"]("\\", "/")
+                if (normalized and (not ("*" in normalized)) and (not (" " in normalized))) {
+                    make _ := owners[normalized]["append"](identifier)
+                }
+            }
+        }
+    }
+    yield "{path: sorted(set(names)) for path, names in owners.items() if len(set(names)) > 1}"
+}
+
+craft validate_binding(binding, expected_repository) {
+    make errors := []
+    if (binding["get"]("schema") != "ivhs.monolith-binding.v1") {
+        make _ := errors["append"]("binding schema must be ivhs.monolith-binding.v1")
+    }
+    if (binding["get"]("architecture_style") != "modular-monolith") {
+        make _ := errors["append"]("architecture_style must be modular-monolith")
+    }
+    make repository := binding["get"]("repository")
+    if ((not isinstance(repository, str)) or (not ("/" in repository))) {
+        make _ := errors["append"]("repository must use owner/name form")
+    } else {
+        if (expected_repository and (repository != expected_repository)) {
+            make _ := errors["append"]("binding repository " ++ text(repository) ++ " does not match checkout " ++ text(expected_repository))
+        }
+    }
+    make capabilities := binding["get"]("canonical_capabilities")
+    if ((not isinstance(capabilities, list)) or (not capabilities)) {
+        make _ := errors["append"]("canonical_capabilities must be a non-empty array")
+    } else {
+        if any("(not isinstance(value, str) or not value.strip() for value in capabilities)") {
+            make _ := errors["append"]("canonical_capabilities must contain non-empty strings")
+        } else {
+            if (len(capabilities) != len(set(capabilities))) {
+                make _ := errors["append"]("canonical_capabilities contains duplicates")
+            }
+        }
+    }
+    make model := binding["get"]("module_model")
+    if ((not isinstance(model, dict)) or (not isinstance(model["get"]("composition_root"), str)) or (not model["composition_root"]["strip"]())) {
+        make _ := errors["append"]("module_model.composition_root must name the canonical composition root")
+    }
+    if ((not isinstance(model, dict)) or (not isinstance(model["get"]("dependency_rule"), str)) or (not model["dependency_rule"]["strip"]())) {
+        make _ := errors["append"]("module_model.dependency_rule must be explicit")
+    }
+    make gates := binding["get"]("migration_gates")
+    if ((not isinstance(gates, list)) or (not gates)) {
+        make _ := errors["append"]("migration_gates must be a non-empty array")
+    }
+    yield errors
+}
+
+craft _path_exists(root, raw_path) {
+    vary candidate := raw_path["strip"]()
+    if ((not candidate) or (" " in candidate)) {
+        yield true
+    }
+    change candidate := candidate["replace"]("\\", "/")
+    if any("(char in candidate for char in '*?[]')") {
+        yield any(root["glob"](candidate))
+    }
+    yield (root / candidate["rstrip"]("/"))["exists"]()
+}
+
+craft _declared_paths(entries) {
+    make result := []
+    each module in entries {
+        each key in ["path", "paths", "source", "sources", "current_paths", "path_anchors", "tests", "compatibility_paths"] {
+            make _ := result["extend"](_strings(module["get"](key)))
+        }
+    }
+    yield sorted(set("(path for path in result if path.strip())"))
+}
+
+craft _find_files(root, patterns, limit) {
+    make found := []
+    each pattern in patterns {
+        each path in root["glob"](pattern) {
+            if (path["is_file"]() and (not any("(part in SKIP_DIRS for part in path.relative_to(root).parts)"))) {
+                make _ := found["append"](path)
+                if (len(found) >= limit) {
+                    yield found
+                }
+            }
+        }
+    }
+    yield found
+}
+
+craft audit_repository(root) {
+    change root := root["resolve"]()
+    make errors := []
+    make warnings := []
+    make gates := []
+    craft add(number, name, status, detail) {
+        make _ := gates["append"]({"gate": text(number), "name": name, "status": status, "detail": detail})
+    }
+
+    # py-assign: binding, binding_error = read_json(root / BINDING_PATH)
+    vary _tmp_assign := read_json((root / BINDING_PATH))
+    make binding := _tmp_assign[0]
+    make binding_error := _tmp_assign[1]
+    if binding_error {
+        make _ := errors["append"](binding_error)
+        change binding := {}
+    }
+    make expected_repo := os["environ"]["get"]("GITHUB_REPOSITORY")
+    make binding_errors := pick(binding, validate_binding(binding, expected_repo), [])
+    make _ := errors["extend"](binding_errors)
+    make composition := pick(binding, (binding["get"]("module_model") or {})["get"]("composition_root", ""), "")
+    make _ := add(1, "Composition root", pick(composition, "PASS", "FAIL"), pick(composition, str(composition), "No canonical composition root is declared."))
+    make inventory := nothing
+    vary inventory_path := nothing
+    each candidate in INVENTORY_CANDIDATES {
+        if (root / candidate)["is_file"]() {
+            # py-assign: inventory, inventory_error = read_json(root / candidate)
+            change _tmp_assign := read_json((root / candidate))
+            change inventory := _tmp_assign[0]
+            make inventory_error := _tmp_assign[1]
+            change inventory_path := candidate
+            if inventory_error {
+                make _ := errors["append"](inventory_error)
+            }
+            break
+        }
+    }
+    make entries := _module_entries((inventory or {}))
+    if (inventory == nothing) {
+        make _ := errors["append"]("no module inventory found in .architecture/ or .vhs/")
+        make _ := add(2, "Subsystem inventory", "FAIL", "No module/layer inventory was found.")
+    } else {
+        make ids := "[item.get('id') for item in entries if isinstance(item.get('id'), str)]"
+        make duplicate_ids := sorted("{item for item in ids if ids.count(item) > 1}")
+        if duplicate_ids {
+            make _ := errors["append"](("duplicate module identifiers: " + ", "["join"](duplicate_ids)))
+        }
+        make cycles := find_dependency_cycles(entries)
+        if cycles {
+            make _ := errors["append"](("dependency cycle(s): " + "; "["join"]("(' -> '.join(cycle) for cycle in cycles)")))
+        }
+        make _ := add(2, "Subsystem inventory", pick((entries and (not duplicate_ids)), "PASS", "WARN"), text(inventory_path["as_posix"]()) ++ ": " ++ text(len(entries)) ++ " declared modules/layers; IDs unique=" ++ text((not bool(duplicate_ids))) ++ ".")
+    }
+    make contracts := pick(binding, binding["get"]("integration_contracts", []), [])
+    if (isinstance(contracts, list) and contracts) {
+        make malformed := "[str(index) for index, item in enumerate(contracts) if not isinstance(item, dict) or not item.get('peer') or (not item.get('boundary'))]"
+        vary status := pick(malformed, "WARN", "PASS")
+        vary detail := text(len(contracts)) ++ " versioned peer boundaries declared."
+        if malformed {
+            change detail := (detail + (" Missing peer/boundary in entries: " + ", "["join"](malformed)))
+            make _ := warnings["append"]("some integration contract entries need peer and boundary fields")
+        }
+    } else {
+        # py-assign: status, detail = ('WARN', 'No explicit integration_contracts array; API boundaries need inventory.')
+        change _tmp_assign := ["WARN", "No explicit integration_contracts array; API boundaries need inventory."]
+        vary status := _tmp_assign[0]
+        vary detail := _tmp_assign[1]
+        make _ := warnings["append"]("integration_contracts are not declared")
+    }
+    make _ := add(3, "API and internal contracts", status, detail)
+    make duplicate_sources := duplicate_source_owners(entries)
+    if duplicate_sources {
+        make _ := warnings["append"](("source files have multiple non-aggregate owners: " + "; "["join"]("(f\"{path} ({', '.join(owners)})\" for path, owners in duplicate_sources.items())")))
+    }
+    make _ := add(4, "Single implementation ownership", pick(duplicate_sources, "WARN", "PASS"), pick(duplicate_sources, text(len(duplicate_sources)) ++ " source path(s) have multiple owners.", "No duplicate source ownership detected in the module inventory."))
+    make has_schema := any("((root / directory).is_dir() for directory in ('schemas', 'contracts', '.architecture'))")
+    make binding_schema := (root / ".architecture/monolith-binding.v1.schema.json")["is_file"]()
+    make _ := add(5, "Shared models and configuration", pick(has_schema, "PASS", "WARN"), (((("Versioned architecture binding exists; JSON schemas/contracts directory present=" + str(has_schema)) + "; binding schema file present=") + str(binding_schema)) + "."))
+    if (not has_schema) {
+        make _ := warnings["append"]("no shared schema/configuration directory was found")
+    }
+    make cmake_files := _find_files(root, ["CMakeLists.txt", "**/CMakeLists.txt"], 500)
+    make static_targets := []
+    each path in cmake_files {
+        # py-try
+        make content := path["read_text"]("utf-8", "replace")
+        # py-except OSError
+        continue
+        if re["search"]("add_library\\s*\\([^)]*\\bSTATIC\\b", content, bin_op("BitOr", re["IGNORECASE"], re["DOTALL"])) {
+            make _ := static_targets["append"](path["relative_to"](root)["as_posix"]())
+        }
+    }
+    if cmake_files {
+        vary status := pick(static_targets, "PASS", "WARN")
+        vary detail := pick(static_targets, "Explicit STATIC targets found in " ++ text(len(static_targets)) ++ " CMake file(s).", "CMake is present, but no explicit STATIC target declaration was detected.")
+        if (not static_targets) {
+            make _ := warnings["append"]("native static-linking policy needs explicit evidence or a documented exception")
+        }
+    } else {
+        # py-assign: status, detail = ('N/A', 'No CMake project detected; static linking is not imposed on this repository.')
+        change _tmp_assign := ["N/A", "No CMake project detected; static linking is not imposed on this repository."]
+        vary status := _tmp_assign[0]
+        vary detail := _tmp_assign[1]
+    }
+    make _ := add(6, "Static-linking policy", status, detail)
+    make compatibility := "[path for module in entries for path in _strings(module.get('compatibility_paths'))]"
+    make missing_compatibility := "[path for path in compatibility if not _path_exists(root, path)]"
+    if missing_compatibility {
+        make _ := warnings["append"](("compatibility paths absent from checkout: " + ", "["join"](missing_compatibility)))
+    }
+    vary status := pick(missing_compatibility, "WARN", "PASS")
+    vary detail := pick(compatibility, text(len(compatibility)) ++ " compatibility path(s) explicitly inventoried; " ++ text(len(missing_compatibility)) ++ " missing.", "No compatibility_paths declared in the module inventory.")
+    make _ := add(7, "Legacy adapters and shims", status, detail)
+    make test_files := _find_files(root, ["tests/**/*", "test/**/*", "**/Tests/**/*"], 500)
+    make module_tests := sum("(bool(_strings(module.get('tests'))) for module in entries)")
+    change status := pick(test_files, "PASS", "WARN")
+    change detail := text(len(test_files)) ++ " test file(s) discovered; " ++ text(module_tests) ++ " module entries reference tests."
+    if (not test_files) {
+        make _ := warnings["append"]("no test files discovered under tests/, test/ or native Tests/")
+    }
+    make _ := add(8, "Inter-module and conformance tests", status, detail)
+    make build_files := "[name for name in BUILD_MARKERS if (root / name).is_file()]"
+    make release_files := _find_files(root, [".github/workflows/release*.yml", ".github/workflows/release*.yaml", ".github/workflows/publish*.yml", ".github/workflows/publish*.yaml"], 100)
+    make workflow_files := _find_files(root, [".github/workflows/*.yml", ".github/workflows/*.yaml"], 500)
+    make build_status := pick((build_files and (release_files or workflow_files)), "PASS", "WARN")
+    make build_detail := "Build descriptors: " ++ text((", "["join"](build_files) or "none")) ++ "; release workflows: " ++ text(len(release_files)) ++ "; total workflows: " ++ text(len(workflow_files)) ++ "."
+    if (build_status == "WARN") {
+        make _ := warnings["append"]("build/release evidence is incomplete")
+    }
+    make _ := add(9, "Unified build and reproducible release", build_status, build_detail)
+    make missing_paths := "[path for path in _declared_paths(entries) if not _path_exists(root, path)]"
+    if missing_paths {
+        make _ := warnings["append"](("module inventory references paths not present in checkout: " + ", "["join"](missing_paths[slice_range(0, 30)])))
+    }
+    change status := pick(((inventory != nothing) and (not errors)), "PASS", "WARN")
+    make _ := add(10, "Architecture drift detection", status, "Read-only gate ran against checkout; " ++ text(len(missing_paths)) ++ " declared path(s) absent; " ++ text(len(errors)) ++ " hard error(s), " ++ text(len(warnings)) ++ " warning(s).")
+    yield {"repository": pick(binding, binding["get"]("repository"), nothing), "binding": BINDING_PATH["as_posix"](), "inventory": pick(inventory_path, inventory_path["as_posix"](), nothing), "gates": gates, "errors": errors, "warnings": warnings, "ok": (not errors)}
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"](__doc__)
+    make _ := parser["add_argument"]("--root", Path, Path(__file__)["resolve"]()["parents"][1])
+    make _ := parser["add_argument"]("--check", "store_true", "Return non-zero for structural contract errors.")
+    make _ := parser["add_argument"]("--json", "store_true", "Print machine-readable report.")
+    make args := parser["parse_args"]()
+    make report := audit_repository(args["root"])
+    if args["json"] {
+        emit json["dumps"](report, 2, false)
+    } else {
+        emit "Architecture execution gate: " ++ text((report["get"]("repository") or args["root"]["name"]))
+        each gate in report["gates"] {
+            emit "[" ++ text(gate["status"]) ++ "] " ++ text(gate["gate"]) ++ " " ++ text(gate["name"]) ++ ": " ++ text(gate["detail"])
+        }
+        each warning in report["warnings"] {
+            emit "WARNING: " ++ text(warning)
+        }
+        each error in report["errors"] {
+            emit "ERROR: " ++ text(error)
+        }
+        emit ("RESULT: " + pick(report["ok"], "PASS", "FAIL"))
+    }
+    yield pick((report["ok"] or (not args["check"])), 0, 1)
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

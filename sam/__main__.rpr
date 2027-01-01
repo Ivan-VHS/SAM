@@ -1,0 +1,8 @@
+# Converted from Python: sam/__main__.py
+# Target language: Reaper (.rpr)
+
+# Launch the SAM Control Center and its read-only control-plane commands.
+# py-import: from sam_app import main
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

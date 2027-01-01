@@ -1,0 +1,409 @@
+# Converted from Python: neuro/resource_safety.py
+# Target language: Reaper (.rpr)
+
+# Thread-safe reference runtime for SAM's linear-resource safety contract.
+#
+# This is a runtime guard for Python, not a claim of static linear typing.
+# py-import: from __future__ import annotations
+# py-import: from contextlib import ExitStack
+# py-import: from dataclasses import dataclass, field
+# py-import: from enum import Enum
+# py-import: from itertools import count
+# py-import: from threading import RLock
+# py-import: from typing import Any, Callable, Mapping, Sequence
+# class SafetyError(RuntimeError)
+craft SafetyError____init__(self, code, message) {
+    make _ := super()["__init__"](message)
+    # py-assign: self.code = code
+    vary _tmp_assign := code
+}
+
+# class ResourceKind(str, Enum)
+make FILE := "file"
+make MEMORY := "memory"
+make DEVICE := "device"
+make DMA := "dma"
+make LIBRARY := "library"
+make PROCESS := "process"
+# class BorrowMode(str, Enum)
+make SHARED := "shared"
+make EXCLUSIVE := "exclusive"
+# class OwnershipMode(str, Enum)
+make VALUE := "value"
+make BORROW_SHARED := "borrow_shared"
+make BORROW_EXCLUSIVE := "borrow_exclusive"
+make MOVE := "move"
+# class EffectOperation(str, Enum)
+make CONSOLE_READ := "console.read"
+make CONSOLE_WRITE := "console.write"
+make FILESYSTEM_READ := "filesystem.read"
+make FILESYSTEM_WRITE := "filesystem.write"
+make NETWORK_RECEIVE := "network.receive"
+make NETWORK_SEND := "network.send"
+make PROCESS_SPAWN := "process.spawn"
+make NATIVE_INVOKE := "native.invoke"
+make DEVICE_READ := "device.read"
+make DEVICE_WRITE := "device.write"
+make MEMORY_ALLOCATE := "memory.allocate"
+make MEMORY_RELEASE := "memory.release"
+make _owner_ids := count(1)
+make _lease_ids := count(1)
+make _token_ids := count(1)
+# class _ResourceState
+# py-ann: value: Any
+# py-ann: kind: ResourceKind
+# py-ann: rights: frozenset[str]
+# py-ann: generation: int
+# py-ann: owner_id: int
+make active := true
+make leases := field(dict)
+make lock := field(RLock)
+# class ResourceOwner
+make __slots__ := ["_state", "_generation", "_owner_id", "_valid"]
+craft ResourceOwner____init__(self, state, generation, owner_id) {
+    # py-assign: self._state = state
+    vary _tmp_assign := state
+    # py-assign: self._generation = generation
+    change _tmp_assign := generation
+    # py-assign: self._owner_id = owner_id
+    change _tmp_assign := owner_id
+    # py-assign: self._valid = True
+    change _tmp_assign := true
+}
+
+# @classmethod
+craft ResourceOwner__create(cls, value, kind, rights) {
+    make allowed := ["read", "write", "move", "release", "execute", "manage"]
+    if ((not rights) or (set(rights) - allowed)) {
+        # py-stmt: raise SafetyError('invalid-rights', 'resource rights are empty or unknown')
+    }
+    make owner_id := next(_owner_ids)
+    make state := _ResourceState(value, kind, frozenset(rights), 1, owner_id)
+    yield cls(state, 1, owner_id)
+}
+
+craft ResourceOwner___validate(self, right) {
+    make state := self["_state"]
+    if ((not self["_valid"]) or (not state["active"]) or (state["generation"] != self["_generation"]) or (state["owner_id"] != self["_owner_id"])) {
+        # py-stmt: raise SafetyError('stale-owner', 'owner was moved, released or invalidated')
+    }
+    if ((right != nothing) and (not (right in state["rights"]))) {
+        # py-stmt: raise SafetyError('permission-denied', 'resource right was not granted')
+    }
+}
+
+# @property
+craft ResourceOwner__kind(self) {
+    yield self["_state"]["kind"]
+}
+
+# @property
+craft ResourceOwner__generation(self) {
+    yield self["_generation"]
+}
+
+craft ResourceOwner__read(self) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]("read")
+    if (BorrowMode["EXCLUSIVE"] in self["_state"]["leases"]["values"]()) {
+        # py-stmt: raise SafetyError('borrow-conflict', 'exclusive borrow blocks owner reads')
+    }
+    yield self["_state"]["value"]
+}
+
+craft ResourceOwner__write(self, value) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]("write")
+    if self["_state"]["leases"] {
+        # py-stmt: raise SafetyError('borrow-conflict', 'active borrow blocks owner writes')
+    }
+    # py-assign: self._state.value = value
+    vary _tmp_assign := value
+}
+
+craft ResourceOwner__can_move(self) {
+    # py-with: self._state.lock
+    # py-try
+    make _ := self["_validate"]("move")
+    # py-except SafetyError
+    yield false
+    yield (not self["_state"]["leases"])
+}
+
+craft ResourceOwner__can_borrow(self, mode) {
+    # py-with: self._state.lock
+    # py-try
+    make _ := self["_validate"](pick((mode == BorrowMode["SHARED"]), "read", "write"))
+    # py-except SafetyError
+    yield false
+    if (mode == BorrowMode["EXCLUSIVE"]) {
+        yield (not self["_state"]["leases"])
+    }
+    yield (not (BorrowMode["EXCLUSIVE"] in self["_state"]["leases"]["values"]()))
+}
+
+craft ResourceOwner__move(self) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]("move")
+    if self["_state"]["leases"] {
+        # py-stmt: raise SafetyError('borrow-conflict', 'cannot move while borrowed')
+    }
+    make owner_id := next(_owner_ids)
+    # py-assign: self._state.owner_id = owner_id
+    vary _tmp_assign := owner_id
+    # py-assign: self._valid = False
+    change _tmp_assign := false
+    yield ResourceOwner(self["_state"], self["_generation"], owner_id)
+}
+
+craft ResourceOwner__borrow(self, mode) {
+    # py-with: self._state.lock
+    make _ := self["_validate"](pick((mode == BorrowMode["SHARED"]), "read", "write"))
+    if ((mode == BorrowMode["EXCLUSIVE"]) and self["_state"]["leases"]) {
+        # py-stmt: raise SafetyError('borrow-conflict', 'exclusive borrow conflicts with active leases')
+    }
+    if ((mode == BorrowMode["SHARED"]) and (BorrowMode["EXCLUSIVE"] in self["_state"]["leases"]["values"]())) {
+        # py-stmt: raise SafetyError('borrow-conflict', 'shared borrow conflicts with exclusive lease')
+    }
+    make lease_id := next(_lease_ids)
+    # py-assign: self._state.leases[lease_id] = mode
+    vary _tmp_assign := mode
+    yield BorrowLease(self["_state"], self["_generation"], lease_id, mode)
+}
+
+craft ResourceOwner__release(self) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]("release")
+    if self["_state"]["leases"] {
+        # py-stmt: raise SafetyError('borrow-conflict', 'cannot release while borrowed')
+    }
+    # py-assign: self._state.active = False
+    vary _tmp_assign := false
+    # py-assign: self._state.owner_id = 0
+    change _tmp_assign := 0
+    # py-aug: self._state.generation += 1
+    # py-assign: self._valid = False
+    change _tmp_assign := false
+}
+
+# class BorrowLease
+make __slots__ := ["_state", "_generation", "_lease_id", "mode", "_active"]
+craft BorrowLease____init__(self, state, generation, lease_id, mode) {
+    # py-assign: self._state = state
+    vary _tmp_assign := state
+    # py-assign: self._generation = generation
+    change _tmp_assign := generation
+    # py-assign: self._lease_id = lease_id
+    change _tmp_assign := lease_id
+    # py-assign: self.mode = mode
+    change _tmp_assign := mode
+    # py-assign: self._active = True
+    change _tmp_assign := true
+}
+
+craft BorrowLease___validate(self) {
+    if ((not self["_active"]) or (not self["_state"]["active"]) or (self["_state"]["generation"] != self["_generation"]) or (self["_state"]["leases"]["get"](self["_lease_id"]) != self["mode"])) {
+        # py-stmt: raise SafetyError('stale-lease', 'borrow lease has expired')
+    }
+}
+
+craft BorrowLease__read(self) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]()
+    yield self["_state"]["value"]
+}
+
+craft BorrowLease__write(self, value) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]()
+    if (self["mode"] != BorrowMode["EXCLUSIVE"]) {
+        # py-stmt: raise SafetyError('permission-denied', 'shared borrow is read-only')
+    }
+    # py-assign: self._state.value = value
+    vary _tmp_assign := value
+}
+
+craft BorrowLease__close(self) {
+    # py-with: self._state.lock
+    make _ := self["_validate"]()
+    make _ := self["_state"]["leases"]["pop"](self["_lease_id"])
+    # py-assign: self._active = False
+    vary _tmp_assign := false
+}
+
+craft BorrowLease____enter__(self) {
+    make _ := self["_validate"]()
+    yield self
+}
+
+craft BorrowLease____exit__(self, exc_type, exc, tb) {
+    make _ := self["close"]()
+    yield false
+}
+
+# class CapabilityRequest
+# py-ann: principal: str
+# py-ann: resource: str
+# py-ann: object_id: str
+# py-ann: generation: int
+# py-ann: operation: EffectOperation
+# py-ann: range_start: int
+# py-ann: range_end: int
+# class CapabilityToken
+# py-ann: token_id: int
+# class _Grant
+# py-ann: request: CapabilityRequest
+# py-ann: expires_at: int
+# py-ann: remaining: int
+# class HostCapabilityAuthority
+craft HostCapabilityAuthority____init__(self) {
+    # py-assign: self._lock = RLock()
+    vary _tmp_assign := RLock()
+    # py-ann: self._grants: dict[int, _Grant] = {}
+}
+
+craft HostCapabilityAuthority__issue(self, request) {
+    if ((not request["principal"]) or (not request["resource"]) or (not request["object_id"]) or (request["generation"] <= 0) or (request["range_start"] < 0) or (request["range_end"] <= request["range_start"]) or (expires_at <= 0) or (quota <= 0)) {
+        # py-stmt: raise SafetyError('invalid-grant', 'capability grant is malformed')
+    }
+    make token := CapabilityToken(next(_token_ids))
+    # py-with: self._lock
+    # py-assign: self._grants[token.token_id] = _Grant(request, expires_at, quota)
+    vary _tmp_assign := _Grant(request, expires_at, quota)
+    yield token
+}
+
+craft HostCapabilityAuthority__authorize_batch(self, requests) {
+    # py-with: self._lock
+    make seen := set()
+    make selected := []
+    each _item in requests {
+        if (token["token_id"] in seen) {
+            # py-stmt: raise SafetyError('duplicate-grant', 'one capability cannot be reused in a batch')
+        }
+        make _ := seen["add"](token["token_id"])
+        make grant := self["_grants"]["get"](token["token_id"])
+        if (grant == nothing) {
+            # py-stmt: raise SafetyError('missing-grant', 'declared effect has no host grant')
+        }
+        make actual := grant["request"]
+        if (grant["expires_at"] <= now) {
+            # py-stmt: raise SafetyError('expired-grant', 'host capability expired')
+        }
+        if ([actual["principal"], actual["resource"]] != [request["principal"], request["resource"]]) {
+            # py-stmt: raise SafetyError('wrong-principal', 'principal or resource scope mismatch')
+        }
+        if ([actual["object_id"], actual["generation"]] != [request["object_id"], request["generation"]]) {
+            # py-stmt: raise SafetyError('wrong-object', 'object generation mismatch')
+        }
+        if (actual["operation"] != request["operation"]) {
+            # py-stmt: raise SafetyError('wrong-operation', 'operation is not granted')
+        }
+        if ((request["range_start"] < actual["range_start"]) or (request["range_end"] > actual["range_end"]) or (request["range_end"] <= request["range_start"])) {
+            # py-stmt: raise SafetyError('out-of-range', 'requested range is outside grant')
+        }
+        if (grant["remaining"] <= 0) {
+            # py-stmt: raise SafetyError('quota-exceeded', 'host capability quota exhausted')
+        }
+        make _ := selected["append"](grant)
+    }
+    each grant in selected {
+        # py-aug: grant.remaining -= 1
+    }
+}
+
+# class DynamicParameter
+# py-ann: expected_type: type | tuple[type, ...]
+# py-ann: ownership: OwnershipMode
+# class DynamicContext
+# py-ann: principal: str
+# py-ann: resource: str
+# py-ann: object_id: str
+# py-ann: generation: int
+# py-ann: range_start: int
+# py-ann: range_end: int
+# py-ann: now: int
+# class DynamicContract
+# py-ann: signature: str
+# py-ann: parameters: tuple[DynamicParameter, ...]
+# py-ann: effects: tuple[EffectOperation, ...]
+# py-ann: result_type: type | tuple[type, ...]
+# py-ann: implementation: Callable[[list[Any]], Any]
+# class DynamicCallRegistry
+craft DynamicCallRegistry____init__(self) {
+    # py-assign: self._lock = RLock()
+    vary _tmp_assign := RLock()
+    # py-ann: self._entries: dict[str, DynamicContract] = {}
+}
+
+craft DynamicCallRegistry__register(self, symbol, contract) {
+    if ((not symbol) or (not contract["signature"]) or (len(set(contract["effects"])) != len(contract["effects"]))) {
+        # py-stmt: raise SafetyError('invalid-registration', 'dynamic contract is invalid')
+    }
+    # py-with: self._lock
+    if (symbol in self["_entries"]) {
+        # py-stmt: raise SafetyError('duplicate-symbol', 'dynamic symbol already registered')
+    }
+    # py-assign: self._entries[symbol] = contract
+    vary _tmp_assign := contract
+}
+
+craft DynamicCallRegistry__dispatch(self, symbol, signature, arguments) {
+    # py-with: self._lock
+    make contract := self["_entries"]["get"](symbol)
+    if (contract == nothing) {
+        # py-stmt: raise SafetyError('unknown-symbol', 'dynamic symbol is not registered')
+    }
+    if ((contract["signature"] != signature) or (len(arguments) != len(contract["parameters"]))) {
+        # py-stmt: raise SafetyError('signature-mismatch', 'dynamic signature or arity mismatch')
+    }
+    vary linear_count := 0
+    each _item in zip(arguments, contract["parameters"]) {
+        if (not isinstance(value, parameter["expected_type"])) {
+            # py-stmt: raise SafetyError('type-mismatch', 'dynamic argument failed runtime type check')
+        }
+        if (parameter["ownership"] == OwnershipMode["VALUE"]) {
+            continue
+        }
+        if (not isinstance(value, ResourceOwner)) {
+            # py-stmt: raise SafetyError('ownership-mismatch', 'linear parameter is not a resource owner')
+        }
+        change linear_count := (linear_count + 1)
+        if (linear_count > 1) {
+            # py-stmt: raise SafetyError('linear-arity', 'v1 dynamic registry accepts one linear argument')
+        }
+        make allowed := pick((parameter["ownership"] == OwnershipMode["MOVE"]), value["can_move"](), pick((parameter["ownership"] == OwnershipMode["BORROW_SHARED"]), value["can_borrow"](BorrowMode["SHARED"]), value["can_borrow"](BorrowMode["EXCLUSIVE"])))
+        if (not allowed) {
+            # py-stmt: raise SafetyError('ownership-unavailable', 'linear argument is not admissible')
+        }
+    }
+    make requests := []
+    each effect in contract["effects"] {
+        make token := grants["get"](effect)
+        if (token == nothing) {
+            # py-stmt: raise SafetyError('missing-grant', 'declared effect has no host grant')
+        }
+        make _ := requests["append"]([token, CapabilityRequest(context["principal"], context["resource"], context["object_id"], context["generation"], effect, context["range_start"], context["range_end"])])
+    }
+    make _ := authority["authorize_batch"](requests, context["now"])
+    make prepared := list(arguments)
+    # py-with: ExitStack()
+    each _item in enumerate(contract["parameters"]) {
+        if (parameter["ownership"] in [OwnershipMode["BORROW_SHARED"], OwnershipMode["BORROW_EXCLUSIVE"]]) {
+            make mode := pick((parameter["ownership"] == OwnershipMode["BORROW_SHARED"]), BorrowMode["SHARED"], BorrowMode["EXCLUSIVE"])
+            # py-assign: prepared[index] = leases.enter_context(arguments[index].borrow(mode))
+            vary _tmp_assign := leases["enter_context"](arguments[index]["borrow"](mode))
+        }
+    }
+    each _item in enumerate(contract["parameters"]) {
+        if (parameter["ownership"] == OwnershipMode["MOVE"]) {
+            # py-assign: prepared[index] = arguments[index].move()
+            vary _tmp_assign := arguments[index]["move"]()
+        }
+    }
+    make result := contract["implementation"](prepared)
+    if (not isinstance(result, contract["result_type"])) {
+        # py-stmt: raise SafetyError('result-mismatch', 'dynamic result failed its contract')
+    }
+    yield result
+}

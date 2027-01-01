@@ -1,0 +1,263 @@
+# Converted from Python: .github/scripts/ui_quality_gate.py
+# Target language: Reaper (.rpr)
+
+# Fail-closed UI quality and legacy-workstation regression gate.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path
+make CHECKLIST_START := "<!-- DESIGN_REVIEW_CHECKLIST:START -->"
+make CHECKLIST_END := "<!-- DESIGN_REVIEW_CHECKLIST:END -->"
+make REQUIRED_IDS := tuple("(f'DR-{number:02d}' for number in range(1, 9))")
+make UI_DIRECTORIES := ["desktop", "desktop-native", "ui", "web", "frontend", "mobile", "mobile-dak", "control-center", "control_center", "site", "website", "studio", "workbench", "mora", "launcher", "gallery", "screens", "views", "components", "themes", "theme", "ui-foundry", "web-surfaces", "native_gui", "visual-atlas", "design-system"]
+make UI_SOURCE_EXTENSIONS := [".css", ".scss", ".sass", ".less", ".html", ".htm", ".qml", ".qss", ".ui", ".xaml", ".slint", ".tsx", ".jsx", ".vue", ".svelte", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".avif", ".ico", ".py", ".js", ".mjs", ".ts", ".cpp", ".cc", ".cxx", ".hpp", ".h", ".c", ".rs", ".rpr"]
+make UI_FILENAME := re["compile"]("(?i)(^|[-_])(ui|ux|gui|window|mainwindow|main_window|desktop|shell|view|screen|panel|theme|motion|visual|layout)([-_.]|$)")
+make THEME_CONFIG_PATH := re["compile"]("(?i)(^|/)(design-system|tokens|themes?)(/|$)")
+make IMAGE_EXTENSIONS := [".png", ".jpg", ".jpeg", ".webp", ".avif"]
+make SCREENSHOT_PATH := re["compile"]("(?i)(^|/)(screenshots?|visual-evidence|ui-evidence|before-after)(/|$)")
+make IMAGE_MARKDOWN := re["compile"]("!\\[[^\\]]*\\]\\(\\s*https?://[^)\\s]+\\s*\\)", re["I"])
+make IMAGE_ATTACHMENT_URL := re["compile"]("https?://(?:github\\.com/user-attachments/assets|user-images\\.githubusercontent\\.com)/", re["I"])
+make LEGACY_UI_SIGNATURES := ["Processor Systems Workstation", "CPU CAPABILITY SCAN", "RUN PROCESSOR SUITE", "REVIEW SOURCE FILE", "09-pytyliki-workbench.svg"]
+make LEGACY_PATHS := {"pytyliki": ["src/win_gui.c", "src/ui_ux_policy.h", "src/mora_theme.h", "tests/test_ui_ux_40026.c", "ui/2027/pytyliki_view.rpr", "automation/reaper/workstation_view.rpr", "automation/reaper/workstation_view_tests.rpr", "automation/reaper/workstation_affect_profile.rpr", "automation/reaper/workstation_affect_profile_tests.rpr", "assets/pytyliki-workstation-preview.svg", "assets/screenshots/pytyliki-workstation.png", "docs/engineering/next10/workstation-view-v1.md", "docs/engineering/next10/workstation-shell.md", "docs/engineering/next10/pytyliki-teal-industrial-theme.md"], "dak": ["projects/pytyliki/src/win_gui.c", "projects/pytyliki/src/ui_ux_policy.h", "projects/pytyliki/src/mora_theme.h", "projects/pytyliki/tests/test_ui_ux_40026.c", "projects/pytyliki/assets/pytyliki-workstation-preview.svg", "projects/pytyliki/assets/screenshots/pytyliki-workstation.png", "projects/pytyliki/assets/pytyliki-hero.svg", "assets/illustrations/porog/artworks/09-pytyliki-workbench.svg"], "reaper": ["ui/2027/pytyliki_view.rpr"], "ventusample": ["assets/pytyliki-audio-meters-preview.svg"]}
+craft normalized_path(raw_path) {
+    yield raw_path["strip"]()["replace"]("\\", "/")["lstrip"]("./")["lower"]()
+}
+
+craft is_ui_path(raw_path) {
+    make normalized := normalized_path(raw_path)
+    make path := Path(raw_path["replace"]("\\", "/"))
+    make parts := "{part.lower() for part in path.parts}"
+    if (normalized["startswith"](".github/scripts/") or (path["name"]["lower"]() == "ui_quality_gate.py")) {
+        yield false
+    }
+    if bin_op("BitAnd", parts, ["tests", "test", "fixtures"]) {
+        yield false
+    }
+    if bin_op("BitAnd", parts, UI_DIRECTORIES) {
+        yield true
+    }
+    make suffix := path["suffix"]["lower"]()
+    if (suffix == ".rpr") {
+        yield (("ui" in parts) or ("views" in parts) or bool(re["search"]("(?i)(^|/)pytyliki_view\\.rpr$", raw_path["replace"]("\\", "/"))))
+    }
+    if (suffix in [".html", ".htm", ".css", ".scss", ".sass", ".less", ".qml", ".qss", ".ui", ".xaml", ".slint", ".tsx", ".jsx", ".vue", ".svelte", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".avif", ".ico"]) {
+        yield true
+    }
+    if ((suffix in UI_SOURCE_EXTENSIONS) and UI_FILENAME["search"](path["name"])) {
+        yield true
+    }
+    if ((suffix == ".json") and (THEME_CONFIG_PATH["search"](raw_path["replace"]("\\", "/")) or ("porog/manifest.json" in normalized_path(raw_path)))) {
+        yield true
+    }
+    yield false
+}
+
+craft is_visual_change(raw_path) {
+    if (not is_ui_path(raw_path)) {
+        yield false
+    }
+    make suffix := Path(raw_path)["suffix"]["lower"]()
+    if (suffix in [".md", ".rst", ".txt"]) {
+        yield false
+    }
+    yield ((suffix in UI_SOURCE_EXTENSIONS) or ((suffix == ".json") and (bool(THEME_CONFIG_PATH["search"](raw_path["replace"]("\\", "/"))) or ("porog/manifest.json" in normalized_path(raw_path)))))
+}
+
+craft is_screenshot_path(raw_path) {
+    make path := Path(raw_path["replace"]("\\", "/"))
+    yield ((path["suffix"]["lower"]() in IMAGE_EXTENSIONS) and bool(SCREENSHOT_PATH["search"](raw_path["replace"]("\\", "/"))))
+}
+
+craft legacy_path_reason(repository, raw_path) {
+    make repo := repository["rsplit"]("/", 1)[(-1)]["lower"]()
+    make path := normalized_path(raw_path)
+    if (path in "{item.lower() for item in LEGACY_PATHS.get(repo, ())}") {
+        yield "retired workstation UI path is forbidden: " ++ text(raw_path)
+    }
+    yield nothing
+}
+
+craft legacy_content_reasons(raw_path, root) {
+    make path := (root / raw_path)
+    make suffix := path["suffix"]["lower"]()
+    make scan_extensions := bin_op("BitOr", UI_SOURCE_EXTENSIONS, [".json"])
+    if ((not path["is_file"]()) or (not (suffix in scan_extensions))) {
+        yield []
+    }
+    # py-try
+    if (path["stat"]()["st_size"] > 2000000) {
+        yield []
+    }
+    make content := path["read_text"]("utf-8", "ignore")
+    # py-except OSError
+    yield []
+    make folded := content["casefold"]()
+    yield "[f'retired UI fingerprint {signature!r} found in {raw_path}' for signature in LEGACY_UI_SIGNATURES if signature.casefold() in folded]"
+}
+
+craft parse_changes(files_path, metadata_path) {
+    if (metadata_path and metadata_path["is_file"]()) {
+        make payload := json["loads"](metadata_path["read_text"]("utf-8"))
+        yield "[{'filename': str(item.get('filename', '')), 'status': str(item.get('status', 'modified')), 'previous_filename': str(item.get('previous_filename', ''))} for item in payload if item.get('filename')]"
+    }
+    yield "[{'filename': line.strip(), 'status': 'modified', 'previous_filename': ''} for line in files_path.read_text(encoding='utf-8').splitlines() if line.strip()]"
+}
+
+craft checklist_block(body) {
+    make start := body["find"](CHECKLIST_START)
+    make end := body["find"](CHECKLIST_END)
+    if ((start < 0) or (end < 0) or (end <= start)) {
+        yield nothing
+    }
+    yield body[slice_range((start + len(CHECKLIST_START)), end)]
+}
+
+craft missing_review_ids(body) {
+    make block := checklist_block(body)
+    if (block == nothing) {
+        yield list(REQUIRED_IDS)
+    }
+    yield "[item_id for item_id in REQUIRED_IDS if not re.search(f'(?mi)^-\\\\s*\\\\[x\\\\]\\\\s*\\\\*\\\\*{re.escape(item_id)}\\\\b', block)]"
+}
+
+craft has_screenshot_evidence(body, changes) {
+    if (IMAGE_MARKDOWN["search"](body) or IMAGE_ATTACHMENT_URL["search"](body)) {
+        yield true
+    }
+    yield any("(is_screenshot_path(item['filename']) and item.get('status', 'modified') != 'removed' for item in changes)")
+}
+
+craft has_approved_review(reviews_path, event) {
+    # Require approval from a non-author reviewer on the exact PR head commit.
+    if ((reviews_path == nothing) or (not reviews_path["is_file"]())) {
+        yield false
+    }
+    # py-try
+    make reviews := json["loads"](reviews_path["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    yield false
+    make pull_request := event["get"]("pull_request", {})
+    make head_sha := pull_request["get"]("head", {})["get"]("sha")
+    make author := pull_request["get"]("user", {})["get"]("login")
+    if ((not head_sha) or (not author) or (not isinstance(reviews, list))) {
+        yield false
+    }
+    each review in reviews {
+        make reviewer_info := (review["get"]("user") or {})
+        make reviewer := reviewer_info["get"]("login")
+        if ((review["get"]("state") == "APPROVED") and (review["get"]("commit_id") == head_sha) and (reviewer_info["get"]("type") == "User") and reviewer and (reviewer != author)) {
+            yield true
+        }
+    }
+    yield false
+}
+
+craft self_test() {
+    # py-stmt: assert is_ui_path('desktop/workbench.py')
+    # py-stmt: assert is_ui_path('src/mainwindow.cpp')
+    # py-stmt: assert is_ui_path('src/ui_ux.cpp')
+    # py-stmt: assert is_ui_path('apps/desktop/main_window.cpp')
+    # py-stmt: assert is_ui_path('assets/hero.svg')
+    # py-stmt: assert is_ui_path('design-system/tokens/colors.json')
+    # py-stmt: assert is_ui_path('ui/2027/pytyliki_view.rpr')
+    # py-stmt: assert not is_ui_path('src/lexer.c')
+    # py-stmt: assert not is_ui_path('tests/test_ui_layout.py')
+    # py-stmt: assert not is_ui_path('.github/scripts/ui_quality_gate.py')
+    # py-stmt: assert not is_visual_change('.github/scripts/ui_quality_gate.py')
+    # py-stmt: assert is_ui_path('assets/illustrations/porog/manifest.json')
+    # py-stmt: assert not is_visual_change('assets/illustrations/porog/manifest.json')
+    # py-stmt: assert not is_visual_change('docs/UI_UX_SYSTEM.md')
+    # py-stmt: assert legacy_path_reason('Ivan-VHS/Pytyliki', 'src/win_gui.c')
+    # py-stmt: assert legacy_path_reason('Ivan-VHS/DAK', 'projects/pytyliki/assets/pytyliki-hero.svg')
+    make body := (((((CHECKLIST_START + "\n") + "\n"["join"]("(f'- [x] **{item_id}** reviewed' for item_id in REQUIRED_IDS)")) + "\n") + CHECKLIST_END) + "\n\n![Desktop evidence](https://github.com/user-attachments/assets/example)")
+    # py-stmt: assert missing_review_ids(body) == []
+    make sample_changes := [{"filename": "desktop/main.py", "status": "modified"}]
+    # py-stmt: assert has_screenshot_evidence(body, sample_changes)
+    make without_image := body["replace"]("![Desktop evidence](https://github.com/user-attachments/assets/example)", "")
+    # py-stmt: assert not has_screenshot_evidence(without_image, sample_changes)
+    # py-stmt: assert missing_review_ids(body.replace('- [x] **DR-04**', '- [ ] **DR-04**'))
+    make event := {"pull_request": {"head": {"sha": "abc123"}, "user": {"login": "author"}}}
+    # py-import: import tempfile
+    # py-with: tempfile.TemporaryDirectory()
+    make reviews_path := (Path(directory) / "reviews.json")
+    make _ := reviews_path["write_text"](json["dumps"]([{"state": "APPROVED", "commit_id": "abc123", "user": {"login": "reviewer", "type": "User"}}]), "utf-8")
+    # py-stmt: assert has_approved_review(reviews_path, event)
+    make _ := reviews_path["write_text"](json["dumps"]([{"state": "APPROVED", "commit_id": "oldsha", "user": {"login": "reviewer", "type": "User"}}]), "utf-8")
+    # py-stmt: assert not has_approved_review(reviews_path, event)
+    make _ := reviews_path["write_text"](json["dumps"]([{"state": "APPROVED", "commit_id": "abc123", "user": {"login": "author", "type": "User"}}]), "utf-8")
+    # py-stmt: assert not has_approved_review(reviews_path, event)
+    emit "ui-quality-gate self-test: PASS"
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]()
+    make _ := parser["add_argument"]("--event", Path)
+    make _ := parser["add_argument"]("--files", Path)
+    make _ := parser["add_argument"]("--metadata", Path)
+    make _ := parser["add_argument"]("--reviews", Path)
+    make _ := parser["add_argument"]("--root", Path, Path("."))
+    make _ := parser["add_argument"]("--self-test", "store_true")
+    make args := parser["parse_args"]()
+    if args["self_test"] {
+        make _ := self_test()
+        yield 0
+    }
+    if ((args["event"] == nothing) or (args["files"] == nothing)) {
+        make _ := parser["error"]("--event and --files are required unless --self-test is used")
+    }
+    make event := json["loads"](args["event"]["read_text"]("utf-8"))
+    make repository := (event["get"]("repository", {})["get"]("full_name") or event["get"]("repository", {})["get"]("name") or "")
+    make body := (event["get"]("pull_request", {})["get"]("body") or "")
+    make changes := parse_changes(args["files"], args["metadata"])
+    make root := args["root"]["resolve"]()
+    make violations := []
+    make visual_changes := "[item for item in changes if item.get('status') != 'removed' and is_visual_change(item['filename'])]"
+    each item in changes {
+        if (item["get"]("status") == "removed") {
+            continue
+        }
+        make reason := legacy_path_reason(repository, item["filename"])
+        if reason {
+            make _ := violations["append"](reason)
+        }
+        make previous := item["get"]("previous_filename", "")
+        if (previous and legacy_path_reason(repository, previous)) {
+            make _ := violations["append"]("legacy UI artifact was renamed instead of retired: " ++ text(previous) ++ " -> " ++ text(item["filename"]))
+        }
+        if is_ui_path(item["filename"]) {
+            make _ := violations["extend"](legacy_content_reasons(item["filename"], root))
+        }
+    }
+    if visual_changes {
+        make missing := missing_review_ids(body)
+        if missing {
+            make _ := violations["append"](("UI change is missing checked design-review attestations: " + ", "["join"](missing)))
+        }
+        if (not has_screenshot_evidence(body, changes)) {
+            make _ := violations["append"]("UI change has no screenshot evidence. Attach a screenshot of the running application for the changed screen/state, or add it under a screenshots/ directory.")
+        }
+        if (not has_approved_review(args["reviews"], event)) {
+            make _ := violations["append"]("UI change has no approval from a non-author reviewer on the current PR head commit.")
+        }
+    }
+    if violations {
+        emit "::error::UI quality gate blocked this pull request."
+        each violation in violations {
+            emit " - " ++ text(violation)
+        }
+        emit "See DESIGN_REVIEW.md for the required quality and evidence rules."
+        yield 1
+    }
+    if visual_changes {
+        emit "UI quality gate passed: " ++ text(len(visual_changes)) ++ " visible UI source/asset change(s); legacy signatures absent; review attestations and screenshot evidence present."
+    } else {
+        emit "No rendered UI additions/modifications detected; legacy path scan passed."
+    }
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    make _ := sys["exit"](main())
+}

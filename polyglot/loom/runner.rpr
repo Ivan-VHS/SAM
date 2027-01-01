@@ -1,0 +1,562 @@
+# Converted from Python: polyglot/loom/runner.py
+# Target language: Reaper (.rpr)
+
+# VHS Polyglot Loom: dependency-aware parallel runner for mixed-language cells.
+#
+# The runner uses argv-based subprocess execution (never a shell), per-cell
+# working directories, bounded concurrency and explicit timeouts.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import asyncio
+# py-import: import dataclasses
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import shutil
+# py-import: import shlex
+# py-import: import sys
+# py-import: import time
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make FORMAT_VERSION := 1
+make CELL_MARKER := "%%cell"
+make END_MARKER := "%%end"
+make LANGUAGE_ALIASES := {"c": "c11", "c11": "c11", "c++": "cpp17", "cpp": "cpp17", "cpp17": "cpp17", "js": "javascript", "javascript": "javascript", "ts": "typescript", "typescript": "typescript", "cs": "csharp", "csharp": "csharp", "py": "python", "python": "python", "rs": "rust", "rust": "rust", "sh": "bash", "bash": "bash", "rpr": "reaper", "reaper": "reaper", "hs": "haskell", "haskell": "haskell"}
+make SUPPORTED_LANGUAGES := ["python", "javascript", "typescript", "c11", "cpp17", "rust", "go", "lua", "csharp", "reaper", "bash", "java", "php", "ruby", "perl", "swift", "haskell"]
+# class LoomError(Exception)
+# pass
+# class Cell
+# py-ann: cell_id: str
+# py-ann: language: str
+# py-ann: mode: str
+# py-ann: needs: tuple[str, ...]
+# py-ann: source: str
+make timeout := 60
+craft _parse_attributes(header) {
+    # py-try
+    make parts := shlex["split"](header, true)
+    # py-except ValueError
+    # py-stmt: raise LoomError(f'invalid cell header: {exc}') from exc
+    make attrs := {}
+    each part in parts {
+        if (not ("=" in part)) {
+            # py-stmt: raise LoomError(f'expected key=value in cell header, got {part!r}')
+        }
+        # py-assign: key, value = part.split('=', 1)
+        vary _tmp_assign := part["split"]("=", 1)
+        make key := _tmp_assign[0]
+        make value := _tmp_assign[1]
+        if ((not key) or (key in attrs)) {
+            # py-stmt: raise LoomError(f'empty or duplicate cell attribute: {key!r}')
+        }
+        # py-assign: attrs[key] = value
+        change _tmp_assign := value
+    }
+    make allowed := ["id", "language", "mode", "needs", "timeout"]
+    make unknown := sorted((set(attrs) - allowed))
+    if unknown {
+        # py-stmt: raise LoomError(f"unknown cell attributes: {', '.join(unknown)}")
+    }
+    yield attrs
+}
+
+craft parse_source(text, origin) {
+    make lines := text["splitlines"]()
+    make first := next("(i for i, line in enumerate(lines) if line.strip())", nothing)
+    if ((first == nothing) or (lines[first]["strip"]() != "%%loom " ++ text(FORMAT_VERSION))) {
+        # py-stmt: raise LoomError(f"{origin}: first non-empty line must be '%%loom {FORMAT_VERSION}'")
+    }
+    make cells := []
+    make known_ids := set()
+    vary index := (first + 1)
+    while (index < len(lines)) {
+        make line := lines[index]["strip"]()
+        if ((not line) or line["startswith"]("#")) {
+            change index := (index + 1)
+            continue
+        }
+        if (not line["startswith"]((CELL_MARKER + " "))) {
+            # py-stmt: raise LoomError(f"{origin}:{index + 1}: expected '%%cell' or a comment")
+        }
+        make attrs := _parse_attributes(line[slice_range(len(CELL_MARKER), nothing)]["strip"]())
+        make cell_id := attrs["get"]("id", "")
+        make language_raw := attrs["get"]("language", "")["lower"]()
+        make language := LANGUAGE_ALIASES["get"](language_raw, language_raw)
+        make mode := attrs["get"]("mode", "run")["lower"]()
+        if (not re["fullmatch"]("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", cell_id)) {
+            # py-stmt: raise LoomError(f'{origin}:{index + 1}: invalid or missing cell id')
+        }
+        if (cell_id in known_ids) {
+            # py-stmt: raise LoomError(f'{origin}:{index + 1}: duplicate cell id {cell_id!r}')
+        }
+        if (not (language in SUPPORTED_LANGUAGES)) {
+            # py-stmt: raise LoomError(f'{origin}:{index + 1}: unsupported language {language_raw!r}')
+        }
+        if (not (mode in ["run", "build", "check"])) {
+            # py-stmt: raise LoomError(f'{origin}:{index + 1}: mode must be run, build or check')
+        }
+        # py-try
+        make timeout := int(attrs["get"]("timeout", "60"))
+        # py-except ValueError
+        # py-stmt: raise LoomError(f'{origin}:{index + 1}: timeout must be an integer') from exc
+        if ((timeout < 1) or (timeout > 600)) {
+            # py-stmt: raise LoomError(f'{origin}:{index + 1}: timeout must be between 1 and 600 seconds')
+        }
+        make needs := tuple("(item for item in attrs.get('needs', '').split(',') if item)")
+        if ((len(set(needs)) != len(needs)) or (cell_id in needs)) {
+            # py-stmt: raise LoomError(f'{origin}:{index + 1}: invalid or repeated dependency in needs')
+        }
+        change index := (index + 1)
+        make body := []
+        while ((index < len(lines)) and (lines[index]["strip"]() != END_MARKER)) {
+            if lines[index]["strip"]()["startswith"](CELL_MARKER) {
+                # py-stmt: raise LoomError(f'{origin}:{index + 1}: nested cell; missing %%end')
+            }
+            make _ := body["append"](lines[index])
+            change index := (index + 1)
+        }
+        if (index >= len(lines)) {
+            # py-stmt: raise LoomError(f'{origin}: cell {cell_id!r} is missing %%end')
+        }
+        if (not any("(part.strip() for part in body)")) {
+            # py-stmt: raise LoomError(f'{origin}: cell {cell_id!r} has an empty body')
+        }
+        make _ := cells["append"](Cell(cell_id, language, mode, needs, ("\n"["join"](body) + "\n"), timeout))
+        make _ := known_ids["add"](cell_id)
+        change index := (index + 1)
+    }
+    if (not cells) {
+        # py-stmt: raise LoomError(f'{origin}: at least one %%cell block is required')
+    }
+    make _ := _validate_graph(cells, origin)
+    yield cells
+}
+
+craft _validate_graph(cells, origin) {
+    make by_id := "{cell.cell_id: cell for cell in cells}"
+    each cell in cells {
+        make missing := "[dep for dep in cell.needs if dep not in by_id]"
+        if missing {
+            # py-stmt: raise LoomError(f"{origin}: cell {cell.cell_id!r} has unknown dependencies: {', '.join(missing)}")
+        }
+    }
+    make remaining := "{cell.cell_id: set(cell.needs) for cell in cells}"
+    make completed := set()
+    while remaining {
+        make ready := "{cell_id for cell_id, deps in remaining.items() if deps <= completed}"
+        if (not ready) {
+            make cycle_nodes := ", "["join"](sorted(remaining))
+            # py-stmt: raise LoomError(f'{origin}: dependency cycle detected among: {cycle_nodes}')
+        }
+        make _ := completed["update"](ready)
+        each cell_id in ready {
+            # py-stmt: del remaining[cell_id]
+        }
+    }
+}
+
+craft _which() {
+    each candidate in candidates {
+        make found := shutil["which"](candidate)
+        if found {
+            yield found
+        }
+    }
+    # py-stmt: raise LoomError(f"required toolchain not found (tried: {', '.join(candidates)})")
+}
+
+craft _executable_suffix() {
+    yield pick((os["name"] == "nt"), ".exe", "")
+}
+
+# async function
+craft _run_process(argv, cwd, env, timeout) {
+    # py-try
+    make proc := asyncio["create_subprocess_exec"](str(cwd), env, asyncio["subprocess"]["PIPE"], asyncio["subprocess"]["PIPE"])
+    # py-except FileNotFoundError
+    # py-stmt: raise LoomError(f'toolchain executable not found: {argv[0]}') from exc
+    # py-try
+    # py-assign: stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+    vary _tmp_assign := asyncio["wait_for"](proc["communicate"](), timeout)
+    make stdout_b := _tmp_assign[0]
+    make stderr_b := _tmp_assign[1]
+    # py-except asyncio.TimeoutError
+    make _ := proc["kill"]()
+    make _ := proc["communicate"]()
+    # py-stmt: raise LoomError(f'process exceeded {timeout}s timeout: {Path(argv[0]).name}')
+    yield [(proc["returncode"] or 0), stdout_b["decode"]("utf-8", "replace"), stderr_b["decode"]("utf-8", "replace")]
+}
+
+craft _prepare_csharp(cell_dir, source) {
+    make project := (cell_dir / "LoomCell.csproj")
+    make _ := project["write_text"]("<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net8.0</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n", "utf-8")
+    make target := (cell_dir / "Program.cs")
+    make _ := target["write_text"](source["read_text"]("utf-8"), "utf-8")
+    yield [project, target]
+}
+
+# async function
+craft _execute_cell(cell, output_root, dependency_outputs) {
+    make cell_dir := ((output_root / "cells") / cell["cell_id"])
+    make _ := cell_dir["mkdir"](true, true)
+    make ext := {"python": ".py", "javascript": ".js", "typescript": ".ts", "c11": ".c", "cpp17": ".cpp", "rust": ".rs", "go": ".go", "lua": ".lua", "csharp": ".cs", "reaper": ".rpr", "bash": ".sh", "java": ".java", "php": ".php", "ruby": ".rb", "perl": ".pl", "swift": ".swift", "haskell": ".hs"}[cell["language"]]
+    make source := (cell_dir / pick((cell["language"] == "java"), ("Main" + ext), ("main" + ext)))
+    make _ := source["write_text"](cell["source"], "utf-8", "\n")
+    make artifact_dir := ((output_root / "artifacts") / cell["cell_id"])
+    make _ := artifact_dir["mkdir"](true, true)
+    make env := os["environ"]["copy"]()
+    make _ := env["update"]({"VHS_LOOM_CELL": cell["cell_id"], "VHS_LOOM_LANGUAGE": cell["language"], "VHS_LOOM_OUTPUT_DIR": str(artifact_dir["resolve"]()), "VHS_LOOM_DEPENDENCIES": json["dumps"](dependency_outputs, true)})
+    make started := time["monotonic"]()
+    vary commands := []
+    vary run_command := nothing
+    make executable := (artifact_dir / ("loom-cell" + _executable_suffix()))
+    make lang := cell["language"]
+    if (lang == "python") {
+        if (cell["mode"] == "check") {
+            change commands := [[sys["executable"], "-m", "py_compile", str(source)]]
+        } else {
+            if (cell["mode"] == "build") {
+                make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+            } else {
+                change run_command := [sys["executable"], "-u", str(source)]
+            }
+        }
+    } else {
+        if (lang == "javascript") {
+            vary node := _which("node")
+            if (cell["mode"] == "check") {
+                change commands := [[node, "--check", str(source)]]
+            } else {
+                if (cell["mode"] == "build") {
+                    make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                } else {
+                    change run_command := [node, str(source)]
+                }
+            }
+        } else {
+            if (lang == "typescript") {
+                make tsc := shutil["which"]("tsc")
+                make tsx := shutil["which"]("tsx")
+                vary node := _which("node")
+                if (cell["mode"] == "check") {
+                    if tsc {
+                        change commands := [[tsc, "--noEmit", "--target", "ES2022", str(source)]]
+                    } else {
+                        if tsx {
+                            change commands := [[tsx, "--no-cache", str(source)]]
+                        } else {
+                            # py-stmt: raise LoomError("TypeScript requires 'tsc' or 'tsx'")
+                        }
+                    }
+                } else {
+                    if (cell["mode"] == "build") {
+                        if (not tsc) {
+                            # py-stmt: raise LoomError("TypeScript build requires 'tsc'")
+                        }
+                        change commands := [[tsc, "--target", "ES2022", "--module", "commonjs", "--outDir", str(artifact_dir), str(source)]]
+                    } else {
+                        if tsx {
+                            change run_command := [tsx, str(source)]
+                        } else {
+                            if tsc {
+                                change commands := [[tsc, "--target", "ES2022", "--module", "commonjs", "--outDir", str(artifact_dir), str(source)]]
+                                change run_command := [node, str((artifact_dir / (source["stem"] + ".js")))]
+                            } else {
+                                # py-stmt: raise LoomError("TypeScript requires 'tsx' or 'tsc'")
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (lang in ["c11", "cpp17"]) {
+                    make compiler := _which()
+                    make standard := pick((lang == "c11"), "c11", "c++17")
+                    if (cell["mode"] == "check") {
+                        change commands := [[compiler, "-std=" ++ text(standard), "-fsyntax-only", str(source)]]
+                    } else {
+                        change commands := [[compiler, "-std=" ++ text(standard), "-O2", str(source), "-o", str(executable)]]
+                        if (cell["mode"] == "run") {
+                            change run_command := [str(executable)]
+                        }
+                    }
+                } else {
+                    if (lang == "rust") {
+                        make rustc := _which("rustc")
+                        if (cell["mode"] == "check") {
+                            change commands := [[rustc, "--edition=2021", "--emit=metadata", str(source), "-o", str((artifact_dir / "cell.rmeta"))]]
+                        } else {
+                            change commands := [[rustc, "--edition=2021", "-O", str(source), "-o", str(executable)]]
+                            if (cell["mode"] == "run") {
+                                change run_command := [str(executable)]
+                            }
+                        }
+                    } else {
+                        if (lang == "go") {
+                            make go := _which("go")
+                            if (cell["mode"] == "check") {
+                                change commands := [[go, "test", str(source)]]
+                            } else {
+                                change commands := [[go, "build", "-o", str(executable), str(source)]]
+                                if (cell["mode"] == "run") {
+                                    change run_command := [str(executable)]
+                                }
+                            }
+                        } else {
+                            if (lang == "csharp") {
+                                make dotnet := _which("dotnet")
+                                # py-assign: project, _ = _prepare_csharp(cell_dir, source)
+                                vary _tmp_assign := _prepare_csharp(cell_dir, source)
+                                make project := _tmp_assign[0]
+                                make _ := _tmp_assign[1]
+                                if (cell["mode"] == "check") {
+                                    change commands := [[dotnet, "build", str(project), "--configuration", "Release", "--verbosity", "quiet"]]
+                                } else {
+                                    if (cell["mode"] == "build") {
+                                        change commands := [[dotnet, "publish", str(project), "--configuration", "Release", "--output", str(artifact_dir), "--verbosity", "quiet"]]
+                                    } else {
+                                        change run_command := [dotnet, "run", "--project", str(project), "--configuration", "Release", "--verbosity", "quiet"]
+                                    }
+                                }
+                            } else {
+                                if (lang == "reaper") {
+                                    if (cell["mode"] == "build") {
+                                        make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                                    } else {
+                                        if (cell["mode"] == "check") {
+                                            change commands := [[sys["executable"], "-m", "reaper", "--check", str(source)]]
+                                        } else {
+                                            change run_command := [sys["executable"], "-m", "reaper", str(source)]
+                                        }
+                                    }
+                                } else {
+                                    if (lang == "bash") {
+                                        make bash := _which("bash")
+                                        if (cell["mode"] == "check") {
+                                            change commands := [[bash, "-n", str(source)]]
+                                        } else {
+                                            if (cell["mode"] == "build") {
+                                                make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                                            } else {
+                                                change run_command := [bash, str(source)]
+                                            }
+                                        }
+                                    } else {
+                                        if (lang == "java") {
+                                            make javac := _which("javac")
+                                            make java := _which("java")
+                                            if (cell["mode"] == "check") {
+                                                change commands := [[javac, "-d", str(artifact_dir), str(source)]]
+                                            } else {
+                                                if (cell["mode"] == "build") {
+                                                    change commands := [[javac, "-d", str(artifact_dir), str(source)]]
+                                                } else {
+                                                    change commands := [[javac, "-d", str(artifact_dir), str(source)]]
+                                                    change run_command := [java, "-cp", str(artifact_dir), "Main"]
+                                                }
+                                            }
+                                        } else {
+                                            if (lang in ["lua", "php", "ruby", "perl", "swift", "haskell"]) {
+                                                make tools := {"lua": ["lua"], "php": ["php"], "ruby": ["ruby"], "perl": ["perl"], "swift": ["swiftc"], "haskell": ["runghc"]}
+                                                make tool := _which()
+                                                if (lang == "lua") {
+                                                    if (cell["mode"] == "check") {
+                                                        make luac := _which("luac")
+                                                        change commands := [[luac, "-p", str(source)]]
+                                                    } else {
+                                                        if (cell["mode"] == "build") {
+                                                            make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                                                        } else {
+                                                            change run_command := [tool, str(source)]
+                                                        }
+                                                    }
+                                                } else {
+                                                    if (lang == "php") {
+                                                        if (cell["mode"] == "check") {
+                                                            change commands := [[tool, "-l", str(source)]]
+                                                        } else {
+                                                            if (cell["mode"] == "build") {
+                                                                make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                                                            } else {
+                                                                change run_command := [tool, str(source)]
+                                                            }
+                                                        }
+                                                    } else {
+                                                        if (lang == "ruby") {
+                                                            if (cell["mode"] == "check") {
+                                                                change commands := [[tool, "-c", str(source)]]
+                                                            } else {
+                                                                if (cell["mode"] == "build") {
+                                                                    make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                                                                } else {
+                                                                    change run_command := [tool, str(source)]
+                                                                }
+                                                            }
+                                                        } else {
+                                                            if (lang == "perl") {
+                                                                if (cell["mode"] == "check") {
+                                                                    change commands := [[tool, "-c", str(source)]]
+                                                                } else {
+                                                                    if (cell["mode"] == "build") {
+                                                                        make _ := shutil["copy2"](source, (artifact_dir / source["name"]))
+                                                                    } else {
+                                                                        change run_command := [tool, str(source)]
+                                                                    }
+                                                                }
+                                                            } else {
+                                                                if (lang == "swift") {
+                                                                    if (cell["mode"] == "check") {
+                                                                        change commands := [[tool, "-typecheck", str(source)]]
+                                                                    } else {
+                                                                        change commands := [[tool, str(source), "-o", str(executable)]]
+                                                                        if (cell["mode"] == "run") {
+                                                                            change run_command := [str(executable)]
+                                                                        }
+                                                                    }
+                                                                } else {
+                                                                    if (lang == "haskell") {
+                                                                        if (cell["mode"] == "check") {
+                                                                            change commands := [[_which("ghc"), "-fno-code", str(source)]]
+                                                                        } else {
+                                                                            if (cell["mode"] == "build") {
+                                                                                make ghc := _which("ghc")
+                                                                                change commands := [[ghc, "-O2", str(source), "-o", str(executable)]]
+                                                                            } else {
+                                                                                change run_command := [tool, str(source)]
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            } else {
+                                                # py-stmt: raise LoomError(f'no adapter implemented for {lang}')
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    make logs := []
+    each argv in commands {
+        # py-assign: code, stdout, stderr = await _run_process(argv, cell_dir, env, cell.timeout)
+        vary _tmp_assign := _run_process(argv, cell_dir, env, cell["timeout"])
+        make code := _tmp_assign[0]
+        make stdout := _tmp_assign[1]
+        make stderr := _tmp_assign[2]
+        if stdout {
+            make _ := logs["append"](stdout["rstrip"]())
+        }
+        if stderr {
+            make _ := logs["append"](stderr["rstrip"]())
+        }
+        if (code != 0) {
+            # py-stmt: raise LoomError(f"cell {cell.cell_id} ({lang}) command failed with exit code {code}: {' '.join(argv)}\n{stderr or stdout}")
+        }
+    }
+    if run_command {
+        # py-assign: code, stdout, stderr = await _run_process(run_command, cell_dir, env, cell.timeout)
+        vary _tmp_assign := _run_process(run_command, cell_dir, env, cell["timeout"])
+        make code := _tmp_assign[0]
+        make stdout := _tmp_assign[1]
+        make stderr := _tmp_assign[2]
+        if stdout {
+            make _ := logs["append"](stdout["rstrip"]())
+        }
+        if stderr {
+            make _ := logs["append"](stderr["rstrip"]())
+        }
+        if (code != 0) {
+            # py-stmt: raise LoomError(f'cell {cell.cell_id} ({lang}) exited with code {code}:\n{stderr or stdout}')
+        }
+    }
+    yield {"id": cell["cell_id"], "language": lang, "mode": cell["mode"], "status": "passed", "duration_ms": round(((time["monotonic"]() - started) * 1000)), "output": "\n"["join"](logs), "artifact_dir": str(artifact_dir["resolve"]())}
+}
+
+# async function
+craft run_cells(cells, output_root, jobs) {
+    make _ := output_root["mkdir"](true, true)
+    make by_id := "{cell.cell_id: cell for cell in cells}"
+    make pending := set(by_id)
+    make results := {}
+    make semaphore := asyncio["Semaphore"](max(1, jobs))
+    # async function
+    craft guarded(cell) {
+        # py-with: semaphore
+        make dependency_outputs := "{dep: results[dep]['artifact_dir'] for dep in cell.needs}"
+        yield _execute_cell(cell, output_root, dependency_outputs)
+    }
+
+    while pending {
+        make ready := sorted("(cell_id for cell_id in pending if set(by_id[cell_id].needs) <= set(results))")
+        if (not ready) {
+            # py-stmt: raise LoomError('scheduler reached a blocked state (dependency cycle or failed dependency)')
+        }
+        make batch := asyncio["gather"](true)
+        make errors := []
+        each _item in zip(ready, batch) {
+            if isinstance(result, BaseException) {
+                make _ := errors["append"](text(cell_id) ++ ": " ++ text(result))
+            } else {
+                # py-assign: results[cell_id] = result
+                vary _tmp_assign := result
+                make _ := pending["remove"](cell_id)
+            }
+        }
+        if errors {
+            # py-stmt: raise LoomError('\n'.join(errors))
+        }
+    }
+    make ordered := "[results[cell.cell_id] for cell in cells]"
+    make _ := (output_root / "loom-build.json")["write_text"]((json["dumps"]({"format": FORMAT_VERSION, "cells": ordered}, 2) + "\n"), "utf-8")
+    yield ordered
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("Run mixed-language %%cell blocks concurrently.")
+    make _ := parser["add_argument"]("source", "?", ".loom source file")
+    make _ := parser["add_argument"]("--check", "store_true", "validate format and dependency graph only")
+    make _ := parser["add_argument"]("--list-languages", "store_true", "list registered language adapters")
+    make _ := parser["add_argument"]("--jobs", int, min(8, (os["cpu_count"]() or 1)), "maximum concurrent cells")
+    make _ := parser["add_argument"]("--out", "build/loom", "artifact and result directory")
+    make args := parser["parse_args"](argv)
+    if args["list_languages"] {
+        emit "\n"["join"](sorted(SUPPORTED_LANGUAGES))
+        yield 0
+    }
+    if (not args["source"]) {
+        make _ := parser["error"]("source is required unless --list-languages is used")
+    }
+    if ((args["jobs"] < 1) or (args["jobs"] > 128)) {
+        make _ := parser["error"]("--jobs must be between 1 and 128")
+    }
+    make path := Path(args["source"])
+    # py-try
+    make cells := parse_source(path["read_text"]("utf-8"), str(path))
+    if args["check"] {
+        emit "LOOM_FORMAT_OK: " ++ text(len(cells)) ++ " cells; dependency graph is acyclic"
+        yield 0
+    }
+    make results := asyncio["run"](run_cells(cells, Path(args["out"]), args["jobs"]))
+    each result in results {
+        emit "[" ++ text(result["status"]) ++ "] " ++ text(result["id"]) ++ " (" ++ text(result["language"]) ++ ", " ++ text(result["duration_ms"]) ++ " ms)"
+        if result["output"] {
+            emit result["output"]
+        }
+    }
+    emit "LOOM_RUN_OK: " ++ text(len(results)) ++ " cells; max parallelism=" ++ text(args["jobs"])
+    yield 0
+    # py-except (OSError, LoomError)
+    emit "LOOM_ERROR: " ++ text(exc)
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

@@ -1,0 +1,75 @@
+# Converted from Python: marketing/tests/test_product_site.py
+# Target language: Reaper (.rpr)
+
+# py-import: import json
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: import sys
+# py-import: from pathlib import Path
+make _ := sys["path"]["insert"](0, str(Path(__file__)["resolve"]()["parents"][1]))
+# py-import: from validate_product_site import validate_html, validate_site
+make GOOD_SCHEMA := json["dumps"]({"@context": "https://schema.org", "@type": "WebPage", "name": "Sample product", "description": "A useful sample product page description."})
+craft page() {
+    make description_tag := pick(description, "<meta name=\"description\" content=\"A sample description long enough for search snippets.\">", "")
+    make headings := ""["join"]("('<h1>Sample product</h1>' for _ in range(h1_count))")
+    make image := pick((image_alt != nothing), "<img src=\"screen.png\" alt=\"" ++ text(image_alt) ++ "\">", "<img src=\"screen.png\">")
+    yield "<!doctype html><html lang=\"en\"><head><title>Sample product | Ivan-VHS</title>" ++ text(description_tag) ++ "\n    <script type=\"application/ld+json\">" ++ text(schema) ++ "</script><link rel=\"stylesheet\" href=\"site.css\"></head>\n    <body>" ++ text(headings) ++ "<main id=\"overview\"><a href=\"" ++ text(fragment) ++ "\">Overview</a>" ++ text(image) ++ "</main></body></html>"
+}
+
+# class ProductSiteValidationTests(unittest.TestCase)
+craft ProductSiteValidationTests__test_accepts_valid_page_and_local_assets(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make _ := (root / "site.css")["write_text"]("body { color: #111; }", "utf-8")
+    make _ := (root / "screen.png")["write_bytes"]("b'fixture'")
+    make errors := validate_html(page(), (root / "index.html"), root)
+    make _ := self["assertEqual"](errors, [])
+}
+
+craft ProductSiteValidationTests__test_rejects_missing_meta_description(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make errors := validate_html(page(false), (root / "index.html"), root)
+    make _ := self["assertTrue"](any("('description' in error.lower() for error in errors)"))
+}
+
+craft ProductSiteValidationTests__test_rejects_multiple_h1_headings(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make errors := validate_html(page(2), (root / "index.html"), root)
+    make _ := self["assertTrue"](any("('h1' in error.lower() for error in errors)"))
+}
+
+craft ProductSiteValidationTests__test_rejects_invalid_json_ld(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make errors := validate_html(page("{not-json}"), (root / "index.html"), root)
+    make _ := self["assertTrue"](any("('json-ld' in error.lower() for error in errors)"))
+}
+
+craft ProductSiteValidationTests__test_rejects_broken_fragment_link(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make errors := validate_html(page("#missing"), (root / "index.html"), root)
+    make _ := self["assertTrue"](any("('fragment' in error.lower() for error in errors)"))
+}
+
+craft ProductSiteValidationTests__test_rejects_image_without_alt_text(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make errors := validate_html(page(nothing), (root / "index.html"), root)
+    make _ := self["assertTrue"](any("('alt' in error.lower() for error in errors)"))
+}
+
+craft ProductSiteValidationTests__test_site_validator_checks_every_html_page(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(tmp)
+    make _ := (root / "index.html")["write_text"](page(), "utf-8")
+    make _ := (root / "guide.html")["write_text"](page(false), "utf-8")
+    make errors := validate_site(root)
+    make _ := self["assertTrue"](any("('guide.html' in error for error in errors)"))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

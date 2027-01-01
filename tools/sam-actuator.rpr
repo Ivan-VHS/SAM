@@ -1,0 +1,57 @@
+# Converted from Python: tools/sam-actuator.py
+# Target language: Reaper (.rpr)
+
+# SAM GitHub Actuator command surface, routed by the main SAM application.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import sys
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+if (not (str(ROOT) in sys["path"])) {
+    make _ := sys["path"]["insert"](0, str(ROOT))
+}
+# py-import: from sam.actuator.ledger import read_events
+# py-import: from sam.actuator.policy import probe_architectural_conformance
+# py-import: from sam.actuator.service import build_overview
+craft build_parser() {
+    make parser := argparse["ArgumentParser"]("sam actuator", "SAM GitHub Actuator control surface.")
+    make _ := parser["add_argument"]("command", ["status", "verify", "events"], "read-only Actuator operation")
+    make _ := parser["add_argument"]("--repo", ".", "SAM repository root")
+    make _ := parser["add_argument"]("--format", ["text", "json"], "text")
+    make _ := parser["add_argument"]("--limit", int, 20, "number of recent events to display")
+    yield parser
+}
+
+craft main(argv) {
+    make args := build_parser()["parse_args"](argv)
+    make root := Path(args["repo"])["resolve"]()
+    if (args["command"] == "status") {
+        make result := build_overview(root)
+        emit json["dumps"](result, false, 2)
+        yield pick((result["state"] == "OPERATIONAL"), 0, 1)
+    }
+    if (args["command"] == "verify") {
+        make architecture := probe_architectural_conformance(root)
+        if (not architecture["ok"]) {
+            emit json["dumps"]({"valid": false, "code": architecture["code"], "details": architecture["details"]}, 2)
+            yield 2
+        }
+        emit json["dumps"](architecture["value"], false, 2)
+        yield pick(architecture["value"]["valid"], 0, 1)
+    }
+    if (args["command"] == "events") {
+        make ledger := read_events((((root / ".actuator") / "state") / "events.jsonl"), args["limit"])
+        if (not ledger["ok"]) {
+            emit json["dumps"]({"valid": false, "code": ledger["code"], "details": ledger["details"]}, 2)
+            yield 2
+        }
+        emit json["dumps"]({"valid": true, "events": ledger["value"]}, false, 2)
+        yield 0
+    }
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

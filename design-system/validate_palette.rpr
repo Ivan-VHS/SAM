@@ -1,0 +1,113 @@
+# Converted from Python: design-system/validate_palette.py
+# Target language: Reaper (.rpr)
+
+# Validate the canonical IVHS Triad 22 palette and its semantic contrast contract.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path
+make EXPECTED := [["Pitch Black", "#0A0A0A", "anchor-dark"], ["Carbon Signal", "#141414", "anchor-dark"], ["Asphalt Core", "#1F1F1F", "anchor-dark"], ["Graphite Slate", "#2E2E2E", "anchor-dark"], ["Iron Fog", "#4A4A4A", "anchor-dark"], ["Steel Ash", "#737373", "anchor-dark"], ["Solar Punch", "#FFE600", "yellow"], ["Acid Volt", "#F7FF00", "yellow"], ["Amber Hazard", "#FFC400", "yellow"], ["Warm Ochre", "#E09F00", "yellow"], ["Bronze Rust", "#A66A00", "yellow"], ["Lemon Mist", "#FFF9B0", "yellow"], ["Pure Chalk", "#FFFFFF", "light"], ["Paper Snow", "#FAFAFA", "light"], ["Alabaster Card", "#F2F2F0", "light"], ["Warm Stone", "#E5E3DC", "light"], ["Silver Hairline", "#D4D4D4", "light"], ["Obsidian Ink", "#050505", "technical"], ["Mustard Gold", "#CCA000", "technical"], ["Sandstone Cream", "#F5EED6", "technical"], ["Charcoal Haze", "#3B3B3A", "technical"], ["Bright Ivory", "#FCFBF7", "technical"]]
+make EXPECTED_THEMES := {"dark": {"page": "#050505", "surface": "#141414", "surfaceRaised": "#1F1F1F", "surfaceActive": "#2E2E2E", "text": "#FFFFFF", "textSecondary": "#F5EED6", "textMuted": "#D4D4D4", "border": "#4A4A4A", "accent": "#FFE600", "accentHover": "#E09F00", "accentSignal": "#F7FF00", "warning": "#FFC400", "warningText": "#0A0A0A", "selection": "#2E2E2E", "focus": "#F7FF00"}, "light": {"page": "#FCFBF7", "surface": "#FFFFFF", "surfaceRaised": "#F2F2F0", "surfaceActive": "#FFF9B0", "text": "#0A0A0A", "textSecondary": "#2E2E2E", "textMuted": "#4A4A4A", "border": "#D4D4D4", "accent": "#FFE600", "accentHover": "#E09F00", "accentSignal": "#F7FF00", "warning": "#FFC400", "warningText": "#0A0A0A", "selection": "#FFF9B0", "focus": "#0A0A0A"}}
+craft luminance(value) {
+    if ((not isinstance(value, str)) or (not re["fullmatch"]("#[0-9A-Fa-f]{6}", value))) {
+        # py-stmt: raise ValueError(f'invalid color token: {value!r}')
+    }
+    make channels := "[int(value[index:index + 2], 16) / 255.0 for index in (1, 3, 5)]"
+    make linear := "[channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4 for channel in channels]"
+    yield (((0.2126 * linear[0]) + (0.7152 * linear[1])) + (0.0722 * linear[2]))
+}
+
+craft contrast_ratio(foreground, background) {
+    # py-assign: first, second = sorted((luminance(foreground), luminance(background)), reverse=True)
+    vary _tmp_assign := sorted([luminance(foreground), luminance(background)], true)
+    make first := _tmp_assign[0]
+    make second := _tmp_assign[1]
+    yield ((first + 0.05) / (second + 0.05))
+}
+
+craft main() {
+    make source := Path(__file__)["with_name"]("ivhs-color-system-v1.json")
+    # py-try
+    make data := json["loads"](source["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    emit "IVHS_COLOR_SYSTEM: FAIL: " ++ text(error)
+    yield 1
+    make failures := []
+    if ((data["get"]("schema_version") != "1.0.0") or (data["get"]("system") != "IVHS Triad 22")) {
+        make _ := failures["append"]("schema identity/version mismatch")
+    }
+    make palette := data["get"]("palette")
+    if ((not isinstance(palette, list)) or (len(palette) != len(EXPECTED))) {
+        make _ := failures["append"]("palette must contain exactly 22 entries")
+    } else {
+        make seen_names := set()
+        make seen_hexes := set()
+        make group_counts := {}
+        each _item in enumerate(zip(palette, EXPECTED, true), 1) {
+            # py-assign: name, color, group = expected
+            vary _tmp_assign := expected
+            make name := _tmp_assign[0]
+            make color := _tmp_assign[1]
+            make group := _tmp_assign[2]
+            vary actual := [entry["get"]("name"), entry["get"]("hex"), entry["get"]("group")]
+            if ((entry["get"]("number") != index) or (actual != expected)) {
+                make _ := failures["append"]("entry " ++ text(index) ++ " must be " ++ text(name) ++ " " ++ text(color) ++ " [" ++ text(group) ++ "], got " ++ text(actual))
+            }
+            if (entry["get"]("name") in seen_names) {
+                make _ := failures["append"]("duplicate name at entry " ++ text(index))
+            }
+            if (entry["get"]("hex") in seen_hexes) {
+                make _ := failures["append"]("duplicate hex at entry " ++ text(index))
+            }
+            make _ := seen_names["add"](entry["get"]("name"))
+            make _ := seen_hexes["add"](entry["get"]("hex"))
+            # py-assign: group_counts[group] = group_counts.get(group, 0) + 1
+            change _tmp_assign := (group_counts["get"](group, 0) + 1)
+            # py-try
+            make _ := luminance(entry["get"]("hex"))
+            # py-except (TypeError, ValueError)
+            make _ := failures["append"](str(error))
+        }
+        if (group_counts != {"anchor-dark": 6, "yellow": 6, "light": 5, "technical": 5}) {
+            make _ := failures["append"]("unexpected group counts: " ++ text(group_counts))
+        }
+    }
+    make semantic := data["get"]("semantic", {})
+    each _item in EXPECTED_THEMES["items"]() {
+        vary actual := semantic["get"](mode_name, {})
+        each _item in expected["items"]() {
+            if (actual["get"](token) != expected_value) {
+                make _ := failures["append"](text(mode_name) ++ "." ++ text(token) ++ " must be " ++ text(expected_value) ++ ", got " ++ text(actual["get"](token)))
+            }
+        }
+        make pairs := [["text", "page"], ["text", "surface"], ["textSecondary", "surface"], ["textMuted", "page"], ["warningText", "warning"], ["warningText", "accent"]]
+        each _item in pairs {
+            # py-try
+            make ratio := contrast_ratio(actual[foreground], actual[background])
+            # py-except (KeyError, TypeError, ValueError)
+            make _ := failures["append"](text(mode_name) ++ " " ++ text(foreground) ++ "/" ++ text(background) ++ ": " ++ text(error))
+            continue
+            if (ratio < 4.5) {
+                make _ := failures["append"](text(mode_name) ++ " " ++ text(foreground) ++ "/" ++ text(background) ++ ": " ++ text(ratio) ++ ":1 < 4.5:1")
+            }
+        }
+    }
+    make composition := data["get"]("usage", {})["get"]("composition", {})
+    make expected_composition := {"lightSurfaces": "55-65%", "darkStructure": "20-30%", "yellowAccents": "5-15%"}
+    if (composition != expected_composition) {
+        make _ := failures["append"]("composition contract mismatch: " ++ text(composition))
+    }
+    if failures {
+        each failure in failures {
+            emit "IVHS_COLOR_SYSTEM: FAIL: " ++ text(failure)
+        }
+        yield 1
+    }
+    emit "IVHS_COLOR_SYSTEM: PASS (exact 22-color palette, group counts, semantic tokens and WCAG AA pairs)"
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

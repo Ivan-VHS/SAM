@@ -1,0 +1,408 @@
+# Converted from Python: polyglot-fabric/fabric.py
+# Target language: Reaper (.rpr)
+
+# VHS Polyglot Live Fabric: dependency-aware, parallel multi-language cells.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import concurrent.futures
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import shlex
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import time
+# py-import: from dataclasses import dataclass
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make MANIFEST_PATH := ((ROOT / "polyglot-fabric") / "manifest.v1.json")
+make CELL_OPEN := re["compile"]("^\\s*%%\\[cell\\s+(.+?)\\]\\s*$")
+make CELL_END := "%%[end]"
+make ID_RE := re["compile"]("^[A-Za-z0-9_.-]{1,64}$")
+make RESULT_PREFIX := "@@POLYGLOT_RESULT "
+make ALIASES := {"py": "python", "js": "javascript", "node": "javascript", "ts": "typescript", "c++": "cpp", "c#": "csharp", "asm": "x86_64-asm", "rpr": "reaper"}
+make EXTENSIONS := {"python": ".py", "javascript": ".js", "typescript": ".ts", "bash": ".sh", "ruby": ".rb", "lua": ".lua", "php": ".php", "go": ".go", "rust": ".rs", "c": ".c", "cpp": ".cpp", "csharp": ".cs", "java": ".java", "zig": ".zig", "odin": ".odin", "dart": ".dart", "reaper": ".rpr", "pytyliki": ".pyty", "qml": ".qml", "glsl": ".vert", "x86_64-asm": ".asm", "ada": ".adb", "spark": ".adb"}
+make DEFAULT_RUNTIMES := {"python": {"probe": "python", "steps": [["python", "{file}"]]}, "javascript": {"probe": "node", "steps": [["node", "{file}"]]}, "typescript": {"probe": "tsx", "steps": [["tsx", "{file}"]]}, "bash": {"probe": "bash", "steps": [["bash", "{file}"]]}, "ruby": {"probe": "ruby", "steps": [["ruby", "{file}"]]}, "lua": {"probe": "lua", "steps": [["lua", "{file}"]]}, "php": {"probe": "php", "steps": [["php", "{file}"]]}, "go": {"probe": "go", "steps": [["go", "run", "{file}"]]}, "rust": {"probe": "rustc", "steps": [["rustc", "--edition=2021", "-D", "warnings", "{file}", "-o", "{program}"], ["{program}"]]}, "c": {"probe": "cc", "steps": [["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "{file}", "-o", "{program}"], ["{program}"]]}, "cpp": {"probe": "c++", "steps": [["c++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "{file}", "-o", "{program}"], ["{program}"]]}, "csharp": {"probe": "dotnet", "prepare": "csharp", "steps": [["dotnet", "run", "--project", "{workspace}/app.csproj", "--verbosity", "quiet"]]}, "java": {"probe": "java", "steps": [["java", "{file}"]]}, "zig": {"probe": "zig", "steps": [["zig", "run", "{file}"]]}, "odin": {"probe": "odin", "steps": [["odin", "run", "{file}", "-file"]]}, "dart": {"probe": "dart", "steps": [["dart", "run", "{file}"]]}, "reaper": {"probe": "reaper", "steps": [["reaper", "run", "{file}"]]}, "pytyliki": {"probe": "pytyliki", "steps": [["pytyliki", "run", "{file}"]]}, "qml": {"probe": "qmlscene", "steps": [["qmlscene", "-platform", "offscreen", "{file}"]]}, "glsl": {"probe": "glslangValidator", "steps": [["glslangValidator", "-V", "{file}", "-o", "{program}.spv"]]}, "x86_64-asm": {"probe": "nasm", "steps": [["nasm", "-f", "elf64", "{file}", "-o", "{program}.o"]]}, "ada": {"probe": "gnatmake", "steps": [["gnatmake", "-q", "-o", "{program}", "{file}"], ["{program}"]]}, "spark": {"probe": "gnatprove", "steps": [["gnatprove", "--mode=prove", "{file}"]]}}
+# class Cell
+# py-ann: cell_id: str
+# py-ann: language: str
+# py-ann: needs: tuple[str, ...]
+# py-ann: source: str
+make timeout := nothing
+craft load_manifest(path) {
+    # py-try
+    make data := json["loads"](path["read_text"]("utf-8"))
+    # py-except FileNotFoundError
+    # py-stmt: raise ValueError(f'manifest not found: {path}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError(f'invalid manifest JSON: {exc}') from exc
+    if (data["get"]("schema") != "vhs.polyglot-fabric.v1") {
+        # py-stmt: raise ValueError('unsupported or missing manifest schema')
+    }
+    make _ := data["setdefault"]("execution", {})
+    make _ := data["setdefault"]("runtimes", {})
+    yield data
+}
+
+craft runtime_registry(manifest) {
+    make registry := "{key: dict(value) for key, value in DEFAULT_RUNTIMES.items()}"
+    each _item in manifest["get"]("runtimes", {})["items"]() {
+        make language_id := ALIASES["get"](language["lower"](), language["lower"]())
+        if ((not isinstance(override, dict)) or (not isinstance(override["get"]("steps"), list))) {
+            # py-stmt: raise ValueError(f'runtime override for {language!r} must contain a steps array')
+        }
+        # py-assign: registry[language_id] = {**registry.get(language_id, {}), **override}
+        vary _tmp_assign := {}
+    }
+    yield registry
+}
+
+craft parse_cells(source, runtimes) {
+    make cells := []
+    vary current := nothing
+    vary body := []
+    each _item in enumerate(source["splitlines"](), 1) {
+        make opening := CELL_OPEN["match"](line)
+        if opening {
+            if (current != nothing) {
+                # py-stmt: raise ValueError(f'line {number}: nested cell declarations are not allowed')
+            }
+            make attrs := {}
+            # py-try
+            make tokens := shlex["split"](opening["group"](1))
+            # py-except ValueError
+            # py-stmt: raise ValueError(f'line {number}: malformed cell header: {exc}') from exc
+            each token in tokens {
+                if (not ("=" in token)) {
+                    # py-stmt: raise ValueError(f'line {number}: expected key=value, got {token!r}')
+                }
+                # py-assign: key, value = token.split('=', 1)
+                vary _tmp_assign := token["split"]("=", 1)
+                make key := _tmp_assign[0]
+                make value := _tmp_assign[1]
+                if (key in attrs) {
+                    # py-stmt: raise ValueError(f'line {number}: duplicate attribute {key!r}')
+                }
+                # py-assign: attrs[key] = value
+                change _tmp_assign := value
+            }
+            make cell_id := attrs["get"]("id", "")
+            make raw_language := attrs["get"]("lang", "")["lower"]()
+            make language := ALIASES["get"](raw_language, raw_language)
+            if (not ID_RE["fullmatch"](cell_id)) {
+                # py-stmt: raise ValueError(f'line {number}: invalid or missing cell id')
+            }
+            if ((not (language in runtimes)) or (not (language in EXTENSIONS))) {
+                # py-stmt: raise ValueError(f'line {number}: unsupported language {language!r}')
+            }
+            make needs_text := attrs["get"]("needs", "")["strip"]()
+            make needs := tuple("(item for item in needs_text.split(',') if item and item != '-')")
+            make timeout := pick(("timeout" in attrs), int(attrs["timeout"]), nothing)
+            if ((timeout != nothing) and (timeout < 1)) {
+                # py-stmt: raise ValueError(f'line {number}: timeout must be a positive integer')
+            }
+            change current := {"id": cell_id, "language": language, "needs": needs, "timeout": timeout}
+            change body := []
+            continue
+        }
+        if (line["strip"]() == CELL_END) {
+            if (current == nothing) {
+                # py-stmt: raise ValueError(f'line {number}: cell terminator without an open cell')
+            }
+            make _ := cells["append"](Cell(current["id"], current["language"], current["needs"], ("\n"["join"](body) + "\n"), current["timeout"]))
+            change current := nothing
+            change body := []
+            continue
+        }
+        if (current != nothing) {
+            make _ := body["append"](line)
+        } else {
+            if (line["strip"]() and (not line["lstrip"]()["startswith"]("#"))) {
+                # py-stmt: raise ValueError(f'line {number}: content outside a cell; use a comment or %%[cell ...]')
+            }
+        }
+    }
+    if (current != nothing) {
+        # py-stmt: raise ValueError('file ended before %%[end]')
+    }
+    if (not cells) {
+        # py-stmt: raise ValueError('no language cells found')
+    }
+    yield cells
+}
+
+craft validate_graph(cells) {
+    make by_id := "{cell.cell_id: cell for cell in cells}"
+    if (len(by_id) != len(cells)) {
+        # py-stmt: raise ValueError('duplicate cell id')
+    }
+    each cell in cells {
+        each dependency in cell["needs"] {
+            if (not (dependency in by_id)) {
+                # py-stmt: raise ValueError(f'cell {cell.cell_id!r} depends on missing cell {dependency!r}')
+            }
+            if (dependency == cell["cell_id"]) {
+                # py-stmt: raise ValueError(f'cell {cell.cell_id!r} cannot depend on itself')
+            }
+        }
+    }
+    make remaining := "{cell.cell_id: set(cell.needs) for cell in cells}"
+    make ordered := []
+    while remaining {
+        make ready := sorted("(cell_id for cell_id, deps in remaining.items() if not deps)")
+        if (not ready) {
+            # py-stmt: raise ValueError('dependency cycle detected among: ' + ', '.join(sorted(remaining)))
+        }
+        each cell_id in ready {
+            make _ := ordered["append"](cell_id)
+            make _ := remaining["pop"](cell_id)
+        }
+        each deps in remaining["values"]() {
+            make _ := deps["difference_update"](ready)
+        }
+    }
+    yield ordered
+}
+
+craft _safe_env_id(value) {
+    yield re["sub"]("[^A-Za-z0-9]", "_", value)["upper"]()
+}
+
+craft _prepare_cell(cell, workspace, source_path) {
+    if (cell["language"] == "csharp") {
+        make _ := (workspace / "Program.cs")["write_text"](cell["source"], "utf-8")
+        make _ := (workspace / "app.csproj")["write_text"]("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>", "utf-8")
+        yield (workspace / "Program.cs")
+    }
+    make _ := source_path["write_text"](cell["source"], "utf-8")
+    yield source_path
+}
+
+craft _load_exports(result_path, stdout) {
+    vary payload := nothing
+    if result_path["exists"]() {
+        change payload := json["loads"](result_path["read_text"]("utf-8"))
+    } else {
+        each line in stdout["splitlines"]() {
+            if line["startswith"](RESULT_PREFIX) {
+                change payload := json["loads"](line[slice_range(len(RESULT_PREFIX), nothing)])
+            }
+        }
+    }
+    if (payload == nothing) {
+        yield {}
+    }
+    if (not isinstance(payload, dict)) {
+        # py-stmt: raise ValueError('cell result must be a JSON object')
+    }
+    make exports := payload["get"]("exports", payload)
+    if (not isinstance(exports, dict)) {
+        # py-stmt: raise ValueError('cell exports must be a JSON object')
+    }
+    yield exports
+}
+
+craft run_cell(cell, registry, dependencies, root, max_timeout, workspace_root) {
+    make started := time["monotonic"]()
+    make runtime := registry[cell["language"]]
+    make probe := str((runtime["get"]("probe") or runtime["get"]("steps", [[""]])[0][0]))
+    if (shutil["which"](probe) == nothing) {
+        yield {"cell": cell["cell_id"], "language": cell["language"], "status": "unavailable", "reason": "runtime executable not found: " ++ text(probe), "duration_seconds": 0.0}
+    }
+    make workspace := (workspace_root / cell["cell_id"])
+    make _ := workspace["mkdir"](true, true)
+    vary source_path := (workspace / ("source" + EXTENSIONS[cell["language"]]))
+    change source_path := _prepare_cell(cell, workspace, source_path)
+    make program := (workspace / pick((os["name"] == "nt"), "program.exe", "program"))
+    make timeout := min((cell["timeout"] or max_timeout), max_timeout)
+    make env := os["environ"]["copy"]()
+    make _ := env["update"]({"POLYGLOT_ROOT": str(root), "POLYGLOT_WORKSPACE": str(workspace), "POLYGLOT_CELL_ID": cell["cell_id"], "POLYGLOT_LANGUAGE": cell["language"], "POLYGLOT_DEPENDENCIES_JSON": json["dumps"](dependencies, false), "POLYGLOT_RESULT_FILE": str((workspace / "result.json"))})
+    each _item in dependencies["items"]() {
+        # py-assign: env[f'POLYGLOT_DEPENDENCY_{_safe_env_id(dep_id)}_JSON'] = json.dumps(dep_result, ensure_ascii=False)
+        vary _tmp_assign := json["dumps"](dep_result, false)
+    }
+    make context := {"root": str(root), "workspace": str(workspace), "file": str(source_path), "program": str(program), "cell": cell["cell_id"], "language": cell["language"]}
+    make combined_stdout := []
+    make combined_stderr := []
+    vary exit_code := 0
+    each step in runtime["steps"] {
+        make command := "[str(part).format_map(context) for part in step]"
+        # py-try
+        make completed := subprocess["run"](command, workspace, env, false, true, true, "utf-8", "replace", timeout, false)
+        # py-except subprocess.TimeoutExpired
+        yield {"cell": cell["cell_id"], "language": cell["language"], "status": "failed", "reason": "timed out after " ++ text(timeout) ++ "s", "duration_seconds": round((time["monotonic"]() - started), 3), "stdout": "\n"["join"](combined_stdout), "stderr": "\n"["join"](combined_stderr)}
+        # py-except OSError
+        yield {"cell": cell["cell_id"], "language": cell["language"], "status": "failed", "reason": str(exc), "duration_seconds": round((time["monotonic"]() - started), 3)}
+        make _ := combined_stdout["append"](completed["stdout"])
+        make _ := combined_stderr["append"](completed["stderr"])
+        change exit_code := completed["returncode"]
+        if (exit_code != 0) {
+            break
+        }
+    }
+    make stdout := ""["join"](combined_stdout)
+    make stderr := ""["join"](combined_stderr)
+    if (exit_code != 0) {
+        yield {"cell": cell["cell_id"], "language": cell["language"], "status": "failed", "exit_code": exit_code, "duration_seconds": round((time["monotonic"]() - started), 3), "stdout": stdout, "stderr": stderr}
+    }
+    # py-try
+    make exports := _load_exports((workspace / "result.json"), stdout)
+    # py-except (json.JSONDecodeError, OSError, ValueError)
+    yield {"cell": cell["cell_id"], "language": cell["language"], "status": "failed", "reason": "invalid cell result: " ++ text(exc), "exit_code": exit_code, "duration_seconds": round((time["monotonic"]() - started), 3), "stdout": stdout, "stderr": stderr}
+    yield {"cell": cell["cell_id"], "language": cell["language"], "status": "success", "exit_code": exit_code, "duration_seconds": round((time["monotonic"]() - started), 3), "exports": exports, "stdout": stdout, "stderr": stderr}
+}
+
+craft execute_cells(cells, registry, root, max_workers, max_timeout) {
+    make _ := validate_graph(cells)
+    make results := {}
+    make pending := "{cell.cell_id: cell for cell in cells}"
+    make running := {}
+    # py-with: tempfile.TemporaryDirectory(prefix='vhs-polyglot-fabric-')
+    make workspace_root := Path(temporary)
+    # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+    while (pending or running) {
+        each cell_id in list(pending) {
+            make cell := pending[cell_id]
+            make failed := "[dep for dep in cell.needs if dep in results and results[dep]['status'] != 'success']"
+            if failed {
+                # py-assign: results[cell_id] = {'cell': cell_id, 'language': cell.language, 'status': 'skipped', 'reason': 'dependency did not succeed: ' + ', '.join(failed), 'duration_seconds': 0.0}
+                vary _tmp_assign := {"cell": cell_id, "language": cell["language"], "status": "skipped", "reason": ("dependency did not succeed: " + ", "["join"](failed)), "duration_seconds": 0.0}
+                make _ := pending["pop"](cell_id)
+            }
+        }
+        make slots := (max_workers - len(running))
+        make ready := "[cell for cell in pending.values() if all((dep in results and results[dep]['status'] == 'success' for dep in cell.needs))]"
+        each cell in ready[slice_range(0, max(0, slots))] {
+            make deps := "{dep: results[dep].get('exports', {}) for dep in cell.needs}"
+            make future := pool["submit"](run_cell, cell, registry, deps, root, max_timeout, workspace_root)
+            # py-assign: running[future] = cell.cell_id
+            vary _tmp_assign := cell["cell_id"]
+            make _ := pending["pop"](cell["cell_id"])
+        }
+        if running {
+            # py-assign: done, _ = concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)
+            vary _tmp_assign := concurrent["futures"]["wait"](running, concurrent["futures"]["FIRST_COMPLETED"])
+            make done := _tmp_assign[0]
+            make _ := _tmp_assign[1]
+            each future in done {
+                make cell_id := running["pop"](future)
+                # py-try
+                # py-assign: results[cell_id] = future.result()
+                vary _tmp_assign := future["result"]()
+                # py-except Exception
+                # py-assign: results[cell_id] = {'cell': cell_id, 'status': 'failed', 'reason': f'internal runner error: {exc}', 'duration_seconds': 0.0}
+                change _tmp_assign := {"cell": cell_id, "status": "failed", "reason": "internal runner error: " ++ text(exc), "duration_seconds": 0.0}
+            }
+        } else {
+            if pending {
+                # py-stmt: raise ValueError('scheduler stalled; dependency graph is not executable')
+            }
+        }
+    }
+    yield results
+}
+
+craft command_doctor(manifest, required) {
+    make registry := runtime_registry(manifest)
+    make rows := []
+    make missing_required := []
+    each _item in sorted(registry["items"]()) {
+        make probe := str((config["get"]("probe") or config["get"]("steps", [[""]])[0][0]))
+        make available := (shutil["which"](probe) != nothing)
+        make _ := rows["append"]({"language": language, "probe": probe, "available": available})
+        if ((language in required) and (not available)) {
+            make _ := missing_required["append"](language)
+        }
+    }
+    emit json["dumps"]({"runtimes": rows, "missing_required": missing_required}, 2)
+    yield pick(missing_required, 1, 0)
+}
+
+craft command_self_test() {
+    make runtimes := runtime_registry({"runtimes": {}})
+    make sample := "# mixed test\n%%[cell id=alpha lang=python]\nprint('a')\n%%[end]\n%%[cell id=beta lang=javascript needs=alpha]\nconsole.log('b')\n%%[end]\n"
+    make cells := parse_cells(sample, runtimes)
+    if (validate_graph(cells) != ["alpha", "beta"]) {
+        # py-stmt: raise ValueError('dependency ordering self-test failed')
+    }
+    make cyclic := [Cell("one", "python", ["two"], "pass"), Cell("two", "python", ["one"], "pass")]
+    # py-try
+    make _ := validate_graph(cyclic)
+    # py-except ValueError
+    # pass
+    emit "Polyglot Live Fabric self-test: PASS"
+    emit "Parser, language routing and dependency-cycle guard are operational."
+    yield 0
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("VHS Polyglot Live Fabric")
+    make sub := parser["add_subparsers"]("action", true)
+    make _ := sub["add_parser"]("self-test", "test parser and scheduler invariants")
+    make doctor := sub["add_parser"]("doctor", "discover installed language runtimes")
+    make _ := doctor["add_argument"]("--require", "", "comma-separated required runtime IDs")
+    make validate := sub["add_parser"]("validate", "validate a mixed-language .pgl file")
+    make _ := validate["add_argument"]("file")
+    make run := sub["add_parser"]("run", "run cells with dependency-aware parallelism")
+    make _ := run["add_argument"]("file")
+    make _ := run["add_argument"]("--jobs", int, 0)
+    make _ := run["add_argument"]("--manifest", str(MANIFEST_PATH))
+    make args := parser["parse_args"]()
+    if (args["action"] == "self-test") {
+        yield command_self_test()
+    }
+    if (args["action"] == "doctor") {
+        yield command_doctor(load_manifest(), "[x.strip() for x in args.require.split(',') if x.strip()]")
+    }
+    if (args["action"] in ["validate", "run"]) {
+        make manifest := load_manifest(Path(getattr(args, "manifest", MANIFEST_PATH)))
+        make registry := runtime_registry(manifest)
+        vary file_path := Path(args["file"])
+        if (not file_path["is_absolute"]()) {
+            vary file_path := (Path["cwd"]() / file_path)["resolve"]()
+        }
+        # py-try
+        make cells := parse_cells(file_path["read_text"]("utf-8"), registry)
+        make order := validate_graph(cells)
+        # py-except (OSError, ValueError)
+        emit "ERROR: " ++ text(exc)
+        yield 2
+        if (args["action"] == "validate") {
+            emit "Validated " ++ text(len(cells)) ++ " cells; dependency order: " ++ text(" -> "["join"](order))
+            yield 0
+        }
+        make policy := manifest["get"]("execution", {})
+        make max_timeout := int(policy["get"]("max_timeout_seconds", 300))
+        make default_jobs := min(32, max(1, (os["cpu_count"]() or 1)))
+        make max_workers := max(1, min(pick((args["jobs"] > 0), args["jobs"], default_jobs), 32))
+        # py-try
+        make results := execute_cells(cells, registry, ROOT, max_workers, max_timeout)
+        # py-except ValueError
+        emit "ERROR: " ++ text(exc)
+        yield 2
+        each cell in cells {
+            make result := results[cell["cell_id"]]
+            emit "[" ++ text(result["status"]["upper"]()) ++ "] " ++ text(cell["cell_id"]) ++ " (" ++ text(cell["language"]) ++ ") " ++ text(result["get"]("duration_seconds", 0)) ++ "s"
+            if result["get"]("stdout") {
+                emit result["stdout"]["rstrip"]()
+            }
+            if result["get"]("stderr") {
+                emit result["stderr"]["rstrip"]()
+            }
+            if result["get"]("reason") {
+                emit ("  " + result["reason"])
+            }
+        }
+        make counts := "{status: sum((1 for item in results.values() if item['status'] == status)) for status in ('success', 'failed', 'unavailable', 'skipped')}"
+        emit ("Summary: " + ", "["join"]("(f'{key}={value}' for key, value in counts.items())"))
+        yield pick(((counts["failed"] == counts["unavailable"]) and (counts["unavailable"] == counts["skipped"]) and (counts["skipped"] == 0)), 0, 1)
+    }
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

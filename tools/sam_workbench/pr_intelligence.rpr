@@ -1,0 +1,147 @@
+# Converted from Python: tools/sam_workbench/pr_intelligence.py
+# Target language: Reaper (.rpr)
+
+# Pull-request risk intelligence using the authenticated GitHub CLI.
+#
+# This module only reads PR metadata and diffs. It never comments, edits, queues
+# or merges a pull request.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import shutil
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .common import WorkbenchError, run_command, repo_root
+make JSON_FIELDS := "number,title,state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,labels,reviews,statusCheckRollup,files,url"
+make HIGH_RISK_PATH_PARTS := ["auth", "security", "secret", "crypto", "migration", "migrations", ".github/workflows", "permissions", "identity", "payment"]
+make MEDIUM_RISK_PATH_PARTS := ["infra", "deploy", "database", "schema", "lock", "dependency", "workflow", "config", "policy"]
+make SUCCESS_STATES := ["SUCCESS", "SUCCESSFUL", "COMPLETED"]
+make FAIL_STATES := ["FAILURE", "FAILED", "ERROR", "TIMED_OUT", "CANCELLED"]
+craft classify_pr_risk(files, additions, deletions) {
+    vary score := 0
+    make signals := []
+    make paths := "[str(item.get('path') or item.get('name') or '') for item in files]"
+    make high := "[path for path in paths if any((token in path.lower() for token in HIGH_RISK_PATH_PARTS))]"
+    make medium := "[path for path in paths if any((token in path.lower() for token in MEDIUM_RISK_PATH_PARTS))]"
+    if high {
+        change score := (score + min(35, (15 + (4 * len(high)))))
+        make _ := signals["append"]({"level": "high", "code": "sensitive-surface", "detail": text(len(high)) ++ " sensitive path(s) changed"})
+    }
+    if medium {
+        change score := (score + min(18, (5 + (2 * len(medium)))))
+        make _ := signals["append"]({"level": "medium", "code": "platform-surface", "detail": text(len(medium)) ++ " platform/config path(s) changed"})
+    }
+    if (len(paths) >= 20) {
+        change score := (score + 18)
+        make _ := signals["append"]({"level": "high", "code": "wide-change", "detail": text(len(paths)) ++ " files changed"})
+    } else {
+        if (len(paths) >= 8) {
+            change score := (score + 9)
+            make _ := signals["append"]({"level": "medium", "code": "multi-file-change", "detail": text(len(paths)) ++ " files changed"})
+        }
+    }
+    make total_lines := (max(0, additions) + max(0, deletions))
+    if (total_lines >= 1000) {
+        change score := (score + 18)
+        make _ := signals["append"]({"level": "high", "code": "large-diff", "detail": text(total_lines) ++ " changed lines"})
+    } else {
+        if (total_lines >= 300) {
+            change score := (score + 9)
+            make _ := signals["append"]({"level": "medium", "code": "non-trivial-diff", "detail": text(total_lines) ++ " changed lines"})
+        }
+    }
+    change score := min(100, score)
+    make level := pick((score >= 80), "critical", pick((score >= 40), "high", pick((score >= 25), "medium", "low")))
+    yield {"score": score, "level": level, "signals": signals, "changed_files": len(paths), "additions": max(0, additions), "deletions": max(0, deletions)}
+}
+
+craft _distinct_approvals(reviews) {
+    make latest := {}
+    each review in reviews {
+        make user := (review["get"]("author") or review["get"]("user") or {})
+        make login := pick(isinstance(user, dict), user["get"]("login"), nothing)
+        make state := str((review["get"]("state") or ""))["upper"]()
+        if login {
+            # py-assign: latest[str(login)] = state
+            vary _tmp_assign := state
+        }
+    }
+    yield sum("(1 for state in latest.values() if state == 'APPROVED')")
+}
+
+craft _check_summary(checks) {
+    if (not checks) {
+        yield {"present": false, "state": "unknown", "total": 0, "failed": 0, "pending": 0}
+    }
+    vary failed := 0
+    vary pending := 0
+    each item in checks {
+        if (not isinstance(item, dict)) {
+            change pending := (pending + 1)
+            continue
+        }
+        make conclusion := str((item["get"]("conclusion") or item["get"]("state") or ""))["upper"]()
+        make status := str((item["get"]("status") or ""))["upper"]()
+        if (conclusion in FAIL_STATES) {
+            change failed := (failed + 1)
+        } else {
+            if (conclusion in SUCCESS_STATES) {
+                continue
+            } else {
+                if ((status in ["COMPLETED"]) and (conclusion in ["NEUTRAL", "SKIPPED", "ACTION_REQUIRED"])) {
+                    change failed := (failed + 1)
+                } else {
+                    change pending := (pending + 1)
+                }
+            }
+        }
+    }
+    make state := pick(failed, "failure", pick(pending, "pending", "success"))
+    yield {"present": true, "state": state, "total": len(checks), "failed": failed, "pending": pending}
+}
+
+craft analyze_pull_request(repo, number) {
+    if (number <= 0) {
+        # py-stmt: raise WorkbenchError('pull-request number must be a positive integer')
+    }
+    make root := repo_root(repo)
+    if (shutil["which"]("gh") == nothing) {
+        # py-stmt: raise WorkbenchError("GitHub CLI 'gh' is required for PR Intelligence")
+    }
+    make view := run_command(["gh", "pr", "view", str(number), "--json", JSON_FIELDS], root, 45)
+    if (view["returncode"] != 0) {
+        # py-stmt: raise WorkbenchError(view.stderr.strip() or f'cannot read pull request #{number}')
+    }
+    # py-try
+    make pr := json["loads"](view["stdout"])
+    # py-except json.JSONDecodeError
+    # py-stmt: raise WorkbenchError(f'GitHub CLI returned invalid PR JSON: {exc}') from exc
+    make diff := run_command(["gh", "pr", "diff", str(number)], root, 60)
+    if (diff["returncode"] != 0) {
+        # py-stmt: raise WorkbenchError(diff.stderr.strip() or f'cannot read diff for PR #{number}')
+    }
+    make files := pick(isinstance(pr["get"]("files"), list), pr["get"]("files"), [])
+    make additions := sum("(int(item.get('additions') or 0) for item in files if isinstance(item, dict))")
+    make deletions := sum("(int(item.get('deletions') or 0) for item in files if isinstance(item, dict))")
+    make risk := classify_pr_risk(files, additions, deletions)
+    make checks := pick(isinstance(pr["get"]("statusCheckRollup"), list), pr["get"]("statusCheckRollup"), [])
+    make check_state := _check_summary(checks)
+    make approvals := _distinct_approvals((pr["get"]("reviews") or []))
+    make labels := "[str(item.get('name', '')) for item in pr.get('labels') or [] if isinstance(item, dict) and item.get('name')]"
+    make recommendations := []
+    if (risk["level"] in ["high", "critical"]) {
+        make _ := recommendations["append"]("Require an explicit owner review for every sensitive path.")
+    }
+    if ((not check_state["present"]) or (check_state["state"] != "success")) {
+        make _ := recommendations["append"]("Do not treat CI as green until every required check is present and successful.")
+    }
+    if (approvals < 1) {
+        make _ := recommendations["append"]("Obtain at least one human approval on the current head revision.")
+    }
+    if any("('migration' in path.lower() for path in [str(item.get('path', '')) for item in files if isinstance(item, dict)])") {
+        make _ := recommendations["append"]("Review migration ordering, rollback strategy and backward compatibility.")
+    }
+    if (not recommendations) {
+        make _ := recommendations["append"]("Review the final diff and preserve the repository's normal merge gates.")
+    }
+    yield {"schema": "sam.workbench.pr-intelligence.v1", "repository": str(root), "pull_request": {"number": pr["get"]("number", number), "title": pr["get"]("title", ""), "url": pr["get"]("url", ""), "state": pr["get"]("state", "unknown"), "is_draft": bool(pr["get"]("isDraft")), "base_branch": pr["get"]("baseRefName", ""), "head_branch": pr["get"]("headRefName", ""), "base_revision": pr["get"]("baseRefOid", ""), "head_revision": pr["get"]("headRefOid", ""), "labels": labels}, "risk": risk, "checks": check_state, "human_approvals": approvals, "recommendations": recommendations, "diff_bytes": len(diff["stdout"]["encode"]("utf-8")), "side_effects": [], "merge_action": "none"}
+}

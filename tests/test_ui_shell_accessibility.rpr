@@ -1,0 +1,25 @@
+# Converted from Python: tests/test_ui_shell_accessibility.py
+# Target language: Reaper (.rpr)
+
+# py-import: from pathlib import Path
+# py-import: import unittest
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make STYLES := ((ROOT / "ui") / "styles.css")
+# class ControlRoomAccessibilityTests(unittest.TestCase)
+craft ControlRoomAccessibilityTests__test_primary_actions_and_navigation_have_accessible_targets(self) {
+    make css := STYLES["read_text"]("utf-8")
+    make _ := self["assertIn"](".nav { min-height: 44px; height: auto; }", css)
+    make _ := self["assertIn"](".button { min-height: 44px;", css)
+    make _ := self["assertIn"](".icon-btn, .profile { width: 44px; height: 44px;", css)
+}
+
+craft ControlRoomAccessibilityTests__test_keyboard_focus_and_reduced_motion_are_explicit(self) {
+    make css := STYLES["read_text"]("utf-8")
+    make _ := self["assertIn"]("button:focus-visible", css)
+    make _ := self["assertIn"]("outline: 3px solid var(--accent)", css)
+    make _ := self["assertIn"]("@media (prefers-reduced-motion: reduce)", css)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

@@ -1,0 +1,140 @@
+# Converted from Python: sam/actuator/security.py
+# Target language: Reaper (.rpr)
+
+# Artifact integrity chain using standard-library HMAC-SHA256.
+#
+# The signing key is supplied by the host environment and is never persisted in the
+# repository or seal metadata. This is keyed integrity, not an Ed25519 public-key
+# signature; see docs/GITHUB_ACTUATOR_CORE_V1.md.
+# py-import: from __future__ import annotations
+# py-import: import hashlib
+# py-import: import hmac
+# py-import: import json
+# py-import: import os
+# py-import: import tempfile
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .models import ClearanceLevel, ExecutionContext, PactResult
+make SEAL_SCHEMA := "sam.actuator.artifact-seal.v1"
+craft _key_bytes(signing_key) {
+    if (signing_key == nothing) {
+        make value := os["environ"]["get"]("SAM_ACTUATOR_SIGNING_KEY")
+        if (not value) {
+            yield nothing
+        }
+        vary key := value["encode"]("utf-8")
+    } else {
+        vary key := pick(isinstance(signing_key, str), signing_key["encode"]("utf-8"), signing_key)
+    }
+    yield pick((isinstance(key, bytes) and (len(key) >= 32)), key, nothing)
+}
+
+craft _canonical(value) {
+    yield json["dumps"](value, true, [",", ":"], false)["encode"]("utf-8")
+}
+
+craft _file_digest(path) {
+    make digest := hashlib["sha256"]()
+    vary size := 0
+    # py-with: path.open('rb')
+    each chunk in iter("lambda: stream.read(1024 * 1024)", "b''") {
+        make _ := digest["update"](chunk)
+        change size := (size + len(chunk))
+    }
+    yield [digest["hexdigest"](), size]
+}
+
+craft _write_private_atomic(path, content) {
+    make _ := path["parent"]["mkdir"](true, true)
+    # py-assign: descriptor, temporary = tempfile.mkstemp(prefix='.sam-seal-', dir=path.parent)
+    vary _tmp_assign := tempfile["mkstemp"](".sam-seal-", path["parent"])
+    make descriptor := _tmp_assign[0]
+    make temporary := _tmp_assign[1]
+    # py-try
+    if hasattr(os, "fchmod") {
+        make _ := os["fchmod"](descriptor, 384)
+    }
+    # py-with: os.fdopen(descriptor, 'wb')
+    make _ := stream["write"](content)
+    make _ := stream["flush"]()
+    make _ := os["fsync"](stream["fileno"]())
+    make _ := os["replace"](temporary, path)
+    # py-except Exception
+    # py-try
+    make _ := os["unlink"](temporary)
+    # py-except OSError
+    # pass
+    # py-stmt: raise
+}
+
+craft seal_artifact_chain(artifact_path, context) {
+    make path := Path(artifact_path)
+    make key := _key_bytes(signing_key)
+    if (key == nothing) {
+        yield PactResult["failure"]("SIGNING_KEY_UNAVAILABLE", "Set SAM_ACTUATOR_SIGNING_KEY to at least 32 bytes; no fallback key is generated.")
+    }
+    if ((context["clearance_level"] == ClearanceLevel["UNTRUSTED"]) or (not context["is_sealed"]())) {
+        yield PactResult["failure"]("CONTEXT_NOT_AUTHORIZED", "A verified, sealed execution context is required.")
+    }
+    if ((not path["is_file"]()) or path["is_symlink"]()) {
+        yield PactResult["failure"]("ARTIFACT_NOT_REGULAR_FILE", "Artifact must be an existing regular file, not a symlink.")
+    }
+    # py-try
+    # py-assign: digest, size = _file_digest(path)
+    vary _tmp_assign := _file_digest(path)
+    make digest := _tmp_assign[0]
+    make size := _tmp_assign[1]
+    make envelope := {"schema": SEAL_SCHEMA, "algorithm": "HMAC-SHA256", "artifact": {"name": path["name"], "sha256": digest, "size": size}, "chain": {"id": context["chain_id"], "context_digest": context["context_digest"]}}
+    # py-assign: envelope['signature'] = hmac.new(key, _canonical(envelope), hashlib.sha256).hexdigest()
+    change _tmp_assign := hmac["new"](key, _canonical(envelope), hashlib["sha256"])["hexdigest"]()
+    make sidecar := Path((str(path) + ".seal.json"))
+    make _ := _write_private_atomic(sidecar, (_canonical(envelope) + "b'\\n'"))
+    yield PactResult["success"]({"seal_path": str(sidecar)})
+    # py-except OSError
+    yield PactResult["failure"]("SEAL_WRITE_FAILED", str(exc))
+}
+
+craft verify_artifact_seal(artifact_path) {
+    make path := Path(artifact_path)
+    make sidecar := Path((str(path) + ".seal.json"))
+    make key := _key_bytes(signing_key)
+    if (key == nothing) {
+        yield PactResult["failure"]("SIGNING_KEY_UNAVAILABLE", "A 32-byte signing key is required to verify the seal.")
+    }
+    # py-try
+    make envelope := json["loads"](sidecar["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    yield PactResult["failure"]("SEAL_UNREADABLE", str(exc))
+    if ((not isinstance(envelope, dict)) or (envelope["get"]("schema") != SEAL_SCHEMA)) {
+        yield PactResult["failure"]("SEAL_SCHEMA_INVALID", "Artifact seal schema is unsupported.")
+    }
+    make signature := envelope["get"]("signature")
+    if (not isinstance(signature, str)) {
+        yield PactResult["failure"]("SEAL_SIGNATURE_MISSING", "Artifact seal has no signature.")
+    }
+    make unsigned := dict(envelope)
+    make _ := unsigned["pop"]("signature", nothing)
+    make expected := hmac["new"](key, _canonical(unsigned), hashlib["sha256"])["hexdigest"]()
+    if (not hmac["compare_digest"](signature, expected)) {
+        yield PactResult["failure"]("SEAL_SIGNATURE_INVALID", "Artifact seal signature does not match.")
+    }
+    make chain := envelope["get"]("chain", {})
+    make artifact := envelope["get"]("artifact", {})
+    if (expected_chain_id and (chain["get"]("id") != expected_chain_id)) {
+        yield PactResult["failure"]("CHAIN_ID_MISMATCH", "Artifact belongs to a different execution chain.")
+    }
+    if ((not path["is_file"]()) or path["is_symlink"]()) {
+        yield PactResult["failure"]("ARTIFACT_NOT_REGULAR_FILE", "Artifact is missing or is not a regular file.")
+    }
+    # py-try
+    # py-assign: digest, size = _file_digest(path)
+    vary _tmp_assign := _file_digest(path)
+    make digest := _tmp_assign[0]
+    make size := _tmp_assign[1]
+    # py-except OSError
+    yield PactResult["failure"]("ARTIFACT_READ_FAILED", str(exc))
+    if ((digest != artifact["get"]("sha256")) or (size != artifact["get"]("size"))) {
+        yield PactResult["failure"]("ARTIFACT_CONTENT_MISMATCH", "Artifact bytes or size differ from the sealed content.")
+    }
+    yield PactResult["success"]({"verified": true, "chain_id": chain["get"]("id"), "sha256": digest, "size": size})
+}

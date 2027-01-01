@@ -1,0 +1,46 @@
+# Converted from Python: tests/test_native_actions.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import unittest
+# py-import: from unittest.mock import patch
+# py-import: from sam import native_actions
+# class NativeActionBridgeTests(unittest.TestCase)
+craft NativeActionBridgeTests__test_preview_validates_arguments_without_calling_the_action(self) {
+    # py-with: patch.dict(native_actions.ACTION_HANDLERS, {'create_branch': lambda **kwargs: self.fail('must not execute')})
+    make result := native_actions["preview_action"]("create_branch", {"repo": "Ivan-VHS/SAM", "name": "feature/test", "base": "main"})
+    make _ := self["assertEqual"](result["schema"], "sam.native-action-preview.v1")
+    make _ := self["assertEqual"](result["action"], "create_branch")
+}
+
+craft NativeActionBridgeTests__test_unknown_action_fails_closed(self) {
+    # py-with: self.assertRaisesRegex(ValueError, 'Unsupported SAM action')
+    make _ := native_actions["preview_action"]("delete_repository", {})
+}
+
+craft NativeActionBridgeTests__test_missing_and_unknown_arguments_are_rejected(self) {
+    # py-with: self.assertRaisesRegex(ValueError, 'Missing required arguments')
+    make _ := native_actions["preview_action"]("create_branch", {"repo": "Ivan-VHS/SAM"})
+    # py-with: self.assertRaisesRegex(ValueError, 'Unknown arguments')
+    make _ := native_actions["preview_action"]("create_branch", {"repo": "Ivan-VHS/SAM", "name": "feature/test", "base": "main", "force": true})
+}
+
+craft NativeActionBridgeTests__test_mutation_requires_typed_apply_confirmation(self) {
+    make called := []
+    # py-with: patch.dict(native_actions.ACTION_HANDLERS, {'create_branch': lambda **kwargs: called.append(kwargs)})
+    # py-with: self.assertRaisesRegex(ValueError, 'APPLY')
+    make _ := native_actions["execute_action"]("create_branch", {"repo": "Ivan-VHS/SAM", "name": "feature/test", "base": "main"}, "yes")
+    make _ := self["assertEqual"](called, [])
+}
+
+craft NativeActionBridgeTests__test_confirmed_action_delegates_once_to_existing_service(self) {
+    make expected := {"created": true, "branch": "feature/test"}
+    # py-with: patch.dict(native_actions.ACTION_HANDLERS, {'create_branch': lambda **kwargs: expected})
+    make result := native_actions["execute_action"]("create_branch", {"repo": "Ivan-VHS/SAM", "name": "feature/test", "base": "main"}, "APPLY")
+    make _ := self["assertEqual"](result["status"], "completed")
+    make _ := self["assertEqual"](result["result"], expected)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

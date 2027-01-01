@@ -1,0 +1,96 @@
+# Converted from Python: neuro/tests/test_kontexa_provider.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+# py-import: import threading
+# py-import: import unittest
+# py-import: from kontexa.provider import OpenAICompatibleProvider, ProviderError
+# class ProviderContractTests(unittest.TestCase)
+# @classmethod
+craft ProviderContractTests__setUpClass(cls) {
+    # class StubHandler(BaseHTTPRequestHandler)
+    make redirect_target_calls := 0
+    make authorization_headers := []
+    craft StubHandler__do_POST(self) {
+        if (self["path"] == "/redirect/v1/chat/completions") {
+            make _ := self["send_response"](307)
+            make _ := self["send_header"]("Location", "/v1/chat/completions")
+            make _ := self["send_header"]("Content-Length", "0")
+            make _ := self["end_headers"]()
+            yield nothing
+        }
+        if (self["path"] == "/v1/chat/completions") {
+            # py-aug: type(self).redirect_target_calls += 1
+            make _ := type(self)["authorization_headers"]["append"](self["headers"]["get"]("Authorization", ""))
+        }
+        make length := int(self["headers"]["get"]("Content-Length", "0"))
+        make _ := json["loads"](self["rfile"]["read"](length)["decode"]("utf-8"))
+        make payload := {"choices": [{"message": {"content": "Локальный перевод готов."}}]}
+        make body := json["dumps"](payload, false)["encode"]("utf-8")
+        make _ := self["send_response"](200)
+        make _ := self["send_header"]("Content-Type", "application/json")
+        make _ := self["send_header"]("Content-Length", str(len(body)))
+        make _ := self["end_headers"]()
+        make _ := self["wfile"]["write"](body)
+    }
+
+    craft StubHandler__log_message(self) {
+        yield nothing
+    }
+
+    # py-assign: cls.server = ThreadingHTTPServer(('127.0.0.1', 0), StubHandler)
+    vary _tmp_assign := ThreadingHTTPServer(["127.0.0.1", 0], StubHandler)
+    # py-assign: cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+    change _tmp_assign := threading["Thread"](cls["server"]["serve_forever"], true)
+    make _ := cls["thread"]["start"]()
+    # py-assign: cls.base_url = f'http://127.0.0.1:{cls.server.server_port}/v1'
+    change _tmp_assign := "http://127.0.0.1:" ++ text(cls["server"]["server_port"]) ++ "/v1"
+}
+
+# @classmethod
+craft ProviderContractTests__tearDownClass(cls) {
+    make _ := cls["server"]["shutdown"]()
+    make _ := cls["server"]["server_close"]()
+    make _ := cls["thread"]["join"](2)
+}
+
+craft ProviderContractTests__test_local_compatible_contract(self) {
+    make provider := OpenAICompatibleProvider(self["base_url"], "local-model")
+    make text := provider["translate"]([{"role": "user", "content": "hello"}])
+    make _ := self["assertEqual"](text, "Локальный перевод готов.")
+    make _ := self["assertTrue"](provider["endpoint"]["endswith"]("/v1/chat/completions"))
+    make _ := self["assertEqual"](self["server"]["RequestHandlerClass"]["authorization_headers"][(-1)], "")
+}
+
+craft ProviderContractTests__test_remote_http_and_https_are_rejected(self) {
+    each endpoint in ["http://example.com/v1", "https://api.example.com/v1"] {
+        # py-with: self.subTest(endpoint=endpoint), self.assertRaises(ProviderError)
+        make _ := OpenAICompatibleProvider(endpoint, "m")
+    }
+}
+
+craft ProviderContractTests__test_dns_names_and_loopback_lookalikes_are_rejected(self) {
+    each endpoint in ["http://localhost:8765/v1", "http://127.0.0.1.evil/v1", "http://127.0.0.2:8765/v1"] {
+        # py-with: self.subTest(endpoint=endpoint), self.assertRaises(ProviderError)
+        make _ := OpenAICompatibleProvider(endpoint, "m")
+    }
+}
+
+craft ProviderContractTests__test_credentials_are_rejected(self) {
+    # py-with: self.assertRaisesRegex(ProviderError, 'API keys are disabled')
+    make _ := OpenAICompatibleProvider(self["base_url"], "local-model", "must-not-leave-process")
+}
+
+craft ProviderContractTests__test_redirects_and_proxy_environment_are_not_followed(self) {
+    make before := self["server"]["RequestHandlerClass"]["redirect_target_calls"]
+    make provider := OpenAICompatibleProvider(self["base_url"]["replace"]("/v1", "/redirect/v1"), "local-model")
+    # py-with: self.assertRaisesRegex(ProviderError, 'redirect')
+    make _ := provider["translate"]([{"role": "user", "content": "private document"}])
+    make _ := self["assertEqual"](self["server"]["RequestHandlerClass"]["redirect_target_calls"], before)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

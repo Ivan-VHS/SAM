@@ -1,0 +1,131 @@
+# Converted from Python: sam/reaper.py
+# Target language: Reaper (.rpr)
+
+# Pinned Reaper reference-runtime bootstrap and conformance runner for SAM.
+# py-import: from __future__ import annotations
+# py-import: import os
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import venv
+# py-import: from pathlib import Path
+make PIN := "577bc5d8b55b4a1ca93b3d509ded20205d976ce3"
+make REPOSITORY := "Ivan-VHS/Reaper"
+make RUNTIME_DIR := Path(".sam-runtime/reaper")
+make ARCHIVE_URL := "https://github.com/" ++ text(REPOSITORY) ++ "/archive/" ++ text(PIN) ++ ".tar.gz"
+make SMOKE_CASES := [["reaper_ecosystem/domain_contract_smoke_v1.rpr", "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS"], ["reaper_ecosystem/maintenance_admin_smoke_v1.rpr", "SAM_MAINTENANCE_ADMIN_V1:PASS"]]
+craft _safe_runtime_directory(root) {
+    make base := root["resolve"]()
+    make parent := (base / ".sam-runtime")
+    make target := (base / RUNTIME_DIR)
+    if (parent["is_symlink"]() or target["is_symlink"]()) {
+        # py-stmt: raise ValueError('SAM runtime path cannot contain symlinks')
+    }
+    make resolved := target["resolve"]()
+    # py-try
+    make _ := resolved["relative_to"](base)
+    # py-except ValueError
+    # py-stmt: raise ValueError('SAM runtime path escapes the repository') from exc
+    yield target
+}
+
+craft _python_in_venv(root) {
+    make directory := _safe_runtime_directory(root)
+    make candidates := [((directory / "Scripts") / "python.exe"), ((directory / "bin") / "python"), ((directory / "bin") / "python3")]
+    yield next("(path for path in candidates if path.is_file())", candidates[0])
+}
+
+craft runtime_python(root) {
+    make local := _python_in_venv(root)
+    if local["is_file"]() {
+        yield local
+    }
+    make host_python := os["environ"]["get"]("SAM_REAPER_PYTHON")
+    if host_python {
+        make candidate := Path(host_python)["expanduser"]()["resolve"]()
+        yield pick(candidate["is_file"](), candidate, nothing)
+    }
+    yield nothing
+}
+
+craft install(root) {
+    # py-try
+    make environment := _safe_runtime_directory(root)
+    vary python_path := _python_in_venv(root)
+    # py-except ValueError
+    emit "Refusing to install Reaper runtime: " ++ text(exc)
+    yield 2
+    if (not python_path["is_file"]()) {
+        make _ := venv["EnvBuilder"](true, false)["create"](environment)
+        change python_path := _python_in_venv(root)
+    }
+    if (not python_path["is_file"]()) {
+        emit "ERROR: isolated Reaper environment did not produce a Python executable"
+        yield 2
+    }
+    emit "Installing " ++ text(REPOSITORY) ++ "@" ++ text(PIN[slice_range(0, 12)]) ++ " into " ++ text(environment)
+    make result := subprocess["run"]([str(python_path), "-m", "pip", "install", "--no-deps", ARCHIVE_URL], root, false)
+    if (result["returncode"] == 0) {
+        emit "Reaper runtime installed in the SAM-managed isolated environment."
+    }
+    yield result["returncode"]
+}
+
+craft verify(root) {
+    # py-try
+    make python_path := runtime_python(root)
+    # py-except ValueError
+    emit "ERROR: unsafe Reaper runtime path: " ++ text(exc)
+    yield 2
+    if (python_path == nothing) {
+        emit "Reaper runtime is not installed. Run: python tools/samctl.py language install"
+        yield 2
+    }
+    make version := subprocess["run"]([str(python_path), "-m", "reaper", "--version"], root, true, true, false)
+    if (version["returncode"] != 0) {
+        emit (version["stderr"]["strip"]() or "Reaper runtime version check failed")
+        yield version["returncode"]
+    }
+    emit (version["stdout"]["strip"]() or version["stderr"]["strip"]() or "Reaper runtime available")
+    each _item in SMOKE_CASES {
+        make source := (root / relative)
+        if (not source["is_file"]()) {
+            emit "ERROR: missing Reaper conformance source: " ++ text(relative)
+            yield 2
+        }
+        make checked := subprocess["run"]([str(python_path), "-m", "reaper", "--check", relative], root, true, true, false)
+        if (checked["returncode"] != 0) {
+            emit checked["stdout"]["strip"]()
+            emit checked["stderr"]["strip"]()
+            yield checked["returncode"]
+        }
+        make executed := subprocess["run"]([str(python_path), "-m", "reaper", relative], root, true, true, false)
+        if ((executed["returncode"] != 0) or (not (expected_marker in executed["stdout"]))) {
+            emit "ERROR: Reaper conformance failed: " ++ text(relative)
+            emit executed["stdout"]["strip"]()
+            emit executed["stderr"]["strip"]()
+            yield (executed["returncode"] or 1)
+        }
+        emit "PASS " ++ text(relative)
+    }
+    yield 0
+}
+
+craft uninstall(root, confirmation) {
+    if (confirmation != "REMOVE-REAPER") {
+        emit "Refusing to remove the isolated runtime; pass --confirm REMOVE-REAPER."
+        yield 2
+    }
+    # py-try
+    make environment := _safe_runtime_directory(root)
+    # py-except ValueError
+    emit "Refusing to remove Reaper runtime: " ++ text(exc)
+    yield 2
+    if environment["exists"]() {
+        make _ := shutil["rmtree"](environment)
+        emit "Removed only the SAM-managed isolated Reaper runtime."
+    } else {
+        emit "The SAM-managed Reaper runtime is already absent."
+    }
+    yield 0
+}

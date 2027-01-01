@@ -1,0 +1,62 @@
+# Converted from Python: tests/test_application_entrypoint.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: from unittest.mock import patch
+# py-import: import sam_app
+# class SamApplicationEntrypointTests(unittest.TestCase)
+craft SamApplicationEntrypointTests__test_default_command_is_native_control_center(self) {
+    make parser := sam_app["build_parser"]()
+    # py-assign: args, forwarded = parser.parse_known_args([])
+    vary _tmp_assign := parser["parse_known_args"]([])
+    make args := _tmp_assign[0]
+    make forwarded := _tmp_assign[1]
+    make _ := self["assertEqual"](args["command"], "ui")
+    make _ := self["assertEqual"](forwarded, [])
+    make _ := self["assertTrue"](callable(sam_app["SamDesktopApp"]))
+}
+
+craft SamApplicationEntrypointTests__test_native_entrypoint_has_no_http_or_browser_runtime(self) {
+    make _ := self["assertFalse"](hasattr(sam_app, "SamRequestHandler"))
+    make _ := self["assertFalse"](hasattr(sam_app, "LocalOnlyHTTPServer"))
+    make _ := self["assertFalse"](hasattr(sam_app, "IPv6LocalOnlyHTTPServer"))
+}
+
+craft SamApplicationEntrypointTests__test_cli_command_routes_to_canonical_samctl(self) {
+    # py-with: patch('sam_app._run_control_command', return_value=4)
+    make _ := self["assertEqual"](sam_app["main"](["fleet-dry-run", "--format", "json"]), 4)
+    make _ := run["assert_called_once_with"]("fleet-dry-run", ["--format", "json"])
+}
+
+craft SamApplicationEntrypointTests__test_command_argv_uses_repository_samctl(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make tools := (root / "tools")
+    make _ := tools["mkdir"]()
+    make _ := (tools / "samctl.py")["write_text"]("# test entry point\n", "utf-8")
+    # py-with: patch.object(sam_app, 'ROOT', root)
+    make argv := sam_app["_command_argv"]("fleet-dry-run", ["--format", "json"])
+    make _ := self["assertIsNotNone"](argv)
+    make _ := self["assertEqual"](argv[1], str(((root / "tools") / "samctl.py")))
+    make _ := self["assertEqual"](argv[slice_range(2, nothing)], ["fleet", "dry-run", "--format", "json"])
+}
+
+craft SamApplicationEntrypointTests__test_missing_samctl_is_reported_without_fallback_server(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    # py-with: patch.object(sam_app, 'ROOT', Path(temporary))
+    make _ := self["assertIsNone"](sam_app["_command_argv"]("verify", []))
+}
+
+craft SamApplicationEntrypointTests__test_ui_options_are_rejected_for_control_commands(self) {
+    # py-with: patch('sam_app._run_control_command')
+    # py-with: self.assertRaises(SystemExit)
+    make _ := sam_app["main"](["verify", "--no-browser"])
+    make _ := run["assert_not_called"]()
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

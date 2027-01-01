@@ -1,0 +1,51 @@
+# Converted from Python: design-system/sovereign/sovereign_tk.py
+# Target language: Reaper (.rpr)
+
+# Sovereign Tk/ttk theme adapter.
+# py-import: from __future__ import annotations
+# py-import: import tkinter as tk
+# py-import: from tkinter import ttk
+make THEME_NAME := "Sovereign"
+make TOKENS := {"canvas": "#08090B", "surface": "#111417", "raised": "#171B1F", "elevated": "#20252A", "border": "#343A40", "text": "#F5F6F4", "secondary": "#D5D9D8", "muted": "#A4ACB0", "disabled": "#747D82", "accent": "#F4D34E", "accent_hover": "#FFE27A", "accent_ink": "#101113", "success": "#85C99A", "warning": "#E6B968", "danger": "#E17D75", "info": "#8DBBD2"}
+craft sovereign_palette() {
+    # Return a copy of semantic palette tokens.
+    yield dict(TOKENS)
+}
+
+craft apply_sovereign_theme(root) {
+    # Apply Sovereign defaults without rebuilding the existing widget tree.
+    if (not (density in ["comfortable", "compact"])) {
+        # py-stmt: raise ValueError('invalid density')
+    }
+    make c := TOKENS
+    make row := pick((density == "comfortable"), 30, 25)
+    make pad := pick((density == "comfortable"), 8, 5)
+    make style := ttk["Style"](root)
+    # py-try
+    make _ := style["theme_use"]("clam")
+    # py-except tk.TclError
+    # pass
+    make _ := root["configure"](c["canvas"])
+    make _ := style["configure"](".", c["canvas"], c["text"], ["Segoe UI", 10], 0)
+    make _ := style["configure"]("TFrame", c["canvas"])
+    make _ := style["configure"]("Sovereign.Surface.TFrame", c["surface"])
+    make _ := style["configure"]("TLabel", c["canvas"], c["text"])
+    make _ := style["configure"]("Sovereign.Muted.TLabel", c["surface"], c["muted"])
+    make _ := style["configure"]("Sovereign.Title.TLabel", c["canvas"], c["text"], ["Segoe UI Semibold", 20])
+    make _ := style["configure"]("TButton", c["raised"], c["text"], [14, pad], 1, "flat")
+    make _ := style["map"]("TButton", [["active", c["elevated"]], ["disabled", c["surface"]]], [["disabled", c["disabled"]]])
+    make _ := style["configure"]("Sovereign.Primary.TButton", c["accent"], c["accent_ink"], [16, pad], ["Segoe UI Semibold", 10])
+    make _ := style["map"]("Sovereign.Primary.TButton", [["active", c["accent_hover"]], ["disabled", c["raised"]]], [["disabled", c["muted"]]])
+    make _ := style["configure"]("TEntry", c["surface"], c["text"], c["accent"], c["border"], 8)
+    make _ := style["configure"]("TCombobox", c["surface"], c["text"], c["raised"], c["accent"], 7)
+    make _ := style["configure"]("Treeview", c["surface"], c["surface"], c["text"], row, 0)
+    make _ := style["configure"]("Treeview.Heading", c["raised"], c["muted"], ["Segoe UI Semibold", 9], "flat", [10, pad])
+    make _ := style["map"]("Treeview", [["selected", "#3B3520"]], [["selected", c["text"]]])
+    make _ := style["configure"]("TNotebook", c["canvas"], 0)
+    make _ := style["configure"]("TNotebook.Tab", c["raised"], c["secondary"], [14, 8])
+    make _ := style["map"]("TNotebook.Tab", [["selected", c["surface"]]], [["selected", c["accent"]]])
+    make _ := style["configure"]("TProgressbar", c["raised"], c["accent"], c["border"])
+    yield style
+}
+
+make __all__ := ["THEME_NAME", "TOKENS", "apply_sovereign_theme", "sovereign_palette"]

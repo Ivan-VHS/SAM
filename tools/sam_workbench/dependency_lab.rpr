@@ -1,0 +1,185 @@
+# Converted from Python: tools/sam_workbench/dependency_lab.py
+# Target language: Reaper (.rpr)
+
+# Dependency manifest and lockfile consistency analysis.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import re
+# py-import: import tomllib
+# py-import: import xml.etree.ElementTree as ET
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .common import WorkbenchError, repo_root, tracked_paths, should_skip_path, resolve_repo_file
+make REQ_RE := re["compile"]("^\\s*([A-Za-z0-9_.-]+)\\s*(.*)$")
+make GO_REQUIRE_RE := re["compile"]("^\\s*([^\\s]+)\\s+(v[^\\s]+)")
+make WILDCARD_VERSION := re["compile"]("^(?:\\*|latest|x|\\^?0\\.0\\.0)$", re["IGNORECASE"])
+craft _lock_candidates(manifest) {
+    make name := manifest["name"]["lower"]()
+    make parent := manifest["parent"]
+    if (name == "package.json") {
+        yield "[str(parent / item) for item in ('package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock')]"
+    }
+    if (name == "cargo.toml") {
+        yield [str((parent / "Cargo.lock"))]
+    }
+    if (name == "go.mod") {
+        yield [str((parent / "go.sum"))]
+    }
+    if (name == "pyproject.toml") {
+        yield "[str(parent / item) for item in ('uv.lock', 'poetry.lock', 'Pipfile.lock')]"
+    }
+    if name["endswith"](".csproj") {
+        yield [str((parent / "packages.lock.json"))]
+    }
+    yield []
+}
+
+craft _python_requirements(path) {
+    make entries := []
+    each line in path["read_text"]("utf-8", "replace")["splitlines"]() {
+        make stripped := line["strip"]()
+        if ((not stripped) or stripped["startswith"](["#", "-", "git+"])) {
+            continue
+        }
+        make match_py := REQ_RE["match"](stripped)
+        if match_py {
+            make _ := entries["append"]({"name": match_py["group"](1), "version": (match_py["group"](2)["strip"]() or "unspecified")})
+        }
+    }
+    yield entries
+}
+
+craft _parse_manifest(path) {
+    make name := path["name"]["lower"]()
+    make dependencies := []
+    if (name == "package.json") {
+        vary data := json["loads"](path["read_text"]("utf-8"))
+        each section in ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] {
+            vary values := data["get"](section, {})
+            if isinstance(values, dict) {
+                make _ := dependencies["extend"]("({'name': key, 'version': str(value), 'group': section} for key, value in sorted(values.items()))")
+            }
+        }
+        yield ["npm", dependencies]
+    }
+    if (name == "pyproject.toml") {
+        vary data := tomllib["loads"](path["read_text"]("utf-8"))
+        make project := data["get"]("project", {})
+        each requirement in pick(isinstance(project, dict), project["get"]("dependencies", []), []) {
+            vary match_py := REQ_RE["match"](str(requirement))
+            if match_py {
+                make _ := dependencies["append"]({"name": match_py["group"](1), "version": (match_py["group"](2)["strip"]() or "unspecified"), "group": "project"})
+            }
+        }
+        make optional := pick(isinstance(project, dict), project["get"]("optional-dependencies", {}), {})
+        if isinstance(optional, dict) {
+            each _item in optional["items"]() {
+                each requirement in pick(isinstance(values, list), values, []) {
+                    vary match_py := REQ_RE["match"](str(requirement))
+                    if match_py {
+                        make _ := dependencies["append"]({"name": match_py["group"](1), "version": (match_py["group"](2)["strip"]() or "unspecified"), "group": str(group)})
+                    }
+                }
+            }
+        }
+        yield ["python", dependencies]
+    }
+    if (name["startswith"]("requirements") and name["endswith"](".txt")) {
+        yield ["pip-requirements", _python_requirements(path)]
+    }
+    if (name == "cargo.toml") {
+        vary data := tomllib["loads"](path["read_text"]("utf-8"))
+        each group in ["dependencies", "dev-dependencies", "build-dependencies"] {
+            vary values := data["get"](group, {})
+            if isinstance(values, dict) {
+                each _item in sorted(values["items"]()) {
+                    vary version := pick(isinstance(spec, dict), spec["get"]("version", "unspecified"), spec)
+                    make _ := dependencies["append"]({"name": dep, "version": str(version), "group": group})
+                }
+            }
+        }
+        yield ["cargo", dependencies]
+    }
+    if (name == "go.mod") {
+        make text := path["read_text"]("utf-8", "replace")
+        vary in_block := false
+        each line in text["splitlines"]() {
+            vary stripped := line["strip"]()
+            if stripped["startswith"]("require (") {
+                vary in_block := true
+                continue
+            }
+            if (in_block and (stripped == ")")) {
+                vary in_block := false
+                continue
+            }
+            if (stripped["startswith"]("require ") and (not stripped["endswith"]("("))) {
+                change stripped := stripped[slice_range(len("require "), nothing)]
+            }
+            if (in_block or (stripped and (not stripped["startswith"](["module ", "go ", "toolchain ", "//", "replace ", "exclude "])))) {
+                vary match_py := GO_REQUIRE_RE["match"](stripped)
+                if match_py {
+                    make _ := dependencies["append"]({"name": match_py["group"](1), "version": match_py["group"](2), "group": "require"})
+                }
+            }
+        }
+        yield ["go-mod", dependencies]
+    }
+    if name["endswith"](".csproj") {
+        make root := ET["parse"](path)["getroot"]()
+        each element in root["iter"]() {
+            if (element["tag"]["split"]("}")[(-1)] == "PackageReference") {
+                make dep := (element["attrib"]["get"]("Include") or element["attrib"]["get"]("Update"))
+                vary version := element["attrib"]["get"]("Version", "")
+                each child in element {
+                    if (child["tag"]["split"]("}")[(-1)] == "Version") {
+                        vary version := (child["text"] or version)
+                    }
+                }
+                if dep {
+                    make _ := dependencies["append"]({"name": dep, "version": (version or "central-managed"), "group": "PackageReference"})
+                }
+            }
+        }
+        yield ["dotnet", dependencies]
+    }
+    # py-stmt: raise WorkbenchError(f'unsupported dependency manifest: {path.name}')
+}
+
+craft analyze_dependencies(repo) {
+    make root := repo_root(repo)
+    make paths := "[item for item in tracked_paths(root) if not should_skip_path(item)]"
+    make manifests := "[item for item in paths if Path(item).name.lower() in {'package.json', 'pyproject.toml', 'cargo.toml', 'go.mod'} or (Path(item).name.lower().startswith('requirements') and item.endswith('.txt')) or item.lower().endswith('.csproj')]"
+    make lock_paths := set(paths)
+    make records := []
+    make warnings := []
+    each relative in manifests {
+        # py-try
+        make path := resolve_repo_file(root, relative)
+        # py-assign: ecosystem, dependencies = _parse_manifest(path)
+        vary _tmp_assign := _parse_manifest(path)
+        make ecosystem := _tmp_assign[0]
+        make dependencies := _tmp_assign[1]
+        # py-except (OSError, ValueError, KeyError, TypeError, ET.ParseError, WorkbenchError)
+        make _ := warnings["append"]({"path": relative, "code": "manifest-parse-error", "detail": str(exc)})
+        continue
+        make candidates := _lock_candidates(path)
+        make present_locks := "[candidate for candidate in candidates if candidate.replace('\\\\', '/') in lock_paths]"
+        if (candidates and (not present_locks)) {
+            make _ := warnings["append"]({"path": relative, "code": "lockfile-missing", "detail": "no recognized lockfile found; expected one of " ++ text(", "["join"]("(Path(item).name for item in candidates)"))})
+        }
+        make unpinned := "[dep['name'] for dep in dependencies if WILDCARD_VERSION.match(dep.get('version', '').strip()) or dep.get('version', '').strip() in {'', 'unspecified'} or dep.get('version', '').strip().lower() == 'latest']"
+        if unpinned {
+            make _ := warnings["append"]({"path": relative, "code": "unbounded-version", "detail": text(len(unpinned)) ++ " dependency declaration(s) have no useful version bound"})
+        }
+        make _ := records["append"]({"path": relative, "ecosystem": ecosystem, "dependency_count": len(dependencies), "dependencies": dependencies, "lockfile_candidates": "[Path(item).name for item in candidates]", "lockfiles_found": "[Path(item).name for item in present_locks]", "unbounded_dependencies": sorted(set(unpinned))})
+    }
+    make by_name := {}
+    each record in records {
+        each dep in record["dependencies"] {
+            make _ := by_name["setdefault"](dep["name"]["lower"](), [])["append"]({"manifest": record["path"], "version": dep["version"], "ecosystem": record["ecosystem"]})
+        }
+    }
+    make duplicates := "[{'name': name, 'declarations': rows} for name, rows in sorted(by_name.items()) if len(rows) > 1]"
+    yield {"schema": "sam.workbench.dependency-lab.v1", "repository": str(root), "manifest_count": len(records), "dependency_declarations": sum("(item['dependency_count'] for item in records)"), "manifests": records, "duplicate_declarations": duplicates, "warnings": warnings, "upgrade_execution": "not-performed; this module reports evidence and never changes manifests or lockfiles"}
+}

@@ -1,0 +1,204 @@
+# Converted from Python: tools/validate_ecosystem_portfolio.py
+# Target language: Reaper (.rpr)
+
+# Fail-closed validator for SAM's versioned ecosystem portfolio.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make REGISTRY := ".architecture/ecosystem-portfolio.v2.json"
+make DECLARATIONS := "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json"
+make FLEET := ".github/federation-repos.json"
+make STATUSES := ["DECLARED", "IMPLEMENTED", "TESTED", "VERIFIED"]
+craft load(path) {
+    # py-try
+    yield json["loads"](Path(path)["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise ValueError(f'{path}: {exc}') from exc
+}
+
+craft validate_data(portfolio, declarations, fleet) {
+    make errors := []
+    make components := portfolio["get"]("components", [])
+    make ids := "[c.get('id') for c in components]"
+    make repos := "[c.get('repository') for c in components]"
+    if (len(ids) != len(set(ids))) {
+        make _ := errors["append"]("duplicate component id")
+    }
+    if (len(repos) != len(set(repos))) {
+        make _ := errors["append"]("duplicate repository")
+    }
+    make source := "{p['id']: p for p in declarations.get('projects', [])}"
+    make actual := "{c.get('id'): c for c in components}"
+    if (set(source) != set(actual)) {
+        make _ := errors["append"]("component set differs from declaration source")
+    }
+    if (portfolio["get"]("version_policy", {})["get"]("floating_versions") != false) {
+        make _ := errors["append"]("floating contract versions must remain forbidden")
+    }
+    make contract_pattern := re["compile"]("^org\\.ivanvhs\\.[a-z0-9-]+/[1-9][0-9]*\\.(0|[1-9][0-9]*)$")
+    each component in components {
+        each contract in (component["get"]("provides", []) + component["get"]("consumes", [])) {
+            if ((not isinstance(contract, str)) or (not contract_pattern["fullmatch"](contract))) {
+                make _ := errors["append"](text(component["get"]("id")) ++ ": contract must be an exact major.minor pin: " ++ text(contract))
+            }
+        }
+    }
+    each _item in actual["items"]() {
+        make p := source["get"](cid)
+        if (not p) {
+            continue
+        }
+        if (sorted(c["get"]("provides", [])) != sorted(p["get"]("provides", []))) {
+            make _ := errors["append"](text(cid) ++ ": provides differs from source declaration")
+        }
+        if (sorted(c["get"]("consumes", [])) != sorted(p["get"]("consumes", []))) {
+            make _ := errors["append"](text(cid) ++ ": consumes differs from source declaration")
+        }
+        make identity := c["get"]("identity", {})
+        if (identity["get"]("state") == "PRESENT") {
+            if ((not identity["get"]("component_id")) or (not re["fullmatch"]("[0-9a-f]{40}", identity["get"]("source_blob_sha", "")))) {
+                make _ := errors["append"](text(cid) ++ ": present passport must have component id and immutable blob SHA")
+            }
+        }
+        if (c["get"]("repository_access", {})["get"]("state") == "UNAVAILABLE") {
+            if (not (identity["get"]("state") in ["UNAVAILABLE", "MISSING"])) {
+                make _ := errors["append"](text(cid) ++ ": unavailable repository cannot claim a readable passport")
+            }
+        }
+    }
+    make expected := set()
+    # py-assign: providers, consumers = ({}, {})
+    vary _tmp_assign := [{}, {}]
+    make providers := _tmp_assign[0]
+    make consumers := _tmp_assign[1]
+    each c in components {
+        each contract in c["get"]("provides", []) {
+            make _ := providers["setdefault"](contract, [])["append"](c["id"])
+        }
+        each contract in c["get"]("consumes", []) {
+            make _ := consumers["setdefault"](contract, [])["append"](c["id"])
+        }
+    }
+    each _item in providers["items"]() {
+        each producer in producer_ids {
+            each consumer in consumers["get"](contract, []) {
+                if (producer != consumer) {
+                    make _ := expected["add"]([contract, producer, consumer])
+                }
+            }
+        }
+    }
+    make seen := []
+    each flow in portfolio["get"]("flows", []) {
+        make key := [flow["get"]("contract"), flow["get"]("producer"), flow["get"]("consumer")]
+        make _ := seen["append"](key)
+        if (not (key in expected)) {
+            make _ := errors["append"]("undeclared flow: " ++ text(key))
+        }
+        make status := flow["get"]("status")
+        if (not (status in STATUSES)) {
+            make _ := errors["append"]("invalid integration status: " ++ text(status))
+        }
+        make impl := (flow["get"]("implementation_evidence") or [])
+        make test := flow["get"]("test_evidence")
+        make verification := flow["get"]("verification_evidence")
+        if (status in ["IMPLEMENTED", "TESTED", "VERIFIED"]) {
+            if ((not impl) or any("(not x.get('path') or not re.fullmatch('[0-9a-f]{40}', x.get('blob_sha', '')) for x in impl)")) {
+                make _ := errors["append"](text(key) ++ ": implementation status requires path and blob SHA")
+            }
+        }
+        if (status in ["TESTED", "VERIFIED"]) {
+            if ((not isinstance(test, dict)) or (test["get"]("result") != "PASS") or (not test["get"]("command")) or (not re["fullmatch"]("[0-9a-f]{40}", test["get"]("head_sha", "")))) {
+                make _ := errors["append"](text(key) ++ ": tested status requires PASS, command and exact head SHA")
+            }
+        }
+        if (status == "VERIFIED") {
+            if ((not isinstance(verification, dict)) or (verification["get"]("conclusion") != "success") or (not verification["get"]("run_url")) or (not re["fullmatch"]("[0-9a-f]{64}", verification["get"]("artifact_sha256", ""))) or (verification["get"]("head_sha") != test["get"]("head_sha"))) {
+                make _ := errors["append"](text(key) ++ ": verified status requires successful CI and matching artifact/head evidence")
+            }
+        }
+        if (status in ["IMPLEMENTED", "TESTED", "VERIFIED"]) {
+            each cid in key[slice_range(1, nothing)] {
+                if (actual["get"](cid, {})["get"]("repository_access", {})["get"]("state") != "AVAILABLE") {
+                    make _ := errors["append"](text(key) ++ ": unavailable endpoint cannot be promoted beyond DECLARED")
+                }
+            }
+        }
+    }
+    if (len(seen) != len(set(seen))) {
+        make _ := errors["append"]("duplicate producer-consumer flow")
+    }
+    if (set(seen) != expected) {
+        make _ := errors["append"]("producer-consumer graph is incomplete")
+    }
+    make contract_rows := "{c['id']: c for c in portfolio.get('contracts', [])}"
+    if (set(contract_rows) != bin_op("BitOr", set(providers), set(consumers))) {
+        make _ := errors["append"]("contract catalogue differs from component declarations")
+    }
+    each contract in bin_op("BitOr", set(providers), set(consumers)) {
+        vary row := contract_rows["get"](contract, {})
+        if ((sorted(row["get"]("providers", [])) != sorted(providers["get"](contract, []))) or (sorted(row["get"]("consumers", [])) != sorted(consumers["get"](contract, [])))) {
+            make _ := errors["append"](text(contract) ++ ": contract catalogue endpoint mismatch")
+        }
+    }
+    make fleet_rows := fleet["get"]("repositories", [])
+    make fleet_map := "{r.get('repo'): r for r in fleet_rows}"
+    if (len(fleet_map) != len(fleet_rows)) {
+        make _ := errors["append"]("duplicate fleet allow-list entry")
+    }
+    each c in components {
+        vary row := fleet_map["get"](c["get"]("repository"))
+        make available := (c["get"]("repository_access", {})["get"]("state") == "AVAILABLE")
+        if (row == nothing) {
+            make _ := errors["append"](text(c["get"]("repository")) ++ ": missing from fleet allow-list")
+        } else {
+            if (bool(row["get"]("enabled")) != available) {
+                make _ := errors["append"](text(c["get"]("repository")) ++ ": enabled state must match observed availability")
+            } else {
+                if (row["get"]("availability") != c["get"]("repository_access", {})["get"]("state")) {
+                    make _ := errors["append"](text(c["get"]("repository")) ++ ": fleet availability drift")
+                }
+            }
+        }
+    }
+    yield errors
+}
+
+craft validate_repository(root) {
+    make portfolio := load((root / REGISTRY))
+    make declarations := load((root / DECLARATIONS))
+    make fleet := load((root / FLEET))
+    make errors := validate_data(portfolio, declarations, fleet)
+    make passport := load((root / ".ecosystem/component.json"))
+    if ((passport["get"]("component_id") != "sam.merge-control-plane") or (passport["get"]("repository") != "Ivan-VHS/SAM")) {
+        make _ := errors["append"]("SAM machine passport identity mismatch")
+    }
+    if (passport["get"]("contract_file") != REGISTRY) {
+        make _ := errors["append"]("SAM passport contract_file mismatch")
+    }
+    yield errors
+}
+
+craft main() {
+    # py-try
+    make errors := validate_repository()
+    # py-except ValueError
+    emit "PORTFOLIO_INVALID: " ++ text(exc)
+    yield 2
+    if errors {
+        each error in errors {
+            emit "ERROR: " ++ text(error)
+        }
+        emit "ECOSYSTEM_PORTFOLIO_V2:FAIL"
+        yield 1
+    }
+    emit "ECOSYSTEM_PORTFOLIO_V2:PASS"
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

@@ -1,0 +1,388 @@
+# Converted from Python: .polyglot-fabric/runner.py
+# Target language: Reaper (.rpr)
+
+# Polyglot Fabric: multi-language discovery, parallel build and runtime supervision.
+#
+# Mixed file format:
+#     %% python name=prepare
+#     print("ready")
+#     %% end
+#     %% javascript name=frontend
+#     console.log("ready")
+#     %% end
+#
+# Each language block is isolated in a temporary source file and executed concurrently.
+# No project command runs during scan/check. Build targets, services and custom language
+# runtimes are explicit entries in polyglot.fabric.json.
+# py-import: import argparse
+# py-import: import concurrent.futures
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import threading
+# py-import: import time
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parent"]["parent"]
+make MANIFEST := (ROOT / "polyglot.fabric.json")
+make SKIP := [".git", ".hg", ".svn", ".venv", "venv", "node_modules", "build", "dist", "target", "__pycache__", ".pytest_cache", ".mypy_cache", ".tox", ".idea", ".vs"]
+make EXT := {".py": "python", ".pyw": "python", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", ".jsx": "javascript", ".ts": "typescript", ".tsx": "typescript", ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".hpp": "cpp", ".rs": "rust", ".go": "go", ".java": "java", ".cs": "csharp", ".fs": "fsharp", ".fsx": "fsharp", ".vb": "visualbasic", ".rb": "ruby", ".php": "php", ".pl": "perl", ".lua": "lua", ".sh": "bash", ".bash": "bash", ".ps1": "powershell", ".rpr": "reaper", ".opl": "opl", ".oplag": "oplag", ".asm": "assembly", ".s": "assembly", ".swift": "swift", ".kt": "kotlin", ".kts": "kotlin", ".dart": "dart", ".ex": "elixir", ".exs": "elixir", ".erl": "erlang", ".hs": "haskell", ".ml": "ocaml", ".scala": "scala", ".clj": "clojure", ".jl": "julia", ".r": "r", ".zig": "zig", ".nim": "nim", ".sql": "sql"}
+make POLY_EXT := {"python": ".py", "javascript": ".js", "typescript": ".ts", "bash": ".sh", "powershell": ".ps1", "ruby": ".rb", "php": ".php", "perl": ".pl", "lua": ".lua", "c": ".c", "cpp": ".cpp", "rust": ".rs", "go": ".go", "reaper": ".rpr", "opl": ".opl", "oplag": ".oplag"}
+make RUNTIMES := {"python": {"command": ["python", "{file}"]}, "javascript": {"command": ["node", "{file}"]}, "bash": {"command": ["bash", "{file}"]}, "powershell": {"command": ["pwsh", "-File", "{file}"]}, "ruby": {"command": ["ruby", "{file}"]}, "php": {"command": ["php", "{file}"]}, "perl": {"command": ["perl", "{file}"]}, "lua": {"command": ["lua", "{file}"]}, "go": {"command": ["go", "run", "{file}"]}, "c": {"compile": ["cc", "{file}", "-o", "{binary}"], "run": ["{binary}"]}, "cpp": {"compile": ["c++", "-std=c++20", "{file}", "-o", "{binary}"], "run": ["{binary}"]}, "rust": {"compile": ["rustc", "{file}", "-o", "{binary}"], "run": ["{binary}"]}}
+make HEADER := re["compile"]("^%%\\s+([A-Za-z0-9_+.#-]+)(?:\\s+name=([A-Za-z0-9_.-]+))?\\s*$")
+craft load(path) {
+    # py-try
+    make data := json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise ValueError('cannot read manifest: ' + str(exc))
+    if ((not isinstance(data, dict)) or (data["get"]("schema_version") != 1)) {
+        # py-stmt: raise ValueError('manifest must be an object with schema_version: 1')
+    }
+    if (not isinstance(data["get"]("build", {})["get"]("targets", {}), dict)) {
+        # py-stmt: raise ValueError('build.targets must be an object')
+    }
+    if ((not isinstance(data["get"]("services", []), list)) or (not isinstance(data["get"]("runtimes", {}), dict))) {
+        # py-stmt: raise ValueError('services and runtimes must be arrays/objects')
+    }
+    yield data
+}
+
+craft sources(root, manifest) {
+    make skip := bin_op("BitOr", SKIP, set(manifest["get"]("discovery", {})["get"]("exclude_dirs", [])))
+    make overrides := manifest["get"]("discovery", {})["get"]("extensions", {})
+    each _item in os["walk"](root) {
+        # py-assign: dirs[:] = [d for d in dirs if d not in skip and (not d.startswith('.'))]
+        vary _tmp_assign := "[d for d in dirs if d not in skip and (not d.startswith('.'))]"
+        each name in files {
+            make p := (Path(base) / name)
+            if ((p["suffix"]["lower"]() in EXT) or (p["suffix"] in overrides)) {
+                make _ := "(yield (p, overrides.get(p.suffix, overrides.get(p.suffix.lower(), EXT.get(p.suffix.lower(), 'unknown')))))"
+            }
+        }
+    }
+}
+
+craft scan(root, manifest) {
+    # py-assign: counts, samples = ({}, {})
+    vary _tmp_assign := [{}, {}]
+    make counts := _tmp_assign[0]
+    make samples := _tmp_assign[1]
+    each _item in sources(root, manifest) {
+        # py-assign: counts[lang] = counts.get(lang, 0) + 1
+        change _tmp_assign := (counts["get"](lang, 0) + 1)
+        make _ := samples["setdefault"](lang, [])
+        if (len(samples[lang]) < 3) {
+            make _ := samples[lang]["append"](path["relative_to"](root)["as_posix"]())
+        }
+    }
+    yield {"project": manifest["get"]("project", {})["get"]("name", root["name"]), "files": sum(counts["values"]()), "languages": "[{'name': k, 'files': counts[k], 'examples': samples[k]} for k in sorted(counts)]"}
+}
+
+craft check(root, manifest) {
+    make errors := []
+    each _item in manifest["get"]("build", {})["get"]("targets", {})["items"]() {
+        make steps := pick(isinstance(value, dict), value["get"]("steps", []), value)
+        make ids := "{str(s.get('id', 'step-' + str(i + 1))) for i, s in enumerate(steps) if isinstance(s, dict)}"
+        if (not isinstance(steps, list)) {
+            make _ := errors["append"]((("target " + target) + " must have a steps array"))
+            continue
+        }
+        each _item in enumerate(steps) {
+            if ((not isinstance(step, dict)) or (not isinstance(step["get"]("command"), list)) or (not step["command"])) {
+                make _ := errors["append"]((((("target " + target) + " step ") + str((i + 1))) + " needs a command array"))
+            } else {
+                if (set(step["get"]("depends_on", [])) - ids) {
+                    make _ := errors["append"]((((("target " + target) + " step ") + str((i + 1))) + " has an unknown dependency"))
+                }
+            }
+        }
+    }
+    each service in manifest["get"]("services", []) {
+        if ((not isinstance(service, dict)) or (not isinstance(service["get"]("command"), list)) or (not service["command"])) {
+            make _ := errors["append"]("each service needs a command array")
+        }
+    }
+    if errors {
+        each e in errors {
+            emit text("ERROR:") ++ " " ++ text(e)
+        }
+        yield 2
+    }
+    make report := scan(root, manifest)
+    emit "Polyglot Fabric OK — {}: {} source files, {} detected language(s)."["format"](report["project"], report["files"], len(report["languages"]))
+    yield 0
+}
+
+craft fmt(command, context) {
+    yield "[str(x).format(**context) for x in command]"
+}
+
+craft execute(step, root, label) {
+    make cwd := (root / step["get"]("cwd", "."))["resolve"]()
+    make env := os["environ"]["copy"]()
+    make _ := env["update"]("{str(k): str(v) for k, v in step.get('env', {}).items()}")
+    make args := fmt(step["command"], {"root": str(root), "cwd": str(cwd)})
+    emit "[{}] $ {}"["format"](label, " "["join"](args))
+    # py-try
+    make result := subprocess["run"](args, cwd, env, step["get"]("timeout"), false)
+    emit "[{}] exit {}"["format"](label, result["returncode"])
+    yield result["returncode"]
+    # py-except FileNotFoundError
+    emit "[{}] executable not found: {}"["format"](label, args[0])
+    yield 127
+    # py-except subprocess.TimeoutExpired
+    emit "[{}] timed out"["format"](label)
+    yield 124
+}
+
+craft build(root, manifest, name, workers) {
+    make targets := manifest["get"]("build", {})["get"]("targets", {})
+    if (not (name in targets)) {
+        emit "Unknown target '{}'. Available: {}"["format"](name, (", "["join"](targets) or "none declared"))
+        yield 2
+    }
+    make entry := targets[name]
+    make steps := pick(isinstance(entry, dict), entry["get"]("steps", []), entry)
+    make pending := "{str(s.get('id', 'step-' + str(i + 1))): s for i, s in enumerate(steps)}"
+    # py-assign: status, failed = ({}, False)
+    vary _tmp_assign := [{}, false]
+    make status := _tmp_assign[0]
+    vary failed := _tmp_assign[1]
+    while pending {
+        make blocked := "[k for k, s in pending.items() if any((d in status and status[d] != 0 for d in s.get('depends_on', [])))]"
+        each k in blocked {
+            make _ := pending["pop"](k)
+            # py-assign: status[k] = 125
+            change _tmp_assign := 125
+            change failed := true
+            emit "[{}] skipped: dependency failed"["format"](k)
+        }
+        make ready := "[k for k, s in pending.items() if all((d in status and status[d] == 0 for d in s.get('depends_on', [])))]"
+        if (not ready) {
+            if pending {
+                emit "Build graph has a cycle or unresolved dependency."
+                yield 2
+            }
+            break
+        }
+        make batch := "[(k, pending.pop(k)) for k in ready]"
+        # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers))
+        make futures := "{pool.submit(execute, s, root, k): k for k, s in batch}"
+        each future in concurrent["futures"]["as_completed"](futures) {
+            make code := future["result"]()
+            # py-assign: status[futures[future]] = code
+            change _tmp_assign := code
+            change failed := (failed or (code != 0))
+        }
+    }
+    yield pick(failed, 1, 0)
+}
+
+craft run_services(root, manifest) {
+    make services := manifest["get"]("services", [])
+    if (not services) {
+        emit "No services declared. Add explicit entries to manifest.services; nothing starts automatically."
+        yield 0
+    }
+    # py-assign: procs, threads = ([], [])
+    vary _tmp_assign := [[], []]
+    make procs := _tmp_assign[0]
+    make threads := _tmp_assign[1]
+    craft pump(name, stream) {
+        each line in iter(stream["readline"], "") {
+            emit "[{}] {}"["format"](name, line["rstrip"]())
+        }
+        make _ := stream["close"]()
+    }
+
+    # py-try
+    each service in services {
+        make name := service["get"]("name", "service")
+        make cwd := (root / service["get"]("cwd", "."))["resolve"]()
+        make env := os["environ"]["copy"]()
+        make _ := env["update"]("{str(k): str(v) for k, v in service.get('env', {}).items()}")
+        make command := fmt(service["command"], {"root": str(root), "cwd": str(cwd)})
+        emit "[fabric] starting {}: {}"["format"](name, " "["join"](command))
+        make proc := subprocess["Popen"](command, cwd, env, subprocess["PIPE"], subprocess["STDOUT"], true, 1)
+        make _ := procs["append"]([name, proc])
+        make t := threading["Thread"](pump, [name, proc["stdout"]], true)
+        make _ := t["start"]()
+        make _ := threads["append"](t)
+    }
+    emit "[fabric] {} service(s) running concurrently; Ctrl+C stops the group."["format"](len(procs))
+    while true {
+        make codes := "[p.poll() for _, p in procs]"
+        if all("(c is not None for c in codes)") {
+            yield pick(all("(c == 0 for c in codes)"), 0, 1)
+        }
+        if any("(c not in (None, 0) for c in codes)") {
+            emit "[fabric] a service failed; stopping the group."
+            yield 1
+        }
+        make _ := time["sleep"](0.2)
+    }
+    # py-except KeyboardInterrupt
+    emit "\n[fabric] stop requested"
+    yield 130
+    # py-finally
+    each _item in procs {
+        if (p["poll"]() == nothing) {
+            make _ := p["terminate"]()
+        }
+    }
+    each _item in procs {
+        if (p["poll"]() == nothing) {
+            # py-try
+            make _ := p["wait"](3)
+            # py-except subprocess.TimeoutExpired
+            make _ := p["kill"]()
+        }
+    }
+    each t in threads {
+        make _ := t["join"](1)
+    }
+}
+
+craft parse_poly(path) {
+    # py-assign: blocks, current, code = ([], None, [])
+    vary _tmp_assign := [[], nothing, []]
+    make blocks := _tmp_assign[0]
+    vary current := _tmp_assign[1]
+    make code := _tmp_assign[2]
+    each _item in enumerate(path["read_text"]("utf-8")["splitlines"](), 1) {
+        if (current == nothing) {
+            if ((not line["strip"]()) or line["lstrip"]()["startswith"]("#")) {
+                continue
+            }
+            make match_py := HEADER["match"](line)
+            if (not match_py) {
+                # py-stmt: raise ValueError('{}:{}: expected %% language [name=block]'.format(path, number))
+            }
+            # py-assign: lang, name = match.groups()
+            change _tmp_assign := match_py["groups"]()
+            make lang := _tmp_assign[0]
+            make name := _tmp_assign[1]
+            change current := {"language": lang["lower"](), "name": (name or "{}-{}"["format"](lang["lower"](), (len(blocks) + 1)))}
+            change code := []
+        } else {
+            if (line["strip"]() == "%% end") {
+                # py-assign: current['code'] = '\n'.join(code) + '\n'
+                change _tmp_assign := ("\n"["join"](code) + "\n")
+                make _ := blocks["append"](current)
+                change current := nothing
+            } else {
+                make _ := code["append"](line)
+            }
+        }
+    }
+    if (current != nothing) {
+        # py-stmt: raise ValueError('{}: missing %% end'.format(path))
+    }
+    if (not blocks) {
+        # py-stmt: raise ValueError('{}: no language blocks found'.format(path))
+    }
+    yield blocks
+}
+
+craft run_block(block, root, manifest, temp) {
+    # py-assign: lang, name = (block['language'], block['name'])
+    vary _tmp_assign := [block["language"], block["name"]]
+    make lang := _tmp_assign[0]
+    make name := _tmp_assign[1]
+    make config := manifest["get"]("runtimes", {})["get"](lang, RUNTIMES["get"](lang))
+    if (not isinstance(config, dict)) {
+        emit "[{}] no runtime for '{}'; register runtimes.{} in manifest"["format"](name, lang, lang)
+        yield 2
+    }
+    make src := (temp / (name + POLY_EXT["get"](lang, ".txt")))
+    make _ := src["write_text"](block["code"], "utf-8")
+    make binary := (temp / (name + pick((os["name"] == "nt"), ".exe", ".bin")))
+    make ctx := {"root": str(root), "file": str(src), "binary": str(binary), "name": name, "workdir": str(temp)}
+    # py-try
+    if ("compile" in config) {
+        vary command := fmt(config["compile"], ctx)
+        emit "[{}] compile: {}"["format"](name, " "["join"](command))
+        make result := subprocess["run"](command, root, false)
+        if result["returncode"] {
+            yield result["returncode"]
+        }
+        vary command := fmt(config["get"]("run", ["{binary}"]), ctx)
+    } else {
+        vary command := fmt(config["get"]("command", []), ctx)
+    }
+    emit "[{}] run: {}"["format"](name, " "["join"](command))
+    yield subprocess["run"](command, root, false)["returncode"]
+    # py-except FileNotFoundError
+    emit "[{}] compiler/runtime not found"["format"](name)
+    yield 127
+}
+
+craft run_poly(path, root, manifest, workers) {
+    # py-try
+    make blocks := parse_poly(path)
+    # py-except (OSError, ValueError)
+    emit text("ERROR:") ++ " " ++ text(exc)
+    yield 2
+    # py-with: tempfile.TemporaryDirectory(prefix='polyglot-fabric-')
+    # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers))
+    make futures := "[pool.submit(run_block, b, root, manifest, Path(tmp)) for b in blocks]"
+    make codes := "[f.result() for f in futures]"
+    emit "[fabric] {} block(s); {} succeeded."["format"](len(codes), sum("(c == 0 for c in codes)"))
+    yield pick(all("(c == 0 for c in codes)"), 0, 1)
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Polyglot Fabric — concurrent languages, builds and services.")
+    make _ := parser["add_argument"]("--manifest", Path, MANIFEST)
+    make _ := parser["add_argument"]("--root", Path, ROOT)
+    make sub := parser["add_subparsers"]("action", true)
+    make _ := sub["add_parser"]("check")
+    make scan_parser := sub["add_parser"]("scan")
+    make _ := scan_parser["add_argument"]("--json", "store_true")
+    make build_parser := sub["add_parser"]("build")
+    make _ := build_parser["add_argument"]("target", "?", "default")
+    make _ := build_parser["add_argument"]("--workers", int, 4)
+    make _ := sub["add_parser"]("run")
+    make poly_parser := sub["add_parser"]("poly")
+    make _ := poly_parser["add_argument"]("file", Path)
+    make _ := poly_parser["add_argument"]("--workers", int, 4)
+    make args := parser["parse_args"]()
+    make root := args["root"]["resolve"]()
+    # py-try
+    make manifest := load(args["manifest"]["resolve"]())
+    # py-except ValueError
+    emit text("ERROR:") ++ " " ++ text(exc)
+    yield 2
+    if (args["action"] == "check") {
+        yield check(root, manifest)
+    }
+    if (args["action"] == "scan") {
+        make report := scan(root, manifest)
+        if args["json"] {
+            emit json["dumps"](report, false, 2)
+        } else {
+            emit "{}: {} file(s)"["format"](report["project"], report["files"])
+            each row in report["languages"] {
+                emit "- {}: {}"["format"](row["name"], row["files"])
+            }
+        }
+        yield 0
+    }
+    if (args["action"] == "build") {
+        yield build(root, manifest, args["target"], args["workers"])
+    }
+    if (args["action"] == "run") {
+        yield run_services(root, manifest)
+    }
+    if (args["action"] == "poly") {
+        make path := pick(args["file"]["is_absolute"](), args["file"], (root / args["file"]))
+        yield run_poly(path["resolve"](), root, manifest, args["workers"])
+    }
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

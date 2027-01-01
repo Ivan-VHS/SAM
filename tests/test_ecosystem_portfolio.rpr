@@ -1,0 +1,144 @@
+# Converted from Python: tests/test_ecosystem_portfolio.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import copy
+# py-import: import importlib.util
+# py-import: import json
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make SPEC := importlib["util"]["spec_from_file_location"]("portfolio_validator", ((ROOT / "tools") / "validate_ecosystem_portfolio.py"))
+make MODULE := importlib["util"]["module_from_spec"](SPEC)
+make _ := SPEC["loader"]["exec_module"](MODULE)
+# class PortfolioTests(unittest.TestCase)
+# @classmethod
+craft PortfolioTests__setUpClass(cls) {
+    # py-assign: cls.portfolio = MODULE.load(ROOT / '.architecture/ecosystem-portfolio.v2.json')
+    vary _tmp_assign := MODULE["load"]((ROOT / ".architecture/ecosystem-portfolio.v2.json"))
+    # py-assign: cls.declarations = MODULE.load(ROOT / 'nextgen-rollout-2026-12-19/ecosystem/registry.v1.json')
+    change _tmp_assign := MODULE["load"]((ROOT / "nextgen-rollout-2026-12-19/ecosystem/registry.v1.json"))
+    # py-assign: cls.fleet = MODULE.load(ROOT / '.github/federation-repos.json')
+    change _tmp_assign := MODULE["load"]((ROOT / ".github/federation-repos.json"))
+}
+
+craft PortfolioTests__mutate(self) {
+    yield [copy["deepcopy"](self["portfolio"]), copy["deepcopy"](self["declarations"]), copy["deepcopy"](self["fleet"])]
+}
+
+craft PortfolioTests__test_repository_contract_passes(self) {
+    make _ := self["assertEqual"](MODULE["validate_repository"](ROOT), [])
+}
+
+craft PortfolioTests__test_duplicate_component_is_rejected(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    make _ := p["components"]["append"](copy["deepcopy"](p["components"][0]))
+    make _ := self["assertTrue"](any("('duplicate component id' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_missing_flow_is_rejected(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    make _ := p["flows"]["pop"]()
+    make _ := self["assertTrue"](any("('graph is incomplete' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_undeclared_flow_is_rejected(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    # py-assign: p['flows'][0]['contract'] = 'org.ivanvhs.unknown/1.0'
+    change _tmp_assign := "org.ivanvhs.unknown/1.0"
+    make _ := self["assertTrue"](any("('undeclared flow' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_duplicate_flow_is_rejected(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    make _ := p["flows"]["append"](copy["deepcopy"](p["flows"][0]))
+    make _ := self["assertTrue"](any("('duplicate producer-consumer' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_provider_declaration_drift_is_rejected(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    make _ := p["components"][0]["provides"]["append"]("org.ivanvhs.invalid/1.0")
+    make _ := self["assertTrue"](any("('provides differs' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_wildcard_contract_version_is_rejected(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    # py-assign: p['components'][0]['provides'][0] = 'org.ivanvhs.invalid/*'
+    change _tmp_assign := "org.ivanvhs.invalid/*"
+    # py-assign: d['projects'][0]['provides'][0] = 'org.ivanvhs.invalid/*'
+    change _tmp_assign := "org.ivanvhs.invalid/*"
+    make _ := self["assertTrue"](any("('exact major.minor pin' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_available_repo_cannot_be_disabled(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    # py-assign: f['repositories'][0]['enabled'] = False
+    change _tmp_assign := false
+    make _ := self["assertTrue"](any("('enabled state' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_unavailable_repo_must_be_disabled(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    make row := next("(x for x in f['repositories'] if x['repo'].endswith('/Ynifed'))")
+    # py-assign: row['enabled'] = True
+    change _tmp_assign := true
+    make _ := self["assertTrue"](any("('enabled state' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_implemented_requires_immutable_source_evidence(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    # py-assign: p['flows'][0]['status'] = 'IMPLEMENTED'
+    change _tmp_assign := "IMPLEMENTED"
+    make _ := self["assertTrue"](any("('implementation status requires' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+craft PortfolioTests__test_verified_requires_matching_ci_evidence(self) {
+    # py-assign: p, d, f = self.mutate()
+    vary _tmp_assign := self["mutate"]()
+    make p := _tmp_assign[0]
+    make d := _tmp_assign[1]
+    make f := _tmp_assign[2]
+    make flow := p["flows"][0]
+    make _ := flow["update"]("VERIFIED", [{"path": "src/adapter.c", "blob_sha": ("a" * 40)}], {"result": "PASS", "command": "test adapter", "head_sha": ("b" * 40)}, {"conclusion": "success", "run_url": "https://github.com/example/run/1", "artifact_sha256": ("c" * 64), "head_sha": ("d" * 40)})
+    make _ := self["assertTrue"](any("('matching artifact/head evidence' in e for e in MODULE.validate_data(p, d, f))"))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

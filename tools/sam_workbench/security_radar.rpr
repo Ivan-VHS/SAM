@@ -1,0 +1,95 @@
+# Converted from Python: tools/sam_workbench/security_radar.py
+# Target language: Reaper (.rpr)
+
+# Read-only secret and unsafe-pattern scan.
+#
+# Findings contain location and rule identifiers only. Matched values and source
+# lines are never returned or written to reports.
+# py-import: from __future__ import annotations
+# py-import: import hashlib
+# py-import: import re
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .common import WorkbenchError, repo_root, tracked_paths, should_skip_path, read_text
+make SECRET_PATTERNS := [["private-key", re["compile"]("-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")], ["github-classic-token", re["compile"]("\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b")], ["github-fine-grained-token", re["compile"]("\\bgithub_pat_[A-Za-z0-9_]{20,}\\b")], ["aws-access-key", re["compile"]("\\bAKIA[0-9A-Z]{16}\\b")], ["slack-token", re["compile"]("\\bxox[baprs]-[A-Za-z0-9-]{20,}\\b")], ["generic-secret-assignment", re["compile"]("(?i)\\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd|secret)\\b\\s*[:=]\\s*[\"']?([^\\s\"'#,;]{12,})")]]
+make PLACEHOLDERS := ["changeme", "change_me", "replace_me", "placeholder", "your_token", "your_api_key", "example", "dummy", "redacted", "none", "null"]
+make UNSAFE_PATTERNS := [["shell-pipe-execution", "high", re["compile"]("(?i)\\b(?:curl|wget)\\b[^\\n|]*\\|\\s*(?:sh|bash)\\b")], ["dynamic-eval", "medium", re["compile"]("\\beval\\s*\\(")], ["shell-true", "medium", re["compile"]("\\bshell\\s*=\\s*True\\b")], ["workflow-write-all", "high", re["compile"]("(?im)^\\s*permissions\\s*:\\s*write-all\\s*$")], ["pull-request-target", "medium", re["compile"]("(?im)^\\s*pull_request_target\\s*:")]]
+craft _placeholder(value) {
+    make normalized := value["strip"]()["strip"]("'\"")["lower"]()
+    if (normalized in PLACEHOLDERS) {
+        yield true
+    }
+    yield any("(word in normalized for word in ('secrets.', '$secret', 'process.env.', 'os.environ'))")
+}
+
+craft _fingerprint(relative, line_number, code) {
+    make raw := text(relative) ++ ":" ++ text(line_number) ++ ":" ++ text(code)["encode"]("utf-8")
+    yield hashlib["sha256"](raw)["hexdigest"]()[slice_range(0, 16)]
+}
+
+craft redact_text(text) {
+    # Return display-safe text with common credential formats masked.
+    vary result := text
+    each _item in SECRET_PATTERNS {
+        if (code == "generic-secret-assignment") {
+            craft replace_assignment(match_py) {
+                make prefix := match_py["group"](0)[slice_range(0, (match_py["start"](1) - match_py["start"]()))]
+                yield (prefix + "[REDACTED]")
+            }
+
+            change result := pattern["sub"](replace_assignment, result)
+        } else {
+            change result := pattern["sub"]("[REDACTED]", result)
+        }
+    }
+    yield result
+}
+
+craft scan_repository(repo) {
+    make root := repo_root(repo)
+    make paths := "[item for item in tracked_paths(root, include_untracked) if not should_skip_path(item)]"
+    make findings := []
+    make warnings := []
+    vary scanned := 0
+    each relative in paths {
+        make absolute := (root / relative)
+        # py-try
+        if (absolute["is_symlink"]() or (not absolute["is_file"]())) {
+            continue
+        }
+        make text := read_text(absolute, ((2 * 1024) * 1024))
+        # py-except WorkbenchError
+        make _ := warnings["append"]({"path": relative, "code": "file-not-scanned", "detail": str(exc)})
+        continue
+        # py-except OSError
+        make _ := warnings["append"]({"path": relative, "code": "file-not-scanned", "detail": str(exc)})
+        continue
+        change scanned := (scanned + 1)
+        each _item in enumerate(text["splitlines"](), 1) {
+            each _item in SECRET_PATTERNS {
+                make match_py := pattern["search"](line)
+                if (not match_py) {
+                    continue
+                }
+                if ((code == "generic-secret-assignment") and _placeholder(match_py["group"](1))) {
+                    continue
+                }
+                make _ := findings["append"]({"id": _fingerprint(relative, line_number, code), "path": relative, "line": line_number, "code": code, "severity": pick((code == "private-key"), "critical", "high"), "category": "secret", "value": "[REDACTED]"})
+                break
+            }
+            each _item in UNSAFE_PATTERNS {
+                if pattern["search"](line) {
+                    make _ := findings["append"]({"id": _fingerprint(relative, line_number, code), "path": relative, "line": line_number, "code": code, "severity": severity, "category": "unsafe-pattern"})
+                }
+            }
+        }
+    }
+    make unique := "{(item['path'], item['line'], item['code']): item for item in findings}"
+    make ordered := sorted(unique["values"](), "lambda item: (item['path'], item['line'], item['code'])")
+    make counts := {}
+    each item in ordered {
+        # py-assign: counts[item['severity']] = counts.get(item['severity'], 0) + 1
+        vary _tmp_assign := (counts["get"](item["severity"], 0) + 1)
+    }
+    yield {"schema": "sam.workbench.security-radar.v1", "repository": str(root), "files_considered": len(paths), "files_scanned": scanned, "finding_count": len(ordered), "severity_counts": counts, "findings": ordered, "warnings": warnings, "secret_values_disclosed": false, "execution_boundary": "static read-only scan; no quarantine, deletion, process inspection or automatic blocking"}
+}

@@ -1,0 +1,23 @@
+# Converted from Python: control-center/server.py
+# Target language: Reaper (.rpr)
+
+# Compatibility launcher for the former Control Center server path.
+#
+# The browser server has been retired. This entry point now opens the native
+# SAM desktop application and retains the service exports for older imports.
+# py-import: from __future__ import annotations
+# py-import: import sys
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+if (not (str(ROOT) in sys["path"])) {
+    make _ := sys["path"]["insert"](0, str(ROOT))
+}
+# py-import: from sam.control_center import *
+craft main() {
+    # py-import: from sam_app import main as native_main
+    yield native_main(["ui"])
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

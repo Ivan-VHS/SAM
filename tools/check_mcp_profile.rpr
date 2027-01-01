@@ -1,0 +1,77 @@
+# Converted from Python: tools/check_mcp_profile.py
+# Target language: Reaper (.rpr)
+
+# Validate SAM's write-enabled GitHub MCP profile without storing credentials.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import sys
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make ENDPOINT := "https://api.githubcopilot.com/mcp/"
+make PROFILE_SCHEMA := 2
+craft fail(message) {
+    emit "MCP profile check FAILED: " ++ text(message)
+    # py-stmt: raise SystemExit(1)
+}
+
+craft read_json(path) {
+    # py-try
+    make value := json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    make _ := fail("cannot read valid JSON from " ++ text(path["relative_to"](ROOT)) ++ ": " ++ text(exc))
+    if (not isinstance(value, dict)) {
+        make _ := fail(text(path["relative_to"](ROOT)) ++ " must contain a JSON object")
+    }
+    yield value
+}
+
+craft main() {
+    make manifest := read_json(((ROOT / ".github") / "mcp-profile.json"))
+    make config := read_json(((ROOT / ".github") / "mcp.json"))
+    if (manifest["get"]("schema_version") != PROFILE_SCHEMA) {
+        make _ := fail("unsupported schema_version; expected " ++ text(PROFILE_SCHEMA))
+    }
+    if (manifest["get"]("repository") != "Ivan-VHS/SAM") {
+        make _ := fail("profile repository must be Ivan-VHS/SAM")
+    }
+    if (manifest["get"]("endpoint") != ENDPOINT) {
+        make _ := fail("profile must use the official GitHub MCP endpoint")
+    }
+    if ((manifest["get"]("read_only") != false) or (manifest["get"]("access_mode") != "write-enabled")) {
+        make _ := fail("profile must explicitly declare write-enabled access")
+    }
+    if (manifest["get"]("toolsets") != ["all"]) {
+        make _ := fail("profile must expose the official all-toolsets profile")
+    }
+    if (not (manifest["get"]("auth_mode") in ["host-oauth", "github-cli-token-broker"])) {
+        make _ := fail("unsupported authentication mode")
+    }
+    if (manifest["get"]("credentials_in_repository") != false) {
+        make _ := fail("credentials must never be stored in the repository")
+    }
+    make servers := config["get"]("mcpServers")
+    if ((not isinstance(servers, dict)) or (set(servers) != ["github-sam"])) {
+        make _ := fail("mcp.json must define exactly one canonical github-sam server")
+    }
+    make server := servers["github-sam"]
+    if ((server["get"]("type") != "http") or (server["get"]("url") != ENDPOINT)) {
+        make _ := fail("github-sam must use the official Streamable HTTP endpoint")
+    }
+    if (server["get"]("headers") != {"X-MCP-Toolsets": "all"}) {
+        make _ := fail("server must enable all toolsets without embedding credentials or read-only flags")
+    }
+    if (("tools" in server) or ("Authorization" in server["get"]("headers", {})) or ("X-MCP-Readonly" in server["get"]("headers", {}))) {
+        make _ := fail("do not pin a read-only list or embed credentials in mcp.json")
+    }
+    make serialized := json["dumps"]({"manifest": manifest, "config": config}, false)
+    if any("(marker in serialized for marker in ('ghp_', 'github_pat_', 'Bearer ', 'COPILOT_MCP_GITHUB_TOKEN'))") {
+        make _ := fail("credential-like value detected in committed MCP configuration")
+    }
+    emit "STATIC PASS: official GitHub MCP endpoint; all toolsets; write-enabled profile; no committed credentials"
+    emit "AUTH NOTE: effective access remains bounded by GitHub identity, token/app permissions and organization policy."
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

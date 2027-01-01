@@ -1,0 +1,91 @@
+# Converted from Python: scripts/ivhs_platform_launchcheck.py
+# Target language: Reaper (.rpr)
+
+# Cross-platform launch smoke runner. Commands are JSON argv arrays, never shell strings.
+# py-import: import json
+# py-import: import os
+# py-import: import platform
+# py-import: import subprocess
+# py-import: import sys
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make HOST := pick(sys["platform"]["startswith"]("win"), "windows", pick((sys["platform"] == "darwin"), "macos", "linux"))
+craft main() {
+    make raw := os["environ"]["get"]("IVHS_LAUNCHCHECK_COMMANDS", "[]")
+    # py-try
+    make checks := json["loads"](raw)
+    # py-except json.JSONDecodeError
+    emit ("Invalid launch check JSON: " + str(exc))
+    yield 2
+    if (not isinstance(checks, list)) {
+        emit "Launch checks must be a JSON array."
+        yield 2
+    }
+    make results := []
+    make probe := subprocess["run"]([sys["executable"], "-c", "print('IVHS_CHILD_PROCESS:PASS')"], ROOT, true, true, 15, false)
+    make _ := results["append"]({"name": "host-process-launch", "status": pick(((probe["returncode"] == 0) and ("IVHS_CHILD_PROCESS:PASS" in probe["stdout"])), "passed", "failed"), "detail": "Python child process launch"})
+    each check in checks {
+        make name := str(check["get"]("name", "unnamed"))
+        make enabled := check["get"]("platforms", ["windows", "linux", "macos"])
+        if (not (HOST in enabled)) {
+            make _ := results["append"]({"name": name, "status": "skipped", "detail": ("not enabled on " + HOST)})
+            continue
+        }
+        vary command := check["get"]("command")
+        if ((not isinstance(command, list)) or (not command) or (not all("(isinstance(x, str) for x in command)"))) {
+            emit ("Invalid argv for check: " + name)
+            yield 2
+        }
+        change command := "[x.replace('{python}', sys.executable) for x in command]"
+        make cwd := (ROOT / check["get"]("cwd", "."))["resolve"]()
+        # py-try
+        make _ := cwd["relative_to"](ROOT)
+        # py-except ValueError
+        emit ("Check cwd escapes repository: " + name)
+        yield 2
+        # py-try
+        make proc := subprocess["run"](command, cwd, true, "utf-8", "replace", true, int(check["get"]("timeout_seconds", 180)), false)
+        make expected := int(check["get"]("expect_exit_code", 0))
+        vary ok := (proc["returncode"] == expected)
+        make expected_text := check["get"]("stdout_contains")
+        if (expected_text and (not (expected_text in proc["stdout"]))) {
+            change ok := false
+        }
+        make _ := results["append"]({"name": name, "status": pick(ok, "passed", "failed"), "detail": (((("exit " + str(proc["returncode"])) + " (expected ") + str(expected)) + ")"), "command": command, "stdout": (proc["stdout"] or "")[slice_range((-6000), nothing)], "stderr": (proc["stderr"] or "")[slice_range((-6000), nothing)]})
+        emit ((pick(ok, "PASS", "FAIL") + " ") + name)
+        if proc["stdout"] {
+            emit proc["stdout"][slice_range((-3000), nothing)]
+        }
+        if proc["stderr"] {
+            emit proc["stderr"][slice_range((-3000), nothing)]
+        }
+        # py-except (OSError, subprocess.TimeoutExpired)
+        make _ := results["append"]({"name": name, "status": "failed", "detail": str(exc)})
+        emit ((("FAIL " + name) + ": ") + str(exc))
+    }
+    if ((not checks) and (not (os["environ"]["get"]("IVHS_ALLOW_EMPTY", "0") in ["1", "true", "yes"]))) {
+        emit "No application launch checks configured; refusing a false-green result."
+        yield 2
+    }
+    make passed := sum("(x['status'] == 'passed' for x in results)")
+    make failed := sum("(x['status'] == 'failed' for x in results)")
+    make skipped := sum("(x['status'] == 'skipped' for x in results)")
+    make report := {"schema": "ivhs.platform-launchcheck.v1", "repository": os["environ"]["get"]("GITHUB_REPOSITORY", ""), "sha": os["environ"]["get"]("GITHUB_SHA", ""), "platform": HOST, "platform_release": platform["platform"](), "architecture": platform["machine"](), "python": platform["python_version"](), "summary": {"passed": passed, "failed": failed, "skipped": skipped}, "checks": results}
+    make _ := Path(".ivhs-launchcheck-report.json")["write_text"]((json["dumps"](report, false, 2) + "\n"), "utf-8")
+    make summary := os["environ"]["get"]("GITHUB_STEP_SUMMARY")
+    if summary {
+        # py-with: open(summary, 'a', encoding='utf-8')
+        make _ := stream["write"]("## IVHS cross-platform launch check\n\n")
+        make _ := stream["write"]((((("- Host: " + HOST) + " / ") + platform["machine"]()) + "\n"))
+        make _ := stream["write"]((((((("- Passed: " + str(passed)) + " · Failed: ") + str(failed)) + " · Skipped: ") + str(skipped)) + "\n\n"))
+        each result in results {
+            make _ := stream["write"]((((((("- " + result["status"]["upper"]()) + ": ") + result["name"]) + " — ") + result["get"]("detail", "")) + "\n"))
+        }
+    }
+    emit (((((("RESULT: " + str(passed)) + " passed, ") + str(failed)) + " failed, ") + str(skipped)) + " skipped")
+    yield pick(failed, 1, 0)
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

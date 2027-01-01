@@ -1,0 +1,223 @@
+# Converted from Python: desktop/sam_control_room.py
+# Target language: Reaper (.rpr)
+
+# SAM native Merge Control Room — local, read-only PR eligibility workbench.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import tkinter as tk
+# py-import: from pathlib import Path
+# py-import: from tkinter import filedialog, messagebox, ttk
+make BLOCKING_LABELS := ["do-not-merge", "wip", "hold", "security-review-pending"]
+make CONVENTIONAL_KINDS := ["feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert"]
+craft conventional_title(title) {
+    if ((not isinstance(title, str)) or (not title) or (title["strip"]() != title)) {
+        yield false
+    }
+    make colon := title["find"](":")
+    if ((colon < 1) or (not title[slice_range((colon + 1), nothing)]["strip"]())) {
+        yield false
+    }
+    vary header := title[slice_range(0, colon)]
+    if header["endswith"]("!") {
+        change header := header[slice_range(0, (-1))]
+    }
+    make open_paren := header["find"]("(")
+    if (open_paren >= 0) {
+        if ((not header["endswith"](")")) or (open_paren == 0) or (open_paren == (len(header) - 2))) {
+            yield false
+        }
+        change header := header[slice_range(0, open_paren)]
+    }
+    yield (header in CONVENTIONAL_KINDS)
+}
+
+craft eligibility(pr) {
+    if (not isinstance(pr, dict)) {
+        yield [false, "Invalid record"]
+    }
+    make raw_labels := pr["get"]("labels", [])
+    make labels := pick(isinstance(raw_labels, list), raw_labels, [])
+    # py-try
+    make approvals := int((pr["get"]("approvals", 0) or 0))
+    make required_approvals := max(1, int((pr["get"]("requiredApprovals", 0) or 0)))
+    # py-except (TypeError, ValueError, OverflowError)
+    yield [false, "Invalid approval count"]
+    make gates := [[bool(pr["get"]("open")), "PR is not open"], [(not bool(pr["get"]("draft"))), "Draft PR"], [bool(pr["get"]("checksPresent")), "Required checks are missing"], [bool(pr["get"]("ciGreen")), "CI is not green"], [bool(pr["get"]("threadsResolved")), "Review threads remain unresolved"], [(approvals >= required_approvals), "Approval threshold not met"], [bool(pr["get"]("autoMergeIntent")), "Auto-merge intent is missing"], [(not any("(str(label).lower() in BLOCKING_LABELS for label in labels)")), "Blocking label is present"], [conventional_title(pr["get"]("title")), "Title is not conventional"]]
+    each _item in gates {
+        if (not passed) {
+            yield [false, reason]
+        }
+    }
+    yield [true, "All local gates passed"]
+}
+
+# class MergeControlRoom(tk.Tk)
+craft MergeControlRoom____init__(self) {
+    make _ := super()["__init__"]()
+    make _ := self["title"]("SAM / Merge Control Room")
+    make _ := self["geometry"]("1360x820")
+    make _ := self["minsize"](1040, 680)
+    make _ := self["configure"]("#080808")
+    # py-ann: self.records: list[dict] = []
+    make _ := self["_build"]()
+    make _ := self["_refresh_metrics"]()
+}
+
+craft MergeControlRoom___build(self) {
+    make style := ttk["Style"](self)
+    make _ := style["theme_use"]("clam")
+    make _ := style["configure"](".", ["Segoe UI", 10], "#141414", "#EAF0F8")
+    make _ := style["configure"]("TFrame", "#080808")
+    make _ := style["configure"]("Panel.TFrame", "#141414", "ridge", 1)
+    make _ := style["configure"]("TLabel", "#141414", "#EAF0F8")
+    make _ := style["configure"]("Muted.TLabel", "#B8B8B8")
+    make _ := style["configure"]("Hero.TLabel", "#080808", "#F2F6FC", ["Segoe UI Semibold", 24])
+    make _ := style["configure"]("Accent.TButton", "#FFE600", "#07121F", [14, 9], 0)
+    make _ := style["map"]("Accent.TButton", [["active", "#FFF29A"], ["pressed", "#D7BA00"]])
+    make _ := style["configure"]("TButton", "#202020", "#EAF0F8", [12, 8])
+    make _ := style["map"]("TButton", [["active", "#303030"], ["pressed", "#202020"]])
+    make _ := style["configure"]("Treeview", "#101010", "#101010", "#EAF0F8", 34, 0)
+    make _ := style["configure"]("Treeview.Heading", "#202020", "#E6E6E6", [11, 9], "flat", ["Segoe UI Semibold", 9])
+    make _ := style["map"]("Treeview.Heading", [["active", "#303030"]], [["active", "#FFFFFF"]])
+    make _ := style["map"]("Treeview", [["selected", "#3B3300"]], [["selected", "#FFFFFF"]])
+    make shell := ttk["Frame"](self, 20)
+    make _ := shell["pack"]("both", true)
+    make header := ttk["Frame"](shell)
+    make _ := header["pack"]("x", [0, 16])
+    make _ := ttk["Label"](header, "SAM", "Hero.TLabel")["pack"]("left")
+    make _ := ttk["Label"](header, "MERGE CONTROL ROOM   /   LOCAL EVIDENCE ONLY", "Muted.TLabel")["pack"]("left", 18, [10, 0])
+    make _ := ttk["Button"](header, "Import fixture JSON", "Accent.TButton", self["import_records"])["pack"]("right")
+    make _ := ttk["Button"](header, "Export audit", self["export_report"])["pack"]("right", 8)
+    make metrics := ttk["Frame"](shell)
+    make _ := metrics["pack"]("x", [0, 14])
+    # py-assign: self.metric_values = {}
+    vary _tmp_assign := {}
+    each _item in [["total", "PULL REQUESTS", "#FFE600"], ["ready", "ELIGIBLE", "#75D7A4"], ["blocked", "BLOCKED", "#F0B86B"]] {
+        make card := ttk["Frame"](metrics, "Panel.TFrame", [16, 12])
+        make _ := card["pack"]("left", "x", true, [0, 9])
+        make _ := ttk["Label"](card, label, "Muted.TLabel")["pack"]("w")
+        make value := tk["Label"](card, "0", "#141414", tint, ["Segoe UI Semibold", 24])
+        make _ := value["pack"]("w", [4, 0])
+        # py-assign: self.metric_values[key] = value
+        change _tmp_assign := value
+    }
+    make body := ttk["Frame"](shell)
+    make _ := body["pack"]("both", true)
+    make left := ttk["Frame"](body, "Panel.TFrame", 12)
+    make _ := left["pack"]("left", "both", true)
+    make _ := ttk["Label"](left, "QUEUE CANDIDATES", ["Segoe UI Semibold", 11])["pack"]("w", [0, 9])
+    make columns := ["repository", "number", "title", "decision"]
+    # py-assign: self.table = ttk.Treeview(left, columns=columns, show='headings', selectmode='browse')
+    change _tmp_assign := ttk["Treeview"](left, columns, "headings", "browse")
+    each _item in [["repository", "Repository", 180], ["number", "PR", 54], ["title", "Title", 380], ["decision", "Gate", 112]] {
+        make _ := self["table"]["heading"](col, title)
+        make _ := self["table"]["column"](col, width, "w")
+    }
+    make _ := self["table"]["pack"]("both", true)
+    make _ := self["table"]["bind"]("<<TreeviewSelect>>", self["inspect_selection"])
+    make right := ttk["Frame"](body, "Panel.TFrame", 16)
+    make _ := right["pack"]("left", "y", [12, 0])
+    make _ := right["configure"](330)
+    make _ := right["pack_propagate"](false)
+    make _ := ttk["Label"](right, "ELIGIBILITY INSPECTOR", ["Segoe UI Semibold", 11])["pack"]("w")
+    # py-assign: self.detail_title = tk.Label(right, text='No record selected', bg='#141414', fg='#FFFFFF', anchor='w', justify='left', wraplength=285, font=('Segoe UI Semibold', 14))
+    change _tmp_assign := tk["Label"](right, "No record selected", "#141414", "#FFFFFF", "w", "left", 285, ["Segoe UI Semibold", 14])
+    make _ := self["detail_title"]["pack"]("x", [16, 10])
+    # py-assign: self.detail = tk.Text(right, height=18, wrap='word', bg='#090909', fg='#CAD7E7', insertbackground='#FFE600', relief='flat', padx=12, pady=12, font=('Cascadia Mono', 9))
+    change _tmp_assign := tk["Text"](right, 18, "word", "#090909", "#CAD7E7", "#FFE600", "flat", 12, 12, ["Cascadia Mono", 9])
+    make _ := self["detail"]["pack"]("both", true)
+    make _ := self["detail"]["insert"]("1.0", "Import a local fixture JSON file to inspect gate evidence.\n\nNo GitHub API calls, merge actions or auto-merge requests are made by this workbench.")
+    make _ := self["detail"]["configure"]("disabled")
+    make footer := ttk["Label"](shell, "READ-ONLY LOCAL EVALUATION   ·   NO NETWORK   ·   NO MERGE SIDE EFFECTS", "Muted.TLabel")
+    make _ := footer["pack"]("x", [12, 0])
+}
+
+craft MergeControlRoom__import_records(self) {
+    make path := filedialog["askopenfilename"]("Open SAM fixture JSON", [["JSON files", "*.json"], ["All files", "*.*"]])
+    if (not path) {
+        yield nothing
+    }
+    # py-try
+    vary payload := json["loads"](Path(path)["read_text"]("utf-8"))
+    if isinstance(payload, dict) {
+        change payload := payload["get"]("records", payload["get"]("pullRequests", []))
+    }
+    if ((not isinstance(payload, list)) or any("(not isinstance(item, dict) for item in payload)")) {
+        # py-stmt: raise ValueError('Expected a JSON array of pull-request records.')
+    }
+    # py-except (OSError, json.JSONDecodeError, ValueError)
+    make _ := messagebox["showerror"]("Import failed", str(error), self)
+    yield nothing
+    # py-assign: self.records = payload
+    vary _tmp_assign := payload
+    make _ := self["_render"]()
+    make _ := self["_refresh_metrics"]()
+}
+
+craft MergeControlRoom___render(self) {
+    make _ := self["table"]["delete"]()
+    each _item in enumerate(self["records"]) {
+        # py-assign: allowed, reason = eligibility(record)
+        vary _tmp_assign := eligibility(record)
+        make allowed := _tmp_assign[0]
+        make reason := _tmp_assign[1]
+        make _ := self["table"]["insert"]("", "end", str(index), [record["get"]("repository", "—"), record["get"]("number", "—"), record["get"]("title", "Untitled"), pick(allowed, "ELIGIBLE", "BLOCKED")], [pick(allowed, "ready", "blocked")])
+    }
+    make _ := self["table"]["tag_configure"]("ready", "#8DE0B5")
+    make _ := self["table"]["tag_configure"]("blocked", "#F0B86B")
+}
+
+craft MergeControlRoom___refresh_metrics(self) {
+    make results := "[eligibility(item)[0] for item in self.records]"
+    make _ := self["metric_values"]["total"]["configure"](str(len(results)))
+    make _ := self["metric_values"]["ready"]["configure"](str(sum(results)))
+    make _ := self["metric_values"]["blocked"]["configure"](str((len(results) - sum(results))))
+}
+
+craft MergeControlRoom__inspect_selection(self, _event) {
+    make selected := self["table"]["selection"]()
+    if (not selected) {
+        yield nothing
+    }
+    make record := self["records"][int(selected[0])]
+    # py-assign: allowed, reason = eligibility(record)
+    vary _tmp_assign := eligibility(record)
+    make allowed := _tmp_assign[0]
+    make reason := _tmp_assign[1]
+    make labels := pick(isinstance(record["get"]("labels", []), list), record["get"]("labels", []), [])
+    make facts := ["REPOSITORY  " ++ text(record["get"]("repository", "—")), "PULL REQUEST #" ++ text(record["get"]("number", "—")), "", "DECISION    " ++ text(pick(allowed, "ELIGIBLE", "BLOCKED")), "REASON      " ++ text(reason), "", "OPEN        " ++ text(bool(record["get"]("open"))), "DRAFT       " ++ text(bool(record["get"]("draft"))), "CHECKS      present=" ++ text(bool(record["get"]("checksPresent"))) ++ " green=" ++ text(bool(record["get"]("ciGreen"))), "REVIEWS     " ++ text(record["get"]("approvals", 0)) ++ " / " ++ text(record["get"]("requiredApprovals", 1)), "THREADS     resolved=" ++ text(bool(record["get"]("threadsResolved"))), "INTENT      " ++ text(bool(record["get"]("autoMergeIntent"))), "LABELS      " ++ text((", "["join"](map(str, labels)) or "none")), "", "This is a local fixture evaluation, not a live repository status."]
+    make _ := self["detail_title"]["configure"](str(record["get"]("title", "Untitled")))
+    make _ := self["detail"]["configure"]("normal")
+    make _ := self["detail"]["delete"]("1.0", "end")
+    make _ := self["detail"]["insert"]("1.0", "\n"["join"](facts))
+    make _ := self["detail"]["configure"]("disabled")
+}
+
+craft MergeControlRoom__export_report(self) {
+    if (not self["records"]) {
+        make _ := messagebox["showinfo"]("Nothing to export", "Import a local fixture set first.", self)
+        yield nothing
+    }
+    make path := filedialog["asksaveasfilename"]("Save SAM audit report", ".json", [["JSON files", "*.json"]])
+    if (not path) {
+        yield nothing
+    }
+    make output := []
+    each record in self["records"] {
+        # py-assign: allowed, reason = eligibility(record)
+        vary _tmp_assign := eligibility(record)
+        make allowed := _tmp_assign[0]
+        make reason := _tmp_assign[1]
+        make _ := output["append"]({"repository": record["get"]("repository"), "number": record["get"]("number"), "title": record["get"]("title"), "eligible": allowed, "reason": reason})
+    }
+    # py-try
+    make _ := Path(path)["write_text"]((json["dumps"]({"schema": "sam.local-audit.v1", "records": output}, 2, false) + "\n"), "utf-8")
+    # py-except OSError
+    make _ := messagebox["showerror"]("Export failed", str(error), self)
+    yield nothing
+    make _ := messagebox["showinfo"]("Audit exported", "Saved locally to " ++ text(path), self)
+}
+
+if (__name__ == "__main__") {
+    make _ := MergeControlRoom()["mainloop"]()
+}

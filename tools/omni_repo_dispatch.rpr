@@ -1,0 +1,291 @@
+# Converted from Python: tools/omni_repo_dispatch.py
+# Target language: Reaper (.rpr)
+
+# Idempotently fan out one OmniRepo task plan to every repository.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import os
+# py-import: import sys
+# py-import: import urllib.error
+# py-import: import urllib.parse
+# py-import: import urllib.request
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make DEFAULT_PLAN := Path("omni_repo_task_plan.json")
+make DEFAULT_MAP := (ROOT / "portfolio-integration-map.v1.json")
+make DEFAULT_FLEET := ((ROOT / ".github") / "federation-repos.json")
+make API_BASE := "https://api.github.com"
+make PACKAGE_START := "<!-- omni-repo-task:start -->"
+make PACKAGE_END := "<!-- omni-repo-task:end -->"
+make TASK_MARKER := "<!-- omni-repo-task:{task_id} -->"
+craft load_json(path) {
+    # py-try
+    yield json["loads"](path["read_text"]("utf-8"))
+    # py-except OSError
+    # py-stmt: raise ValueError(f'cannot read {path}: {exc}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError(f'invalid JSON in {path}:{exc.lineno}:{exc.colno}: {exc.msg}') from exc
+}
+
+craft non_empty(value) {
+    yield (isinstance(value, str) and bool(value["strip"]()))
+}
+
+craft validate_plan(plan, portfolio, fleet) {
+    make errors := []
+    if (not isinstance(plan, dict)) {
+        yield ["task plan root must be an object"]
+    }
+    if (plan["get"]("schema") != "ivhs.omni-repo-task-plan.v1") {
+        make _ := errors["append"]("unsupported OmniRepo task plan schema")
+    }
+    make task_id := plan["get"]("task_id")
+    if (not non_empty(task_id)) {
+        make _ := errors["append"]("task_id must be non-empty")
+    }
+    if (plan["get"]("program") != "OmniRepo") {
+        make _ := errors["append"]("program must be OmniRepo")
+    }
+    if (plan["get"]("portfolio_count") != 13) {
+        make _ := errors["append"]("task plan must cover exactly 13 repositories")
+    }
+    if (plan["get"]("participation_required") != true) {
+        make _ := errors["append"]("participation_required must be true")
+    }
+    make forbidden := plan["get"]("exclusion_outcomes_forbidden")
+    if ((not isinstance(forbidden, list)) or (not ["not_applicable", "skip", "out_of_scope"]["issubset"](set(forbidden)))) {
+        make _ := errors["append"]("task plan must forbid not_applicable, skip and out_of_scope")
+    }
+    make task := plan["get"]("task")
+    if ((not isinstance(task, dict)) or (not non_empty(task["get"]("title"))) or (not non_empty(task["get"]("summary")))) {
+        make _ := errors["append"]("task title and summary are required")
+    } else {
+        if ((not isinstance(task["get"]("acceptance_criteria"), list)) or (not task["acceptance_criteria"])) {
+            make _ := errors["append"]("task acceptance_criteria must be a non-empty list")
+        }
+    }
+    if ((not isinstance(portfolio, dict)) or (not isinstance(portfolio["get"]("repositories"), list))) {
+        yield (errors + ["portfolio map has no repository array"])
+    }
+    if ((not isinstance(fleet, dict)) or (not isinstance(fleet["get"]("repositories"), list))) {
+        yield (errors + ["fleet registry has no repository array"])
+    }
+    make expected := "{item.get('repository') for item in portfolio['repositories'] if isinstance(item, dict) and non_empty(item.get('repository'))}"
+    if (len(portfolio["repositories"]) != 13) {
+        make _ := errors["append"]("SAM portfolio map must contain exactly 13 repository records")
+    }
+    if (len(expected) != 13) {
+        make _ := errors["append"]("SAM portfolio must declare 13 unique repositories; found " ++ text(len(expected)))
+    }
+    make fleet_by_name := {}
+    each item in fleet["repositories"] {
+        if ((not isinstance(item, dict)) or (not non_empty(item["get"]("repo")))) {
+            make _ := errors["append"]("fleet contains an invalid repository entry")
+            continue
+        }
+        make name := item["repo"]
+        if (name in fleet_by_name) {
+            make _ := errors["append"]("duplicate fleet repository: " ++ text(name))
+        }
+        # py-assign: fleet_by_name[name] = item
+        vary _tmp_assign := item
+        if (item["get"]("task_dispatch_enabled") != true) {
+            make _ := errors["append"]("task dispatch is not enabled for " ++ text(name))
+        }
+    }
+    if (set(fleet_by_name) != expected) {
+        make _ := errors["append"]("portfolio/fleet mismatch: missing=" ++ text(sorted((expected - set(fleet_by_name)))) ++ "; stale=" ++ text(sorted((set(fleet_by_name) - expected))))
+    }
+    vary packages := plan["get"]("work_packages")
+    if (not isinstance(packages, list)) {
+        make _ := errors["append"]("work_packages must be an array")
+        change packages := []
+    }
+    if (len(packages) != 13) {
+        make _ := errors["append"]("task plan must contain 13 work packages; found " ++ text(len(packages)))
+    }
+    make seen := set()
+    each _item in enumerate(packages) {
+        make label := "work_packages[" ++ text(index) ++ "]"
+        if (not isinstance(package, dict)) {
+            make _ := errors["append"](text(label) ++ " must be an object")
+            continue
+        }
+        make repo := package["get"]("repository")
+        if (not non_empty(repo)) {
+            make _ := errors["append"](text(label) ++ ".repository must be non-empty")
+            continue
+        }
+        if (repo in seen) {
+            make _ := errors["append"]("duplicate work package for " ++ text(repo))
+        }
+        make _ := seen["add"](repo)
+        if (not (repo in expected)) {
+            make _ := errors["append"]("work package targets a repository outside the portfolio: " ++ text(repo))
+        }
+        if (package["get"]("schema") != "ivhs.omni-repo-task-package.v1") {
+            make _ := errors["append"](text(label) ++ " has an unsupported schema")
+        }
+        if (package["get"]("task_id") != task_id) {
+            make _ := errors["append"](text(label) ++ ".task_id mismatch")
+        }
+        if (package["get"]("portfolio_count") != 13) {
+            make _ := errors["append"](text(label) ++ ".portfolio_count must be 13")
+        }
+        each field in ["role", "task_translation"] {
+            if (not non_empty(package["get"](field))) {
+                make _ := errors["append"](text(label) ++ "." ++ text(field) ++ " must be non-empty")
+            }
+        }
+        each field in ["owned_capabilities", "deliverables"] {
+            make values := package["get"](field)
+            if ((not isinstance(values, list)) or (not values) or any("(not non_empty(value) for value in values)")) {
+                make _ := errors["append"](text(label) ++ "." ++ text(field) ++ " must be a non-empty string array")
+            }
+        }
+        if (isinstance(package["get"]("deliverables"), list) and (len(package["deliverables"]) < 5)) {
+            make _ := errors["append"](text(label) ++ " must require at least five concrete deliverables")
+        }
+        if (package["get"]("task") != task) {
+            make _ := errors["append"](text(label) ++ ".task must match the shared task")
+        }
+    }
+    if (seen != expected) {
+        make _ := errors["append"]("task plan does not include every portfolio repository: missing=" ++ text(sorted((expected - seen))) ++ "; extra=" ++ text(sorted((seen - expected))))
+    }
+    yield errors
+}
+
+craft render_issue_body(package) {
+    make task := package["task"]
+    make task_id := package["task_id"]
+    make deliverables := "\n"["join"]("(f'- [ ] {item}' for item in package['deliverables'])")
+    make capabilities := "\n"["join"]("(f'- {item}' for item in package['owned_capabilities'])")
+    make criteria := "\n"["join"]("(f'- [ ] {item}' for item in task['acceptance_criteria'])")
+    make payload := json["dumps"](package, false, 2)
+    yield text(TASK_MARKER["format"](task_id)) ++ "\n\n## Shared task\n\n**" ++ text(task["title"]) ++ "**\n\n" ++ text(task["summary"]) ++ "\n\n## Mandatory repository-native workstream\n\nRepository: " ++ text(package["repository"]) ++ "\n\nLocal role: " ++ text(package["role"]) ++ "\n\n" ++ text(package["task_translation"]) ++ "\n\n### Owned capabilities\n\n" ++ text(capabilities) ++ "\n\n### Required local deliverables\n\n" ++ text(deliverables) ++ "\n\n### Acceptance criteria\n\n" ++ text(criteria) ++ "\n\nEvery repository participates. not_applicable, skip, and out_of_scope are not valid completion outcomes. Translate the task into a concrete local artifact without duplicating another repository's source-of-truth implementation.\n\n## Machine-readable task package\n\n" ++ text(PACKAGE_START) ++ "\n" ++ text(payload) ++ "\n" ++ text(PACKAGE_END) ++ "\n"
+}
+
+# class GitHubApi
+craft GitHubApi____init__(self, token, api_base) {
+    # py-assign: self.token = token
+    vary _tmp_assign := token
+    # py-assign: self.api_base = api_base.rstrip('/')
+    change _tmp_assign := api_base["rstrip"]("/")
+}
+
+craft GitHubApi__request(self, method, path, payload) {
+    make body := pick((payload == nothing), nothing, json["dumps"](payload, false)["encode"]("utf-8"))
+    make request := urllib["request"]["Request"]((self["api_base"] + path), body, method, {"Authorization": "Bearer " ++ text(self["token"]), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": "OmniRepo/1.0"})
+    # py-try
+    # py-with: urllib.request.urlopen(request, timeout=30)
+    make raw := response["read"]()["decode"]("utf-8")
+    # py-except urllib.error.HTTPError
+    make detail := exc["read"]()["decode"]("utf-8", "replace")
+    # py-stmt: raise RuntimeError(f'GitHub API {method} {path} failed ({exc.code}): {detail}') from exc
+    # py-except (urllib.error.URLError, TimeoutError)
+    # py-stmt: raise RuntimeError(f'GitHub API {method} {path} failed: {exc}') from exc
+    # py-try
+    make value := json["loads"](raw)
+    # py-except json.JSONDecodeError
+    # py-stmt: raise RuntimeError(f'GitHub API returned invalid JSON for {method} {path}') from exc
+    if (not isinstance(value, dict)) {
+        # py-stmt: raise RuntimeError(f'GitHub API returned an unexpected response for {method} {path}')
+    }
+    yield value
+}
+
+craft GitHubApi__find_issue(self, repository, task_id) {
+    make query := "repo:" ++ text(repository) ++ " is:issue in:body \"omni-repo-task:" ++ text(task_id) ++ "\""
+    make path := ("/search/issues?" + urllib["parse"]["urlencode"]({"q": query, "per_page": 10}))
+    make result := self["request"]("GET", path)
+    each item in result["get"]("items", []) {
+        if (isinstance(item, dict) and (not ("pull_request" in item))) {
+            yield item
+        }
+    }
+    yield nothing
+}
+
+craft GitHubApi__create_issue(self, repository, title, body) {
+    make path := (("/repos/" + "/"["join"]("(urllib.parse.quote(part, safe='') for part in repository.split('/'))")) + "/issues")
+    yield self["request"]("POST", path, {"title": title[slice_range(0, 256)], "body": body})
+}
+
+craft dispatch(plan, api, apply) {
+    make records := []
+    vary failed := false
+    each package in plan["work_packages"] {
+        make repository := package["repository"]
+        make issue_title := "[OmniRepo:" ++ text(package["task_id"]) ++ "] " ++ text(package["task"]["title"])
+        make issue_body := render_issue_body(package)
+        if (not apply) {
+            make _ := records["append"]({"repository": repository, "status": "dry-run", "title": issue_title})
+            continue
+        }
+        if (api == nothing) {
+            # py-stmt: raise ValueError('GitHub API client is required for --apply')
+        }
+        # py-try
+        make existing := api["find_issue"](repository, package["task_id"])
+        if existing {
+            make _ := records["append"]({"repository": repository, "status": "already-exists", "number": existing["get"]("number"), "url": existing["get"]("html_url")})
+            continue
+        }
+        make created := api["create_issue"](repository, issue_title, issue_body)
+        make _ := records["append"]({"repository": repository, "status": "created", "number": created["get"]("number"), "url": created["get"]("html_url")})
+        # py-except (RuntimeError, ValueError)
+        change failed := true
+        make _ := records["append"]({"repository": repository, "status": "error", "error": str(exc)})
+    }
+    yield [records, failed]
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("Dispatch a validated OmniRepo task to all 13 repositories.")
+    make _ := parser["add_argument"]("--plan", Path, DEFAULT_PLAN)
+    make _ := parser["add_argument"]("--map", Path, DEFAULT_MAP)
+    make _ := parser["add_argument"]("--fleet", Path, DEFAULT_FLEET)
+    make _ := parser["add_argument"]("--apply", "store_true", "create GitHub issues; otherwise perform a dry run")
+    make _ := parser["add_argument"]("--token-env", "OMNI_REPO_GH_TOKEN")
+    make _ := parser["add_argument"]("--api-base", API_BASE, argparse["SUPPRESS"])
+    make args := parser["parse_args"](argv)
+    # py-try
+    make plan := load_json(args["plan"])
+    make portfolio := load_json(args["map"])
+    make fleet := load_json(args["fleet"])
+    make errors := validate_plan(plan, portfolio, fleet)
+    if errors {
+        each error in errors {
+            emit "ERROR: " ++ text(error)
+        }
+        emit "OMNIREPO DISPATCH: BLOCKED (" ++ text(len(errors)) ++ " error(s))"
+        yield 1
+    }
+    make token := os["environ"]["get"](args["token_env"], "")["strip"]()
+    if (args["apply"] and (not token)) {
+        emit "ERROR: " ++ text(args["token_env"]) ++ " is required for --apply"
+        yield 2
+    }
+    make api := pick(args["apply"], GitHubApi(token, args["api_base"]), nothing)
+    # py-assign: records, failed = dispatch(plan, api, args.apply)
+    vary _tmp_assign := dispatch(plan, api, args["apply"])
+    make records := _tmp_assign[0]
+    make failed := _tmp_assign[1]
+    each item in records {
+        make status := item["status"]["upper"]()
+        make detail := (item["get"]("url") or item["get"]("title") or item["get"]("error", ""))
+        emit text(status) ++ " " ++ text(item["repository"]) ++ " " ++ text(detail)
+    }
+    emit "OMNIREPO DISPATCH: " ++ text(pick(failed, "PARTIAL_FAILURE", "COMPLETE")) ++ " | packages=" ++ text(len(records)) ++ " | mode=" ++ text(pick(args["apply"], "apply", "dry-run"))
+    yield pick(failed, 1, 0)
+    # py-except (OSError, ValueError)
+    emit "ERROR: " ++ text(exc)
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

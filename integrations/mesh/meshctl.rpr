@@ -1,0 +1,106 @@
+# Converted from Python: integrations/mesh/meshctl.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import hashlib
+# py-import: import json
+# py-import: from pathlib import Path
+make EXPECTED := "ivhs.sam.unified-mesh.v1"
+craft digest(path) {
+    make h := hashlib["sha256"]()
+    # py-with: path.open('rb')
+    each block in iter("lambda: stream.read(1024 * 1024)", "b''") {
+        make _ := h["update"](block)
+    }
+    yield h["hexdigest"]()
+}
+
+craft validate(root) {
+    make errors := []
+    make contract_path := (root / "integrations/mesh/mesh.v1.json")
+    make catalog_path := (root / "control-center/integrations/catalog.json")
+    each path in [contract_path, catalog_path] {
+        if (not path["is_file"]()) {
+            make _ := errors["append"]("missing " ++ text(path["relative_to"](root)))
+        }
+    }
+    if errors {
+        yield errors
+    }
+    make contract := json["loads"](contract_path["read_text"]("utf-8"))
+    if (contract["get"]("schema") != EXPECTED) {
+        make _ := errors["append"]("unsupported mesh schema")
+    }
+    make pillars := contract["get"]("pillars", [])
+    make ids := "[pillar.get('id') for pillar in pillars]"
+    if (ids != ["sam", "ynifed", "memento"]) {
+        make _ := errors["append"]("pillar order/identity must be sam, ynifed, memento")
+    }
+    if (len(ids) != len(set(ids))) {
+        make _ := errors["append"]("duplicate pillar id")
+    }
+    if (len(contract["get"]("invariants", [])) < 8) {
+        make _ := errors["append"]("mesh safety invariants are incomplete")
+    }
+    make adapters := contract["get"]("adapters", {})
+    if (adapters["get"]("sam", {})["get"]("mode") != "policy-authoritative") {
+        make _ := errors["append"]("SAM must remain policy authority")
+    }
+    if (adapters["get"]("memento", {})["get"]("mode") != "local-first") {
+        make _ := errors["append"]("MEMENTO must remain local-first")
+    }
+    if (adapters["get"]("ynifed", {})["get"]("mode") != "read-only") {
+        make _ := errors["append"]("Ynifed adapter must remain read-only")
+    }
+    make catalog := json["loads"](catalog_path["read_text"]("utf-8"))
+    if (catalog["get"]("schema") != "ivhs.sam.integrations.frontend.v1") {
+        make _ := errors["append"]("unsupported frontend schema")
+    }
+    if ("[project.get('id') for project in catalog.get('projects', [])]" != ["sam", "ynifed", "memento"]) {
+        make _ := errors["append"]("frontend must expose all three pillars")
+    }
+    if (len(catalog["get"]("integrationMesh", {})["get"]("flows", [])) < 2) {
+        make _ := errors["append"]("frontend cross-project flows are missing")
+    }
+    make manifest_path := (root / "integrations/upstream/upstream-manifest.v1.json")
+    if manifest_path["is_file"]() {
+        make manifest := json["loads"](manifest_path["read_text"]("utf-8"))
+        each project in manifest["get"]("projects", []) {
+            make base := (root / project["destination"])
+            each item in project["get"]("sha256_manifest", []) {
+                make path := (base / item["path"])
+                if (not path["is_file"]()) {
+                    make _ := errors["append"]("missing source " ++ text(path["relative_to"](root)))
+                    continue
+                }
+                if ((path["stat"]()["st_size"] != item["size_bytes"]) or (digest(path) != item["sha256"])) {
+                    make _ := errors["append"]("source digest mismatch " ++ text(path["relative_to"](root)))
+                }
+            }
+        }
+    }
+    yield errors
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Validate the SAM / Ynifed / MEMENTO integration mesh")
+    make _ := parser["add_argument"]("validate", ["validate"])
+    make _ := parser["add_argument"]("--root", Path, Path["cwd"]())
+    make args := parser["parse_args"]()
+    make root := args["root"]["resolve"]()
+    make errors := validate(root)
+    if errors {
+        emit "SAM_MESH:FAIL"
+        each item in errors {
+            emit " - " ++ text(item)
+        }
+        yield 1
+    }
+    emit "SAM_MESH:PASS pillars=3 frontend=3 flows=2 source_manifest=verified"
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

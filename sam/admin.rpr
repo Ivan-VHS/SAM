@@ -1,0 +1,322 @@
+# Converted from Python: sam/admin.py
+# Target language: Reaper (.rpr)
+
+# Guarded local administration of SAM-owned checks, CLI entries and artifacts.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import os
+# py-import: import tempfile
+# py-import: from datetime import datetime, timezone
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make REGISTRY_RELATIVE := Path("contracts/managed_ops.v1.json")
+make CLEANUP_ROOTS := [Path(".sam-cache"), Path(".sam-generated"), Path(".sam-logs")]
+make CLEANUP_CONFIRMATION := "CLEAN-SAM"
+# class AdminError(ValueError)
+# An actionable SAM administration error.
+craft _registry_path(root) {
+    make base := root["resolve"]()
+    make lexical := (base / REGISTRY_RELATIVE)
+    vary cursor := base
+    each part in REGISTRY_RELATIVE["parts"] {
+        change cursor := (cursor / part)
+        if cursor["is_symlink"]() {
+            # py-stmt: raise AdminError('managed operations registry path cannot contain symlinks')
+        }
+    }
+    make path := lexical["resolve"]()
+    # py-try
+    make _ := path["relative_to"](base)
+    # py-except ValueError
+    # py-stmt: raise AdminError('managed operations registry escapes repository') from exc
+    if (not path["is_file"]()) {
+        # py-stmt: raise AdminError(f'managed operations registry is missing: {REGISTRY_RELATIVE}')
+    }
+    yield path
+}
+
+craft load_registry(root) {
+    make path := _registry_path(root)
+    # py-try
+    make registry := json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, UnicodeError, json.JSONDecodeError)
+    # py-stmt: raise AdminError(f'cannot read managed operations registry: {exc}') from exc
+    if ((not isinstance(registry, dict)) or (registry["get"]("schema") != "sam.managed-operations.v1")) {
+        # py-stmt: raise AdminError('managed operations registry has an unsupported schema')
+    }
+    yield registry
+}
+
+craft validate_registry(root) {
+    make registry := load_registry(root)
+    make errors := []
+    make base := root["resolve"]()
+    each _item in [["checks", "workflow"], ["cli_tools", "entry"]] {
+        make entries := registry["get"](collection)
+        if (not isinstance(entries, list)) {
+            make _ := errors["append"](text(collection) ++ " must be an array")
+            continue
+        }
+        make seen := set()
+        each _item in enumerate(entries) {
+            make label := text(collection) ++ "[" ++ text(index) ++ "]"
+            if (not isinstance(entry, dict)) {
+                make _ := errors["append"](text(label) ++ " must be an object")
+                continue
+            }
+            make identifier := entry["get"]("id")
+            if ((not isinstance(identifier, str)) or (not identifier)) {
+                make _ := errors["append"](text(label) ++ ".id must be non-empty text")
+            } else {
+                if (identifier in seen) {
+                    make _ := errors["append"](text(collection) ++ " contains duplicate id '" ++ text(identifier) ++ "'")
+                } else {
+                    make _ := seen["add"](identifier)
+                }
+            }
+            make state := entry["get"]("state")
+            if ((not isinstance(state, str)) or (not (state in ["active", "retired", "external"]))) {
+                make _ := errors["append"](text(label) ++ ".state must be active, retired or external")
+            }
+            if (state == "retired") {
+                if ((not isinstance(entry["get"]("retired_reason"), str)) or (not entry["retired_reason"]["strip"]())) {
+                    make _ := errors["append"](text(label) ++ " retired entry requires retired_reason")
+                }
+                if ((not isinstance(entry["get"]("retired_at"), str)) or (not entry["retired_at"]["strip"]())) {
+                    make _ := errors["append"](text(label) ++ " retired entry requires retired_at")
+                }
+            }
+            make reference := entry["get"](path_field)
+            if ((not isinstance(reference, str)) or (not reference)) {
+                make _ := errors["append"](text(label) ++ "." ++ text(path_field) ++ " must be non-empty text")
+            } else {
+                if ((collection == "cli_tools") and reference["startswith"]("external:")) {
+                    if (state != "external") {
+                        make _ := errors["append"](text(label) ++ ": external CLI reference must have state 'external'")
+                    }
+                } else {
+                    make relative := Path(reference)
+                    if (relative["is_absolute"]() or (".." in relative["parts"])) {
+                        make _ := errors["append"](text(label) ++ "." ++ text(path_field) ++ " must remain inside the repository")
+                        continue
+                    }
+                    vary cursor := base
+                    vary unsafe_link := false
+                    each part in relative["parts"] {
+                        vary cursor := (cursor / part)
+                        if cursor["is_symlink"]() {
+                            vary unsafe_link := true
+                            break
+                        }
+                    }
+                    if unsafe_link {
+                        make _ := errors["append"](text(label) ++ "." ++ text(path_field) ++ " cannot contain symlink components")
+                        continue
+                    }
+                    make candidate := (base / relative)["resolve"]()
+                    # py-try
+                    make _ := candidate["relative_to"](base)
+                    # py-except ValueError
+                    make _ := errors["append"](text(label) ++ "." ++ text(path_field) ++ " escapes the repository")
+                    continue
+                    if (not candidate["is_file"]()) {
+                        make _ := errors["append"](text(label) ++ "." ++ text(path_field) ++ " does not identify a repository file")
+                    }
+                }
+            }
+        }
+    }
+    make history := registry["get"]("audit_log", [])
+    if ((not isinstance(history, list)) or any("(not isinstance(item, dict) for item in history)")) {
+        make _ := errors["append"]("audit_log must be an array of objects")
+    }
+    yield {"valid": (not errors), "errors": errors, "checks": pick(isinstance(registry["get"]("checks"), list), len(registry["get"]("checks", [])), 0), "cli_tools": pick(isinstance(registry["get"]("cli_tools"), list), len(registry["get"]("cli_tools", [])), 0), "audit_events": pick(isinstance(history, list), len(history), 0)}
+}
+
+craft list_resources(root, collection) {
+    if (not (collection in ["checks", "cli_tools"])) {
+        # py-stmt: raise AdminError('collection must be checks or cli_tools')
+    }
+    make registry := load_registry(root)
+    make entries := registry["get"](collection)
+    if (not isinstance(entries, list)) {
+        # py-stmt: raise AdminError(f"registry field '{collection}' must be an array")
+    }
+    yield entries
+}
+
+craft _write_registry(root, registry) {
+    make path := _registry_path(root)
+    make parent := path["parent"]
+    if parent["is_symlink"]() {
+        # py-stmt: raise AdminError('managed operations registry directory cannot be a symlink')
+    }
+    make payload := (json["dumps"](registry, false, 2) + "\n")
+    # py-assign: fd, temp_name = tempfile.mkstemp(prefix='managed-ops-', suffix='.tmp', dir=str(parent))
+    vary _tmp_assign := tempfile["mkstemp"]("managed-ops-", ".tmp", str(parent))
+    make fd := _tmp_assign[0]
+    make temp_name := _tmp_assign[1]
+    # py-try
+    # py-with: os.fdopen(fd, 'w', encoding='utf-8', newline='\n')
+    make _ := stream["write"](payload)
+    make _ := stream["flush"]()
+    make _ := os["fsync"](stream["fileno"]())
+    make _ := os["replace"](temp_name, path)
+    # py-except Exception
+    # py-try
+    make _ := os["unlink"](temp_name)
+    # py-except OSError
+    # pass
+    # py-stmt: raise
+}
+
+craft retire_resource(root, collection, identifier, reason) {
+    if (not (collection in ["checks", "cli_tools"])) {
+        # py-stmt: raise AdminError('collection must be checks or cli_tools')
+    }
+    if ((not isinstance(identifier, str)) or (not identifier) or (len(identifier) > 80)) {
+        # py-stmt: raise AdminError('a valid resource id is required')
+    }
+    if ((not isinstance(reason, str)) or (not ((8 <= len(reason["strip"]())) and (len(reason["strip"]()) <= 240)))) {
+        # py-stmt: raise AdminError('reason must contain 8 to 240 non-whitespace characters')
+    }
+    make registry := load_registry(root)
+    make entries := registry["get"](collection)
+    if (not isinstance(entries, list)) {
+        # py-stmt: raise AdminError(f"registry field '{collection}' must be an array")
+    }
+    make match_py := next("(entry for entry in entries if isinstance(entry, dict) and entry.get('id') == identifier)", nothing)
+    if (match_py == nothing) {
+        # py-stmt: raise AdminError(f'unknown {collection} id: {identifier}')
+    }
+    if (match_py["get"]("state") == "external") {
+        # py-stmt: raise AdminError('external tools and GitHub-hosted checks cannot be retired by SAM')
+    }
+    if (match_py["get"]("state") == "retired") {
+        yield {"changed": false, "state": "retired", "id": identifier, "message": "already retired"}
+    }
+    if (not apply) {
+        yield {"changed": false, "state": "active", "id": identifier, "message": "dry-run: would retire this SAM-owned registry entry only"}
+    }
+    if (confirmation != identifier) {
+        # py-stmt: raise AdminError(f'apply requires --confirm {identifier}')
+    }
+    make recorded_at := datetime["now"](timezone["utc"])["isoformat"]("seconds")
+    # py-assign: match['state'] = 'retired'
+    vary _tmp_assign := "retired"
+    # py-assign: match['retired_reason'] = reason.strip()
+    change _tmp_assign := reason["strip"]()
+    # py-assign: match['retired_at'] = recorded_at
+    change _tmp_assign := recorded_at
+    make history := registry["setdefault"]("audit_log", [])
+    if (not isinstance(history, list)) {
+        # py-stmt: raise AdminError('audit_log must be an array before a change can be recorded')
+    }
+    make _ := history["append"]({"action": "retire", "collection": collection, "id": identifier, "reason": reason["strip"](), "recorded_at": recorded_at})
+    make _ := _write_registry(root, registry)
+    yield {"changed": true, "state": "retired", "id": identifier, "recorded_at": recorded_at}
+}
+
+craft cleanup_candidates(root) {
+    make base := root["resolve"]()
+    make files := []
+    make skipped := []
+    each relative in CLEANUP_ROOTS {
+        make candidate_root := (base / relative)
+        if ((not candidate_root["exists"]()) and (not candidate_root["is_symlink"]())) {
+            continue
+        }
+        if (candidate_root["is_symlink"]() or (not candidate_root["is_dir"]())) {
+            make _ := skipped["append"](text(relative) ++ ": not a regular directory; skipped")
+            continue
+        }
+        each _item in os["walk"](candidate_root, true, false) {
+            make current_path := Path(current)
+            make safe_dirs := []
+            each name in directory_names {
+                vary child := (current_path / name)
+                if child["is_symlink"]() {
+                    make _ := skipped["append"](text(child["relative_to"](base)) ++ ": symlink directory; skipped")
+                } else {
+                    make _ := safe_dirs["append"](name)
+                }
+            }
+            # py-assign: directory_names[:] = safe_dirs
+            vary _tmp_assign := safe_dirs
+            each name in file_names {
+                vary child := (current_path / name)
+                if (child["is_symlink"]() or (not child["is_file"]())) {
+                    make _ := skipped["append"](text(child["relative_to"](base)) ++ ": non-regular file; skipped")
+                    continue
+                }
+                make resolved := child["resolve"]()
+                # py-try
+                make _ := resolved["relative_to"](base)
+                # py-except ValueError
+                make _ := skipped["append"](text(child) ++ ": resolved outside repository; skipped")
+                continue
+                make _ := files["append"](child)
+            }
+        }
+    }
+    yield [sorted(files), skipped]
+}
+
+craft cleanup_generated(root) {
+    # py-assign: candidates, skipped = cleanup_candidates(root)
+    vary _tmp_assign := cleanup_candidates(root)
+    make candidates := _tmp_assign[0]
+    make skipped := _tmp_assign[1]
+    if (not apply) {
+        yield {"applied": false, "candidate_count": len(candidates), "candidates": "[path.relative_to(root.resolve()).as_posix() for path in candidates]", "skipped": skipped, "message": "dry-run only; no files were removed"}
+    }
+    if (confirmation != CLEANUP_CONFIRMATION) {
+        # py-stmt: raise AdminError(f'apply requires --confirm {CLEANUP_CONFIRMATION}')
+    }
+    make base := root["resolve"]()
+    make removed := []
+    make allowed_roots := "{part.as_posix() for part in CLEANUP_ROOTS}"
+    each path in candidates {
+        make resolved := path["resolve"]()
+        if (path["is_symlink"]() or (not path["is_file"]())) {
+            make _ := skipped["append"](text(path) ++ ": changed during cleanup; skipped")
+            continue
+        }
+        # py-try
+        make relative := resolved["relative_to"](base)
+        # py-except ValueError
+        make _ := skipped["append"](text(path) ++ ": changed to resolve outside repository; skipped")
+        continue
+        if ((not relative["parts"]) or (not (relative["parts"][0] in allowed_roots))) {
+            make _ := skipped["append"](text(path) ++ ": outside cleanup allow-list; skipped")
+            continue
+        }
+        make _ := path["unlink"]()
+        make _ := removed["append"](relative["as_posix"]())
+    }
+    each relative in CLEANUP_ROOTS {
+        make directory := (base / relative)
+        if (directory["is_dir"]() and (not directory["is_symlink"]())) {
+            each _item in os["walk"](directory, false, false) {
+                make current_path := Path(current)
+                if current_path["is_symlink"]() {
+                    continue
+                }
+                each name in directory_names {
+                    make child := (current_path / name)
+                    if (child["is_dir"]() and (not child["is_symlink"]())) {
+                        # py-try
+                        make _ := child["rmdir"]()
+                        # py-except OSError
+                        # pass
+                    }
+                }
+            }
+            # py-try
+            make _ := directory["rmdir"]()
+            # py-except OSError
+            # pass
+        }
+    }
+    yield {"applied": true, "removed_count": len(removed), "removed": removed, "skipped": skipped}
+}

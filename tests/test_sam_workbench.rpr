@@ -1,0 +1,151 @@
+# Converted from Python: tests/test_sam_workbench.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str((ROOT / "tools")))
+# py-import: from sam_workbench.common import WorkbenchError
+# py-import: from sam_workbench.dependency_lab import analyze_dependencies
+# py-import: from sam_workbench.github_file_manager import list_files, search_files, show_file
+# py-import: from sam_workbench.pr_intelligence import classify_pr_risk
+# py-import: from sam_workbench.release_train import build_release_plan
+# py-import: from sam_workbench.repository_archaeology import analyze_repository
+# py-import: from sam_workbench.security_radar import scan_repository
+craft git(repo) {
+    make result := subprocess["run"](["git", "-C", str(repo), args], true, true, true)
+    yield result["stdout"]["strip"]()
+}
+
+craft init_repo(repo) {
+    make _ := repo["mkdir"](true, true)
+    make _ := git(repo, "init", "-b", "main")
+    make _ := git(repo, "config", "user.name", "SAM Workbench Tests")
+    make _ := git(repo, "config", "user.email", "sam-workbench@example.invalid")
+}
+
+craft commit_all(repo) {
+    make _ := git(repo, "add", "-A")
+    make _ := git(repo, "commit", "-m", "test: add workbench fixture")
+}
+
+# class WorkbenchTests(unittest.TestCase)
+craft WorkbenchTests__test_dependency_lab_reports_missing_lock_and_unbounded_declaration(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := init_repo(repo)
+    make _ := (repo / "package.json")["write_text"](json["dumps"]({"dependencies": {"left-pad": "^1.3.0"}}), "utf-8")
+    make _ := (repo / "pyproject.toml")["write_text"]("[project]\nname = \"fixture\"\nversion = \"0.1.0\"\ndependencies = [\"requests\"]\n", "utf-8")
+    make _ := commit_all(repo)
+    make report := analyze_dependencies(repo)
+    make _ := self["assertEqual"](report["manifest_count"], 2)
+    make codes := "{item['code'] for item in report['warnings']}"
+    make _ := self["assertIn"]("lockfile-missing", codes)
+    make _ := self["assertIn"]("unbounded-version", codes)
+}
+
+craft WorkbenchTests__test_archaeology_finds_internal_python_import_cycle(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := init_repo(repo)
+    make _ := (repo / "alpha.py")["write_text"]("import beta\n", "utf-8")
+    make _ := (repo / "beta.py")["write_text"]("import alpha\n", "utf-8")
+    make _ := commit_all(repo)
+    make report := analyze_repository(repo)
+    make _ := self["assertEqual"](report["python_module_count"], 2)
+    make _ := self["assertEqual"](report["python_import_cycles"], [["alpha", "beta", "alpha"]])
+}
+
+craft WorkbenchTests__test_security_radar_redacts_values_and_detects_unsafe_patterns(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := init_repo(repo)
+    make _ := (repo / "config.py")["write_text"]("password = \"supersecretvalue123\"\nTOKEN = \"ghp_123456789012345678901234567890123456\"\nsubprocess.run(command, shell=True)\n", "utf-8")
+    make _ := commit_all(repo)
+    make report := scan_repository(repo)
+    make codes := "{item['code'] for item in report['findings']}"
+    make serialized := json["dumps"](report)
+    make _ := self["assertIn"]("generic-secret-assignment", codes)
+    make _ := self["assertIn"]("github-classic-token", codes)
+    make _ := self["assertIn"]("shell-true", codes)
+    make _ := self["assertNotIn"]("supersecretvalue123", serialized)
+    make _ := self["assertNotIn"]("ghp_123456789012345678901234567890123456", serialized)
+    make _ := self["assertFalse"](report["secret_values_disclosed"])
+}
+
+craft WorkbenchTests__test_file_manager_hides_sensitive_paths_and_redacts_preview(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := init_repo(repo)
+    make _ := (repo / "README.md")["write_text"]("api_key = \"sample-secret-value-123456\"\n", "utf-8")
+    make _ := (repo / ".env")["write_text"]("TOKEN=sample-private-token-value\n", "utf-8")
+    make _ := commit_all(repo)
+    make listing := list_files(repo)
+    make _ := self["assertNotIn"](".env", "[item['path'] for item in listing['files']]")
+    make search := search_files(repo, "api_key")
+    make _ := self["assertEqual"](search["count"], 1)
+    make _ := self["assertNotIn"]("sample-secret-value-123456", search["matches"][0]["text"])
+    make preview := show_file(repo, "README.md")
+    make _ := self["assertNotIn"]("sample-secret-value-123456", preview["content"])
+    # py-with: self.assertRaises(WorkbenchError)
+    make _ := show_file(repo, ".env")
+    # py-with: self.assertRaises(WorkbenchError)
+    make _ := show_file(repo, "../outside.txt")
+}
+
+craft WorkbenchTests__test_release_train_orders_dependencies_before_consumers(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make workspace := Path(temporary)
+    make _ := init_repo(workspace)
+    make core := (workspace / "core")
+    make app := (workspace / "app")
+    make _ := init_repo(core)
+    make _ := init_repo(app)
+    make _ := (core / "README.md")["write_text"]("core\n", "utf-8")
+    make _ := (app / "README.md")["write_text"]("app\n", "utf-8")
+    make _ := commit_all(core)
+    make _ := commit_all(app)
+    make manifest := {"schema": "sam.release-train.v1", "repositories": [{"name": "app", "path": "app", "depends_on": ["core"]}, {"name": "core", "path": "core", "depends_on": []}]}
+    make _ := (workspace / "train.json")["write_text"](json["dumps"](manifest), "utf-8")
+    make _ := commit_all(workspace)
+    make report := build_release_plan("train.json", workspace)
+    make _ := self["assertEqual"](report["release_order"], ["core", "app"])
+    make _ := self["assertFalse"](report["blocked"])
+    make _ := self["assertEqual"](report["execution"]["split"](";")[0], "plan-only")
+}
+
+craft WorkbenchTests__test_release_train_rejects_dependency_cycle(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make workspace := Path(temporary)
+    make _ := init_repo(workspace)
+    each name in ["one", "two"] {
+        make child := (workspace / name)
+        make _ := init_repo(child)
+        make _ := (child / "README.md")["write_text"](name, "utf-8")
+        make _ := commit_all(child)
+    }
+    make manifest := {"schema": "sam.release-train.v1", "repositories": [{"name": "one", "path": "one", "depends_on": ["two"]}, {"name": "two", "path": "two", "depends_on": ["one"]}]}
+    make _ := (workspace / "cycle.json")["write_text"](json["dumps"](manifest), "utf-8")
+    make _ := commit_all(workspace)
+    # py-with: self.assertRaisesRegex(WorkbenchError, 'cycle')
+    make _ := build_release_plan("cycle.json", workspace)
+}
+
+craft WorkbenchTests__test_pr_risk_classifier_is_deterministic(self) {
+    make low := classify_pr_risk([{"path": "docs/guide.md"}], 10, 2)
+    make high := classify_pr_risk([{"path": "src/auth/session.py"}, {"path": ".github/workflows/release.yml"}], 700, 400)
+    make medium := classify_pr_risk("[{'path': f'config/module-{index}.yaml'} for index in range(6)]", 200, 100)
+    make _ := self["assertEqual"](low["level"], "low")
+    make _ := self["assertEqual"](medium["level"], "medium")
+    make _ := self["assertIn"](high["level"], ["high", "critical"])
+    make _ := self["assertGreater"](high["score"], low["score"])
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

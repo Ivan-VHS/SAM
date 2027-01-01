@@ -1,0 +1,258 @@
+# Converted from Python: sam/native_workbench.py
+# Target language: Reaper (.rpr)
+
+# Native Tk/ttk operator surface for SAM.
+#
+# The workbench is intentionally local and read-only. Remote GitHub writes stay
+# behind the canonical policy gate and actuator; this window only inspects
+# local status and runs the local verification command.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import queue
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import threading
+# py-import: import tkinter as tk
+# py-import: from pathlib import Path
+# py-import: from tkinter import ttk
+# py-import: from .actuator.service import build_overview
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make COLORS := {"canvas": "#08090B", "surface": "#12161B", "raised": "#1B222A", "floating": "#252F39", "border": "#3B4652", "text": "#F3F5F7", "muted": "#B5BEC8", "accent": "#FFE06A", "success": "#8BD6A8", "warning": "#E8BE70", "danger": "#E58B87"}
+craft _event_caption(event) {
+    if (not isinstance(event, dict)) {
+        yield str(event)
+    }
+    make kind := (event["get"]("event_type") or event["get"]("type") or event["get"]("kind") or "EVENT")
+    make timestamp := (event["get"]("created_at") or event["get"]("timestamp") or "")
+    make subject := (event["get"]("subject") or event["get"]("repository") or event["get"]("detail") or "")
+    make parts := "[str(value) for value in (timestamp, kind, subject) if value]"
+    yield ("  ·  "["join"](parts) or json["dumps"](event, false, true))
+}
+
+# class SamNativeWorkbench(tk.Tk)
+# Compact local dashboard for the SAM control plane.
+craft SamNativeWorkbench____init__(self) {
+    make _ := super()["__init__"]()
+    make _ := self["title"]("SAM · Native Control Center")
+    make _ := self["geometry"]("1280x820")
+    make _ := self["minsize"](980, 640)
+    make _ := self["configure"](COLORS["canvas"])
+    # py-ann: self._jobs: queue.Queue[tuple[str, object]] = queue.Queue()
+    # py-assign: self._busy = False
+    vary _tmp_assign := false
+    # py-ann: self._cards: dict[str, tuple[tk.Label, tk.Label]] = {}
+    make _ := self["_style"]()
+    make _ := self["_build"]()
+    make _ := self["refresh"]()
+    make _ := self["after"](100, self["_drain_jobs"])
+}
+
+craft SamNativeWorkbench___style(self) {
+    make style := ttk["Style"](self)
+    # py-try
+    make _ := style["theme_use"]("clam")
+    # py-except tk.TclError
+    # pass
+    make _ := style["configure"](".", COLORS["canvas"], COLORS["text"], ["Segoe UI", 10], 0)
+    make _ := style["configure"]("TFrame", COLORS["canvas"])
+    make _ := style["configure"]("Glass.TFrame", COLORS["raised"], "ridge", 1, [12, 10])
+    make _ := style["configure"]("Inset.TFrame", COLORS["surface"], "solid", 1, [10, 8])
+    make _ := style["configure"]("TLabel", COLORS["canvas"], COLORS["text"])
+    make _ := style["configure"]("Glass.TLabel", COLORS["raised"], COLORS["text"])
+    make _ := style["configure"]("Muted.TLabel", COLORS["canvas"], COLORS["muted"])
+    make _ := style["configure"]("TButton", COLORS["floating"], COLORS["text"], COLORS["border"], [13, 8], 2, COLORS["accent"])
+    make _ := style["map"]("TButton", [["active", "#34414E"], ["pressed", COLORS["surface"]]], [["disabled", "#77828D"]])
+    make _ := style["configure"]("Primary.TButton", COLORS["accent"], "#171717", [15, 9], ["Segoe UI Semibold", 10])
+    make _ := style["map"]("Primary.TButton", [["active", "#FFF0A0"], ["disabled", "#776A3C"]])
+    make _ := style["configure"]("Treeview", COLORS["surface"], COLORS["surface"], COLORS["text"], 34, 0)
+    make _ := style["configure"]("Treeview.Heading", COLORS["raised"], COLORS["muted"], "flat", [10, 8], ["Segoe UI Semibold", 9])
+    make _ := style["map"]("Treeview", [["selected", "#514524"]], [["selected", COLORS["text"]]])
+}
+
+craft SamNativeWorkbench___build(self) {
+    make shell := tk["Frame"](self, COLORS["canvas"], 24, 20)
+    make _ := shell["pack"]("both", true)
+    make header := ttk["Frame"](shell, "Glass.TFrame")
+    make _ := header["pack"]("x")
+    make title_stack := tk["Frame"](header, COLORS["raised"])
+    make _ := title_stack["pack"]("left", 4, 2)
+    make _ := tk["Label"](title_stack, "SAM", COLORS["raised"], COLORS["accent"], ["Segoe UI Black", 22])["pack"]("w")
+    make _ := tk["Label"](title_stack, "POLICY-FIRST MERGE CONTROL PLANE", COLORS["raised"], COLORS["muted"], ["Cascadia Mono", 9, "bold"])["pack"]("w", [2, 0])
+    # py-assign: self.state_label = tk.Label(header, text='CHECKING LOCAL STATE', background=COLORS['floating'], foreground=COLORS['accent'], padx=12, pady=8, font=('Cascadia Mono', 9, 'bold'))
+    vary _tmp_assign := tk["Label"](header, "CHECKING LOCAL STATE", COLORS["floating"], COLORS["accent"], 12, 8, ["Cascadia Mono", 9, "bold"])
+    make _ := self["state_label"]["pack"]("right", 4)
+    make mode := tk["Frame"](shell, COLORS["surface"], COLORS["border"], 1, 13, 10)
+    make _ := mode["pack"]("x", [12, 14])
+    make _ := tk["Label"](mode, "LOCAL READ-ONLY  /  REMOTE WRITES DISABLED", COLORS["surface"], COLORS["accent"], ["Cascadia Mono", 9, "bold"])["pack"]("left")
+    make _ := tk["Label"](mode, "All remote actuation remains behind SAM policy and the audited GitHub adapter.", COLORS["surface"], COLORS["muted"])["pack"]("right")
+    make metrics := tk["Frame"](shell, COLORS["canvas"])
+    make _ := metrics["pack"]("x", [0, 14])
+    each _item in enumerate([["state", "CONTROL PLANE"], ["architecture", "ARCHITECTURE"], ["ledger", "EVENT LEDGER"], ["remote", "REMOTE ACTUATION"]]) {
+        make _ := metrics["grid_columnconfigure"](index, 1, "metric")
+        make card := tk["Frame"](metrics, COLORS["raised"], COLORS["border"], 1, 14, 12)
+        make _ := card["grid"](0, index, "nsew", [pick((index == 0), 0, 8), 0])
+        make _ := tk["Label"](card, heading, COLORS["raised"], COLORS["muted"], ["Cascadia Mono", 8, "bold"])["pack"]("w")
+        make value := tk["Label"](card, "—", COLORS["raised"], COLORS["accent"], ["Segoe UI Semibold", 17])
+        make _ := value["pack"]("w", [7, 2])
+        make note := tk["Label"](card, "Waiting for local evidence", COLORS["raised"], COLORS["muted"], ["Segoe UI", 9])
+        make _ := note["pack"]("w")
+        # py-assign: self._cards[key] = (value, note)
+        change _tmp_assign := [value, note]
+    }
+    make workspace := ttk["Frame"](shell)
+    make _ := workspace["pack"]("both", true)
+    make _ := workspace["columnconfigure"](0, 3)
+    make _ := workspace["columnconfigure"](1, 2)
+    make _ := workspace["rowconfigure"](0, 1)
+    make modules_panel := tk["Frame"](workspace, COLORS["surface"], COLORS["border"], 1, 12, 12)
+    make _ := modules_panel["grid"](0, 0, "nsew", [0, 8])
+    make _ := tk["Label"](modules_panel, "CONTROL-PLANE MODULES", COLORS["surface"], COLORS["accent"], ["Cascadia Mono", 9, "bold"])["pack"]("w", [0, 9])
+    # py-assign: self.module_tree = ttk.Treeview(modules_panel, columns=('state', 'detail'), show='tree headings', selectmode='browse')
+    change _tmp_assign := ttk["Treeview"](modules_panel, ["state", "detail"], "tree headings", "browse")
+    make _ := self["module_tree"]["heading"]("#0", "MODULE")
+    make _ := self["module_tree"]["heading"]("state", "STATE")
+    make _ := self["module_tree"]["heading"]("detail", "RESPONSIBILITY")
+    make _ := self["module_tree"]["column"]("#0", 205, 150)
+    make _ := self["module_tree"]["column"]("state", 112, 95)
+    make _ := self["module_tree"]["column"]("detail", 420, 180)
+    make _ := self["module_tree"]["pack"]("both", true)
+    make activity_panel := tk["Frame"](workspace, COLORS["surface"], COLORS["border"], 1, 12, 12)
+    make _ := activity_panel["grid"](0, 1, "nsew", [8, 0])
+    make _ := tk["Label"](activity_panel, "RECENT EVIDENCE", COLORS["surface"], COLORS["accent"], ["Cascadia Mono", 9, "bold"])["pack"]("w", [0, 9])
+    # py-assign: self.events = tk.Listbox(activity_panel, background=COLORS['surface'], foreground=COLORS['text'], selectbackground='#514524', selectforeground=COLORS['text'], borderwidth=0, highlightthickness=0, activestyle='none', font=('Segoe UI', 9))
+    change _tmp_assign := tk["Listbox"](activity_panel, COLORS["surface"], COLORS["text"], "#514524", COLORS["text"], 0, 0, "none", ["Segoe UI", 9])
+    make _ := self["events"]["pack"]("both", true)
+    make _ := self["events"]["insert"]("end", "No local events loaded.")
+    make footer := ttk["Frame"](shell)
+    make _ := footer["pack"]("x", [12, 0])
+    # py-assign: self.refresh_button = ttk.Button(footer, text='Refresh evidence', command=self.refresh)
+    change _tmp_assign := ttk["Button"](footer, "Refresh evidence", self["refresh"])
+    make _ := self["refresh_button"]["pack"]("left")
+    # py-assign: self.verify_button = ttk.Button(footer, text='Verify local contracts', style='Primary.TButton', command=self.run_verification)
+    change _tmp_assign := ttk["Button"](footer, "Verify local contracts", "Primary.TButton", self["run_verification"])
+    make _ := self["verify_button"]["pack"]("left", [8, 0])
+    # py-assign: self.status_text = tk.StringVar(value='Ready · no remote write action is available in this window')
+    change _tmp_assign := tk["StringVar"]("Ready · no remote write action is available in this window")
+    make _ := ttk["Label"](footer, self["status_text"], "Muted.TLabel")["pack"]("right")
+    make output_panel := tk["Frame"](shell, COLORS["surface"], COLORS["border"], 1, 10, 8)
+    make _ := output_panel["pack"]("x", [10, 0])
+    make _ := tk["Label"](output_panel, "LOCAL VERIFICATION OUTPUT", COLORS["surface"], COLORS["muted"], ["Cascadia Mono", 8, "bold"])["pack"]("w")
+    # py-assign: self.output = tk.Text(output_panel, height=5, wrap='word', background='#0B0E12', foreground=COLORS['text'], insertbackground=COLORS['accent'], selectbackground='#514524', borderwidth=0, highlightthickness=0, font=('Cascadia Mono', 9))
+    change _tmp_assign := tk["Text"](output_panel, 5, "word", "#0B0E12", COLORS["text"], COLORS["accent"], "#514524", 0, 0, ["Cascadia Mono", 9])
+    make _ := self["output"]["pack"]("x", [6, 0])
+    make _ := self["output"]["insert"]("1.0", "Local checks have not been run in this session.")
+    make _ := self["output"]["configure"]("disabled")
+}
+
+craft SamNativeWorkbench___set_card(self, key, value, note, color) {
+    # py-assign: value_label, note_label = self._cards[key]
+    vary _tmp_assign := self["_cards"][key]
+    make value_label := _tmp_assign[0]
+    make note_label := _tmp_assign[1]
+    make _ := value_label["configure"](value, (color or COLORS["accent"]))
+    make _ := note_label["configure"](note)
+}
+
+craft SamNativeWorkbench__refresh(self) {
+    # py-try
+    make data := build_overview(ROOT)
+    # py-except Exception
+    make _ := self["state_label"]["configure"]("ATTENTION REQUIRED", COLORS["warning"])
+    make _ := self["status_text"]["set"]("Could not refresh local evidence: " ++ text(exc))
+    yield nothing
+    make state := str(data["get"]("state", "UNKNOWN"))
+    make architecture := data["get"]("architecture", {})
+    make ledger := data["get"]("ledger", {})
+    make architecture_valid := bool(architecture["get"]("valid"))
+    make ledger_valid := bool(ledger["get"]("valid"))
+    make _ := self["state_label"]["configure"](state["replace"]("_", " "), pick((state == "OPERATIONAL"), COLORS["success"], COLORS["warning"]))
+    make _ := self["_set_card"]("state", state["replace"]("_", " "), text(data["get"]("application", "SAM")) ++ " · spec " ++ text(data["get"]("spec_version", "—")), pick((state == "OPERATIONAL"), COLORS["success"], COLORS["warning"]))
+    make _ := self["_set_card"]("architecture", text(architecture["get"]("rule_count", 0)) ++ " rules", text(architecture["get"]("violation_count", 0)) ++ " violations", pick(architecture_valid, COLORS["success"], COLORS["warning"]))
+    make _ := self["_set_card"]("ledger", text(ledger["get"]("count", 0)) ++ " events", pick(ledger_valid, "Hash chain valid", str(ledger["get"]("error", "Ledger needs review"))), pick(ledger_valid, COLORS["success"], COLORS["warning"]))
+    make _ := self["_set_card"]("remote", "DISABLED", "Read-only operator surface", COLORS["success"])
+    make _ := self["module_tree"]["delete"]()
+    each module in data["get"]("modules", []) {
+        if isinstance(module, dict) {
+            make _ := self["module_tree"]["insert"]("", "end", module["get"]("name", module["get"]("id", "Module")), [module["get"]("state", "UNKNOWN"), module["get"]("detail", "")])
+        }
+    }
+    make _ := self["events"]["delete"](0, "end")
+    make recent := data["get"]("recent_events", [])
+    if recent {
+        each event in recent {
+            make _ := self["events"]["insert"]("end", _event_caption(event))
+        }
+    } else {
+        make _ := self["events"]["insert"]("end", "No events recorded.")
+    }
+    make _ := self["status_text"]["set"]("Refreshed local policy, architecture and ledger evidence.")
+    make _ := self["_set_output"]("Application: " ++ text(data["get"]("application", "SAM")) ++ "\nMode: " ++ text(data["get"]("mode", "UNKNOWN")) ++ "\nConfiguration valid: " ++ text(data["get"]("config_valid", false)) ++ "\nArchitecture valid: " ++ text(architecture_valid) ++ "\nEvent ledger valid: " ++ text(ledger_valid) ++ "\nRemote writes enabled: False")
+}
+
+craft SamNativeWorkbench__run_verification(self) {
+    if self["_busy"] {
+        yield nothing
+    }
+    # py-assign: self._busy = True
+    vary _tmp_assign := true
+    make _ := self["verify_button"]["configure"]("disabled")
+    make _ := self["status_text"]["set"]("Running the local read-only contract verifier…")
+    make _ := self["_set_output"]("Verification is running. The GUI remains responsive.")
+    make command := [sys["executable"], str(((ROOT / "tools") / "samctl.py")), "verify", "--repo", str(ROOT), "--format", "text"]
+    craft worker() {
+        # py-try
+        make result := subprocess["run"](command, ROOT, true, true, 90, false)
+        vary payload := {"returncode": result["returncode"], "stdout": result["stdout"], "stderr": result["stderr"]}
+        # py-except (OSError, subprocess.TimeoutExpired)
+        change payload := {"error": str(exc)}
+        make _ := self["_jobs"]["put"](["verify", payload])
+    }
+
+    make _ := threading["Thread"](worker, "sam-local-verifier", true)["start"]()
+}
+
+craft SamNativeWorkbench___drain_jobs(self) {
+    # py-try
+    while true {
+        # py-assign: kind, payload = self._jobs.get_nowait()
+        vary _tmp_assign := self["_jobs"]["get_nowait"]()
+        make kind := _tmp_assign[0]
+        make payload := _tmp_assign[1]
+        if (kind == "verify") {
+            # py-assign: self._busy = False
+            vary _tmp_assign := false
+            make _ := self["verify_button"]["configure"]("normal")
+            if (isinstance(payload, dict) and ("error" in payload)) {
+                make _ := self["status_text"]["set"]("Verification could not run: " ++ text(payload["error"]))
+                make _ := self["_set_output"](str(payload["error"]))
+            } else {
+                if isinstance(payload, dict) {
+                    make passed := (int(payload["get"]("returncode", 1)) == 0)
+                    make output := str(payload["get"]("stdout", ""))["strip"]()
+                    make errors := str(payload["get"]("stderr", ""))["strip"]()
+                    make _ := self["status_text"]["set"](pick(passed, "Local verification passed.", "Local verification reported blockers."))
+                    make _ := self["_set_output"](("\n"["join"]("(part for part in (output, errors) if part)") or "Verifier completed without textual output."))
+                    make _ := self["refresh"]()
+                }
+            }
+        }
+    }
+    # py-except queue.Empty
+    # pass
+    make _ := self["after"](100, self["_drain_jobs"])
+}
+
+craft SamNativeWorkbench___set_output(self, value) {
+    make _ := self["output"]["configure"]("normal")
+    make _ := self["output"]["delete"]("1.0", "end")
+    make _ := self["output"]["insert"]("1.0", value)
+    make _ := self["output"]["configure"]("disabled")
+}
+
+craft main() {
+    make application := SamNativeWorkbench()
+    make _ := application["mainloop"]()
+    yield 0
+}
+
+make __all__ := ["SamNativeWorkbench", "main"]

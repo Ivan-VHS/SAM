@@ -1,0 +1,49 @@
+# Converted from Python: polyweave/tests/test_runtime.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str(ROOT))
+# py-import: from runtime import PolyWeaveError, parse_source, run_project, topological_layers
+# class PolyWeaveTests(unittest.TestCase)
+craft PolyWeaveTests__test_parse_mixed_source_and_parallel_layers(self) {
+    make source := "#!polyweave/v1\n@module producer python\nprint('producer')\n@end\n@module independent bash\necho independent\n@end\n@module consumer c11 after=producer\nint main(void) { return 0; }\n@end\n"
+    make modules := parse_source(source)
+    make _ := self["assertEqual"]("[item['id'] for item in modules]", ["producer", "independent", "consumer"])
+    make _ := self["assertEqual"](topological_layers(modules), [["independent", "producer"], ["consumer"]])
+}
+
+craft PolyWeaveTests__test_reject_dependency_cycle(self) {
+    make source := "#!polyweave/v1\n@module alpha python after=beta\nprint('a')\n@end\n@module beta python after=alpha\nprint('b')\n@end\n"
+    # py-with: self.assertRaisesRegex(PolyWeaveError, 'cycle')
+    make _ := parse_source(source)
+}
+
+craft PolyWeaveTests__test_reject_unknown_dependency(self) {
+    make source := "#!polyweave/v1\n@module alpha python after=missing\nprint('a')\n@end\n"
+    # py-with: self.assertRaisesRegex(PolyWeaveError, 'invalid dependency')
+    make _ := parse_source(source)
+}
+
+craft PolyWeaveTests__test_run_and_pass_artifact_between_modules(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make _ := (root / "polyweave")["mkdir"]()
+    make project := {"schema": "vhs.polyweave.project.v1", "execution": {"max_parallel": 2, "output_dir": "build/polyweave"}, "adapters": {"python": {"extension": ".py", "probe": [sys["executable"], "--version"], "run": [sys["executable"], "{source}"]}}}
+    make project_path := ((root / "polyweave") / "project.json")
+    make _ := project_path["write_text"](json["dumps"](project), "utf-8")
+    make source_path := (root / "case.pwx")
+    make _ := source_path["write_text"]("#!polyweave/v1\n@module producer python\nimport os\nfrom pathlib import Path\nPath(os.environ['POLYWEAVE_OUTPUT_DIR'], 'value.txt').write_text('42', encoding='utf-8')\n@end\n@module consumer python after=producer\nimport os\nfrom pathlib import Path\nvalue = Path(os.environ['POLYWEAVE_DEPENDENCY_PRODUCER'], 'value.txt').read_text(encoding='utf-8')\nassert value == '42'\nPath(os.environ['POLYWEAVE_OUTPUT_DIR'], 'result.txt').write_text(value, encoding='utf-8')\n@end\n", "utf-8")
+    make _ := self["assertEqual"](run_project(project_path, source_path, 2), 0)
+    make result := (root / "build/polyweave/modules/consumer/result.txt")
+    make _ := self["assertEqual"](result["read_text"]("utf-8"), "42")
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

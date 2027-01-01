@@ -1,0 +1,707 @@
+# Converted from Python: ecosystem-foundation/ecosystem_foundation.py
+# Target language: Reaper (.rpr)
+
+# Portable project and multimedia foundation for the Ivan-VHS repository fleet.
+#
+# Standard-library only. Media decoding is intentionally honest: PCM WAV is built in;
+# other codecs/containers are probed and require an explicitly installed backend.
+# No remote telemetry or destructive refactoring is performed by default.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import difflib
+# py-import: import hashlib
+# py-import: import json
+# py-import: import os
+# py-import: import platform as host_platform
+# py-import: import re
+# py-import: import shutil
+# py-import: import struct
+# py-import: import sys
+# py-import: import time
+# py-import: import wave
+# py-import: from collections import Counter, defaultdict, deque
+# py-import: from dataclasses import asdict, dataclass
+# py-import: from pathlib import Path
+# py-import: from typing import Any, Callable, Deque, Dict, Iterable, List, Optional, Sequence, Tuple
+make VERSION := "1.0.0"
+make PROFILE_SCHEMA := "ecosystem-foundation.profile.v1"
+make DEFAULT_EXCLUDES := [".git", ".hg", ".svn", ".idea", ".vs", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", "target", "build", "dist", "out", "vendor", ".venv", "venv", "coverage", "site-packages"]
+make LANGUAGE_BY_SUFFIX := {".c": "C", ".h": "C/C headers", ".cc": "C++", ".cpp": "C++", ".cxx": "C++", ".hpp": "C++ headers", ".cs": "C#", ".rs": "Rust", ".py": "Python", ".rpr": "Reaper", ".js": "JavaScript", ".jsx": "JavaScript/JSX", ".ts": "TypeScript", ".tsx": "TypeScript/TSX", ".go": "Go", ".java": "Java", ".kt": "Kotlin", ".swift": "Swift", ".m": "Objective-C", ".mm": "Objective-C++", ".sh": "Shell", ".ps1": "PowerShell", ".bat": "Batch", ".cmd": "Batch", ".json": "JSON", ".toml": "TOML", ".yaml": "YAML", ".yml": "YAML", ".md": "Markdown", ".xml": "XML", ".html": "HTML", ".css": "CSS", ".sql": "SQL", ".lua": "Lua", ".php": "PHP", ".rb": "Ruby", ".pl": "Perl"}
+make BUILD_MARKERS := {"CMake": ["CMakeLists.txt", "CMakePresets.json"], "Make": ["Makefile", "makefile"], "Python": ["pyproject.toml", "setup.py", "requirements.txt"], "Cargo": ["Cargo.toml"], ".NET": ["*.sln", "*.csproj"], "Node": ["package.json"], "Reaper": ["*.rpr"], "Meson": ["meson.build"], "Go": ["go.mod"], "Java": ["pom.xml", "build.gradle", "build.gradle.kts"]}
+make MAGIC_FORMATS := [["b'fLaC'", "flac", "audio"], ["b'OggS'", "ogg", "audio/container"], ["b'\\x1aE\\xdf\\xa3'", "matroska/webm", "audio-video/container"], ["b'\\x89PNG\\r\\n\\x1a\\n'", "png", "image"], ["b'GIF87a'", "gif", "image"], ["b'GIF89a'", "gif", "image"], ["b'RIFF'", "riff", "container"], ["b'ID3'", "mp3", "audio"], ["b'\\xff\\xd8\\xff'", "jpeg", "image"]]
+make SECRET_KEY := re["compile"]("(token|secret|password|passwd|authorization|api[_-]?key|private[_-]?key|cookie)", re["I"])
+make SECRET_VALUE := re["compile"]("(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+=*|\\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})\\b")
+# class FoundationError(Exception)
+# Expected, user-correctable foundation error.
+craft load_profile(path) {
+    # py-try
+    make profile := json["loads"](path["read_text"]("utf-8"))
+    # py-except FileNotFoundError
+    # py-stmt: raise FoundationError(f'Profile not found: {path}') from exc
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise FoundationError(f'Cannot read profile {path}: {exc}') from exc
+    if (profile["get"]("schema") != PROFILE_SCHEMA) {
+        # py-stmt: raise FoundationError(f'Unsupported profile schema; expected {PROFILE_SCHEMA}')
+    }
+    if ((not isinstance(profile["get"]("repository"), dict)) or (not profile["repository"]["get"]("name"))) {
+        # py-stmt: raise FoundationError('Profile must define repository.name')
+    }
+    if (not isinstance(profile["get"]("subsystems", []), list)) {
+        # py-stmt: raise FoundationError('Profile subsystems must be a list')
+    }
+    yield profile
+}
+
+craft _inside(path, root) {
+    # py-try
+    make _ := path["resolve"]()["relative_to"](root["resolve"]())
+    yield true
+    # py-except (OSError, ValueError)
+    yield false
+}
+
+craft host_info() {
+    make system := host_platform["system"]()["lower"]()
+    yield {"system": system, "release": host_platform["release"](), "machine": host_platform["machine"]()["lower"](), "python": host_platform["python_version"](), "byteorder": sys["byteorder"], "path_separator": os["sep"], "capabilities": {"filesystem": true, "threads": true, "process_spawn": hasattr(os, "spawnv"), "windows_device_api": (system == "windows"), "posix_device_api": (system in ["linux", "darwin", "freebsd"]), "audio_device_backend": false, "video_device_backend": false}}
+}
+
+craft analyze_project(root, profile, max_files, max_file_bytes) {
+    change root := root["resolve"]()
+    if (not root["is_dir"]()) {
+        # py-stmt: raise FoundationError(f'Project root is not a directory: {root}')
+    }
+    make ignore := bin_op("BitOr", set(DEFAULT_EXCLUDES), set(profile["get"]("analysis", {})["get"]("exclude_dirs", [])))
+    make files := []
+    vary dirs := 0
+    vary total_bytes := 0
+    make errors := []
+    each _item in os["walk"](root, false) {
+        make current_path := Path(current)
+        # py-assign: dirnames[:] = sorted((d for d in dirnames if d not in ignore and (not (current_path / d).is_symlink())))
+        vary _tmp_assign := sorted("(d for d in dirnames if d not in ignore and (not (current_path / d).is_symlink()))")
+        change dirs := (dirs + len(dirnames))
+        each filename in sorted(filenames) {
+            make candidate := (current_path / filename)
+            if (candidate["is_symlink"]() or (not _inside(candidate, root))) {
+                continue
+            }
+            # py-try
+            make size := candidate["stat"]()["st_size"]
+            # py-except OSError
+            make _ := errors["append"]("stat:" ++ text(candidate["relative_to"](root)) ++ ":" ++ text(exc["__class__"]["__name__"]))
+            continue
+            if (size > max_file_bytes) {
+                continue
+            }
+            make _ := files["append"](candidate)
+            change total_bytes := (total_bytes + size)
+            if (len(files) >= max_files) {
+                make _ := errors["append"]("file_limit_reached:" ++ text(max_files))
+                break
+            }
+        }
+        if (len(files) >= max_files) {
+            break
+        }
+    }
+    make languages := Counter()
+    make relative_paths := "{p.relative_to(root).as_posix() for p in files}"
+    each path in files {
+        make language := LANGUAGE_BY_SUFFIX["get"](path["suffix"]["lower"]())
+        if language {
+            # py-aug: languages[language] += 1
+        }
+    }
+    make build_systems := []
+    each _item in BUILD_MARKERS["items"]() {
+        if any("(any((Path(path).match(marker) for path in relative_paths)) for marker in markers)") {
+            make _ := build_systems["append"](label)
+        }
+    }
+    make tests := "[p for p in relative_paths if '/test' in p.lower() or p.lower().startswith('test') or '/tests/' in p.lower()]"
+    make workflows := "[p for p in relative_paths if p.startswith('.github/workflows/')]"
+    make docs := "[p for p in relative_paths if p.lower().endswith(('.md', '.rst', '.adoc'))]"
+    make media_exts := [".wav", ".flac", ".mp3", ".ogg", ".opus", ".aac", ".m4a", ".mp4", ".mkv", ".webm", ".mov", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".srt", ".vtt"]
+    make media_files := "[p for p in relative_paths if Path(p).suffix.lower() in media_exts]"
+    make declared := profile["get"]("subsystems", [])
+    make present := []
+    make missing := []
+    each subsystem in declared {
+        make path_hint := subsystem["get"]("path")
+        make item := {"id": subsystem["get"]("id"), "title": subsystem["get"]("title"), "domain": subsystem["get"]("domain"), "path": path_hint}
+        if ((not path_hint) or (path_hint in relative_paths) or any("(p.startswith(path_hint.rstrip('/') + '/') for p in relative_paths)")) {
+            make _ := present["append"](item)
+        } else {
+            make _ := missing["append"](item)
+        }
+    }
+    yield {"schema": "ecosystem-foundation.analysis.v1", "tool_version": VERSION, "repository": profile["repository"], "root": str(root), "inventory": {"files_scanned": len(files), "directories_seen": dirs, "known_file_bytes": total_bytes, "known_file_mib": round((total_bytes / (1024 * 1024)), 3), "languages": dict(languages["most_common"]()), "build_systems": sorted(build_systems), "test_paths": len(tests), "workflow_files": len(workflows), "documentation_files": len(docs), "media_assets": len(media_files)}, "declared_subsystems": {"present_or_virtual": present, "path_not_found": missing}, "ownership": profile["get"]("ownership", {}), "main_functions": profile["get"]("main_functions", []), "verification": profile["get"]("verification", {}), "media_scope": profile["get"]("media", {}), "cross_platform": profile["get"]("cross_platform", {}), "analysis_limits": {"max_files": max_files, "max_file_bytes": max_file_bytes, "symlinks_followed": false}, "warnings": errors}
+}
+
+# class MediaProbe
+# py-ann: path: str
+# py-ann: format: str
+# py-ann: category: str
+# py-ann: size_bytes: int
+# py-ann: status: str
+# py-ann: details: Dict[str, Any]
+craft probe_media(path) {
+    change path := path["resolve"]()
+    if (not path["is_file"]()) {
+        # py-stmt: raise FoundationError(f'Media file not found: {path}')
+    }
+    make size := path["stat"]()["st_size"]
+    if (size <= 0) {
+        # py-stmt: raise FoundationError('Media file is empty')
+    }
+    # py-with: path.open('rb')
+    make head := stream["read"](64)
+    make ext := path["suffix"]["lower"]()
+    if (head["startswith"]("b'RIFF'") and (head[slice_range(8, 12)] == "b'WAVE'")) {
+        # py-try
+        # py-with: wave.open(str(path), 'rb')
+        make params := {"channels": wav["getnchannels"](), "sample_rate": wav["getframerate"](), "sample_width_bytes": wav["getsampwidth"](), "frames": wav["getnframes"](), "compression": wav["getcomptype"](), "duration_seconds": round((wav["getnframes"]() / max(1, wav["getframerate"]())), 6)}
+        if ((params["channels"] <= 0) or (params["sample_rate"] <= 0) or (not (params["sample_width_bytes"] in [1, 2, 3, 4]))) {
+            # py-stmt: raise FoundationError('WAV format chunk has invalid channel/rate/sample-width values')
+        }
+        yield MediaProbe(str(path), "wav", "audio", size, "header-probed", params)
+        # py-except (wave.Error, EOFError)
+        # py-stmt: raise FoundationError(f'Invalid WAV header: {exc}') from exc
+    }
+    if ((len(head) >= 12) and (head[slice_range(0, 4)] == "b'RIFF'") and (head[slice_range(8, 12)] == "b'WEBP'")) {
+        yield MediaProbe(str(path), "webp", "image", size, "header-probed", {})
+    }
+    if ((len(head) >= 12) and (head[slice_range(4, 8)] == "b'ftyp'")) {
+        make brand := head[slice_range(8, 12)]["decode"]("ascii", "replace")
+        yield MediaProbe(str(path), "iso-bmff", "audio-video/container", size, "container-probed", {"major_brand": brand})
+    }
+    each _item in MAGIC_FORMATS {
+        if head["startswith"](magic) {
+            yield MediaProbe(str(path), fmt, category, size, "header-probed", {})
+        }
+    }
+    if (head["startswith"]("b'\\x00\\x00\\x00\\x01'") or head["startswith"]("b'\\x00\\x00\\x01'")) {
+        yield MediaProbe(str(path), "annex-b", "video/elementary", size, "header-probed", {})
+    }
+    if (ext in [".srt", ".vtt"]) {
+        yield MediaProbe(str(path), ext[slice_range(1, nothing)], "subtitles", size, "extension-probed", {})
+    }
+    yield MediaProbe(str(path), (ext["lstrip"](".") or "unknown"), "unknown", size, "unrecognized", {})
+}
+
+craft decode_pcm_wave(path, max_samples) {
+    # Decode integer PCM WAV into normalized floats, with a strict sample bound.
+    # py-try
+    # py-with: wave.open(str(path), 'rb')
+    # py-assign: channels, rate = (wav.getnchannels(), wav.getframerate())
+    vary _tmp_assign := [wav["getnchannels"](), wav["getframerate"]()]
+    make channels := _tmp_assign[0]
+    make rate := _tmp_assign[1]
+    # py-assign: width, frames, compression = (wav.getsampwidth(), wav.getnframes(), wav.getcomptype())
+    change _tmp_assign := [wav["getsampwidth"](), wav["getnframes"](), wav["getcomptype"]()]
+    make width := _tmp_assign[0]
+    make frames := _tmp_assign[1]
+    make compression := _tmp_assign[2]
+    if (compression != "NONE") {
+        # py-stmt: raise FoundationError(f'Unsupported WAV compression: {compression}')
+    }
+    if (not (width in [1, 2, 3, 4])) {
+        # py-stmt: raise FoundationError(f'Unsupported PCM sample width: {width} bytes')
+    }
+    make count := (frames * channels)
+    if (count > max_samples) {
+        # py-stmt: raise FoundationError(f'Sample limit exceeded: {count} > {max_samples}')
+    }
+    make raw := wav["readframes"](frames)
+    # py-except (wave.Error, EOFError, OSError)
+    # py-stmt: raise FoundationError(f'Cannot decode WAV: {exc}') from exc
+    vary samples := []
+    if (width == 1) {
+        change samples := "[(b - 128) / 128.0 for b in raw]"
+    } else {
+        if (width == 2) {
+            vary n := (len(raw) // 2)
+            change samples := "[v / 32768.0 for v in struct.unpack('<' + 'h' * n, raw)]"
+        } else {
+            if (width == 3) {
+                each i in range(0, (len(raw) - 2), 3) {
+                    vary value := bin_op("BitOr", bin_op("BitOr", raw[i], bin_op("LShift", raw[(i + 1)], 8)), bin_op("LShift", raw[(i + 2)], 16))
+                    if bin_op("BitAnd", value, 8388608) {
+                        change value := (value - bin_op("LShift", 1, 24))
+                    }
+                    make _ := samples["append"]((value / 8388608.0))
+                }
+            } else {
+                vary n := (len(raw) // 4)
+                change samples := "[v / 2147483648.0 for v in struct.unpack('<' + 'i' * n, raw)]"
+            }
+        }
+    }
+    yield {"sample_rate": rate, "channels": channels, "frames": frames, "sample_width_bytes": width, "samples": samples}
+}
+
+craft encode_pcm16_wave(samples, path, sample_rate, channels) {
+    if ((sample_rate <= 0) or (channels <= 0)) {
+        # py-stmt: raise FoundationError('sample_rate and channels must be positive')
+    }
+    if (len(samples) % channels) {
+        # py-stmt: raise FoundationError('Sample count must be divisible by channel count')
+    }
+    if (len(samples) > 16000000) {
+        # py-stmt: raise FoundationError('Encoding sample limit exceeded (16 million samples)')
+    }
+    make out := bytearray()
+    each value in samples {
+        make numeric := max((-1.0), min(1.0, float(value)))
+        make integer := int(round((numeric * pick((numeric >= 0), 32767, 32768))))
+        make _ := out["extend"](struct["pack"]("<h", integer))
+    }
+    change path := path["resolve"]()
+    make _ := path["parent"]["mkdir"](true, true)
+    # py-with: wave.open(str(path), 'wb')
+    make _ := wav["setnchannels"](channels)
+    make _ := wav["setsampwidth"](2)
+    make _ := wav["setframerate"](sample_rate)
+    make _ := wav["writeframes"](bytes(out))
+    yield path
+}
+
+craft resample_linear(samples, source_rate, target_rate, channels, max_samples) {
+    if ((min(source_rate, target_rate, channels) <= 0) or (len(samples) % channels)) {
+        # py-stmt: raise FoundationError('Invalid sample rates, channel count or interleaved sample length')
+    }
+    make source_frames := (len(samples) // channels)
+    if ((source_frames == 0) or (source_rate == target_rate)) {
+        yield list(samples)
+    }
+    make target_frames := max(1, int(round(((source_frames * target_rate) / source_rate))))
+    if ((target_frames * channels) > max_samples) {
+        # py-stmt: raise FoundationError('Resampled output exceeds configured sample limit')
+    }
+    make result := []
+    make ratio := (source_rate / target_rate)
+    each frame in range(target_frames) {
+        make position := min((source_frames - 1), (frame * ratio))
+        make left := int(position)
+        make right := min((source_frames - 1), (left + 1))
+        make fraction := (position - left)
+        each channel in range(channels) {
+            make a := float(samples[((left * channels) + channel)])
+            make b := float(samples[((right * channels) + channel)])
+            make _ := result["append"]((a + ((b - a) * fraction)))
+        }
+    }
+    yield result
+}
+
+# class MediaBackendRegistry
+# Explicit capability registry; unregistered codecs are never treated as available.
+craft MediaBackendRegistry____init__(self) {
+    # py-ann: self._backends: Dict[str, Dict[str, Any]] = {'wav.pcm': {'status': 'built-in', 'operations': ['probe', 'decode', 'encode'], 'sample_formats': ['u8', 's16le', 's24le', 's32le'], 'container': 'wav'}}
+}
+
+craft MediaBackendRegistry__register(self, backend_id, descriptor) {
+    if (not re["fullmatch"]("[a-z0-9][a-z0-9_.-]{1,63}", backend_id)) {
+        # py-stmt: raise FoundationError('Backend id must be a stable lowercase identifier')
+    }
+    if (backend_id in self["_backends"]) {
+        # py-stmt: raise FoundationError(f'Backend already registered: {backend_id}')
+    }
+    if ((not descriptor["get"]("adapter")) or (not descriptor["get"]("operations"))) {
+        # py-stmt: raise FoundationError('Backend descriptor requires adapter and operations')
+    }
+    # py-assign: self._backends[backend_id] = dict(descriptor, status='registered-adapter')
+    vary _tmp_assign := dict(descriptor, "registered-adapter")
+}
+
+craft MediaBackendRegistry__list(self) {
+    yield "{key: self._backends[key] for key in sorted(self._backends)}"
+}
+
+craft MediaBackendRegistry__require(self, backend_id, operation) {
+    make backend := self["_backends"]["get"](backend_id)
+    if ((not backend) or (not (operation in backend["get"]("operations", [])))) {
+        # py-stmt: raise FoundationError(f'Capability unavailable: {backend_id}.{operation}; install/register an explicit host adapter')
+    }
+    yield backend
+}
+
+# class MediaPacket
+# py-ann: stream_id: str
+# py-ann: pts: int
+# py-ann: timebase_num: int
+# py-ann: timebase_den: int
+# py-ann: payload: bytes
+make keyframe := false
+# @property
+craft MediaPacket__timestamp_seconds(self) {
+    if (self["timebase_den"] <= 0) {
+        # py-stmt: raise FoundationError('Packet timebase denominator must be positive')
+    }
+    yield ((self["pts"] * self["timebase_num"]) / self["timebase_den"])
+}
+
+# class PlaybackState
+make STOPPED := "stopped"
+make READY := "ready"
+make PLAYING := "playing"
+make PAUSED := "paused"
+# class PlaybackSession
+# Transport/state core; actual device I/O is supplied through a host sink adapter.
+craft PlaybackSession____init__(self, sink, queue_limit) {
+    if (queue_limit < 1) {
+        # py-stmt: raise FoundationError('queue_limit must be positive')
+    }
+    # py-assign: self.state = PlaybackState.STOPPED
+    vary _tmp_assign := PlaybackState["STOPPED"]
+    # py-assign: self.position_frames = 0
+    change _tmp_assign := 0
+    # py-ann: self.queue: Deque[Tuple[bytes, int, int]] = deque(maxlen=queue_limit)
+    # py-assign: self.sink = sink
+    change _tmp_assign := sink
+    # py-assign: self.sample_rate = 0
+    change _tmp_assign := 0
+    # py-assign: self.channels = 0
+    change _tmp_assign := 0
+}
+
+craft PlaybackSession__open(self, sample_rate, channels) {
+    if ((sample_rate <= 0) or (channels <= 0)) {
+        # py-stmt: raise FoundationError('Invalid playback stream format')
+    }
+    # py-assign: self.sample_rate, self.channels = (sample_rate, channels)
+    vary _tmp_assign := [sample_rate, channels]
+    # py-assign: self.position_frames = 0
+    change _tmp_assign := 0
+    make _ := self["queue"]["clear"]()
+    # py-assign: self.state = PlaybackState.READY
+    change _tmp_assign := PlaybackState["READY"]
+}
+
+craft PlaybackSession__play(self) {
+    if (not (self["state"] in [PlaybackState["READY"], PlaybackState["PAUSED"]])) {
+        # py-stmt: raise FoundationError(f'Cannot play from state {self.state}')
+    }
+    # py-assign: self.state = PlaybackState.PLAYING
+    vary _tmp_assign := PlaybackState["PLAYING"]
+}
+
+craft PlaybackSession__pause(self) {
+    if (self["state"] != PlaybackState["PLAYING"]) {
+        # py-stmt: raise FoundationError(f'Cannot pause from state {self.state}')
+    }
+    # py-assign: self.state = PlaybackState.PAUSED
+    vary _tmp_assign := PlaybackState["PAUSED"]
+}
+
+craft PlaybackSession__enqueue(self, pcm16le) {
+    if (not (self["state"] in [PlaybackState["READY"], PlaybackState["PLAYING"], PlaybackState["PAUSED"]])) {
+        # py-stmt: raise FoundationError('Playback stream is not open')
+    }
+    make frame_bytes := (self["channels"] * 2)
+    if (len(pcm16le) % frame_bytes) {
+        # py-stmt: raise FoundationError('PCM packet is not aligned to whole frames')
+    }
+    if (len(self["queue"]) == self["queue"]["maxlen"]) {
+        # py-stmt: raise FoundationError('Playback queue is full; apply back-pressure')
+    }
+    make _ := self["queue"]["append"]([pcm16le, self["sample_rate"], self["channels"]])
+}
+
+craft PlaybackSession__drain_one(self) {
+    if ((self["state"] != PlaybackState["PLAYING"]) or (not self["queue"])) {
+        yield false
+    }
+    # py-assign: payload, rate, channels = self.queue.popleft()
+    vary _tmp_assign := self["queue"]["popleft"]()
+    make payload := _tmp_assign[0]
+    make rate := _tmp_assign[1]
+    make channels := _tmp_assign[2]
+    if self["sink"] {
+        make _ := self["sink"](payload, rate, channels)
+    }
+    # py-aug: self.position_frames += len(payload) // (channels * 2)
+    yield true
+}
+
+craft PlaybackSession__seek_frame(self, frame) {
+    if ((frame < 0) or (self["state"] == PlaybackState["STOPPED"])) {
+        # py-stmt: raise FoundationError('Seek requires an open stream and a non-negative frame')
+    }
+    # py-assign: self.position_frames = frame
+    vary _tmp_assign := frame
+    make _ := self["queue"]["clear"]()
+}
+
+craft PlaybackSession__stop(self) {
+    make _ := self["queue"]["clear"]()
+    # py-assign: self.position_frames = 0
+    vary _tmp_assign := 0
+    # py-assign: self.state = PlaybackState.STOPPED
+    change _tmp_assign := PlaybackState["STOPPED"]
+}
+
+make DOMAIN_ALIASES := {"audio-dsp": "audio", "audio-processing": "audio", "sound": "audio", "video-editing": "video", "video-rendering": "video", "animation": "motion", "sprite-animation": "motion", "asset-validation": "assets", "media-io": "media", "codec-runtime": "media", "observability": "telemetry", "logging": "telemetry", "project-analysis": "analysis", "code-analysis": "analysis", "refactoring": "improvement"}
+craft canonical_domain(value) {
+    make key := re["sub"]("[^a-z0-9]+", "-", str(value)["lower"]())["strip"]("-")
+    yield DOMAIN_ALIASES["get"](key, key)
+}
+
+craft consolidation_plan(profile) {
+    make grouped := defaultdict(list)
+    each item in profile["get"]("subsystems", []) {
+        make domain := canonical_domain(item["get"]("domain", item["get"]("id", "general")))
+        make _ := grouped[domain]["append"](item)
+    }
+    make groups := []
+    make proposals := []
+    each _item in sorted(grouped["items"]()) {
+        make _ := groups["append"]({"domain": domain, "members": "[x.get('id') for x in entries]", "count": len(entries)})
+        if (len(entries) > 1) {
+            make _ := proposals["append"]({"kind": "unify-contract", "domain": domain, "members": "[x.get('id') for x in entries]", "action": "Create one canonical interface and keep specialized handlers behind adapters.", "requires_review": true})
+        }
+    }
+    yield {"schema": "ecosystem-foundation.consolidation.v1", "repository": profile["repository"], "subsystem_groups": groups, "proposals": proposals, "guardrails": ["Planning only: no source files are merged or deleted.", "Preserve one domain owner; consumers integrate through versioned contracts.", "Keep specialized handlers when semantics, security or platform APIs differ.", "Every consolidation requires tests and a reversible change set."]}
+}
+
+craft _redact(value, key) {
+    if SECRET_KEY["search"](key) {
+        yield "[REDACTED]"
+    }
+    if isinstance(value, dict) {
+        yield "{str(k): _redact(v, str(k)) for k, v in value.items()}"
+    }
+    if isinstance(value, list) {
+        yield "[_redact(v) for v in value[:200]]"
+    }
+    if isinstance(value, str) {
+        yield SECRET_VALUE["sub"]("[REDACTED]", value)[slice_range(0, 1000)]
+    }
+    if (isinstance(value, [int, float, bool]) or (value == nothing)) {
+        yield value
+    }
+    yield str(value)[slice_range(0, 1000)]
+}
+
+craft record_event(profile, root, event_type, details) {
+    make settings := profile["get"]("observability", {})
+    if (not settings["get"]("enabled", false)) {
+        yield false
+    }
+    if (settings["get"]("mode", "local") != "local") {
+        # py-stmt: raise FoundationError('Only local observability is supported by this foundation')
+    }
+    make log_path := (root / settings["get"]("file", ".ecosystem-foundation/events.jsonl"))["resolve"]()
+    if (not _inside(log_path, root["resolve"]())) {
+        # py-stmt: raise FoundationError('Event log path escapes project root')
+    }
+    make event := {"schema": "ecosystem-foundation.event.v1", "timestamp_unix": int(time["time"]()), "repository": profile["repository"]["get"]("name"), "type": str(event_type)[slice_range(0, 80)], "details": _redact((details or {}))}
+    make _ := log_path["parent"]["mkdir"](true, true)
+    # py-with: log_path.open('a', encoding='utf-8')
+    make _ := stream["write"]((json["dumps"](event, false, true) + "\n"))
+    yield true
+}
+
+craft _candidate_improvement(path) {
+    make suffix := path["suffix"]["lower"]()
+    # py-try
+    make original := path["read_text"]("utf-8")
+    # py-except (UnicodeError, OSError)
+    yield nothing
+    if (suffix == ".json") {
+        # py-try
+        make parsed := json["loads"](original)
+        # py-except json.JSONDecodeError
+        yield nothing
+        vary improved := (json["dumps"](parsed, false, 2) + "\n")
+        yield pick((improved != original), improved, nothing)
+    }
+    if (suffix in [".md", ".txt", ".toml", ".yaml", ".yml", ".ini", ".cfg"]) {
+        vary improved := "\n"["join"]("(line.rstrip() for line in original.splitlines())")
+        if (original and (not improved["endswith"]("\n"))) {
+            change improved := (improved + "\n")
+        }
+        yield pick((improved != original), improved, nothing)
+    }
+    yield nothing
+}
+
+craft formatter_inventory(root) {
+    # Report native formatter adapters that are installed; never execute them.
+    change root := root["resolve"]()
+    make candidates := [["ruff", "ruff", [".py"]], ["black", "black", [".py"]], ["clang-format", "clang-format", [".c", ".h", ".cc", ".cpp", ".cxx", ".hpp"]], ["rustfmt", "rustfmt", [".rs"]], ["dotnet-format", "dotnet", [".cs"]], ["prettier", "prettier", [".js", ".jsx", ".ts", ".tsx", ".json", ".yaml", ".yml", ".md", ".css"]]]
+    make ext_counts := Counter()
+    each _item in os["walk"](root, false) {
+        # py-assign: dirs[:] = [d for d in dirs if d not in DEFAULT_EXCLUDES and (not (Path(current) / d).is_symlink())]
+        vary _tmp_assign := "[d for d in dirs if d not in DEFAULT_EXCLUDES and (not (Path(current) / d).is_symlink())]"
+        each filename in files {
+            # py-aug: ext_counts[Path(filename).suffix.lower()] += 1
+        }
+    }
+    make result := []
+    each _item in candidates {
+        make path := shutil["which"](executable)
+        make matching_files := sum("(ext_counts.get(ext, 0) for ext in extensions)")
+        make _ := result["append"]({"id": adapter_id, "executable": executable, "available": bool(path), "executable_path": path, "matching_source_files": matching_files, "execution": "not-run; invoke the native formatter through a reviewed, repository-specific command"})
+    }
+    yield result
+}
+
+craft improve_files(root, apply, max_files) {
+    change root := root["resolve"]()
+    if (not root["is_dir"]()) {
+        # py-stmt: raise FoundationError(f'Project root is not a directory: {root}')
+    }
+    make candidates := []
+    each _item in os["walk"](root, false) {
+        # py-assign: dirs[:] = [d for d in dirs if d not in DEFAULT_EXCLUDES and (not (Path(current) / d).is_symlink())]
+        vary _tmp_assign := "[d for d in dirs if d not in DEFAULT_EXCLUDES and (not (Path(current) / d).is_symlink())]"
+        each filename in files {
+            make path := (Path(current) / filename)
+            if (path["is_symlink"]() or (not _inside(path, root))) {
+                continue
+            }
+            make proposed := _candidate_improvement(path)
+            if (proposed == nothing) {
+                continue
+            }
+            make original := path["read_text"]("utf-8")
+            make diff := ""["join"](difflib["unified_diff"](original["splitlines"](true), proposed["splitlines"](true), str(path["relative_to"](root)), (str(path["relative_to"](root)) + " (proposed)")))
+            make _ := candidates["append"]([path, proposed, diff])
+            if (len(candidates) >= max_files) {
+                break
+            }
+        }
+        if (len(candidates) >= max_files) {
+            break
+        }
+    }
+    make changed := []
+    each _item in candidates {
+        make item := {"path": path["relative_to"](root)["as_posix"](), "diff": diff}
+        if apply {
+            make backup_root := (((root / ".ecosystem-foundation") / "backups") / str(time["time_ns"]()))
+            make backup := (backup_root / path["relative_to"](root))
+            make _ := backup["parent"]["mkdir"](true, true)
+            make _ := backup["write_bytes"](path["read_bytes"]())
+            make _ := path["write_text"](proposed, "utf-8")
+            # py-assign: item['applied'] = True
+            vary _tmp_assign := true
+            # py-assign: item['backup'] = backup.relative_to(root).as_posix()
+            vary _tmp_assign := backup["relative_to"](root)["as_posix"]()
+        } else {
+            # py-assign: item['applied'] = False
+            vary _tmp_assign := false
+        }
+        make _ := changed["append"](item)
+    }
+    yield {"schema": "ecosystem-foundation.improvements.v1", "mode": pick(apply, "apply", "preview"), "files_considered": len(candidates), "changes": changed, "code_formatter_adapters": formatter_inventory(root), "policy": "Only JSON formatting and safe text whitespace/newline normalization are applied. Native source formatters are detected but never executed implicitly."}
+}
+
+craft sha256_file(path, max_bytes) {
+    if (path["stat"]()["st_size"] > max_bytes) {
+        # py-stmt: raise FoundationError('File too large for bounded hashing')
+    }
+    make digest := hashlib["sha256"]()
+    # py-with: path.open('rb')
+    each block in iter("lambda: stream.read(1024 * 1024)", "b''") {
+        make _ := digest["update"](block)
+    }
+    yield digest["hexdigest"]()
+}
+
+craft json_output(value) {
+    yield json["dumps"](value, false, 2, false)
+}
+
+craft _default_profile_path(root) {
+    make candidates := [((root / "ecosystem-foundation") / "foundation.json"), (root / "foundation.json")]
+    each item in candidates {
+        if item["is_file"]() {
+            yield item
+        }
+    }
+    # py-stmt: raise FoundationError('Cannot locate foundation.json; pass --profile explicitly')
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("Portable project and multimedia foundation")
+    make _ := parser["add_argument"]("--root", ".", "Project root")
+    make _ := parser["add_argument"]("--profile", "Path to foundation.json")
+    make sub := parser["add_subparsers"]("command", true)
+    make _ := sub["add_parser"]("platform", "Print host and cross-platform capabilities")
+    make _ := sub["add_parser"]("analyze", "Analyze project structure and declared capabilities")
+    make _ := sub["add_parser"]("capabilities", "List built-in media backend capabilities")
+    make media := sub["add_parser"]("media", "Probe a media file or inspect PCM WAV")
+    make _ := media["add_argument"]("path")
+    make _ := media["add_argument"]("--decode-wav", "store_true")
+    make consolidate := sub["add_parser"]("consolidate", "Build a subsystem consolidation plan")
+    make improve := sub["add_parser"]("improve", "Preview safe file improvements")
+    make _ := improve["add_argument"]("--apply", "store_true", "Apply safe changes after creating backups")
+    make _ := improve["add_argument"]("--max-files", int, 1000)
+    make event := sub["add_parser"]("event", "Append a local opt-in event")
+    make _ := event["add_argument"]("type")
+    make _ := event["add_argument"]("--details", "{}")
+    make args := parser["parse_args"](argv)
+    make root := Path(args["root"])["resolve"]()
+    make registry := MediaBackendRegistry()
+    # py-try
+    if (args["command"] == "platform") {
+        vary result := host_info()
+    } else {
+        if (args["command"] == "capabilities") {
+            vary result := {"schema": "ecosystem-foundation.media-backends.v1", "backends": registry["list"](), "host_required": ["h264", "hevc", "av1", "vp9", "aac", "mp3", "opus", "flac", "matroska", "iso-bmff"]}
+        } else {
+            if (args["command"] == "media") {
+                make probe := probe_media(Path(args["path"]))
+                vary result := asdict(probe)
+                if args["decode_wav"] {
+                    make decoded := decode_pcm_wave(Path(args["path"]))
+                    # py-assign: result['decoded'] = {k: v for k, v in decoded.items() if k != 'samples'}
+                    vary _tmp_assign := "{k: v for k, v in decoded.items() if k != 'samples'}"
+                    # py-assign: result['decoded']['sample_count'] = len(decoded['samples'])
+                    vary _tmp_assign := len(decoded["samples"])
+                }
+            } else {
+                make profile_path := pick(args["profile"], Path(args["profile"])["resolve"](), _default_profile_path(root))
+                make profile := load_profile(profile_path)
+                if (args["command"] == "analyze") {
+                    vary result := analyze_project(root, profile)
+                } else {
+                    if (args["command"] == "consolidate") {
+                        vary result := consolidation_plan(profile)
+                    } else {
+                        if (args["command"] == "improve") {
+                            vary result := improve_files(root, args["apply"], max(1, args["max_files"]))
+                        } else {
+                            if (args["command"] == "event") {
+                                # py-try
+                                make details := json["loads"](args["details"])
+                                # py-except json.JSONDecodeError
+                                # py-stmt: raise FoundationError(f'--details must be valid JSON: {exc}') from exc
+                                if (not isinstance(details, dict)) {
+                                    # py-stmt: raise FoundationError('--details must be a JSON object')
+                                }
+                                vary result := {"recorded": record_event(profile, root, args["type"], details), "mode": profile["get"]("observability", {})["get"]("mode", "local"), "enabled": profile["get"]("observability", {})["get"]("enabled", false)}
+                            } else {
+                                # py-stmt: raise FoundationError(f'Unknown command: {args.command}')
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    emit json_output(result)
+    yield 0
+    # py-except FoundationError
+    emit "foundation: error: " ++ text(exc)
+    yield 2
+    # py-except OSError
+    emit "foundation: I/O error: " ++ text(exc)
+    yield 3
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

@@ -1,0 +1,146 @@
+# Converted from Python: tools/verify_repository_completeness.py
+# Target language: Reaper (.rpr)
+
+# Validate the repository's machine-readable completeness contract.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path, PurePosixPath
+# py-import: from urllib.parse import unquote, urlsplit
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make PROFILE_PATH := (ROOT / "repository-completeness.v1.json")
+make LINK_RE := re["compile"]("(?<!!)\\[[^\\]]+\\]\\(([^)]+)\\)")
+# class ProfileError(Exception)
+# A repository profile violates its local contract.
+craft require_string(value, label) {
+    if ((not isinstance(value, str)) or (not value["strip"]())) {
+        # py-stmt: raise ProfileError(f'{label}: expected a non-empty string')
+    }
+    yield value
+}
+
+craft require_string_list(value, label) {
+    if ((not isinstance(value, list)) or any("(not isinstance(item, str) or not item.strip() for item in value)")) {
+        # py-stmt: raise ProfileError(f'{label}: expected an array of non-empty strings')
+    }
+    if (len(value) != len(set(value))) {
+        # py-stmt: raise ProfileError(f'{label}: duplicate entries are not allowed')
+    }
+    yield value
+}
+
+craft local_path(root, raw, label) {
+    make path := PurePosixPath(raw)
+    if (path["is_absolute"]() or (".." in path["parts"])) {
+        # py-stmt: raise ProfileError(f'{label}: path must stay inside the repository: {raw}')
+    }
+    make target := root["joinpath"]()["resolve"]()
+    # py-try
+    make _ := target["relative_to"](root["resolve"]())
+    # py-except ValueError
+    # py-stmt: raise ProfileError(f'{label}: path escapes repository: {raw}') from exc
+    yield target
+}
+
+craft check_markdown_links(root, relative_doc) {
+    make doc_path := local_path(root, relative_doc, "profile_document")
+    make content := doc_path["read_text"]("utf-8")
+    vary checked := 0
+    each match_py in LINK_RE["finditer"](content) {
+        vary destination := match_py["group"](1)["strip"]()
+        if (destination["startswith"]("<") and destination["endswith"](">")) {
+            change destination := destination[slice_range(1, (-1))]
+        }
+        make parsed := urlsplit(destination)
+        if (parsed["scheme"] or parsed["netloc"] or (not parsed["path"])) {
+            continue
+        }
+        make decoded := unquote(parsed["path"])
+        if decoded["startswith"]("/") {
+            vary candidate := local_path(root, decoded["lstrip"]("/"), "markdown link")
+        } else {
+            vary candidate := (doc_path["parent"] / decoded)["resolve"]()
+            # py-try
+            make _ := candidate["relative_to"](root["resolve"]())
+            # py-except ValueError
+            # py-stmt: raise ProfileError(f'markdown link escapes repository: {destination}') from exc
+        }
+        change checked := (checked + 1)
+        if (not candidate["exists"]()) {
+            # py-stmt: raise ProfileError(f'broken local link in {relative_doc}: {destination}')
+        }
+    }
+    yield checked
+}
+
+craft main() {
+    # py-try
+    make data := json["loads"](PROFILE_PATH["read_text"]("utf-8"))
+    if (not isinstance(data, dict)) {
+        # py-stmt: raise ProfileError('profile root must be a JSON object')
+    }
+    if (data["get"]("schema_version") != 1) {
+        # py-stmt: raise ProfileError('schema_version must equal 1')
+    }
+    make repository := require_string(data["get"]("repository"), "repository")
+    if (repository["count"]("/") != 1) {
+        # py-stmt: raise ProfileError('repository must use owner/name form')
+    }
+    make _ := require_string(data["get"]("purpose"), "purpose")
+    make entry_points := require_string_list(data["get"]("entry_points"), "entry_points")
+    make directories := require_string_list(data["get"]("required_directories"), "required_directories")
+    make profile_doc := require_string(data["get"]("profile_document"), "profile_document")
+    make verifier := require_string(data["get"]("verifier"), "verifier")
+    make validation_workflow := require_string(data["get"]("validation_workflow"), "validation_workflow")
+    vary checked_files := 0
+    each raw in [entry_points, profile_doc, verifier] {
+        if (not local_path(ROOT, raw, "required file")["is_file"]()) {
+            # py-stmt: raise ProfileError(f'required file is missing: {raw}')
+        }
+        change checked_files := (checked_files + 1)
+    }
+    vary checked_directories := 0
+    each raw in directories {
+        if (not local_path(ROOT, raw, "required directory")["is_dir"]()) {
+            # py-stmt: raise ProfileError(f'required directory is missing: {raw}')
+        }
+        change checked_directories := (checked_directories + 1)
+    }
+    make contracts := data["get"]("workflow_contracts")
+    if ((not isinstance(contracts, dict)) or (not contracts)) {
+        # py-stmt: raise ProfileError('workflow_contracts must be a non-empty object')
+    }
+    make workflow_paths := []
+    each _item in contracts["items"]() {
+        make _ := workflow_paths["extend"](require_string_list(values, "workflow_contracts." ++ text(category)))
+    }
+    if (not (validation_workflow in workflow_paths)) {
+        # py-stmt: raise ProfileError('validation_workflow must also appear in workflow_contracts')
+    }
+    if (len(workflow_paths) != len(set(workflow_paths))) {
+        # py-stmt: raise ProfileError('a workflow must appear in only one contract category')
+    }
+    each raw in workflow_paths {
+        if (not raw["startswith"](".github/workflows/")) {
+            # py-stmt: raise ProfileError(f'workflow path is outside .github/workflows: {raw}')
+        }
+        if (not (Path(raw)["suffix"] in [".yml", ".yaml"])) {
+            # py-stmt: raise ProfileError(f'workflow must be YAML: {raw}')
+        }
+        if (not local_path(ROOT, raw, "workflow")["is_file"]()) {
+            # py-stmt: raise ProfileError(f'workflow is missing: {raw}')
+        }
+    }
+    make link_count := check_markdown_links(ROOT, profile_doc)
+    emit text(repository) ++ ": OK — " ++ text(checked_files) ++ " required files, " ++ text(checked_directories) ++ " directories, " ++ text(len(workflow_paths)) ++ " workflows, " ++ text(link_count) ++ " local handbook links."
+    emit "Scope: structural/profile integrity only; product readiness remains evidence-gated."
+    yield 0
+    # py-except (OSError, json.JSONDecodeError, ProfileError)
+    emit "repository-completeness: FAIL — " ++ text(exc)
+    yield 1
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

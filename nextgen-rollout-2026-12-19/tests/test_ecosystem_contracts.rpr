@@ -1,0 +1,144 @@
+# Converted from Python: nextgen-rollout-2026-12-19/tests/test_ecosystem_contracts.py
+# Target language: Reaper (.rpr)
+
+# py-import: import copy
+# py-import: import importlib.util
+# py-import: import json
+# py-import: import unittest
+# py-import: from contextlib import redirect_stdout
+# py-import: from io import StringIO
+# py-import: from unittest import mock
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make SPEC := importlib["util"]["spec_from_file_location"]("ecosystem_validator", ((ROOT / "tools") / "verify_ecosystem_contracts.py"))
+make MODULE := importlib["util"]["module_from_spec"](SPEC)
+make _ := SPEC["loader"]["exec_module"](MODULE)
+# class ContractTests(unittest.TestCase)
+# @classmethod
+craft ContractTests__setUpClass(cls) {
+    # py-assign: cls.manifest = MODULE.validate_manifest(MODULE.load(MODULE.MANIFEST))
+    vary _tmp_assign := MODULE["validate_manifest"](MODULE["load"](MODULE["MANIFEST"]))
+    # py-assign: cls.registry = MODULE.validate_registry(MODULE.load(MODULE.REGISTRY), cls.manifest)
+    change _tmp_assign := MODULE["validate_registry"](MODULE["load"](MODULE["REGISTRY"]), cls["manifest"])
+    # py-assign: cls.receipt = MODULE.load(MODULE.RECEIPT)
+    change _tmp_assign := MODULE["load"](MODULE["RECEIPT"])
+    # py-assign: cls.schema = MODULE.load(MODULE.SCHEMA)
+    change _tmp_assign := MODULE["load"](MODULE["SCHEMA"])
+}
+
+craft ContractTests__test_manifest_and_local_registry_agree(self) {
+    make _ := self["assertEqual"](sorted("(item['id'] for item in self.manifest['contracts']['provided'])"), sorted(next("(p for p in self.registry['projects'] if p['id'] == self.manifest['project']['id'])")["provides"]))
+}
+
+craft ContractTests__test_global_graph_has_ten_repositories(self) {
+    make _ := self["assertEqual"](len(self["registry"]["projects"]), 10)
+}
+
+craft ContractTests__test_every_consumer_has_a_peer_provider(self) {
+    make _ := MODULE["validate_registry"](self["registry"], self["manifest"])
+}
+
+craft ContractTests__test_schema_header_and_required_fields(self) {
+    make _ := self["assertEqual"](MODULE["validate_schema"](self["schema"]), self["schema"])
+}
+
+craft ContractTests__test_valid_receipt_and_integrity(self) {
+    make _ := self["assertEqual"](MODULE["validate_receipt"](self["receipt"], self["manifest"], self["registry"]), self["receipt"])
+}
+
+craft ContractTests__test_foreign_producer_is_rejected(self) {
+    make bad := copy["deepcopy"](self["receipt"])
+    # py-assign: bad['producer'] = {'id': 'foreign', 'version': '0'}
+    vary _tmp_assign := {"id": "foreign", "version": "0"}
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["validate_receipt"](bad, self["manifest"], self["registry"])
+}
+
+craft ContractTests__test_undeclared_contract_is_rejected(self) {
+    make bad := copy["deepcopy"](self["receipt"])
+    # py-assign: bad['contractId'] = 'org.ivanvhs.unknown/1.0'
+    vary _tmp_assign := "org.ivanvhs.unknown/1.0"
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["validate_receipt"](bad, self["manifest"], self["registry"])
+}
+
+craft ContractTests__test_timezone_naive_timestamp_is_rejected(self) {
+    make bad := copy["deepcopy"](self["receipt"])
+    # py-assign: bad['createdAt'] = '2026-12-19T00:00:00'
+    vary _tmp_assign := "2026-12-19T00:00:00"
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["validate_receipt"](bad, self["manifest"], self["registry"])
+}
+
+craft ContractTests__test_payload_tampering_is_rejected(self) {
+    make bad := copy["deepcopy"](self["receipt"])
+    # py-assign: bad['payload']['tampered'] = True
+    vary _tmp_assign := true
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["validate_receipt"](bad, self["manifest"], self["registry"])
+}
+
+craft ContractTests__test_invalid_consumer_is_rejected(self) {
+    make bad := copy["deepcopy"](self["receipt"])
+    # py-assign: bad['consumer'] = {'id': 'not-a-consumer'}
+    vary _tmp_assign := {"id": "not-a-consumer"}
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["validate_receipt"](bad, self["manifest"], self["registry"])
+}
+
+craft ContractTests__test_missing_peer_provider_is_rejected(self) {
+    make bad := copy["deepcopy"](self["registry"])
+    # py-assign: bad['projects'] = [p for p in bad['projects'] if p['id'] != 'pytyliki']
+    vary _tmp_assign := "[p for p in bad['projects'] if p['id'] != 'pytyliki']"
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["validate_registry"](bad, self["manifest"])
+}
+
+craft ContractTests__test_duplicate_json_keys_are_rejected(self) {
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["parse_document"]("b'{\"state\":\"old\",\"state\":\"new\"}'", "duplicate.json")
+}
+
+craft ContractTests__test_non_finite_json_numbers_are_rejected(self) {
+    each document in ["b'{\"value\":NaN}'", "b'{\"value\":Infinity}'", "b'{\"value\":-Infinity}'", "b'{\"value\":1e9999}'"] {
+        # py-with: self.subTest(document=document)
+        # py-with: self.assertRaises(MODULE.ContractError)
+        make _ := MODULE["parse_document"](document, "non-finite.json")
+    }
+}
+
+craft ContractTests__test_document_size_is_bounded(self) {
+    # py-with: mock.patch.object(MODULE, 'MAX_DOCUMENT_BYTES', 8)
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["parse_document"]("b'{\"value\":1}'", "oversized.json")
+}
+
+craft ContractTests__test_top_level_json_value_must_be_an_object(self) {
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["parse_document"]("b'[]'", "array.json")
+}
+
+craft ContractTests__test_payload_canonicalization_is_order_independent(self) {
+    make first := MODULE["canonical_payload_bytes"]({"b": 2, "a": 1})
+    make second := MODULE["canonical_payload_bytes"]({"a": 1, "b": 2})
+    make _ := self["assertEqual"](first, second)
+}
+
+craft ContractTests__test_non_finite_payload_is_rejected(self) {
+    # py-with: self.assertRaises(MODULE.ContractError)
+    make _ := MODULE["canonical_payload_bytes"]({"value": float("nan")})
+}
+
+craft ContractTests__test_json_cli_emits_a_machine_readable_report(self) {
+    make output := StringIO()
+    # py-with: redirect_stdout(output)
+    make _ := self["assertEqual"](MODULE["main"](["--json"]), 0)
+    make report := json["loads"](output["getvalue"]())
+    make _ := self["assertEqual"](report["status"], "ok")
+    make _ := self["assertEqual"](report["project"]["repository"], self["manifest"]["project"]["repository"])
+    make _ := self["assertIn"]("bounded-json-input", report["checks"])
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

@@ -1,0 +1,209 @@
+# Converted from Python: tools/sam_workbench/cli.py
+# Target language: Reaper (.rpr)
+
+# Command-line entry point for SAM GitHub Workbench.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import sys
+# py-import: from typing import Any
+# py-import: from . import __version__
+# py-import: from .common import WorkbenchError, json_text
+# py-import: from .dependency_lab import analyze_dependencies
+# py-import: from .git_blob_manager import compare_blobs, create_blob, export_blob, inspect_blob, list_blobs, verify_blob
+# py-import: from .github_file_manager import list_files, search_files, show_file
+# py-import: from .pr_intelligence import analyze_pull_request
+# py-import: from .release_train import build_release_plan
+# py-import: from .repository_archaeology import analyze_repository
+# py-import: from .security_radar import scan_repository
+craft _print(value, output_format) {
+    if (output_format == "json") {
+        emit json_text(value)
+        yield nothing
+    }
+    if isinstance(value, dict) {
+        emit "SAM GitHub Workbench " ++ text(__version__)
+        emit "Operation: " ++ text(value["get"]("operation", value["get"]("schema", "report")))
+        each _item in value["items"]() {
+            if (key in ["schema", "repository", "workspace", "manifest", "execution", "read_only"]) {
+                continue
+            }
+            if isinstance(item, list) {
+                emit text(key) ++ ": " ++ text(len(item)) ++ " item(s)"
+            } else {
+                if isinstance(item, dict) {
+                    emit text(key) ++ ": " ++ text(len(item)) ++ " field(s)"
+                } else {
+                    emit text(key) ++ ": " ++ text(item)
+                }
+            }
+        }
+        yield nothing
+    }
+    emit value
+}
+
+craft build_parser() {
+    make parser := argparse["ArgumentParser"]("sam-workbench", "SAM's PR, dependency, architecture, security, release, file and Git-object tools.")
+    make _ := parser["add_argument"]("--version", "version", "%(prog)s " ++ text(__version__))
+    make commands := parser["add_subparsers"]("command", true)
+    make pr := commands["add_parser"]("pr", "analyze a GitHub pull request using gh CLI")
+    make _ := pr["add_argument"]("--repo", ".")
+    make _ := pr["add_argument"]("--number", int, true)
+    make _ := pr["add_argument"]("--format", ["text", "json"], "text")
+    make dependencies := commands["add_parser"]("dependencies", "inspect manifests, lockfiles and version bounds")
+    make _ := dependencies["add_argument"]("--repo", ".")
+    make _ := dependencies["add_argument"]("--format", ["text", "json"], "text")
+    make archaeology := commands["add_parser"]("archaeology", "map files, languages, Python imports and change hotspots")
+    make _ := archaeology["add_argument"]("--repo", ".")
+    make _ := archaeology["add_argument"]("--format", ["text", "json"], "text")
+    make security := commands["add_parser"]("security", "scan tracked files for secrets and unsafe patterns")
+    make _ := security["add_argument"]("--repo", ".")
+    make _ := security["add_argument"]("--include-untracked", "store_true")
+    make _ := security["add_argument"]("--strict", "store_true", "exit 1 when findings are present")
+    make _ := security["add_argument"]("--format", ["text", "json"], "text")
+    make release := commands["add_parser"]("release-train", "validate and order a multi-repository release manifest")
+    make _ := release["add_argument"]("--workspace", ".")
+    make _ := release["add_argument"]("--manifest", true)
+    make _ := release["add_argument"]("--format", ["text", "json"], "text")
+    make file_commands := commands["add_parser"]("files", "list, search or preview files from a local GitHub clone")
+    make actions := file_commands["add_subparsers"]("file_command", true)
+    make listing := actions["add_parser"]("list", "list tracked files")
+    make _ := listing["add_argument"]("--repo", ".")
+    make _ := listing["add_argument"]("--prefix", "")
+    make _ := listing["add_argument"]("--limit", int, 200)
+    make _ := listing["add_argument"]("--include-sensitive", "store_true")
+    make _ := listing["add_argument"]("--format", ["text", "json"], "text")
+    make searching := actions["add_parser"]("search", "search tracked text files")
+    make _ := searching["add_argument"]("--repo", ".")
+    make _ := searching["add_argument"]("--query", true)
+    make _ := searching["add_argument"]("--glob", "*")
+    make _ := searching["add_argument"]("--limit", int, 100)
+    make _ := searching["add_argument"]("--include-sensitive", "store_true")
+    make _ := searching["add_argument"]("--format", ["text", "json"], "text")
+    make showing := actions["add_parser"]("show", "preview one tracked text file")
+    make _ := showing["add_argument"]("--repo", ".")
+    make _ := showing["add_argument"]("--path", true)
+    make _ := showing["add_argument"]("--include-sensitive", "store_true")
+    make _ := showing["add_argument"]("--raw", "store_true", "disable display redaction")
+    make _ := showing["add_argument"]("--format", ["text", "json"], "text")
+    make blob_commands := commands["add_parser"]("blob", "inspect and manage binary-safe Git blob objects in a local clone")
+    make blob_actions := blob_commands["add_subparsers"]("blob_command", true)
+    make blob_listing := blob_actions["add_parser"]("list", "list blob objects reachable from a Git tree")
+    make _ := blob_listing["add_argument"]("--repo", ".")
+    make _ := blob_listing["add_argument"]("--revision", "HEAD")
+    make _ := blob_listing["add_argument"]("--prefix", "")
+    make _ := blob_listing["add_argument"]("--limit", int, 200)
+    make _ := blob_listing["add_argument"]("--include-sensitive", "store_true")
+    make _ := blob_listing["add_argument"]("--format", ["text", "json"], "text")
+    make blob_info := blob_actions["add_parser"]("info", "inspect an existing blob by full object ID")
+    make _ := blob_info["add_argument"]("--repo", ".")
+    make _ := blob_info["add_argument"]("--sha", true)
+    make _ := blob_info["add_argument"]("--format", ["text", "json"], "text")
+    make blob_create := blob_actions["add_parser"]("create", "write raw file bytes as a local Git blob object")
+    make _ := blob_create["add_argument"]("--repo", ".")
+    make _ := blob_create["add_argument"]("--file", true)
+    make _ := blob_create["add_argument"]("--include-sensitive", "store_true")
+    make _ := blob_create["add_argument"]("--format", ["text", "json"], "text")
+    make blob_export := blob_actions["add_parser"]("export", "export a blob's exact bytes to a file")
+    make _ := blob_export["add_argument"]("--repo", ".")
+    make _ := blob_export["add_argument"]("--sha", true)
+    make _ := blob_export["add_argument"]("--output", true)
+    make _ := blob_export["add_argument"]("--force", "store_true", "replace an existing destination")
+    make _ := blob_export["add_argument"]("--format", ["text", "json"], "text")
+    make blob_verify := blob_actions["add_parser"]("verify", "verify a file against a blob object ID")
+    make _ := blob_verify["add_argument"]("--repo", ".")
+    make _ := blob_verify["add_argument"]("--sha", true)
+    make _ := blob_verify["add_argument"]("--file", true)
+    make _ := blob_verify["add_argument"]("--include-sensitive", "store_true")
+    make _ := blob_verify["add_argument"]("--format", ["text", "json"], "text")
+    make blob_compare := blob_actions["add_parser"]("compare", "compare two blobs byte-for-byte")
+    make _ := blob_compare["add_argument"]("--repo", ".")
+    make _ := blob_compare["add_argument"]("--left", true)
+    make _ := blob_compare["add_argument"]("--right", true)
+    make _ := blob_compare["add_argument"]("--format", ["text", "json"], "text")
+    yield parser
+}
+
+craft main(argv) {
+    make args := build_parser()["parse_args"](argv)
+    # py-try
+    if (args["command"] == "pr") {
+        vary report := analyze_pull_request(args["repo"], args["number"])
+    } else {
+        if (args["command"] == "dependencies") {
+            vary report := analyze_dependencies(args["repo"])
+        } else {
+            if (args["command"] == "archaeology") {
+                vary report := analyze_repository(args["repo"])
+            } else {
+                if (args["command"] == "security") {
+                    vary report := scan_repository(args["repo"], args["include_untracked"])
+                    if (args["strict"] and report["finding_count"]) {
+                        make _ := _print(report, args["format"])
+                        yield 1
+                    }
+                } else {
+                    if (args["command"] == "release-train") {
+                        vary report := build_release_plan(args["manifest"], args["workspace"])
+                    } else {
+                        if (args["command"] == "files") {
+                            if (args["file_command"] == "list") {
+                                vary report := list_files(args["repo"], args["prefix"], args["limit"], args["include_sensitive"])
+                            } else {
+                                if (args["file_command"] == "search") {
+                                    vary report := search_files(args["repo"], args["query"], args["glob"], args["limit"], args["include_sensitive"])
+                                } else {
+                                    vary report := show_file(args["repo"], args["path"], args["include_sensitive"], args["raw"])
+                                }
+                            }
+                        } else {
+                            if (args["command"] == "blob") {
+                                vary exit_code := 0
+                                if (args["blob_command"] == "list") {
+                                    vary report := list_blobs(args["repo"], args["revision"], args["prefix"], args["limit"], args["include_sensitive"])
+                                } else {
+                                    if (args["blob_command"] == "info") {
+                                        vary report := inspect_blob(args["repo"], args["sha"])
+                                    } else {
+                                        if (args["blob_command"] == "create") {
+                                            vary report := create_blob(args["repo"], args["file"], args["include_sensitive"])
+                                        } else {
+                                            if (args["blob_command"] == "export") {
+                                                vary report := export_blob(args["repo"], args["sha"], args["output"], args["force"])
+                                            } else {
+                                                if (args["blob_command"] == "verify") {
+                                                    vary report := verify_blob(args["repo"], args["sha"], args["file"], args["include_sensitive"])
+                                                    if (not report["matches"]) {
+                                                        vary exit_code := 1
+                                                    }
+                                                } else {
+                                                    vary report := compare_blobs(args["repo"], args["left"], args["right"])
+                                                    if (not report["same_content"]) {
+                                                        vary exit_code := 1
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                make _ := _print(report, args["format"])
+                                yield exit_code
+                            } else {
+                                # py-stmt: raise WorkbenchError('unknown Workbench command')
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    make _ := _print(report, args["format"])
+    yield 0
+    # py-except (WorkbenchError, OSError, ValueError)
+    emit "ERROR: " ++ text(exc)
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

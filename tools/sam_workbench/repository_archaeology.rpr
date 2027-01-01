@@ -1,0 +1,133 @@
+# Converted from Python: tools/sam_workbench/repository_archaeology.py
+# Target language: Reaper (.rpr)
+
+# Repository structure, Python import graph and change-hotspot analysis.
+# py-import: from __future__ import annotations
+# py-import: import ast
+# py-import: from collections import Counter
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .common import WorkbenchError, git, repo_root, tracked_paths, should_skip_path, resolve_repo_file
+make LANGUAGES := {".py": "Python", ".pyi": "Python", ".ts": "TypeScript", ".tsx": "TypeScript", ".js": "JavaScript", ".mjs": "JavaScript", ".jsx": "JavaScript", ".go": "Go", ".rs": "Rust", ".c": "C", ".h": "C/C++", ".cpp": "C++", ".hpp": "C++", ".cs": "C#", ".java": "Java", ".kt": "Kotlin", ".swift": "Swift", ".php": "PHP", ".rb": "Ruby", ".sh": "Shell", ".bash": "Shell", ".lua": "Lua", ".sql": "SQL", ".rpr": "Reaper", ".md": "Markdown", ".json": "JSON", ".yml": "YAML", ".yaml": "YAML", ".toml": "TOML", ".xml": "XML"}
+craft _python_module(path) {
+    make item := Path(path)
+    if (item["suffix"] != ".py") {
+        yield nothing
+    }
+    make parts := list(item["with_suffix"]("")["parts"])
+    if (parts and (parts[(-1)] == "__init__")) {
+        make _ := parts["pop"]()
+    }
+    if ((not parts) or any("(not part.isidentifier() for part in parts)")) {
+        yield nothing
+    }
+    yield "."["join"](parts)
+}
+
+craft _python_edges(repo, paths) {
+    make modules := "{module: path for path in paths if (module := _python_module(path))}"
+    make edges := "{name: [] for name in modules}"
+    make parse_errors := []
+    each _item in modules["items"]() {
+        # py-try
+        make source := resolve_repo_file(repo, relative)["read_text"]("utf-8")
+        make tree := ast["parse"](source, relative)
+        # py-except (OSError, UnicodeDecodeError, SyntaxError, WorkbenchError)
+        make _ := parse_errors["append"]({"path": relative, "detail": str(exc)})
+        continue
+        make found := set()
+        each node in ast["walk"](tree) {
+            make candidates := []
+            if isinstance(node, ast["Import"]) {
+                make _ := candidates["extend"]("(alias.name for alias in node.names)")
+            } else {
+                if (isinstance(node, ast["ImportFrom"]) and node["module"]) {
+                    make _ := candidates["append"](node["module"])
+                }
+            }
+            each candidate in candidates {
+                make parts := candidate["split"](".")
+                while parts {
+                    make target := "."["join"](parts)
+                    if ((target in modules) and (target != module)) {
+                        make _ := found["add"](target)
+                        break
+                    }
+                    make _ := parts["pop"]()
+                }
+            }
+        }
+        # py-assign: edges[module] = sorted(found)
+        vary _tmp_assign := sorted(found)
+    }
+    yield [edges, parse_errors]
+}
+
+craft _find_cycles(edges, limit) {
+    make state := {}
+    make stack := []
+    make found := set()
+    craft visit(node) {
+        if (len(found) >= limit) {
+            yield nothing
+        }
+        # py-assign: state[node] = 1
+        vary _tmp_assign := 1
+        make _ := stack["append"](node)
+        each target in edges["get"](node, []) {
+            if (state["get"](target, 0) == 0) {
+                make _ := visit(target)
+            } else {
+                if (state["get"](target) == 1) {
+                    make start := stack["index"](target)
+                    make cycle := (stack[slice_range(start, nothing)] + [target])
+                    make body := cycle[slice_range(0, (-1))]
+                    make rotations := "[tuple(body[index:] + body[:index]) for index in range(len(body))]"
+                    make canonical := pick(rotations, min(rotations), tuple(body))
+                    make _ := found["add"](canonical)
+                }
+            }
+        }
+        make _ := stack["pop"]()
+        # py-assign: state[node] = 2
+        change _tmp_assign := 2
+    }
+
+    each node in sorted(edges) {
+        if (state["get"](node, 0) == 0) {
+            make _ := visit(node)
+        }
+    }
+    yield "[list(item) + [item[0]] for item in sorted(found)]"
+}
+
+craft analyze_repository(repo) {
+    make root := repo_root(repo)
+    make paths := "[item for item in tracked_paths(root) if not should_skip_path(item)]"
+    make language_counts := Counter()
+    make top_level := Counter()
+    make biggest := []
+    each relative in paths {
+        make item := Path(relative)
+        # py-aug: language_counts[LANGUAGES.get(item.suffix.lower(), 'Other')] += 1
+        # py-aug: top_level[item.parts[0] if len(item.parts) > 1 else '<root>'] += 1
+        # py-try
+        make absolute := resolve_repo_file(root, relative)
+        make size := absolute["stat"]()["st_size"]
+        # py-except (OSError, WorkbenchError)
+        continue
+        if size {
+            make _ := biggest["append"]({"path": relative, "bytes": size})
+        }
+    }
+    make _ := biggest["sort"]("lambda item: (-item['bytes'], item['path'])")
+    # py-assign: edges, parse_errors = _python_edges(root, paths)
+    vary _tmp_assign := _python_edges(root, paths)
+    make edges := _tmp_assign[0]
+    make parse_errors := _tmp_assign[1]
+    make cycles := _find_cycles(edges)
+    make changed := git(root, "log", "-n", "100", "--format=", "--name-only")
+    make touches := Counter("(line.strip() for line in changed.splitlines() if line.strip())")
+    make hotspots := "[{'path': path, 'recent_commits': count} for path, count in touches.most_common(20)]"
+    yield {"schema": "sam.workbench.repository-archaeology.v1", "repository": str(root), "tracked_file_count": len(paths), "language_counts": dict(sorted(language_counts["items"](), "lambda row: (-row[1], row[0])")), "top_level_domains": "[{'path': path, 'files': count} for path, count in sorted(top_level.items(), key=lambda row: (-row[1], row[0]))]", "largest_files": biggest[slice_range(0, 20)], "python_module_count": len(edges), "python_import_edges": sum("(len(value) for value in edges.values())"), "python_import_cycles": cycles, "python_parse_errors": parse_errors[slice_range(0, 50)], "recent_change_hotspots": hotspots, "analysis_boundary": "heuristic source inventory; not a proof of dead code or semantic dependency completeness"}
+}

@@ -1,0 +1,60 @@
+# Converted from Python: polyglot/loom/tests/test_runner.py
+# Target language: Reaper (.rpr)
+
+# py-import: import asyncio
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import time
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str(ROOT))
+# py-import: from runner import Cell, LoomError, parse_source, run_cells
+# class LoomParserTests(unittest.TestCase)
+craft LoomParserTests__test_parses_mixed_cells_and_dependencies(self) {
+    make source := "%%loom 1\n%%cell id=core language=python mode=run\nprint(\"core\")\n%%end\n%%cell id=ui language=typescript needs=core mode=build\nconst ready: boolean = true;\n%%end\n"
+    make cells := parse_source(source)
+    make _ := self["assertEqual"]("[cell.language for cell in cells]", ["python", "typescript"])
+    make _ := self["assertEqual"](cells[1]["needs"], ["core"])
+}
+
+craft LoomParserTests__test_rejects_missing_dependency(self) {
+    make source := "%%loom 1\n%%cell id=app language=python needs=missing\nprint(\"x\")\n%%end\n"
+    # py-with: self.assertRaisesRegex(LoomError, 'unknown dependencies')
+    make _ := parse_source(source)
+}
+
+craft LoomParserTests__test_rejects_cycle(self) {
+    make source := "%%loom 1\n%%cell id=a language=python needs=b\nprint(\"a\")\n%%end\n%%cell id=b language=javascript needs=a\nconsole.log(\"b\")\n%%end\n"
+    # py-with: self.assertRaisesRegex(LoomError, 'cycle')
+    make _ := parse_source(source)
+}
+
+craft LoomParserTests__test_rejects_unknown_language(self) {
+    make source := "%%loom 1\n%%cell id=app language=madeup\nprint(\"x\")\n%%end\n"
+    # py-with: self.assertRaisesRegex(LoomError, 'unsupported language')
+    make _ := parse_source(source)
+}
+
+craft LoomParserTests__test_rejects_unterminated_cell(self) {
+    make source := "%%loom 1\n%%cell id=app language=python\nprint(\"x\")\n"
+    # py-with: self.assertRaisesRegex(LoomError, 'missing %%end')
+    make _ := parse_source(source)
+}
+
+craft LoomParserTests__test_independent_python_cells_run_in_parallel(self) {
+    make cells := [Cell("left", "python", "run", [], "import time; time.sleep(0.4); print('LEFT')\n"), Cell("right", "python", "run", [], "import time; time.sleep(0.4); print('RIGHT')\n")]
+    # py-with: tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+    vary started := time["monotonic"]()
+    make _ := asyncio["run"](run_cells(cells, Path(serial_dir), 1))
+    make serial_elapsed := (time["monotonic"]() - started)
+    change started := time["monotonic"]()
+    make results := asyncio["run"](run_cells(cells, Path(parallel_dir), 2))
+    make parallel_elapsed := (time["monotonic"]() - started)
+    make _ := self["assertEqual"]("[result['status'] for result in results]", ["passed", "passed"])
+    make _ := self["assertLess"](parallel_elapsed, (serial_elapsed * 0.75), "parallel mode did not improve elapsed time: serial=" ++ text(serial_elapsed) ++ "s, parallel=" ++ text(parallel_elapsed) ++ "s")
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

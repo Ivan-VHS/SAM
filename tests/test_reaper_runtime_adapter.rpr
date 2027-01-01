@@ -1,0 +1,37 @@
+# Converted from Python: tests/test_reaper_runtime_adapter.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: from sam.reaper import PIN, REPOSITORY, RUNTIME_DIR, _safe_runtime_directory, uninstall
+# class ReaperRuntimeAdapterTests(unittest.TestCase)
+craft ReaperRuntimeAdapterTests__test_runtime_is_pinned_and_isolated(self) {
+    make _ := self["assertEqual"](REPOSITORY, "Ivan-VHS/Reaper")
+    make _ := self["assertEqual"](len(PIN), 40)
+    make _ := self["assertTrue"](all("(character in '0123456789abcdef' for character in PIN)"))
+    # py-with: tempfile.TemporaryDirectory()
+    make target := _safe_runtime_directory(Path(temp))
+    make _ := self["assertEqual"](target["relative_to"](Path(temp)), RUNTIME_DIR)
+}
+
+craft ReaperRuntimeAdapterTests__test_uninstall_requires_exact_confirmation(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make _ := self["assertEqual"](uninstall(root, nothing), 2)
+    make _ := self["assertFalse"]((root / RUNTIME_DIR)["exists"]())
+    make _ := self["assertEqual"](uninstall(root, "REMOVE-REAPER"), 0)
+}
+
+craft ReaperRuntimeAdapterTests__test_runtime_parent_symlink_is_rejected(self) {
+    # py-with: tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make _ := (root / ".sam-runtime")["symlink_to"](Path(outside), true)
+    # py-with: self.assertRaises(ValueError)
+    make _ := _safe_runtime_directory(root)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

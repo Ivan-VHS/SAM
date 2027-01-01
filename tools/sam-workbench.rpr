@@ -1,0 +1,8 @@
+# Converted from Python: tools/sam-workbench.py
+# Target language: Reaper (.rpr)
+
+# SAM GitHub Workbench command-line entry point.
+# py-import: from sam_workbench.cli import main
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

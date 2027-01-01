@@ -1,0 +1,296 @@
+# Converted from Python: neuro/kontexa/cognition.py
+# Target language: Reaper (.rpr)
+
+# Deterministic lexical, rhythmic and editorial signals for Kontexa.
+#
+# Signals describe textual evidence; they do not establish authorial intent.
+# Interpretations and branch selection require explicit editorial approval.
+# py-import: from __future__ import annotations
+# py-import: from collections import Counter, defaultdict
+# py-import: import hashlib
+# py-import: import json
+# py-import: import re
+# py-import: from typing import Any
+make _WORD := re["compile"]("[^\\W_][\\w’'-]*", re["UNICODE"])
+make _HEADING := re["compile"]("(?m)^ {0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$")
+make _VOWELS := re["compile"]("[aeiouyаеёиоуыэюяіїєӕøåäöü]+", re["I"])
+make _STOP := set("a an the and or but if than so as at by for from in into of on to up with is are was were be been this that these those it its they them we you he she и а но если то как при для от до из в на над под по за к с у о не ни что чтобы это этот эта эти он она оно они его её мы вы я а чи або якщо як при для від до із на під по за з у про це цей ця ці він вона вони його її ми ви я"["split"]())
+make _MAX_DECISIONS := 100
+craft _mask(text) {
+    # Mask non-prose syntax while preserving exact newline positions.
+    craft blank(value) {
+        yield ""["join"]("(char if char in '\\r\\n' else ' ' for char in value)")
+    }
+
+    make lines := text["splitlines"](true)
+    make output := []
+    vary in_fence := false
+    vary fence_char := ""
+    vary fence_size := 0
+    each line in lines {
+        if (not in_fence) {
+            make opening := re["match"]("^ {0,3}(\\x60{3,}|~{3,})", line)
+            if opening {
+                make marker := opening["group"](1)
+                change in_fence := true
+                change fence_char := marker[0]
+                change fence_size := len(marker)
+                make _ := output["append"](blank(line))
+                continue
+            }
+        } else {
+            make closing := re["match"]("^ {0,3}(\\x60+|~+)[ \\t]*(?:\\r?\\n)?$", line)
+            make _ := output["append"](blank(line))
+            if (closing and (closing["group"](1)[0] == fence_char) and (len(closing["group"](1)) >= fence_size)) {
+                change in_fence := false
+                change fence_char := ""
+                change fence_size := 0
+            }
+            continue
+        }
+        make _ := output["append"](line)
+    }
+    change text := ""["join"](output)
+    craft replace(pattern) {
+        # py-stmt: nonlocal text
+        make text := re["sub"](pattern, "lambda match: blank(match.group(0))", text)
+    }
+
+    each pattern in ["(?s)<!--.*?(?:-->|$)", "(?m)^(?: {4}|\\t).*$", "\\x60+[^\\x60\\n]*\\x60+", "https?://[^\\s)>]+|mailto:[^\\s)>]+", "<[^>]+>", "\\]\\([^)]*\\)", "(?m)^ {0,3}#{1,6}[ \\t]*", "(?m)^\\s*(?:[-+*]|\\d+[.)])\\s+", "[*_~]{1,3}"] {
+        make _ := replace(pattern)
+    }
+    yield text
+}
+
+craft _sections(text) {
+    make matches := list(_HEADING["finditer"](text))
+    vary result := []
+    if matches {
+        if (matches[0]["start"]() and text[slice_range(0, matches[0]["start"]())]["strip"]()) {
+            make _ := result["append"]({"id": "section:opening", "label": "Opening", "start": 0, "end": matches[0]["start"](), "text": text[slice_range(0, matches[0]["start"]())]})
+        }
+        each _item in enumerate(matches) {
+            vary end := pick(((i + 1) < len(matches)), matches[(i + 1)]["start"](), len(text))
+            make _ := result["append"]({"id": "section:" ++ text((i + 1)), "label": match_py["group"](2)["strip"](), "start": match_py["start"](), "end": end, "text": text[slice_range(match_py["start"](), end)]})
+        }
+    } else {
+        make parts := re["split"]("\\n[ \\t]*\\n+", text)
+        vary cursor := 0
+        each _item in enumerate(parts) {
+            if (not part) {
+                continue
+            }
+            vary start := text["find"](part, cursor)
+            if (start < 0) {
+                change start := cursor
+            }
+            vary end := (start + len(part))
+            make _ := result["append"]({"id": "section:" ++ text((i + 1)), "label": "Block " ++ text((i + 1)), "start": start, "end": end, "text": part})
+            vary cursor := end
+        }
+        if ((len(result) < 2) and (len(text) > 1)) {
+            make cut := text["find"](" ", (len(text) // 2))
+            if (cut > 0) {
+                change result := [{"id": "section:1", "label": "Opening half", "start": 0, "end": cut, "text": text[slice_range(0, cut)]}, {"id": "section:2", "label": "Closing half", "start": cut, "end": len(text), "text": text[slice_range(cut, nothing)]}]
+            }
+        }
+    }
+    if (len(result) > 160) {
+        change result := (result[slice_range(0, 159)] + [{"id": "section:tail", "label": "Remaining sections", "start": result[159]["start"], "end": len(text), "text": text[slice_range(result[159]["start"], nothing)]}])
+    }
+    yield result
+}
+
+craft _timeline(sections) {
+    make found := defaultdict(list)
+    make counts := defaultdict(Counter)
+    each section in sections {
+        make visible := _mask(section["text"])
+        make words := "[(m.group(0).casefold(), m.start(), m.end()) for m in _WORD.finditer(visible)]"
+        each size in [3, 2] {
+            each i in range(max(0, ((len(words) - size) + 1))) {
+                make row := words[slice_range(i, (i + size))]
+                if any("(w in _STOP for w, _, _ in row)") {
+                    continue
+                }
+                make phrase := " "["join"]("(word for word, _, _ in row)")
+                if (len(phrase) < 5) {
+                    continue
+                }
+                # py-aug: counts[phrase][section['id']] += 1
+                # py-assign: a, b = (row[0][1], row[-1][2])
+                vary _tmp_assign := [row[0][1], row[(-1)][2]]
+                make a := _tmp_assign[0]
+                make b := _tmp_assign[1]
+                make _ := found[phrase]["append"]({"section_id": section["id"], "section": section["label"], "position": (section["start"] + a), "excerpt": visible[slice_range(max(0, (a - 48)), min(len(visible), (b + 64)))]["strip"]()[slice_range(0, 150)]})
+            }
+        }
+    }
+    vary motifs := []
+    make order := "{s['id']: s['start'] for s in sections}"
+    each _item in found["items"]() {
+        make by := counts[phrase]
+        if ((len(by) < 2) or (len(events) < 2)) {
+            continue
+        }
+        make seq := "[n for sid, n in sorted(by.items(), key=lambda x: order.get(x[0], 0))]"
+        make mid := max(1, (len(seq) // 2))
+        make early := sum(seq[slice_range(0, mid)])
+        make late := sum(seq[slice_range(mid, nothing)])
+        make trajectory := pick(((len(by) >= 3) and (late > (early * 1.35))), "intensifying", pick(((len(by) >= 3) and (early > (late * 1.35))), "fading", pick((len(by) >= 3), "recurring", "reappearing")))
+        make _ := motifs["append"]({"id": ("motif:" + hashlib["sha256"](phrase["encode"]())["hexdigest"]()[slice_range(0, 12)]), "motif": phrase, "occurrences": len(events), "section_count": len(by), "section_ids": "[s['id'] for s in sections if s['id'] in by]", "trajectory": trajectory, "events": sorted(events, "lambda e: e['position']")[slice_range(0, 10)], "confidence": "structural_signal_not_semantic_proof", "interpretation": "lexical recurrence only; symbolic meaning requires editorial confirmation"})
+    }
+    make _ := motifs["sort"]("lambda x: (-x['section_count'], -x['occurrences'], x['motif'])")
+    change motifs := motifs[slice_range(0, 20)]
+    make trail := []
+    each motif in motifs {
+        each _item in zip(motif["events"], motif["events"][slice_range(1, nothing)]) {
+            make _ := trail["append"]({"from": left["section_id"], "to": right["section_id"], "motif_id": motif["id"], "relation": "reappears_as"})
+        }
+    }
+    yield {"motifs": motifs, "vector_trail": trail[slice_range(0, 80)], "section_count": len(sections)}
+}
+
+craft _prosody(text) {
+    make visible := _mask(text)
+    make words := "[m.group(0) for m in _WORD.finditer(visible)]"
+    make lines := "[line.strip() for line in visible.splitlines() if line.strip()]"
+    make sentences := "[part.strip() for part in re.split('(?<=[.!?。！？…])\\\\s+', visible) if part.strip()]"
+    make sizes := "[len(_WORD.findall(part)) for part in sentences]"
+    make mean := pick(sizes, (sum(sizes) / len(sizes)), 0.0)
+    make variance := pick(sizes, (sum("((x - mean) ** 2 for x in sizes)") / len(sizes)), 0.0)
+    make syllables := "lambda word: max(1, len(_VOWELS.findall(word))) if word else 0"
+    make initials := Counter("(w[0].casefold() for w in words if w)")
+    make alliteration := "[{'sound': k, 'count': v} for k, v in initials.most_common(6) if v >= 3]"
+    make abstract_suffixes := ["tion", "ment", "ness", "ity", "изм", "ость", "ение", "ание", "ство", "ція", "ість", "ення"]
+    make abstract := sum("(w.casefold().endswith(abstract_suffixes) for w in words)")
+    make line_metrics := []
+    each _item in enumerate(lines[slice_range(0, 120)]) {
+        make lw := _WORD["findall"](line)
+        make _ := line_metrics["append"]({"line": (i + 1), "characters": len(line), "words": len(lw), "syllables_estimate": sum("(syllables(w) for w in lw)")})
+    }
+    yield {"method": "heuristic vowel groups and punctuation; stress/phoneme realization is language-dependent", "word_count": len(words), "line_count": len(lines), "sentence_count": len(sentences), "syllables_estimate": sum("(syllables(w) for w in words)"), "average_syllables_per_word": pick(words, round((sum("(syllables(w) for w in words)") / len(words)), 2), 0), "mean_words_per_sentence": round(mean, 2), "sentence_length_variation": round((variance ** 0.5), 2), "pause_marks_per_100_words": pick(words, round(((len(re["findall"]("[,;:—–.!?…]", visible)) * 100) / len(words)), 2), 0), "abstract_lexicon_ratio": pick(words, round((abstract / len(words)), 3), 0), "alliteration_candidates": alliteration, "line_metrics": line_metrics, "confidence": "approximate_reading_rhythm_not_phonetic_scansion"}
+}
+
+craft analyze_score_layer(text) {
+    # Return segment-local rhythm signals, excluding protected structural sentinels.
+    if ((not isinstance(text, str)) or (len(text) > 60000) or (" " in text)) {
+        # py-stmt: raise ValueError('Score analysis expects valid text of at most 60,000 characters.')
+    }
+    make _ := text["encode"]("utf-8", "strict")
+    make visible := re["sub"]("⟦KX\\d{6}⟧", " ", text)
+    yield _prosody(visible)
+}
+
+craft _tensions(text) {
+    make patterns := [["[«“\\\"]([^»”\\\"\\n]{2,72})[»”\\\"]", "quoted_concept", "Quoted expression may carry a marked authorial stance."], ["\\b(?:but|yet|however|although|но|однако|хотя|проте|однак)\\b", "contrast", "Contrast can relocate emphasis across adjacent clauses."], ["\\b(?:like|as if|as though|словно|будто|наче|ніби)\\b", "figurative_signal", "Possible comparison or metaphor; preserve the image before normalizing idiom."], ["\\b(?:bank|right|left|light|charge|scale|mean|draft|case|ключ|лук)\\b", "polysemy", "Multiple common senses need context-based disambiguation."]]
+    make result := []
+    each _item in patterns {
+        each match_py in re["finditer"](pattern, text, re["I"]) {
+            make a := max(0, (text["rfind"]("\n", 0, match_py["start"]()) + 1))
+            vary b := text["find"]("\n", match_py["end"]())
+            change b := pick((b < 0), len(text), b)
+            make _ := result["append"]({"id": "gap:" ++ text(kind) ++ ":" ++ text(match_py["start"]()), "kind": kind, "anchor": pick((kind == "quoted_concept"), match_py["group"](1), match_py["group"](0)), "position": match_py["start"](), "excerpt": text[slice_range(a, b)]["strip"]()[slice_range(0, 220)], "note": note, "status": "unresolved_editorial_choice"})
+            if (len(result) >= 40) {
+                yield sorted(result, "lambda x: x['position']")
+            }
+        }
+    }
+    yield sorted(result, "lambda x: x['position']")
+}
+
+craft analyze_cognition(text) {
+    if ((not isinstance(text, str)) or (len(text) > 60000) or (" " in text)) {
+        # py-stmt: raise ValueError('Cognitive analysis expects a valid document of at most 60,000 characters.')
+    }
+    make _ := text["encode"]("utf-8", "strict")
+    make sections := _sections(text)
+    make outline := "[{k: s[k] for k in ('id', 'label', 'start', 'end')} for s in sections]"
+    make anchor := json["dumps"](outline, false, true, [",", ":"])
+    make sync := hashlib["sha256"](((anchor + " ") + text)["encode"]("utf-8"))["hexdigest"]()
+    make timeline := _timeline(sections)
+    make score := _prosody(text)
+    make tensions := _tensions(text)
+    yield {"schema": "kontexa.cognition.v1", "sync_anchor": sync, "sections": outline, "meaning_timeline": timeline, "score_layer": score, "tension_map": tensions, "pulse": {"characters": len(text), "sections": len(sections), "motifs": len(timeline["motifs"]), "tension_points": len(tensions), "mean_words_per_sentence": score["mean_words_per_sentence"], "rhythm_variation": score["sentence_length_variation"]}, "provenance": "Structural and acoustic metrics are deterministic heuristics; motif meaning and authorial intent are not inferred as facts."}
+}
+
+craft normalize_editorial_decisions(decisions) {
+    if (decisions == nothing) {
+        yield []
+    }
+    if ((not isinstance(decisions, list)) or (len(decisions) > _MAX_DECISIONS)) {
+        # py-stmt: raise ValueError(f'Editorial decisions must be a list of at most {_MAX_DECISIONS} items.')
+    }
+    make scopes := ["voice", "motif", "rhythm", "compensation", "gap", "register"]
+    make result := []
+    make seen := set()
+    each _item in enumerate(decisions) {
+        if ((not isinstance(item, dict)) or (not (item["get"]("scope", "voice") in scopes))) {
+            # py-stmt: raise ValueError(f'Editorial decision {index + 1} has an invalid scope or shape.')
+        }
+        make row := {"scope": item["get"]("scope", "voice")}
+        each key in ["source_anchor", "target_anchor", "rule"] {
+            make value := item["get"](key, "")
+            if ((not isinstance(value, str)) or (len(value) > 2000) or any("(ord(c) < 32 and c not in '\\n\\t' for c in value)")) {
+                # py-stmt: raise ValueError(f"Editorial decision {index + 1} field '{key}' is invalid or too long.")
+            }
+            # py-assign: row[key] = value.strip()
+            vary _tmp_assign := value["strip"]()
+        }
+        if (not row["rule"]) {
+            # py-stmt: raise ValueError(f'Editorial decision {index + 1} requires a rule.')
+        }
+        if (item["get"]("approved") != true) {
+            # py-stmt: raise ValueError('Only explicitly approved decisions may enter the resonance contract.')
+        }
+        # py-assign: row['approved'] = True
+        vary _tmp_assign := true
+        make identity := tuple("(row[k].casefold() for k in ('scope', 'source_anchor', 'target_anchor', 'rule'))")
+        if (not (identity in seen)) {
+            make _ := seen["add"](identity)
+            make _ := result["append"](row)
+        }
+    }
+    yield result
+}
+
+craft parse_counterfactual_branches(raw) {
+    if ((not isinstance(raw, str)) or (len(raw) > 32000)) {
+        # py-stmt: raise ValueError('Branch response exceeds its size limit.')
+    }
+    make cleaned := re["sub"]("^```(?:json)?\\s*|\\s*```$", "", raw["strip"](), re["I"])
+    # py-try
+    make payload := json["loads"](cleaned)
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError('Provider did not return valid branch JSON.') from error
+    make entries := pick(isinstance(payload, dict), payload["get"]("branches"), nothing)
+    make order := ["literal", "idiomatic", "subtext", "terminological"]
+    if ((not isinstance(entries, list)) or (len(entries) != 4)) {
+        # py-stmt: raise ValueError('Exactly four counterfactual branches are required.')
+    }
+    make result := {}
+    each item in entries {
+        if ((not isinstance(item, dict)) or (not (item["get"]("strategy") in order))) {
+            # py-stmt: raise ValueError('Branch strategy is invalid.')
+        }
+        make strategy := item["strategy"]
+        if (strategy in result) {
+            # py-stmt: raise ValueError('Branch strategies must be unique.')
+        }
+        make row := {"strategy": strategy}
+        each key in ["text", "meaning_gain", "meaning_loss", "adjacent_effect"] {
+            make value := item["get"](key, "")
+            if ((not isinstance(value, str)) or (not value["strip"]()) or (len(value) > 1200)) {
+                # py-stmt: raise ValueError('Branch field is invalid.')
+            }
+            # py-assign: row[key] = value.strip()
+            vary _tmp_assign := value["strip"]()
+        }
+        # py-assign: result[strategy] = row
+        vary _tmp_assign := row
+    }
+    if (set(result) != set(order)) {
+        # py-stmt: raise ValueError('All four branch strategies are required.')
+    }
+    yield "[result[name] for name in order]"
+}

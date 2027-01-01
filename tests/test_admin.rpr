@@ -1,0 +1,83 @@
+# Converted from Python: tests/test_admin.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: from sam.admin import AdminError, CLEANUP_CONFIRMATION, cleanup_generated, list_resources, retire_resource, validate_registry
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+# class AdminTests(unittest.TestCase)
+craft AdminTests__test_managed_registry_validates(self) {
+    make report := validate_registry(ROOT)
+    make _ := self["assertTrue"](report["valid"], report["errors"])
+    make _ := self["assertEqual"](report["checks"], 3)
+    make _ := self["assertEqual"](report["cli_tools"], 4)
+}
+
+craft AdminTests__test_external_check_cannot_be_retired(self) {
+    # py-with: self.assertRaises(AdminError)
+    make _ := retire_resource(ROOT, "checks", "sam-reaper-adoption", "retire external check")
+}
+
+craft AdminTests__test_retirement_is_dry_run_until_exact_confirmation(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make _ := (root / "contracts")["mkdir"]()
+    make _ := (root / "workflow.yml")["write_text"]("name: test\n", "utf-8")
+    make _ := (root / "cli.py")["write_text"]("print('ok')\n", "utf-8")
+    make registry := {"schema": "sam.managed-operations.v1", "version": 1, "checks": [{"id": "obsolete-check", "workflow": "workflow.yml", "state": "active"}], "cli_tools": [{"id": "obsolete-cli", "entry": "cli.py", "state": "active"}], "audit_log": []}
+    make _ := ((root / "contracts") / "managed_ops.v1.json")["write_text"](json["dumps"](registry), "utf-8")
+    make preview := retire_resource(root, "checks", "obsolete-check", "retiring old check")
+    make _ := self["assertFalse"](preview["changed"])
+    make _ := self["assertEqual"](list_resources(root, "checks")[0]["state"], "active")
+    # py-with: self.assertRaises(AdminError)
+    make _ := retire_resource(root, "checks", "obsolete-check", "retiring old check", true, "wrong")
+    make result := retire_resource(root, "checks", "obsolete-check", "retiring old check", true, "obsolete-check")
+    make _ := self["assertTrue"](result["changed"])
+    make updated := json["loads"](((root / "contracts") / "managed_ops.v1.json")["read_text"]("utf-8"))
+    make _ := self["assertEqual"](updated["checks"][0]["state"], "retired")
+    make _ := self["assertEqual"](len(updated["audit_log"]), 1)
+}
+
+craft AdminTests__test_cleanup_dry_run_and_apply_are_allow_listed(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make cache := (root / ".sam-cache")
+    make _ := cache["mkdir"]()
+    make cached := (cache / "artifact.bin")
+    make _ := cached["write_bytes"]("b'cache'")
+    make protected := ((root / ".github") / "workflows")
+    make _ := protected["mkdir"](true)
+    make workflow := (protected / "do-not-delete.yml")
+    make _ := workflow["write_text"]("name: protected\n", "utf-8")
+    make preview := cleanup_generated(root)
+    make _ := self["assertFalse"](preview["applied"])
+    make _ := self["assertTrue"](cached["exists"]())
+    # py-with: self.assertRaises(AdminError)
+    make _ := cleanup_generated(root, true, "no")
+    make applied := cleanup_generated(root, true, CLEANUP_CONFIRMATION)
+    make _ := self["assertTrue"](applied["applied"])
+    make _ := self["assertEqual"](applied["removed_count"], 1)
+    make _ := self["assertFalse"](cached["exists"]())
+    make _ := self["assertTrue"](workflow["exists"]())
+}
+
+craft AdminTests__test_cleanup_does_not_follow_symlinks(self) {
+    # py-with: tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make outside_file := (Path(outside) / "keep.txt")
+    make _ := outside_file["write_text"]("keep", "utf-8")
+    make cache := (root / ".sam-cache")
+    make _ := cache["mkdir"]()
+    make _ := (cache / "external-link")["symlink_to"](outside_file)
+    make result := cleanup_generated(root)
+    make _ := self["assertEqual"](result["candidate_count"], 0)
+    make _ := self["assertTrue"](outside_file["exists"]())
+    make _ := self["assertTrue"](result["skipped"])
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

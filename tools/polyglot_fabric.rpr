@@ -1,0 +1,338 @@
+# Converted from Python: tools/polyglot_fabric.py
+# Target language: Reaper (.rpr)
+
+# Polyglot Fabric: bounded parallel execution of repository-native toolchains.
+#
+# The fabric coordinates native tools; it is not a universal interpreter or compiler.
+# Commands are explicit argv arrays and are always launched with shell=False.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import concurrent.futures
+# py-import: import json
+# py-import: import os
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import time
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make SCHEMA := "vhs.polyglot-fabric.v1"
+make MAX_LANES := 128
+make MAX_OUTPUT := 6000
+# class FabricError(ValueError)
+# Invalid manifest or unsafe workspace path.
+craft inside(path, root) {
+    # py-try
+    make _ := path["resolve"]()["relative_to"](root["resolve"]())
+    yield true
+    # py-except ValueError
+    yield false
+}
+
+craft executable_exists(name, root) {
+    if (not name) {
+        yield false
+    }
+    if os["path"]["isabs"](name) {
+        yield Path(name)["is_file"]()
+    }
+    if ((os["path"]["sep"] in name) or (os["path"]["altsep"] and (os["path"]["altsep"] in name))) {
+        yield (root / name)["is_file"]()
+    }
+    yield (shutil["which"](name) != nothing)
+}
+
+craft validate_manifest(manifest, expected_id) {
+    if ((not isinstance(manifest, dict)) or (manifest["get"]("schema") != SCHEMA)) {
+        # py-stmt: raise FabricError(f'manifest schema must be {SCHEMA}')
+    }
+    make repo_id := manifest["get"]("id")
+    if ((not isinstance(repo_id, str)) or (not repo_id["strip"]())) {
+        # py-stmt: raise FabricError('manifest id must be a non-empty string')
+    }
+    if (expected_id and (repo_id["casefold"]() != expected_id["casefold"]())) {
+        # py-stmt: raise FabricError(f'manifest id mismatch: expected {expected_id}, got {repo_id}')
+    }
+    make lanes := manifest["get"]("lanes")
+    if ((not isinstance(lanes, list)) or (not lanes) or (len(lanes) > MAX_LANES)) {
+        # py-stmt: raise FabricError(f'lanes must contain between 1 and {MAX_LANES} entries')
+    }
+    make known := set()
+    each lane in lanes {
+        if (not isinstance(lane, dict)) {
+            # py-stmt: raise FabricError('each lane must be an object')
+        }
+        make lane_id := lane["get"]("id")
+        make argv := lane["get"]("argv")
+        if ((not isinstance(lane_id, str)) or (not lane_id["strip"]()) or (lane_id in known)) {
+            # py-stmt: raise FabricError('lane ids must be unique, non-empty strings')
+        }
+        make _ := known["add"](lane_id)
+        if ((not isinstance(argv, list)) or (not argv) or (not all("(isinstance(part, str) and part for part in argv)"))) {
+            # py-stmt: raise FabricError(f'{lane_id}: argv must be a non-empty string array')
+        }
+        make cwd := lane["get"]("cwd", ".")
+        if ((not isinstance(cwd, str)) or Path(cwd)["is_absolute"]()) {
+            # py-stmt: raise FabricError(f'{lane_id}: cwd must be a relative path')
+        }
+        make dependencies := lane["get"]("depends_on", [])
+        if ((not isinstance(dependencies, list)) or (not all("(isinstance(item, str) for item in dependencies)"))) {
+            # py-stmt: raise FabricError(f'{lane_id}: depends_on must be a string array')
+        }
+        if (lane_id in dependencies) {
+            # py-stmt: raise FabricError(f'{lane_id}: self-dependency is invalid')
+        }
+        make requires := lane["get"]("requires", [])
+        if ((not isinstance(requires, list)) or (not all("(isinstance(item, str) and item for item in requires)"))) {
+            # py-stmt: raise FabricError(f'{lane_id}: requires must be a string array')
+        }
+        make timeout := lane["get"]("timeout_seconds", 600)
+        if ((not isinstance(timeout, int)) or isinstance(timeout, bool) or (timeout <= 0)) {
+            # py-stmt: raise FabricError(f'{lane_id}: timeout_seconds must be a positive integer')
+        }
+        if (not isinstance(lane["get"]("optional", true), bool)) {
+            # py-stmt: raise FabricError(f'{lane_id}: optional must be boolean')
+        }
+        make environment := lane["get"]("env", {})
+        if ((not isinstance(environment, dict)) or (not all("(isinstance(key, str) and isinstance(value, str) for key, value in environment.items())"))) {
+            # py-stmt: raise FabricError(f'{lane_id}: env must be a string-to-string object')
+        }
+        make build_key := lane["get"]("build_key", lane_id)
+        if ((not isinstance(build_key, str)) or (not build_key) or any("(ch in build_key for ch in '/\\\\')")) {
+            # py-stmt: raise FabricError(f'{lane_id}: build_key must be a simple name')
+        }
+    }
+    each lane in lanes {
+        make unknown := (set(lane["get"]("depends_on", [])) - known)
+        if unknown {
+            # py-stmt: raise FabricError(f"{lane['id']}: unknown dependencies: {', '.join(sorted(unknown))}")
+        }
+    }
+    make indegree := "{lane['id']: len(lane.get('depends_on', [])) for lane in lanes}"
+    make children := "{lane['id']: [] for lane in lanes}"
+    each lane in lanes {
+        each dependency in lane["get"]("depends_on", []) {
+            make _ := children[dependency]["append"](lane["id"])
+        }
+    }
+    make ready := "[lane_id for lane_id, count in indegree.items() if count == 0]"
+    vary visited := 0
+    while ready {
+        make current := ready["pop"]()
+        change visited := (visited + 1)
+        each child in children[current] {
+            # py-aug: indegree[child] -= 1
+            if (indegree[child] == 0) {
+                make _ := ready["append"](child)
+            }
+        }
+    }
+    if (visited != len(lanes)) {
+        # py-stmt: raise FabricError('lane dependency graph contains a cycle')
+    }
+    yield manifest
+}
+
+craft load_manifest(path) {
+    # py-try
+    if (path["stat"]()["st_size"] > 1000000) {
+        # py-stmt: raise FabricError('manifest exceeds 1 MB')
+    }
+    make data := json["loads"](path["read_text"]("utf-8"))
+    # py-except OSError
+    # py-stmt: raise FabricError(f'cannot read manifest {path}: {error}') from error
+    # py-except json.JSONDecodeError
+    # py-stmt: raise FabricError(f'invalid JSON manifest: {error}') from error
+    yield validate_manifest(data)
+}
+
+craft expand_argv(argv, root, python, build_dir) {
+    make values := {"root": str(root), "python": python, "build_dir": str(build_dir)}
+    make result := []
+    each value in argv {
+        # py-try
+        make _ := result["append"](value["format_map"](values))
+        # py-except KeyError
+        # py-stmt: raise FabricError(f'unknown command placeholder: {error.args[0]}') from error
+    }
+    yield result
+}
+
+craft output_tail(stdout, stderr) {
+    make combined := ""["join"]([(stdout or ""), pick((stdout and stderr), "\n", ""), (stderr or "")])
+    if (len(combined) <= MAX_OUTPUT) {
+        yield combined
+    }
+    yield ("…[truncated]…\n" + combined[slice_range((-MAX_OUTPUT), nothing)])
+}
+
+craft run_lane(lane, root, python, timeout_cap, dry_run) {
+    make lane_id := lane["id"]
+    make build_dir := (((root / "build") / "polyglot-fabric") / lane["get"]("build_key", lane_id))
+    if (not inside(build_dir, root)) {
+        # py-stmt: raise FabricError(f'{lane_id}: build directory escapes repository root')
+    }
+    make argv := expand_argv(lane["argv"], root, python, build_dir)
+    make cwd := (root / lane["get"]("cwd", "."))["resolve"]()
+    if (not inside(cwd, root)) {
+        # py-stmt: raise FabricError(f'{lane_id}: working directory escapes repository root')
+    }
+    if (not cwd["is_dir"]()) {
+        yield {"id": lane_id, "language": lane["get"]("language", "unspecified"), "status": pick(lane["get"]("optional", true), "skipped", "failed"), "reason": "working directory does not exist: " ++ text(lane["get"]("cwd", ".")), "duration_seconds": 0.0}
+    }
+    make record := {"id": lane_id, "language": lane["get"]("language", "unspecified"), "command": argv, "cwd": str(cwd), "timeout_seconds": min(int(lane["get"]("timeout_seconds", 600)), timeout_cap)}
+    if dry_run {
+        make _ := record["update"]("planned", 0.0)
+        yield record
+    }
+    vary required_tools := list(lane["get"]("requires", []))
+    if (not required_tools) {
+        change required_tools := [argv[0]]
+    }
+    make missing := "[tool for tool in required_tools if not executable_exists(tool, root)]"
+    if missing {
+        make _ := record["update"](pick(lane["get"]("optional", true), "skipped", "failed"), 0.0, ("missing toolchain: " + ", "["join"](missing)))
+        yield record
+    }
+    if any("('{build_dir}' in item for item in lane['argv'])") {
+        make _ := build_dir["mkdir"](true, true)
+    }
+    make timeout := record["timeout_seconds"]
+    make started := time["perf_counter"]()
+    # py-try
+    make completed := subprocess["run"](argv, cwd, {}, subprocess["DEVNULL"], subprocess["PIPE"], subprocess["PIPE"], true, "utf-8", "replace", timeout, false, false, true)
+    make _ := record["update"](pick((completed["returncode"] == 0), "passed", "failed"), completed["returncode"], round((time["perf_counter"]() - started), 3), output_tail(completed["stdout"], completed["stderr"]))
+    # py-except subprocess.TimeoutExpired
+    make stdout := pick(isinstance(error["stdout"], bytes), error["stdout"]["decode"]("utf-8", "replace"), (error["stdout"] or ""))
+    make stderr := pick(isinstance(error["stderr"], bytes), error["stderr"]["decode"]("utf-8", "replace"), (error["stderr"] or ""))
+    make _ := record["update"]("failed", 124, round((time["perf_counter"]() - started), 3), "timed out after " ++ text(timeout) ++ "s", output_tail(stdout, stderr))
+    # py-except OSError
+    make _ := record["update"]("failed", 126, round((time["perf_counter"]() - started), 3), str(error))
+    yield record
+}
+
+craft run_fabric(root, manifest) {
+    make started := time["perf_counter"]()
+    make started_at_utc := time["strftime"]("%Y-%m-%dT%H:%M:%SZ", time["gmtime"]())
+    change root := root["resolve"]()
+    make pending := "{lane['id']: lane for lane in manifest['lanes']}"
+    make by_id := {}
+    make running := {}
+    make order := "[lane['id'] for lane in manifest['lanes']]"
+    # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=jobs, thread_name_prefix='polyglot')
+    while (pending or running) {
+        each _item in list(pending["items"]()) {
+            make blocked := "[dep for dep in lane.get('depends_on', []) if dep in by_id and by_id[dep]['status'] in {'failed', 'skipped'}]"
+            if blocked {
+                # py-assign: by_id[lane_id] = {'id': lane_id, 'language': lane.get('language', 'unspecified'), 'status': 'skipped', 'reason': 'dependency not passed: ' + ', '.join(blocked), 'duration_seconds': 0.0}
+                vary _tmp_assign := {"id": lane_id, "language": lane["get"]("language", "unspecified"), "status": "skipped", "reason": ("dependency not passed: " + ", "["join"](blocked)), "duration_seconds": 0.0}
+                # py-stmt: del pending[lane_id]
+            }
+        }
+        make ready := "[(lane_id, lane) for lane_id, lane in pending.items() if all((by_id.get(dep, {}).get('status') in {'passed', 'planned'} for dep in lane.get('depends_on', [])))]"
+        while (ready and (len(running) < jobs)) {
+            # py-assign: lane_id, lane = ready.pop(0)
+            vary _tmp_assign := ready["pop"](0)
+            make lane_id := _tmp_assign[0]
+            make lane := _tmp_assign[1]
+            make future := pool["submit"](run_lane, lane, root, sys["executable"], timeout_cap, dry_run)
+            # py-assign: running[future] = lane_id
+            vary _tmp_assign := lane_id
+            # py-stmt: del pending[lane_id]
+        }
+        if running {
+            # py-assign: completed, _ = concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)
+            vary _tmp_assign := concurrent["futures"]["wait"](running, concurrent["futures"]["FIRST_COMPLETED"])
+            make completed := _tmp_assign[0]
+            make _ := _tmp_assign[1]
+            each future in completed {
+                make lane_id := running["pop"](future)
+                # py-try
+                # py-assign: by_id[lane_id] = future.result()
+                vary _tmp_assign := future["result"]()
+                # py-except Exception
+                # py-assign: by_id[lane_id] = {'id': lane_id, 'status': 'failed', 'duration_seconds': 0.0, 'reason': f'runner error: {type(error).__name__}: {error}'}
+                change _tmp_assign := {"id": lane_id, "status": "failed", "duration_seconds": 0.0, "reason": "runner error: " ++ text(type(error)["__name__"]) ++ ": " ++ text(error)}
+            }
+        } else {
+            if pending {
+                each lane_id in list(pending) {
+                    # py-assign: by_id[lane_id] = {'id': lane_id, 'status': 'failed', 'duration_seconds': 0.0, 'reason': 'scheduler could not resolve dependencies'}
+                    vary _tmp_assign := {"id": lane_id, "status": "failed", "duration_seconds": 0.0, "reason": "scheduler could not resolve dependencies"}
+                    # py-stmt: del pending[lane_id]
+                }
+            }
+        }
+    }
+    make results := "[by_id[lane_id] for lane_id in order]"
+    make statuses := "{item['status'] for item in results}"
+    if dry_run {
+        vary status := "planned"
+    } else {
+        if ("failed" in statuses) {
+            vary status := "failed"
+        } else {
+            if (statuses <= ["passed"]) {
+                vary status := "passed"
+            } else {
+                if ("passed" in statuses) {
+                    vary status := "partial"
+                } else {
+                    vary status := "unavailable"
+                }
+            }
+        }
+    }
+    yield {"schema": "vhs.polyglot-fabric.report.v1", "fabric": "Polyglot Fabric", "fabric_version": "1.0.0", "repository": manifest["id"], "name": manifest["get"]("name", manifest["id"]), "mode": pick(dry_run, "plan", "execute"), "status": status, "parallel_workers": jobs, "started_at_utc": started_at_utc, "wall_seconds": round((time["perf_counter"]() - started), 3), "lanes": results}
+}
+
+craft build_parser() {
+    make parser := argparse["ArgumentParser"]("Run repository-native language toolchains concurrently through Polyglot Fabric.")
+    make _ := parser["add_argument"]("--manifest", ".vhs/polyglot-fabric.json", "manifest path relative to repository root")
+    make _ := parser["add_argument"]("--jobs", int, min(4, max(1, (os["cpu_count"]() or 1))), "maximum concurrent lanes (1..16)")
+    make _ := parser["add_argument"]("--timeout", int, 1800, "maximum seconds per lane")
+    make _ := parser["add_argument"]("--dry-run", "store_true", "validate and print the plan without executing commands")
+    make _ := parser["add_argument"]("--json", "store_true", "emit a versioned JSON report")
+    yield parser
+}
+
+craft main(argv) {
+    make args := build_parser()["parse_args"](argv)
+    if (not ((1 <= args["jobs"]) and (args["jobs"] <= 16))) {
+        # py-stmt: raise SystemExit('--jobs must be between 1 and 16')
+    }
+    if (args["timeout"] <= 0) {
+        # py-stmt: raise SystemExit('--timeout must be positive')
+    }
+    make root := Path(__file__)["resolve"]()["parents"][1]
+    make manifest_path := (root / args["manifest"])["resolve"]()
+    if (not inside(manifest_path, root)) {
+        # py-stmt: raise SystemExit('manifest path escapes repository root')
+    }
+    # py-try
+    make manifest := load_manifest(manifest_path)
+    make report := run_fabric(root, manifest, args["jobs"], args["timeout"], args["dry_run"])
+    # py-except FabricError
+    # py-stmt: raise SystemExit(str(error)) from error
+    if args["json"] {
+        emit json["dumps"](report, false, 2)
+    } else {
+        emit text(report["fabric"]) ++ " " ++ text(report["fabric_version"]) ++ " · " ++ text(report["repository"]) ++ " · " ++ text(report["mode"])
+        each lane in report["lanes"] {
+            make label := lane["get"]("language", "unspecified")
+            emit "[" ++ text(lane["status"]["upper"]()) ++ "] " ++ text(lane["id"]) ++ " · " ++ text(label) ++ " (" ++ text(lane["get"]("duration_seconds", 0)) ++ "s)"
+            if lane["get"]("reason") {
+                emit "  " ++ text(lane["reason"])
+            }
+            if ((lane["get"]("status") == "failed") and lane["get"]("output")) {
+                emit lane["output"]
+            }
+        }
+        emit "\nRESULT: " ++ text(report["status"]["upper"]()) ++ " · wall " ++ text(report["wall_seconds"]) ++ "s · workers " ++ text(report["parallel_workers"])
+    }
+    yield pick((report["status"] in ["passed", "partial", "planned"]), 0, pick((report["status"] == "unavailable"), 2, 1))
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

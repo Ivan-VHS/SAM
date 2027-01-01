@@ -1,0 +1,48 @@
+# Converted from Python: polyglot/tests/test_loom.py
+# Target language: Reaper (.rpr)
+
+# py-import: import json, sys, tempfile, unittest
+# py-import: from pathlib import Path
+make _ := sys["path"]["insert"](0, str(Path(__file__)["resolve"]()["parents"][1]))
+# py-import: import loom
+# class LoomTests(unittest.TestCase)
+craft LoomTests__test_split_mixed_file(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make src := (root / "mix.loom")
+    make _ := src["write_text"]("%%module id=py lang=python file=src/a.py run=\"python {file}\"\nprint(\"py\")\n%%end\n%%module id=js lang=javascript file=src/b.mjs run=\"node {file}\"\nconsole.log(\"js\")\n%%end\n", "utf-8")
+    make out := (root / "generated")
+    make path := loom["split_source"](src, out)
+    make m := json["loads"](path["read_text"]())
+    make _ := self["assertEqual"]("[x['id'] for x in m['modules']]", ["py", "js"])
+    make _ := self["assertTrue"]((out / "src/a.py")["is_file"]())
+    make _ := self["assertTrue"]((out / "src/b.mjs")["is_file"]())
+}
+
+craft LoomTests__test_reject_path_traversal(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make src := (Path(temp) / "bad.loom")
+    make _ := src["write_text"]("%%module id=bad lang=python file=../outside.py run=\"python {file}\"\nprint(\"no\")\n%%end\n", "utf-8")
+    # py-with: self.assertRaises(loom.LoomError)
+    make _ := loom["split_source"](src, (Path(temp) / "out"))
+}
+
+craft LoomTests__test_reject_cycle(self) {
+    make m := {"schema": loom["SCHEMA"], "tasks": [{"id": "a", "command": ["true"], "depends_on": ["b"]}, {"id": "b", "command": ["true"], "depends_on": ["a"]}]}
+    # py-with: self.assertRaises(loom.LoomError)
+    make _ := loom["validate"](m)
+}
+
+craft LoomTests__test_dependency_graph(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make marker := (root / "ready")
+    make m := {"schema": loom["SCHEMA"], "root": ".", "max_parallel": 2, "tasks": [{"id": "prepare", "phase": "build", "command": [sys["executable"], "-c", "from pathlib import Path; Path(" ++ text(str(marker)) ++ ").write_text('yes')"]}, {"id": "consume", "phase": "run", "depends_on": ["prepare"], "command": [sys["executable"], "-c", "from pathlib import Path; assert Path(" ++ text(str(marker)) ++ ").read_text() == 'yes'"]}]}
+    make path := (root / "loom.json")
+    make _ := path["write_text"](json["dumps"](m))
+    make _ := self["assertEqual"](loom["run_manifest"](path, "run", 2), 0)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

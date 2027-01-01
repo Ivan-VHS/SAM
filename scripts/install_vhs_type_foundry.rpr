@@ -1,0 +1,65 @@
+# Converted from Python: scripts/install_vhs_type_foundry.py
+# Target language: Reaper (.rpr)
+
+# Install the centrally published VHS Type Foundry 150 package.
+# py-import: from __future__ import annotations
+# py-import: import argparse, io, json, sys, urllib.error, urllib.request, zipfile
+# py-import: from pathlib import Path, PurePosixPath
+make URL := "https://raw.githubusercontent.com/Ivan-VHS/DAK/main/assets/type-foundry/VHS-Type-Foundry-150.zip"
+craft checked_target(root, name) {
+    make part := PurePosixPath(name)
+    if (part["is_absolute"]() or (".." in part["parts"])) {
+        # py-stmt: raise ValueError(f'Unsafe ZIP member: {name}')
+    }
+    make out := (root / Path())["resolve"]()
+    if ((not (root["resolve"]() in out["parents"])) and (out != root["resolve"]())) {
+        # py-stmt: raise ValueError(f'ZIP member escapes destination: {name}')
+    }
+    yield out
+}
+
+craft main() {
+    make p := argparse["ArgumentParser"]("Install VHS Type Foundry 150")
+    make _ := p["add_argument"]("--destination", Path, Path("assets/type-foundry"))
+    make args := p["parse_args"]()
+    make request := urllib["request"]["Request"](URL, {"User-Agent": "VHS-Type-Foundry-Installer/1.0"})
+    # py-try
+    # py-with: urllib.request.urlopen(request, timeout=90)
+    make payload := response["read"]()
+    # py-except (urllib.error.URLError, TimeoutError)
+    emit "Cannot download the DAK package yet: " ++ text(exc) ++ ". Merge DAK PR #563, wait for its build, then retry."
+    yield 2
+    # py-try
+    # py-with: zipfile.ZipFile(io.BytesIO(payload))
+    make names := archive["namelist"]()
+    make manifest := next("(n for n in names if PurePosixPath(n).name == 'catalog.json')", nothing)
+    if (not manifest) {
+        # py-stmt: raise ValueError('catalog.json missing')
+    }
+    make catalog := json["loads"](archive["read"](manifest)["decode"]("utf-8"))
+    make ttf := sum("(n.lower().endswith('.ttf') for n in names)")
+    make woff := sum("(n.lower().endswith('.woff2') for n in names)")
+    if ([len(catalog), ttf, woff] != [150, 150, 150]) {
+        # py-stmt: raise ValueError(f'Expected 150/150/150 entries, got {len(catalog)}/{ttf}/{woff}')
+    }
+    make root := args["destination"]
+    make _ := root["mkdir"](true, true)
+    each name in names {
+        make dest := checked_target(root, name)
+        if name["endswith"]("/") {
+            make _ := dest["mkdir"](true, true)
+        } else {
+            make _ := dest["parent"]["mkdir"](true, true)
+            make _ := dest["write_bytes"](archive["read"](name))
+        }
+    }
+    # py-except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, ValueError)
+    emit "ZIP validation failed: " ++ text(exc)
+    yield 3
+    emit "Installed VHS Type Foundry 150 in " ++ text(args["destination"])
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

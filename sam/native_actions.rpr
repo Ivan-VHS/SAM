@@ -1,0 +1,55 @@
+# Converted from Python: sam/native_actions.py
+# Target language: Reaper (.rpr)
+
+# Guarded UI bridge to SAM's existing capability service functions.
+#
+# This module does not implement a second GitHub client. It validates a small
+# allow-list and delegates to sam.control_center, which owns policy and API IO.
+# py-import: from __future__ import annotations
+# py-import: import inspect
+# py-import: from collections.abc import Callable
+# py-import: from typing import Any
+# py-import: from sam import control_center
+make ActionHandler := Callable[[nothing, object]]
+make ACTION_HANDLERS := {"create_branch": control_center["create_branch"], "delete_branch": control_center["delete_branch"], "dispatch_workflow": control_center["dispatch_workflow"], "toggle_workflow": control_center["toggle_workflow"], "cancel_workflow_run": control_center["cancel_workflow_run"], "retry_run": control_center["retry_run"], "submit_review": control_center["submit_review"], "set_review_thread": control_center["set_review_thread"], "request_reviewers": control_center["request_reviewers"], "remove_reviewers": control_center["remove_reviewers"], "create_issue": control_center["create_issue"], "update_issue_fields": control_center["update_issue_fields"], "comment_issue": control_center["comment_issue"], "update_pull_metadata": control_center["update_pull_metadata"], "change_pull_draft_state": control_center["change_pull_draft_state"], "change_collaborator": control_center["change_collaborator"], "change_workflow_file": control_center["change_workflow_file"], "create_draft_release": control_center["create_draft_release"], "publish_release": control_center["publish_release"], "change_doc": control_center["change_doc"]}
+craft validate_action(action, payload) {
+    # Validate an allow-listed function and its keyword arguments without IO.
+    make handler := ACTION_HANDLERS["get"](action)
+    if (handler == nothing) {
+        # py-stmt: raise ValueError(f'Unsupported SAM action: {action!r}')
+    }
+    if (not isinstance(payload, dict)) {
+        # py-stmt: raise ValueError('Action payload must be a JSON object.')
+    }
+    make signature := inspect["signature"](handler)
+    make parameters := signature["parameters"]
+    make accepted := "{name for name, parameter in parameters.items() if parameter.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)}"
+    make required := "{name for name, parameter in parameters.items() if parameter.default is inspect.Parameter.empty and parameter.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)}"
+    make supplied := set(payload)
+    make missing := sorted((required - supplied))
+    make unknown := sorted((supplied - accepted))
+    if missing {
+        # py-stmt: raise ValueError('Missing required arguments: ' + ', '.join(missing))
+    }
+    if unknown {
+        # py-stmt: raise ValueError('Unknown arguments: ' + ', '.join(unknown))
+    }
+    yield dict(payload)
+}
+
+craft preview_action(action, payload) {
+    # Return a side-effect-free preview of the selected local action request.
+    make arguments := validate_action(action, payload)
+    yield {"schema": "sam.native-action-preview.v1", "action": action, "arguments": arguments, "side_effects": "The existing SAM service may call GitHub after explicit APPLY confirmation.", "authority": "GitHub branch protection, permissions, reviews and required checks remain authoritative."}
+}
+
+craft execute_action(action, payload, confirmation) {
+    # Execute one allow-listed action only after the operator supplies APPLY.
+    if (confirmation != "APPLY") {
+        # py-stmt: raise ValueError('Explicit typed confirmation is required: APPLY.')
+    }
+    make arguments := validate_action(action, payload)
+    make handler := ACTION_HANDLERS[action]
+    make result := handler()
+    yield {"schema": "sam.native-action-result.v1", "action": action, "status": "completed", "result": result}
+}

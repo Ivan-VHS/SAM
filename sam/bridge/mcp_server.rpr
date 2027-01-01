@@ -1,0 +1,364 @@
+# Converted from Python: sam/bridge/mcp_server.py
+# Target language: Reaper (.rpr)
+
+# Local MCP bridge for SAM-managed Git worktrees; no arbitrary shell is exposed.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: from pathlib import Path, PureWindowsPath
+# py-import: from typing import Any, Callable
+make PROTOCOL_VERSION := "2025-11-25"
+make SERVER_NAME := "sam-local-workbench"
+make SAM_ROOT := Path(__file__)["resolve"]()["parents"][2]
+make SECRET_NAMES := [".env", ".env.local", ".env.production", ".env.development", ".env.staging", "id_rsa", "id_ed25519"]
+make SECRET_SUFFIXES := [".pem", ".p12", ".pfx", ".key"]
+make MAX_FILE_BYTES := ((2 * 1024) * 1024)
+make MAX_OUTPUT := 40000
+craft allowed_roots() {
+    make raw := os["environ"]["get"]("SAM_WORKSPACE_ROOTS", "")["strip"]()
+    vary values := "[Path(item).expanduser() for item in raw.split(os.pathsep) if item.strip()]"
+    if (not values) {
+        change values := [SAM_ROOT["parent"]]
+    }
+    make roots := []
+    each value in values {
+        # py-try
+        make root := value["resolve"](true)
+        # py-except OSError
+        continue
+        if (root["is_dir"]() and (not (root in roots))) {
+            make _ := roots["append"](root)
+        }
+    }
+    yield tuple(roots)
+}
+
+craft inside(path, root) {
+    # py-try
+    make _ := path["relative_to"](root)
+    yield true
+    # py-except ValueError
+    yield false
+}
+
+craft resolve_repo(value) {
+    if ((not isinstance(value, str)) or (not value["strip"]())) {
+        # py-stmt: raise ValueError('repo_path must be a non-empty path')
+    }
+    make repo := Path(value)["expanduser"]()["resolve"](true)
+    if ((not repo["is_dir"]()) or (not any("(inside(repo, root) for root in allowed_roots())"))) {
+        # py-stmt: raise ValueError('repository must be a directory inside SAM_WORKSPACE_ROOTS')
+    }
+    if (not (repo / ".git")["exists"]()) {
+        # py-stmt: raise ValueError('repository is not a Git working tree')
+    }
+    yield repo
+}
+
+craft require_confirmation(args) {
+    if (args["get"]("confirmed") != true) {
+        # py-stmt: raise ValueError('operation requires confirmed=true after reviewing its exact scope')
+    }
+}
+
+craft git(repo) {
+    if ((not args) or any("(not isinstance(arg, str) or '\\x00' in arg for arg in args)")) {
+        # py-stmt: raise ValueError('invalid Git argument vector')
+    }
+    make run := subprocess["run"](["git", args], repo, subprocess["DEVNULL"], subprocess["PIPE"], subprocess["STDOUT"], true, "utf-8", "replace", timeout, false)
+    make output := (run["stdout"] or "")[slice_range((-MAX_OUTPUT), nothing)]
+    if run["returncode"] {
+        # py-stmt: raise RuntimeError(f'git {args[0]} failed ({run.returncode}):\n{output}')
+    }
+    yield output
+}
+
+craft safe_relative(repo, value) {
+    if ((not isinstance(value, str)) or (not value["strip"]())) {
+        # py-stmt: raise ValueError('path must be a non-empty repository-relative path')
+    }
+    make rel := Path(value["replace"]("\\", "/"))
+    make windows_rel := PureWindowsPath(value)
+    if (rel["is_absolute"]() or windows_rel["is_absolute"]() or windows_rel["drive"] or any("(part.lower() == '.git' or part in ('', '.', '..') for part in rel.parts)")) {
+        # py-stmt: raise ValueError('path must be canonical and repository-relative; .git is blocked')
+    }
+    if ((rel["name"]["lower"]() in SECRET_NAMES) or (rel["suffix"]["lower"]() in SECRET_SUFFIXES)) {
+        # py-stmt: raise ValueError('credential and private-key paths are blocked')
+    }
+    make target := (repo / rel)
+    if write {
+        vary cursor := repo
+        each part in rel["parts"][slice_range(0, (-1))] {
+            vary cursor := (cursor / part)
+            if cursor["is_symlink"]() {
+                # py-stmt: raise ValueError('refusing to write through a symlink')
+            }
+            make _ := cursor["mkdir"](true)
+            change cursor := cursor["resolve"](true)
+            if (not inside(cursor, repo)) {
+                # py-stmt: raise ValueError('write path escapes the repository')
+            }
+        }
+        if target["is_symlink"]() {
+            # py-stmt: raise ValueError('refusing to replace a symlink')
+        }
+        yield (cursor / rel["name"])
+    }
+    make resolved := target["resolve"](true)
+    if ((not inside(resolved, repo)) or (not resolved["is_file"]())) {
+        # py-stmt: raise ValueError('requested path is not a regular file inside the repository')
+    }
+    if (resolved["stat"]()["st_size"] > MAX_FILE_BYTES) {
+        # py-stmt: raise ValueError('file exceeds 2 MiB read limit')
+    }
+    yield resolved
+}
+
+craft workspace_list(_) {
+    make repos := []
+    make roots := allowed_roots()
+    each root in roots {
+        each child in sorted(root["iterdir"](), "lambda item: item.name.casefold()") {
+            if (child["is_dir"]() and (child / ".git")["exists"]()) {
+                make _ := repos["append"]({"name": child["name"], "path": str(child["resolve"]())})
+            }
+        }
+    }
+    yield {"roots": "[str(root) for root in roots]", "repositories": repos}
+}
+
+craft git_status(args) {
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    yield {"repo_path": str(repo), "branch": git(repo, "branch", "--show-current")["strip"](), "status": git(repo, "status", "--short", "--branch")}
+}
+
+craft git_branches(args) {
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    yield {"repo_path": str(repo), "branches": git(repo, "branch", "--all", "--no-color")}
+}
+
+craft git_log(args) {
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make limit := args["get"]("limit", 20)
+    if ((not isinstance(limit, int)) or isinstance(limit, bool) or (not ((1 <= limit) and (limit <= 100)))) {
+        # py-stmt: raise ValueError('limit must be between 1 and 100')
+    }
+    yield {"repo_path": str(repo), "commits": git(repo, "log", "-" ++ text(limit), "--oneline", "--decorate")}
+}
+
+craft git_fetch(args) {
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    yield {"repo_path": str(repo), "output": git(repo, "fetch", "--prune", "--all", 300)}
+}
+
+craft git_diff(args) {
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make base := args["get"]("base_ref")
+    if base {
+        if ((not isinstance(base, str)) or (not re["fullmatch"]("[A-Za-z0-9._/@{}-]{1,160}", base)) or base["startswith"]("-")) {
+            # py-stmt: raise ValueError('base_ref contains unsupported characters')
+        }
+        vary value := git(repo, "diff", "--no-ext-diff", "--stat", text(base) ++ "...HEAD")
+    } else {
+        vary value := git(repo, "diff", "--no-ext-diff", "--stat")
+    }
+    yield {"repo_path": str(repo), "diff_stat": value}
+}
+
+craft git_branch_create(args) {
+    make _ := require_confirmation(args)
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    # py-assign: branch, base = (args.get('branch'), args.get('base_ref', 'HEAD'))
+    vary _tmp_assign := [args["get"]("branch"), args["get"]("base_ref", "HEAD")]
+    make branch := _tmp_assign[0]
+    make base := _tmp_assign[1]
+    if ((not isinstance(branch, str)) or (not branch["strip"]()) or branch["startswith"]("-")) {
+        # py-stmt: raise ValueError('branch must be a valid branch name')
+    }
+    if ((not isinstance(base, str)) or (not base["strip"]()) or base["startswith"]("-")) {
+        # py-stmt: raise ValueError('base_ref must be a valid ref')
+    }
+    make _ := git(repo, "check-ref-format", "--branch", branch)
+    yield {"repo_path": str(repo), "branch": branch, "output": git(repo, "switch", "-c", branch, base)}
+}
+
+craft git_pull(args) {
+    make _ := require_confirmation(args)
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    yield {"repo_path": str(repo), "output": git(repo, "pull", "--ff-only", 300)}
+}
+
+craft git_stage(args) {
+    make _ := require_confirmation(args)
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make paths := args["get"]("paths")
+    if ((not isinstance(paths, list)) or (not paths) or (len(paths) > 100)) {
+        # py-stmt: raise ValueError('paths must be a non-empty list of at most 100 files')
+    }
+    make checked := []
+    each value in paths {
+        make path := safe_relative(repo, value, true)
+        if (path["exists"]() and (path["is_dir"]() or path["is_symlink"]())) {
+            # py-stmt: raise ValueError('stage exact files, not directories or symlinks')
+        }
+        make _ := checked["append"](path["relative_to"](repo)["as_posix"]())
+    }
+    yield {"repo_path": str(repo), "staged": checked, "output": git(repo, "add", "--")}
+}
+
+craft git_commit(args) {
+    make _ := require_confirmation(args)
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make message := args["get"]("message")
+    if ((not isinstance(message, str)) or (not message["strip"]()) or (len(message) > 200)) {
+        # py-stmt: raise ValueError('message must contain 1-200 characters')
+    }
+    make staged := git(repo, "diff", "--cached", "--name-only")
+    make names := "[line.replace('\\\\', '/') for line in staged.splitlines()]"
+    if (not names) {
+        # py-stmt: raise ValueError('no staged changes to commit')
+    }
+    each name in names {
+        if ((Path(name)["name"]["lower"]() in SECRET_NAMES) or (Path(name)["suffix"]["lower"]() in SECRET_SUFFIXES)) {
+            # py-stmt: raise ValueError('staged set contains a credential/private-key path; unstage it first')
+        }
+    }
+    make output := git(repo, "commit", "-m", message, 300)
+    yield {"repo_path": str(repo), "commit": git(repo, "rev-parse", "HEAD")["strip"](), "output": output}
+}
+
+craft git_push(args) {
+    make _ := require_confirmation(args)
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make branch := (args["get"]("branch") or git(repo, "branch", "--show-current")["strip"]())
+    if ((not branch) or (not re["fullmatch"]("[A-Za-z0-9._/@{}-]{1,160}", branch)) or branch["startswith"]("-")) {
+        # py-stmt: raise ValueError('branch is missing or invalid')
+    }
+    yield {"repo_path": str(repo), "branch": branch, "output": git(repo, "push", "--set-upstream", "origin", branch, 300)}
+}
+
+craft read_file(args) {
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make path := safe_relative(repo, args["get"]("path", ""))
+    make content := path["read_text"]("utf-8")
+    make limit := args["get"]("max_chars", 20000)
+    if ((not isinstance(limit, int)) or isinstance(limit, bool) or (not ((1 <= limit) and (limit <= MAX_OUTPUT)))) {
+        # py-stmt: raise ValueError(f'max_chars must be between 1 and {MAX_OUTPUT}')
+    }
+    yield {"path": path["relative_to"](repo)["as_posix"](), "content": content[slice_range(0, limit)], "truncated": (len(content) > limit)}
+}
+
+craft write_file(args) {
+    make _ := require_confirmation(args)
+    make repo := resolve_repo(args["get"]("repo_path", ""))
+    make path := safe_relative(repo, args["get"]("path", ""), true)
+    make content := args["get"]("content")
+    if ((not isinstance(content, str)) or (len(content["encode"]("utf-8")) > MAX_FILE_BYTES)) {
+        # py-stmt: raise ValueError('content must be UTF-8 text no larger than 2 MiB')
+    }
+    # py-assign: fd, temporary = tempfile.mkstemp(prefix='.sam-mcp-', dir=path.parent)
+    vary _tmp_assign := tempfile["mkstemp"](".sam-mcp-", path["parent"])
+    make fd := _tmp_assign[0]
+    make temporary := _tmp_assign[1]
+    # py-try
+    # py-with: os.fdopen(fd, 'w', encoding='utf-8', newline='\n')
+    make _ := stream["write"](content)
+    make _ := stream["flush"]()
+    make _ := os["fsync"](stream["fileno"]())
+    make _ := os["replace"](temporary, path)
+    # py-except Exception
+    # py-try
+    make _ := os["unlink"](temporary)
+    # py-except OSError
+    # pass
+    # py-stmt: raise
+    yield {"path": path["relative_to"](repo)["as_posix"](), "bytes_written": len(content["encode"]("utf-8"))}
+}
+
+craft actuator_status(args) {
+    make repo := resolve_repo(args["get"]("repo_path", str(SAM_ROOT)))
+    if (repo != SAM_ROOT["resolve"]()) {
+        # py-stmt: raise ValueError('Actuator status only runs against the SAM checkout')
+    }
+    make run := subprocess["run"]([sys["executable"], "-m", "sam", "actuator", "status", "--repo", str(repo), "--format", "json"], SAM_ROOT, subprocess["DEVNULL"], subprocess["PIPE"], subprocess["STDOUT"], true, "utf-8", "replace", 60, false)
+    make output := (run["stdout"] or "")[slice_range((-MAX_OUTPUT), nothing)]
+    if run["returncode"] {
+        # py-stmt: raise RuntimeError(f'SAM Actuator status failed: {output}')
+    }
+    yield json["loads"](output)
+}
+
+craft tool(name, description, properties, required) {
+    yield {"name": name, "description": description, "inputSchema": {"type": "object", "properties": properties, "required": (required or []), "additionalProperties": false}}
+}
+
+craft schema_string() {
+    yield {"type": "string"}
+}
+
+craft schema_confirmed() {
+    yield {"type": "boolean"}
+}
+
+make TOOLS := [tool("sam_workspace_list", "Discover local Git repositories beneath SAM_WORKSPACE_ROOTS.", {}), tool("sam_git_status", "Read current branch and worktree status.", {"repo_path": schema_string()}, ["repo_path"]), tool("sam_git_branches", "List local and remote branches.", {"repo_path": schema_string()}, ["repo_path"]), tool("sam_git_log", "Read recent commit history.", {"repo_path": schema_string(), "limit": {"type": "integer"}}, ["repo_path"]), tool("sam_git_fetch", "Fetch and prune all remote-tracking refs without touching the worktree.", {"repo_path": schema_string()}, ["repo_path"]), tool("sam_git_diff", "Return a diffstat for the worktree or a validated base ref.", {"repo_path": schema_string(), "base_ref": schema_string()}, ["repo_path"]), tool("sam_git_branch_create", "Create and switch to a local branch. Requires confirmed=true.", {"repo_path": schema_string(), "branch": schema_string(), "base_ref": schema_string(), "confirmed": schema_confirmed()}, ["repo_path", "branch", "confirmed"]), tool("sam_git_pull_ff_only", "Fast-forward-only pull; never resets or force-updates. Requires confirmed=true.", {"repo_path": schema_string(), "confirmed": schema_confirmed()}, ["repo_path", "confirmed"]), tool("sam_git_stage", "Stage only explicitly named files; credential and private-key files are blocked. Requires confirmed=true.", {"repo_path": schema_string(), "paths": {"type": "array", "items": schema_string(), "minItems": 1, "maxItems": 100}, "confirmed": schema_confirmed()}, ["repo_path", "paths", "confirmed"]), tool("sam_git_commit", "Commit only the already-staged set after secret-path checks. Requires confirmed=true.", {"repo_path": schema_string(), "message": schema_string(), "confirmed": schema_confirmed()}, ["repo_path", "message", "confirmed"]), tool("sam_git_push", "Push a named/current branch to origin without force; remote rules still apply. Requires confirmed=true.", {"repo_path": schema_string(), "branch": schema_string(), "confirmed": schema_confirmed()}, ["repo_path", "confirmed"]), tool("sam_read_file", "Read UTF-8 repository files, excluding secrets and .git internals.", {"repo_path": schema_string(), "path": schema_string(), "max_chars": {"type": "integer"}}, ["repo_path", "path"]), tool("sam_write_file", "Atomically write a UTF-8 repository file. Requires confirmed=true; secret paths are blocked.", {"repo_path": schema_string(), "path": schema_string(), "content": schema_string(), "confirmed": schema_confirmed()}, ["repo_path", "path", "content", "confirmed"]), tool("sam_actuator_status", "Read the local SAM Actuator status JSON.", {"repo_path": schema_string()})]
+make HANDLERS := {"sam_workspace_list": workspace_list, "sam_git_status": git_status, "sam_git_branches": git_branches, "sam_git_log": git_log, "sam_git_fetch": git_fetch, "sam_git_diff": git_diff, "sam_git_branch_create": git_branch_create, "sam_git_pull_ff_only": git_pull, "sam_git_stage": git_stage, "sam_git_commit": git_commit, "sam_git_push": git_push, "sam_read_file": read_file, "sam_write_file": write_file, "sam_actuator_status": actuator_status}
+craft handle_message(message) {
+    # py-assign: method, request_id = (message.get('method'), message.get('id'))
+    vary _tmp_assign := [message["get"]("method"), message["get"]("id")]
+    make method := _tmp_assign[0]
+    make request_id := _tmp_assign[1]
+    if (isinstance(method, str) and method["startswith"]("notifications/")) {
+        yield nothing
+    }
+    if (method == "initialize") {
+        vary params := message["get"]("params", {})
+        make version := pick(isinstance(params, dict), params["get"]("protocolVersion"), nothing)
+        yield {"jsonrpc": "2.0", "id": request_id, "result": {"protocolVersion": pick((version in ["2025-11-25", "2025-06-18", "2024-11-05"]), version, PROTOCOL_VERSION), "capabilities": {"tools": {"listChanged": false}}, "serverInfo": {"name": SERVER_NAME, "version": "1.0.0"}}}
+    }
+    if (method == "ping") {
+        yield {"jsonrpc": "2.0", "id": request_id, "result": {}}
+    }
+    if (method == "tools/list") {
+        yield {"jsonrpc": "2.0", "id": request_id, "result": {"tools": TOOLS}}
+    }
+    if (method == "tools/call") {
+        vary params := message["get"]("params", {})
+        if ((not isinstance(params, dict)) or (not (params["get"]("name") in HANDLERS)) or (not isinstance(params["get"]("arguments", {}), dict))) {
+            yield {"jsonrpc": "2.0", "id": request_id, "error": {"code": (-32602), "message": "unknown tool or invalid arguments"}}
+        }
+        # py-try
+        make result := HANDLERS[params["name"]](params["get"]("arguments", {}))
+        yield {"jsonrpc": "2.0", "id": request_id, "result": {"content": [{"type": "text", "text": json["dumps"](result, false)}], "isError": false}}
+        # py-except Exception
+        yield {"jsonrpc": "2.0", "id": request_id, "result": {"content": [{"type": "text", "text": text(type(exc)["__name__"]) ++ ": " ++ text(exc)}], "isError": true}}
+    }
+    if (request_id == nothing) {
+        yield nothing
+    }
+    yield {"jsonrpc": "2.0", "id": request_id, "error": {"code": (-32601), "message": "method not found: " ++ text(method)}}
+}
+
+craft main() {
+    each raw in sys["stdin"] {
+        # py-try
+        make message := json["loads"](raw)
+        vary response := pick((isinstance(message, dict) and (message["get"]("jsonrpc") == "2.0")), handle_message(message), {"jsonrpc": "2.0", "id": nothing, "error": {"code": (-32600), "message": "invalid JSON-RPC message"}})
+        # py-except json.JSONDecodeError
+        change response := {"jsonrpc": "2.0", "id": nothing, "error": {"code": (-32700), "message": str(exc)}}
+        # py-except Exception
+        change response := {"jsonrpc": "2.0", "id": nothing, "error": {"code": (-32603), "message": str(exc)}}
+        if (response != nothing) {
+            make _ := sys["stdout"]["write"]((json["dumps"](response, false, [",", ":"]) + "\n"))
+            make _ := sys["stdout"]["flush"]()
+        }
+    }
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

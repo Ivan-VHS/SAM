@@ -1,0 +1,291 @@
+# Converted from Python: .omni-repo/validate.py
+# Target language: Reaper (.rpr)
+
+# Local, dependency-free OmniRepo participation and evidence gate.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make DEFAULT_MANIFEST := ((ROOT / ".omni-repo") / "manifest.json")
+make ROSTER_SIZE := 13
+make DELIVERABLE_COUNT := 5
+make TASK_MARKER := re["compile"]("<!--\\s*omni-repo-task:([a-z0-9][a-z0-9._-]{2,63})\\s*-->")
+make PACKAGE_START := "<!-- omni-repo-task:start -->"
+make PACKAGE_END := "<!-- omni-repo-task:end -->"
+craft read_json(path) {
+    # py-try
+    yield json["loads"](path["read_text"]("utf-8"))
+    # py-except OSError
+    # py-stmt: raise ValueError(f'cannot read {path}: {exc}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError(f'invalid JSON in {path}:{exc.lineno}:{exc.colno}: {exc.msg}') from exc
+}
+
+craft non_empty(value) {
+    yield (isinstance(value, str) and bool(value["strip"]()))
+}
+
+craft validate_manifest(data) {
+    make errors := []
+    if (not isinstance(data, dict)) {
+        yield ["manifest root must be an object"]
+    }
+    if (data["get"]("schema") != "ivhs.omni-repo-repository.v1") {
+        make _ := errors["append"]("unsupported OmniRepo repository schema")
+    }
+    if (data["get"]("program") != "OmniRepo") {
+        make _ := errors["append"]("program must be OmniRepo")
+    }
+    if (not non_empty(data["get"]("program_version"))) {
+        make _ := errors["append"]("program_version must be a non-empty string")
+    }
+    vary repository := data["get"]("repository")
+    if (not isinstance(repository, dict)) {
+        make _ := errors["append"]("repository must be an object")
+        change repository := {}
+    }
+    make repo_id := repository["get"]("id")
+    make full_name := repository["get"]("full_name")
+    if (not non_empty(repo_id)) {
+        make _ := errors["append"]("repository.id must be non-empty")
+    }
+    if ((not non_empty(full_name)) or (not ("/" in full_name))) {
+        make _ := errors["append"]("repository.full_name must use owner/name form")
+    } else {
+        if non_empty(repo_id) {
+            make expected_id := full_name["rsplit"]("/", 1)[(-1)]["lower"]()["replace"]("_", "-")
+            if (repo_id != expected_id) {
+                make _ := errors["append"]("repository.id must be " ++ text(expected_id) ++ " for " ++ text(full_name))
+            }
+        }
+    }
+    if (repository["get"]("default_branch") != "main") {
+        make _ := errors["append"]("repository.default_branch must be main")
+    }
+    vary contract := data["get"]("portfolio_contract")
+    if (not isinstance(contract, dict)) {
+        make _ := errors["append"]("portfolio_contract must be an object")
+        change contract := {}
+    }
+    if (contract["get"]("roster_size") != ROSTER_SIZE) {
+        make _ := errors["append"]("portfolio roster_size must be exactly " ++ text(ROSTER_SIZE))
+    }
+    if (contract["get"]("required") != true) {
+        make _ := errors["append"]("participation is mandatory")
+    }
+    if (contract["get"]("participates_in_every_task") != true) {
+        make _ := errors["append"]("every repository must participate in every task")
+    }
+    if (contract["get"]("local_contribution_required") != true) {
+        make _ := errors["append"]("every task must produce a local repository contribution")
+    }
+    make forbidden := contract["get"]("forbidden_outcomes")
+    if ((not isinstance(forbidden, list)) or (not ["not_applicable", "skip", "out_of_scope"]["issubset"](set(forbidden)))) {
+        make _ := errors["append"]("forbidden_outcomes must prohibit not_applicable, skip, and out_of_scope")
+    }
+    make minimum := contract["get"]("minimum_deliverables")
+    if ((not isinstance(minimum, list)) or (len(minimum) < DELIVERABLE_COUNT) or any("(not non_empty(v) for v in minimum)")) {
+        make _ := errors["append"]("minimum_deliverables must contain at least " ++ text(DELIVERABLE_COUNT) ++ " concrete outputs")
+    }
+    vary workstream := data["get"]("workstream")
+    if (not isinstance(workstream, dict)) {
+        make _ := errors["append"]("workstream must be an object")
+        change workstream := {}
+    }
+    each field in ["domain", "role", "responsibility", "task_translation"] {
+        if (not non_empty(workstream["get"](field))) {
+            make _ := errors["append"]("workstream." ++ text(field) ++ " must be non-empty")
+        }
+    }
+    each field in ["owned_capabilities", "expected_outputs"] {
+        make values := workstream["get"](field)
+        if ((not isinstance(values, list)) or (not values) or any("(not non_empty(v) for v in values)")) {
+            make _ := errors["append"]("workstream." ++ text(field) ++ " must be a non-empty string array")
+        }
+    }
+    make expected := workstream["get"]("expected_outputs")
+    if (isinstance(expected, list) and (len(expected) < DELIVERABLE_COUNT)) {
+        make _ := errors["append"]("workstream.expected_outputs must contain at least " ++ text(DELIVERABLE_COUNT) ++ " outputs")
+    }
+    yield errors
+}
+
+craft validate_issue_body(body, manifest) {
+    if ((not (PACKAGE_START in body)) and (not (PACKAGE_END in body))) {
+        yield ["OmniRepo task issue is missing its machine-readable package"]
+    }
+    make match_py := re["search"](((re["escape"](PACKAGE_START) + "\\s*(\\{.*?\\})\\s*") + re["escape"](PACKAGE_END)), body, re["DOTALL"])
+    if (not match_py) {
+        yield ["OmniRepo task package markers are malformed"]
+    }
+    # py-try
+    make package := json["loads"](match_py["group"](1))
+    # py-except json.JSONDecodeError
+    yield ["OmniRepo task package JSON is invalid: " ++ text(exc["msg"])]
+    make errors := []
+    make repo := manifest["get"]("repository", {})
+    make workstream := manifest["get"]("workstream", {})
+    if (package["get"]("schema") != "ivhs.omni-repo-task-package.v1") {
+        make _ := errors["append"]("unsupported task package schema")
+    }
+    if (package["get"]("repository") != repo["get"]("full_name")) {
+        make _ := errors["append"]("task package targets a different repository")
+    }
+    if (package["get"]("portfolio_count") != ROSTER_SIZE) {
+        make _ := errors["append"]("task package must include the full " ++ text(ROSTER_SIZE) ++ "-repository portfolio")
+    }
+    if (package["get"]("role") != workstream["get"]("role")) {
+        make _ := errors["append"]("task package role does not match the local repository workstream")
+    }
+    if (package["get"]("task_translation") != workstream["get"]("task_translation")) {
+        make _ := errors["append"]("task package translation does not match the local repository workstream")
+    }
+    if (package["get"]("owned_capabilities") != workstream["get"]("owned_capabilities")) {
+        make _ := errors["append"]("task package capabilities do not match the local repository manifest")
+    }
+    if (package["get"]("deliverables") != workstream["get"]("expected_outputs")) {
+        make _ := errors["append"]("task package deliverables do not match the local repository manifest")
+    }
+    if (not non_empty(package["get"]("task_id"))) {
+        make _ := errors["append"]("task package task_id must be non-empty")
+    }
+    if (not non_empty(package["get"]("task_translation"))) {
+        make _ := errors["append"]("task package must define a repository-specific task translation")
+    }
+    each field in ["owned_capabilities", "deliverables"] {
+        make values := package["get"](field)
+        if ((not isinstance(values, list)) or (not values) or any("(not non_empty(v) for v in values)")) {
+            make _ := errors["append"]("task package " ++ text(field) ++ " must be a non-empty string array")
+        }
+    }
+    make deliverables := package["get"]("deliverables")
+    if (isinstance(deliverables, list) and (len(deliverables) < DELIVERABLE_COUNT)) {
+        make _ := errors["append"]("task package must require at least " ++ text(DELIVERABLE_COUNT) ++ " deliverables")
+    }
+    make task := package["get"]("task")
+    if ((not isinstance(task, dict)) or (not non_empty(task["get"]("title"))) or (not non_empty(task["get"]("summary")))) {
+        make _ := errors["append"]("task package must include a title and summary")
+    }
+    yield errors
+}
+
+craft validate_completion_receipt(task_id, manifest) {
+    make repo := manifest["get"]("repository", {})
+    make path := (((ROOT / ".omni-repo") / "evidence") / text(task_id) ++ ".json")
+    if (not path["is_file"]()) {
+        yield ["task PR requires completion receipt: " ++ text(path["relative_to"](ROOT))]
+    }
+    # py-try
+    make receipt := read_json(path)
+    # py-except ValueError
+    yield [str(exc)]
+    make errors := []
+    if (not isinstance(receipt, dict)) {
+        yield ["completion receipt root must be an object"]
+    }
+    if (receipt["get"]("schema") != "ivhs.omni-repo-task-evidence.v1") {
+        make _ := errors["append"]("unsupported completion receipt schema")
+    }
+    if (receipt["get"]("task_id") != task_id) {
+        make _ := errors["append"]("completion receipt task_id mismatch")
+    }
+    if (receipt["get"]("repository") != repo["get"]("full_name")) {
+        make _ := errors["append"]("completion receipt repository mismatch")
+    }
+    if (receipt["get"]("status") != "completed") {
+        make _ := errors["append"]("completion receipt status must be completed")
+    }
+    if (not non_empty(receipt["get"]("contribution_summary"))) {
+        make _ := errors["append"]("completion receipt requires contribution_summary")
+    }
+    make changed := receipt["get"]("changed_artifacts")
+    if ((not isinstance(changed, list)) or (not changed)) {
+        make _ := errors["append"]("completion receipt requires changed_artifacts")
+    } else {
+        each item in changed {
+            if (not non_empty(item)) {
+                make _ := errors["append"]("changed_artifacts entries must be non-empty paths")
+            } else {
+                if (not (ROOT / item)["exists"]()) {
+                    make _ := errors["append"]("declared changed artifact does not exist: " ++ text(item))
+                }
+            }
+        }
+    }
+    make checks := receipt["get"]("checks")
+    if ((not isinstance(checks, list)) or (not checks)) {
+        make _ := errors["append"]("completion receipt requires at least one check")
+    } else {
+        if (not any("(isinstance(item, dict) and item.get('result') == 'passed' for item in checks)")) {
+            make _ := errors["append"]("completion receipt requires at least one passed check")
+        }
+    }
+    make evidence := receipt["get"]("evidence")
+    if ((not isinstance(evidence, list)) or (not evidence) or any("(not non_empty(v) for v in evidence)")) {
+        make _ := errors["append"]("completion receipt requires reproducible evidence references")
+    }
+    yield errors
+}
+
+craft validate_event(event, manifest) {
+    if (not isinstance(event, dict)) {
+        yield ["GitHub event root must be an object"]
+    }
+    make errors := []
+    make issue := event["get"]("issue")
+    if isinstance(issue, dict) {
+        make title := issue["get"]("title", "")
+        vary body := (issue["get"]("body") or "")
+        if (isinstance(title, str) and title["startswith"]("[OmniRepo:")) {
+            make _ := errors["extend"](validate_issue_body(body, manifest))
+        }
+    }
+    make pull_request := event["get"]("pull_request")
+    if isinstance(pull_request, dict) {
+        vary body := (pull_request["get"]("body") or "")
+        if isinstance(body, str) {
+            make marker := TASK_MARKER["search"](body)
+            if marker {
+                make _ := errors["extend"](validate_completion_receipt(marker["group"](1), manifest))
+            }
+        }
+    }
+    yield errors
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Validate OmniRepo portfolio participation and task evidence.")
+    make _ := parser["add_argument"]("--manifest", Path, DEFAULT_MANIFEST)
+    make _ := parser["add_argument"]("--event", Path, "Optional GitHub Actions event JSON.")
+    make args := parser["parse_args"]()
+    # py-try
+    make manifest := read_json(args["manifest"])
+    # py-except ValueError
+    emit "ERROR: " ++ text(exc)
+    yield 2
+    make errors := validate_manifest(manifest)
+    if args["event"] {
+        # py-try
+        make _ := errors["extend"](validate_event(read_json(args["event"]), manifest))
+        # py-except ValueError
+        make _ := errors["append"](str(exc))
+    }
+    if errors {
+        each error in errors {
+            emit "ERROR: " ++ text(error)
+        }
+        emit "OMNIREPO: FAIL (" ++ text(len(errors)) ++ " error(s))"
+        yield 1
+    }
+    make repo := manifest["repository"]["full_name"]
+    emit "OMNIREPO: PASS | " ++ text(repo) ++ " | portfolio=" ++ text(ROSTER_SIZE) ++ " | mandatory-participation=true"
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

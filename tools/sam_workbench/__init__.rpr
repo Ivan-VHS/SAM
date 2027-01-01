@@ -1,0 +1,5 @@
+# Converted from Python: tools/sam_workbench/__init__.py
+# Target language: Reaper (.rpr)
+
+# Executable, read-only GitHub Workbench tools for SAM.
+make __version__ := "1.0.0"

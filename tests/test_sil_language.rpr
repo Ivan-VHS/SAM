@@ -1,0 +1,66 @@
+# Converted from Python: tests/test_sil_language.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: from sam.sil import SilError, compile_file, parse, validate_declarations
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+# class SilLanguageTests(unittest.TestCase)
+craft SilLanguageTests__test_repository_integration_manifest_compiles_deterministically(self) {
+    make first := compile_file(Path("integrations/sam.sil"), ROOT)
+    make second := compile_file(Path("integrations/sam.sil"), ROOT)
+    make _ := self["assertEqual"](first, second)
+    make _ := self["assertEqual"](first["language"]["name"], "SAM Integration Language")
+    make _ := self["assertEqual"]("[item['id'] for item in first['integrations']]", ["github", "reaper", "sam-local"])
+}
+
+craft SilLanguageTests__test_write_integration_requires_idempotency_and_confirmation(self) {
+    make declaration := {"id": "unsafe-write", "adapter": "sam-local", "direction": "write", "contract": "contracts/merge_gate.v1.json", "capabilities": ["checks:retire"], "idempotency": "not_applicable", "timeout_ms": 1000, "requires_confirmation": false}
+    # py-with: self.assertRaises(SilError)
+    make _ := validate_declarations([declaration], ROOT)
+}
+
+craft SilLanguageTests__test_rejects_shell_and_secret_fields(self) {
+    each field in ["shell", "command", "token", "environment", "exec"] {
+        # py-with: self.subTest(field=field)
+        make source := "sil 1\nintegration alpha {\n " ++ text(field) ++ " = \"echo no\"\n}\n"
+        # py-with: self.assertRaises(SilError)
+        make _ := parse(source)
+    }
+}
+
+craft SilLanguageTests__test_rejects_duplicate_ids_and_nested_blocks(self) {
+    make duplicate := "sil 1\nintegration alpha {\n}\nintegration alpha {\n}\n"
+    # py-with: self.assertRaises(SilError)
+    make _ := parse(duplicate)
+    make nested := "sil 1\nintegration alpha {\n nested {\n }\n}\n"
+    # py-with: self.assertRaises(SilError)
+    make _ := parse(nested)
+}
+
+craft SilLanguageTests__test_contract_traversal_and_symlink_are_rejected(self) {
+    make declaration := {"id": "safe-entry", "adapter": "sam-local", "direction": "read", "contract": "../outside.json", "capabilities": ["policy:check"], "idempotency": "not_applicable", "timeout_ms": 1000, "requires_confirmation": false}
+    # py-with: self.assertRaises(SilError)
+    make _ := validate_declarations([declaration], ROOT)
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make outside := (root / "outside.json")
+    make _ := outside["write_text"]("{}", "utf-8")
+    make _ := (root / "alias.json")["symlink_to"](outside)
+    # py-assign: declaration['contract'] = 'alias.json'
+    vary _tmp_assign := "alias.json"
+    # py-with: self.assertRaises(SilError)
+    make _ := validate_declarations([declaration], root)
+}
+
+craft SilLanguageTests__test_rejects_wrong_typed_adapter_instead_of_raising_type_error(self) {
+    make declaration := {"id": "bad-entry", "adapter": [], "direction": "read", "contract": "contracts/merge_gate.v1.json", "capabilities": ["policy:check"], "idempotency": "not_applicable", "timeout_ms": 1000, "requires_confirmation": false}
+    # py-with: self.assertRaises(SilError)
+    make _ := validate_declarations([declaration], ROOT)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

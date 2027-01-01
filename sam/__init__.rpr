@@ -1,0 +1,6 @@
+# Converted from Python: sam/__init__.py
+# Target language: Reaper (.rpr)
+
+# SAM's unified local application package.
+make __version__ := "1.2.0"
+make __all__ := ["__version__"]

@@ -1,0 +1,202 @@
+# Converted from Python: growth/search_visibility_audit.py
+# Target language: Reaper (.rpr)
+
+# Offline HTML search-visibility audit using only the Python standard library.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: from html.parser import HTMLParser
+# py-import: from pathlib import Path
+# py-import: import os
+# py-import: import sys
+make SKIP_DIRS := [".git", ".venv", "node_modules", "build", "dist", "vendor"]
+# class PageParser(HTMLParser)
+craft PageParser____init__(self) {
+    make _ := super()["__init__"](true)
+    # py-assign: self.title = ''
+    vary _tmp_assign := ""
+    # py-assign: self.lang = ''
+    change _tmp_assign := ""
+    # py-assign: self.description = ''
+    change _tmp_assign := ""
+    # py-assign: self.robots = ''
+    change _tmp_assign := ""
+    # py-assign: self.og_title = ''
+    change _tmp_assign := ""
+    # py-assign: self.og_description = ''
+    change _tmp_assign := ""
+    # py-assign: self.canonical_count = 0
+    change _tmp_assign := 0
+    # py-assign: self.h1_count = 0
+    change _tmp_assign := 0
+    # py-assign: self.images_without_alt = []
+    change _tmp_assign := []
+    # py-assign: self.in_title = False
+    change _tmp_assign := false
+    # py-assign: self.image_number = 0
+    change _tmp_assign := 0
+}
+
+craft PageParser__handle_starttag(self, tag, attrs) {
+    make values := "{key.lower(): value or '' for key, value in attrs}"
+    change tag := tag["lower"]()
+    if (tag == "html") {
+        # py-assign: self.lang = values.get('lang', '').strip()
+        vary _tmp_assign := values["get"]("lang", "")["strip"]()
+    } else {
+        if (tag == "title") {
+            # py-assign: self.in_title = True
+            vary _tmp_assign := true
+        } else {
+            if (tag == "h1") {
+                # py-aug: self.h1_count += 1
+            } else {
+                if (tag == "img") {
+                    # py-aug: self.image_number += 1
+                    if (not ("alt" in values)) {
+                        make _ := self["images_without_alt"]["append"]("image #" ++ text(self["image_number"]))
+                    }
+                } else {
+                    if (tag == "meta") {
+                        make key := (values["get"]("name") or values["get"]("property") or "")["lower"]()
+                        make content := values["get"]("content", "")["strip"]()
+                        if (key == "description") {
+                            # py-assign: self.description = content
+                            vary _tmp_assign := content
+                        } else {
+                            if (key == "robots") {
+                                # py-assign: self.robots = content.lower()
+                                vary _tmp_assign := content["lower"]()
+                            } else {
+                                if (key == "og:title") {
+                                    # py-assign: self.og_title = content
+                                    vary _tmp_assign := content
+                                } else {
+                                    if (key == "og:description") {
+                                        # py-assign: self.og_description = content
+                                        vary _tmp_assign := content
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        if ((tag == "link") and ("canonical" in values["get"]("rel", "")["lower"]()["split"]())) {
+                            # py-aug: self.canonical_count += 1
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+craft PageParser__handle_endtag(self, tag) {
+    if (tag["lower"]() == "title") {
+        # py-assign: self.in_title = False
+        vary _tmp_assign := false
+    }
+}
+
+craft PageParser__handle_data(self, data) {
+    if self["in_title"] {
+        # py-aug: self.title += data.strip()
+    }
+}
+
+craft audit(path, require_canonical) {
+    make parser := PageParser()
+    # py-try
+    make _ := parser["feed"](path["read_text"]("utf-8", "replace"))
+    make _ := parser["close"]()
+    # py-except Exception
+    yield [text(path) ++ ": unable to parse HTML: " ++ text(exc)]
+    make issues := []
+    make label := str(path)
+    if (not parser["lang"]) {
+        make _ := issues["append"](text(label) ++ ": missing <html lang>")
+    }
+    if (not parser["title"]) {
+        make _ := issues["append"](text(label) ++ ": missing <title>")
+    }
+    make noindex := ("noindex" in parser["robots"])
+    if (not noindex) {
+        if (not parser["description"]) {
+            make _ := issues["append"](text(label) ++ ": missing meta description")
+        }
+        if (not parser["og_title"]) {
+            make _ := issues["append"](text(label) ++ ": missing og:title")
+        }
+        if (not parser["og_description"]) {
+            make _ := issues["append"](text(label) ++ ": missing og:description")
+        }
+        if (parser["h1_count"] == 0) {
+            make _ := issues["append"](text(label) ++ ": missing primary <h1>")
+        }
+        if (require_canonical and (parser["canonical_count"] != 1)) {
+            make _ := issues["append"](text(label) ++ ": expected exactly one canonical link when PUBLIC_SITE_URL is configured")
+        }
+    }
+    each image in parser["images_without_alt"] {
+        make _ := issues["append"](text(label) ++ ": " ++ text(image) ++ " is missing an alt attribute")
+    }
+    if (parser["canonical_count"] > 1) {
+        make _ := issues["append"](text(label) ++ ": multiple canonical links")
+    }
+    yield issues
+}
+
+craft discover(root, requested) {
+    if requested {
+        vary candidates := "[Path(item) if Path(item).is_absolute() else root / item for item in requested]"
+    } else {
+        vary candidates := "[root / name for name in ('site', 'product-site') if (root / name).exists()]"
+    }
+    make files := []
+    each candidate in candidates {
+        if (candidate["is_file"]() and (candidate["suffix"]["lower"]() in [".html", ".htm"])) {
+            make _ := files["append"](candidate)
+        } else {
+            if candidate["is_dir"]() {
+                each path in candidate["rglob"]("*") {
+                    if any("(part in SKIP_DIRS for part in path.parts)") {
+                        continue
+                    }
+                    if (path["is_file"]() and (path["suffix"]["lower"]() in [".html", ".htm"])) {
+                        make _ := files["append"](path)
+                    }
+                }
+            }
+        }
+    }
+    yield sorted(set(files))
+}
+
+craft main() {
+    make cli := argparse["ArgumentParser"](__doc__)
+    make _ := cli["add_argument"]("paths", "*", "HTML files or directories; defaults to site/ and product-site/")
+    make _ := cli["add_argument"]("--strict", "store_true", "return exit code 1 when any issue is found")
+    make args := cli["parse_args"]()
+    make files := discover(Path["cwd"](), args["paths"])
+    if (not files) {
+        emit "No public site/ or product-site/ HTML files found; website audit skipped."
+        yield 0
+    }
+    make issues := []
+    make require_canonical := bool(os["environ"]["get"]("PUBLIC_SITE_URL", "")["strip"]())
+    each path in files {
+        make _ := issues["extend"](audit(path, require_canonical))
+    }
+    emit "Audited " ++ text(len(files)) ++ " HTML page(s)."
+    if issues {
+        each issue in issues {
+            emit "WARNING: " ++ text(issue)
+        }
+        emit "Found " ++ text(len(issues)) ++ " issue(s)."
+        yield pick(args["strict"], 1, 0)
+    }
+    emit "Search-visibility checks passed."
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    make _ := sys["exit"](main())
+}

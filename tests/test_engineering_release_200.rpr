@@ -1,0 +1,113 @@
+# Converted from Python: tests/test_engineering_release_200.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import tempfile, unittest
+# py-import: from pathlib import Path
+# py-import: from scripts.validate_engineering_release_200 import audit_standard
+craft standard_text() {
+    make lines := ["# SAM engineering release standard", "## Часть A. 100 улучшений приложения"]
+    make _ := lines["extend"]("(f'- [ ] **A{i:03d}** Application requirement {i}.' for i in range(1, 101))")
+    make _ := lines["append"]("## Часть B. 100 действий по релизам")
+    make _ := lines["extend"]("(f'- [ ] **B{i:03d}** Release requirement {i}.' for i in range(1, 101))")
+    yield ("\n"["join"](lines) + "\n")
+}
+
+# class EngineeringRelease200Tests(unittest.TestCase)
+craft EngineeringRelease200Tests__setUp(self) {
+    # py-assign: self.temp = tempfile.TemporaryDirectory()
+    vary _tmp_assign := tempfile["TemporaryDirectory"]()
+    # py-assign: self.root = Path(self.temp.name)
+    change _tmp_assign := Path(self["temp"]["name"])
+    # py-assign: self.standard = self.root / 'docs/standards/ENGINEERING_AND_RELEASE_200.md'
+    change _tmp_assign := (self["root"] / "docs/standards/ENGINEERING_AND_RELEASE_200.md")
+    make _ := self["standard"]["parent"]["mkdir"](true)
+    make _ := self["standard"]["write_text"](standard_text(), "utf-8")
+}
+
+craft EngineeringRelease200Tests__tearDown(self) {
+    make _ := self["temp"]["cleanup"]()
+}
+
+craft EngineeringRelease200Tests__audit(self) {
+    yield audit_standard(self["root"])
+}
+
+craft EngineeringRelease200Tests__test_exact_200_item_register_passes_with_all_items_open(self) {
+    make report := self["audit"]()
+    make _ := self["assertTrue"](report["ok"], report["errors"])
+    make _ := self["assertEqual"](report["items"], 200)
+    make _ := self["assertEqual"](report["counts"]["open"], 200)
+    make _ := self["assertEqual"](report["counts"]["completed"], 0)
+}
+
+craft EngineeringRelease200Tests__test_missing_item_is_rejected(self) {
+    make text := self["standard"]["read_text"]("utf-8")
+    make _ := self["standard"]["write_text"](text["replace"]("- [ ] **A050** Application requirement 50.\n", ""), "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertFalse"](report["ok"])
+    make _ := self["assertIn"]("A050", report["missing_ids"][0])
+}
+
+craft EngineeringRelease200Tests__test_duplicate_identifier_is_rejected(self) {
+    vary text := self["standard"]["read_text"]("utf-8")
+    change text := text["replace"]("- [ ] **B001** Release requirement 1.", "- [ ] **A001** Duplicate release requirement.")
+    make _ := self["standard"]["write_text"](text, "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertFalse"](report["ok"])
+    make _ := self["assertIn"]("A001", report["duplicate_ids"])
+}
+
+craft EngineeringRelease200Tests__test_completed_item_requires_real_repository_evidence(self) {
+    vary text := self["standard"]["read_text"]("utf-8")
+    change text := text["replace"]("- [ ] **A001** Application requirement 1.", "- [x] **A001** Application requirement 1. Evidence: tests/evidence.py")
+    make _ := self["standard"]["write_text"](text, "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertFalse"](report["ok"])
+    make _ := self["assertTrue"](any("('does not exist' in error for error in report['errors'])"))
+}
+
+craft EngineeringRelease200Tests__test_completed_item_passes_with_existing_evidence_file(self) {
+    make evidence := (self["root"] / "tests/evidence.py")
+    make _ := evidence["parent"]["mkdir"]()
+    make _ := evidence["write_text"]("# actual evidence location", "utf-8")
+    vary text := self["standard"]["read_text"]("utf-8")
+    change text := text["replace"]("- [ ] **A001** Application requirement 1.", "- [x] **A001** Application requirement 1. Evidence: tests/evidence.py")
+    make _ := self["standard"]["write_text"](text, "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertTrue"](report["ok"], report["errors"])
+    make _ := self["assertEqual"](report["counts"]["completed"], 1)
+}
+
+craft EngineeringRelease200Tests__test_partial_and_not_applicable_items_require_rationale(self) {
+    vary text := self["standard"]["read_text"]("utf-8")
+    change text := text["replace"]("- [ ] **A001** Application requirement 1.", "- [~] **A001** Application requirement 1. — Partial: bounded subset only")
+    change text := text["replace"]("- [ ] **B001** Release requirement 1.", "- [-] **B001** Release requirement 1. — N/A: this product has no Windows target")
+    make _ := self["standard"]["write_text"](text, "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertTrue"](report["ok"], report["errors"])
+    make _ := self["assertEqual"](report["counts"]["partial"], 1)
+    make _ := self["assertEqual"](report["counts"]["not_applicable"], 1)
+}
+
+craft EngineeringRelease200Tests__test_unsafe_evidence_path_is_rejected(self) {
+    vary text := self["standard"]["read_text"]("utf-8")
+    change text := text["replace"]("- [ ] **A001** Application requirement 1.", "- [x] **A001** Application requirement 1. Evidence: ../../secret.txt")
+    make _ := self["standard"]["write_text"](text, "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertFalse"](report["ok"])
+    make _ := self["assertTrue"](any("('unsafe' in error for error in report['errors'])"))
+}
+
+craft EngineeringRelease200Tests__test_wrong_part_placement_is_rejected(self) {
+    vary text := self["standard"]["read_text"]("utf-8")
+    change text := text["replace"]("**A001**", "**B001**")
+    make _ := self["standard"]["write_text"](text, "utf-8")
+    make report := self["audit"]()
+    make _ := self["assertFalse"](report["ok"])
+    make _ := self["assertTrue"](any("('appears under part A' in error for error in report['errors'])"))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

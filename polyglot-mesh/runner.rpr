@@ -1,0 +1,474 @@
+# Converted from Python: polyglot-mesh/runner.py
+# Target language: Reaper (.rpr)
+
+# OmniLang Mesh: parallel polyglot task orchestration, not a universal compiler or sandbox.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import concurrent.futures
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import shlex
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import time
+# py-import: import xml.sax.saxutils
+# py-import: from pathlib import Path
+make SCHEMA := "vhs.polyglot-mesh-project.v1"
+make ID := re["compile"]("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+make HEADER := re["compile"]("^\\s*%%\\s+(.+?)\\s*$")
+make PROFILES := {"python": [["python3", "python"], ".py", [["{tool}", "{source}"]]], "javascript": [["node"], ".mjs", [["{tool}", "{source}"]]], "typescript": [["tsx", "ts-node"], ".ts", [["{tool}", "{source}"]]], "c": [["clang", "gcc", "cc"], ".c", [["{tool}", "-std=c11", "{source}", "-o", "{output}"], ["{output}"]]], "cpp": [["clang++", "g++", "c++"], ".cpp", [["{tool}", "-std=c++20", "{source}", "-o", "{output}"], ["{output}"]]], "rust": [["rustc"], ".rs", [["{tool}", "{source}", "-o", "{output}"], ["{output}"]]], "go": [["go"], ".go", [["{tool}", "run", "{source}"]]], "java": [["javac"], ".java", [["{tool}", "-d", "{workdir}", "{source}"], ["java", "-cp", "{workdir}", "Main"]]], "csharp": [["dotnet"], ".cs", [["{tool}", "run", "--project", "{project}", "-c", "Release"]]], "swift": [["swift"], ".swift", [["{tool}", "{source}"]]], "kotlin": [["kotlinc"], ".kt", [["{tool}", "{source}", "-include-runtime", "-d", "{output}.jar"], ["java", "-jar", "{output}.jar"]]], "lua": [["lua"], ".lua", [["{tool}", "{source}"]]], "ruby": [["ruby"], ".rb", [["{tool}", "{source}"]]], "php": [["php"], ".php", [["{tool}", "{source}"]]], "perl": [["perl"], ".pl", [["{tool}", "{source}"]]], "bash": [["bash"], ".sh", [["{tool}", "{source}"]]], "powershell": [["pwsh", "powershell"], ".ps1", [["{tool}", "-NoProfile", "-File", "{source}"]]], "fortran": [["gfortran"], ".f90", [["{tool}", "{source}", "-o", "{output}"], ["{output}"]]], "haskell": [["runghc", "runhaskell"], ".hs", [["{tool}", "{source}"]]], "ocaml": [["ocaml"], ".ml", [["{tool}", "{source}"]]], "erlang": [["escript"], ".escript", [["{tool}", "{source}"]]], "elixir": [["elixir"], ".exs", [["{tool}", "{source}"]]], "dart": [["dart"], ".dart", [["{tool}", "{source}"]]], "scala": [["scala"], ".scala", [["{tool}", "{source}"]]], "julia": [["julia"], ".jl", [["{tool}", "{source}"]]], "nim": [["nim"], ".nim", [["{tool}", "r", "{source}"]]], "zig": [["zig"], ".zig", [["{tool}", "run", "{source}"]]], "d": [["ldc2", "dmd"], ".d", [["{tool}", "{source}", "-of={output}"], ["{output}"]]], "reaper": [["reaper"], ".rpr", [["{tool}", "{source}"]]], "pytyliki": [["pytyliki"], ".ptl", [["{tool}", "{source}"]]]}
+make ALIASES := {"py": "python", "js": "javascript", "mjs": "javascript", "ts": "typescript", "c++": "cpp", "cs": "csharp", "c#": "csharp", "sh": "bash", "rpr": "reaper", "ptl": "pytyliki", "f90": "fortran", "hs": "haskell", "ex": "elixir"}
+# class MeshError(ValueError)
+# pass
+craft language(name, custom) {
+    make value := ALIASES["get"](name["strip"]()["casefold"](), name["strip"]()["casefold"]())
+    if ((not (value in PROFILES)) and (not (custom and ID["fullmatch"](value)))) {
+        # py-stmt: raise MeshError(f'unknown language adapter: {name}; add a profile or supply argv')
+    }
+    yield value
+}
+
+craft safe_path(root, raw, label) {
+    make p := Path(raw)
+    if (p["is_absolute"]() or (".." in p["parts"])) {
+        # py-stmt: raise MeshError(f'{label} must be workspace-relative')
+    }
+    vary cur := root
+    each part in p["parts"] {
+        change cur := (cur / part)
+        if cur["is_symlink"]() {
+            # py-stmt: raise MeshError(f'{label} cannot traverse symlinks')
+        }
+    }
+    make result := cur["resolve"]()
+    # py-try
+    make _ := result["relative_to"](root["resolve"]())
+    # py-except ValueError
+    # py-stmt: raise MeshError(f'{label} escapes workspace') from exc
+    yield result
+}
+
+craft check_graph(tasks) {
+    make ids := "[t['id'] for t in tasks]"
+    if (len(ids) != len(set(ids))) {
+        # py-stmt: raise MeshError('task ids must be unique')
+    }
+    make known := set(ids)
+    each t in tasks {
+        if any("(d not in known for d in t['after'])") {
+            # py-stmt: raise MeshError(f"unknown dependency in task {t['id']}")
+        }
+        if (t["id"] in t["after"]) {
+            # py-stmt: raise MeshError(f"task {t['id']} cannot depend on itself")
+        }
+    }
+    make deps := "{t['id']: set(t['after']) for t in tasks}"
+    make ready := "[k for k, v in deps.items() if not v]"
+    vary seen := 0
+    while ready {
+        make current := ready["pop"]()
+        change seen := (seen + 1)
+        each key in deps {
+            if (current in deps[key]) {
+                make _ := deps[key]["remove"](current)
+                if (not deps[key]) {
+                    make _ := ready["append"](key)
+                }
+            }
+        }
+    }
+    if (seen != len(tasks)) {
+        # py-stmt: raise MeshError('dependency graph contains a cycle')
+    }
+}
+
+craft parse_poly(path) {
+    if path["expanduser"]()["is_symlink"]() {
+        # py-stmt: raise MeshError('mixed source cannot be a symlink')
+    }
+    make source_path := path["expanduser"]()["resolve"]()
+    if ((not source_path["is_file"]()) or (source_path["stat"]()["st_size"] > 1000000)) {
+        # py-stmt: raise MeshError('mixed source must be a regular file no larger than 1 MiB')
+    }
+    make root := source_path["parent"]
+    # py-assign: tasks, current, body = ([], None, [])
+    vary _tmp_assign := [[], nothing, []]
+    make tasks := _tmp_assign[0]
+    make current := _tmp_assign[1]
+    make body := _tmp_assign[2]
+    craft finish() {
+        # py-stmt: nonlocal current, body
+        if (current == nothing) {
+            yield nothing
+        }
+        make lang := language(current["language"])
+        make task_id := current["get"]("id", "block-" ++ text((len(tasks) + 1)))
+        if (not ID["fullmatch"](task_id)) {
+            # py-stmt: raise MeshError(f'invalid block id: {task_id}')
+        }
+        make after := "[x for x in current.get('after', '').split(',') if x]"
+        make timeout := int(current["get"]("timeout", "120"))
+        if (not ((1 <= timeout) and (timeout <= 600))) {
+            # py-stmt: raise MeshError('timeout must be 1..600 seconds')
+        }
+        make _ := tasks["append"]({"id": task_id, "language_id": lang, "after": after, "source_text": "\n"["join"](body), "cwd": root, "timeout": timeout, "order": len(tasks)})
+        # py-assign: current, body = (None, [])
+        vary _tmp_assign := [nothing, []]
+        make current := _tmp_assign[0]
+        make body := _tmp_assign[1]
+    }
+
+    each _item in enumerate(source_path["read_text"]("utf-8")["splitlines"](), 1) {
+        make m := HEADER["match"](line)
+        if m {
+            make _ := finish()
+            make words := shlex["split"](m["group"](1))
+            if (not words) {
+                # py-stmt: raise MeshError(f'empty block header on line {no}')
+            }
+            make attrs := {}
+            each word in words[slice_range(1, nothing)] {
+                if (not ("=" in word)) {
+                    # py-stmt: raise MeshError(f'expected key=value on line {no}')
+                }
+                # py-assign: k, v = word.split('=', 1)
+                change _tmp_assign := word["split"]("=", 1)
+                make k := _tmp_assign[0]
+                make v := _tmp_assign[1]
+                if ((not (k in ["id", "after", "timeout"])) or (not v) or (k in attrs)) {
+                    # py-stmt: raise MeshError(f'invalid block attribute on line {no}: {k}')
+                }
+                # py-assign: attrs[k] = v
+                change _tmp_assign := v
+            }
+            change current := {"language": words[0]}
+        } else {
+            if (current == nothing) {
+                if line["strip"]() {
+                    # py-stmt: raise MeshError(f'file must start with a %% language block (line {no})')
+                }
+            } else {
+                make _ := body["append"](line)
+            }
+        }
+    }
+    make _ := finish()
+    if ((not tasks) or (len(tasks) > 128)) {
+        # py-stmt: raise MeshError('mixed file must contain 1..128 language blocks')
+    }
+    make _ := check_graph(tasks)
+    yield [root, tasks]
+}
+
+craft load_manifest(path) {
+    if path["expanduser"]()["is_symlink"]() {
+        # py-stmt: raise MeshError('manifest cannot be a symlink')
+    }
+    make p := path["expanduser"]()["resolve"]()
+    if ((not p["is_file"]()) or (p["stat"]()["st_size"] > 1048576)) {
+        # py-stmt: raise MeshError('manifest must be a regular file no larger than 1 MiB')
+    }
+    make root := pick((p["parent"]["name"] == "polyglot-mesh"), p["parent"]["parent"], p["parent"])
+    make data := json["loads"](p["read_text"]("utf-8"))
+    if ((not isinstance(data, dict)) or (data["get"]("schema") != SCHEMA) or (not ID["fullmatch"](str(data["get"]("project_id", ""))))) {
+        # py-stmt: raise MeshError(f'invalid project manifest; expected {SCHEMA}')
+    }
+    make policy := data["get"]("execution_policy", {})
+    if ((policy["get"]("default_mode", "inspect") != "inspect") or (policy["get"]("require_consent", true) != true)) {
+        # py-stmt: raise MeshError('manifest must default to inspect and require explicit consent')
+    }
+    if ((policy["get"]("network", "not_isolated") != "not_isolated") or (policy["get"]("filesystem", "host_user") != "host_user")) {
+        # py-stmt: raise MeshError('incorrect execution boundary declaration')
+    }
+    make parallelism := data["get"]("parallelism", 0)
+    if ((not isinstance(parallelism, int)) or isinstance(parallelism, bool) or (not ((0 <= parallelism) and (parallelism <= 64)))) {
+        # py-stmt: raise MeshError('parallelism must be 0..64 (0=auto)')
+    }
+    make raw := data["get"]("tasks", [])
+    if ((not isinstance(raw, list)) or (len(raw) > 256)) {
+        # py-stmt: raise MeshError('tasks must be an array with at most 256 entries')
+    }
+    make tasks := []
+    each _item in enumerate(raw) {
+        if (not isinstance(item, dict)) {
+            # py-stmt: raise MeshError(f'tasks[{i}] must be an object')
+        }
+        make tid := item["get"]("id")
+        make argv := item["get"]("argv", [])
+        if ((not isinstance(tid, str)) or (not ID["fullmatch"](tid))) {
+            # py-stmt: raise MeshError(f'invalid task id at index {i}')
+        }
+        if ((not isinstance(argv, list)) or any("(not isinstance(x, str) or not x for x in argv)")) {
+            # py-stmt: raise MeshError(f'tasks[{i}].argv must be an array of strings')
+        }
+        make lang := language(str(item["get"]("language_id", "")), bool(argv))
+        make after := item["get"]("after", [])
+        if ((not isinstance(after, list)) or any("(not isinstance(x, str) or not ID.fullmatch(x) for x in after)")) {
+            # py-stmt: raise MeshError(f'tasks[{i}].after must be task ids')
+        }
+        make timeout := item["get"]("timeout_seconds", 120)
+        if ((not isinstance(timeout, int)) or isinstance(timeout, bool) or (not ((1 <= timeout) and (timeout <= 600)))) {
+            # py-stmt: raise MeshError(f'tasks[{i}].timeout_seconds must be 1..600')
+        }
+        make src := item["get"]("source")
+        make source := pick((src != nothing), safe_path(root, src, "tasks[" ++ text(i) ++ "].source"), nothing)
+        if ((source != nothing) and (not source["is_file"]())) {
+            # py-stmt: raise MeshError(f'source file does not exist: {src}')
+        }
+        if ((not argv) and (source == nothing)) {
+            # py-stmt: raise MeshError(f'task {tid} needs source or argv')
+        }
+        make cwd := safe_path(root, item["get"]("cwd", "."), "tasks[" ++ text(i) ++ "].cwd")
+        if (not cwd["is_dir"]()) {
+            # py-stmt: raise MeshError(f'task working directory does not exist: {cwd}')
+        }
+        make _ := tasks["append"]({"id": tid, "language_id": lang, "after": after, "source": source, "argv": argv, "cwd": cwd, "timeout": timeout, "order": i})
+    }
+    make _ := check_graph(tasks)
+    yield [root, tasks, parallelism]
+}
+
+craft discover(lang) {
+    if (not (lang in PROFILES)) {
+        # py-stmt: raise MeshError(f'custom language {lang} requires an explicit argv adapter')
+    }
+    each binary in PROFILES[lang][0] {
+        make found := shutil["which"](binary)
+        if found {
+            yield found
+        }
+    }
+    # py-stmt: raise MeshError(f"toolchain not installed for {lang}; tried {', '.join(PROFILES[lang][0])}")
+}
+
+craft run_task(task, root, session) {
+    make start := time["monotonic"]()
+    make work := (session / task["id"])
+    make _ := work["mkdir"](true, false)
+    make lang := task["language_id"]
+    vary src := task["get"]("source")
+    if ((src == nothing) and ("source_text" in task)) {
+        make ext := PROFILES[lang][1]
+        make name := pick((lang == "java"), "Main.java", pick((lang == "csharp"), "Program.cs", ("source" + ext)))
+        change src := (work / name)
+        make _ := src["write_text"]((task["source_text"] + "\n"), "utf-8")
+    }
+    make out := (work / pick((os["name"] == "nt"), "program.exe", "program"))
+    make project := (work / "MeshRunner.csproj")
+    # py-try
+    if task["get"]("argv") {
+        vary templates := [task["argv"]]
+        vary tool := ""
+    } else {
+        vary tool := discover(lang)
+        vary templates := PROFILES[lang][2]
+    }
+    if ((lang == "csharp") and (src != nothing) and (not task["get"]("argv"))) {
+        make include := xml["sax"]["saxutils"]["quoteattr"](str(src))
+        make _ := project["write_text"]((("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup><ItemGroup><Compile Include=" + include) + " /></ItemGroup></Project>"), "utf-8")
+    }
+    make values := {"tool": tool, "source": str((src or "")), "output": str(out), "workdir": str(work), "root": str((task["get"]("cwd") or root)), "project": str(project), "artifacts": str((session / "artifacts"))}
+    make _ := (session / "artifacts")["mkdir"](true)
+    make commands := []
+    each template in templates {
+        make command := []
+        each item in template {
+            vary value := item
+            each _item in values["items"]() {
+                change value := value["replace"]((("{" + k) + "}"), v)
+            }
+            make _ := command["append"](value)
+        }
+        make _ := commands["append"](command)
+    }
+    make stdout := []
+    make stderr := []
+    each _item in enumerate(commands, 1) {
+        make result := subprocess["run"](command, str((task["get"]("cwd") or root)), "{k: v for k, v in os.environ.items() if k in {'PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'SYSTEMROOT', 'WINDIR', 'USERPROFILE'}}", false, true, "utf-8", "replace", subprocess["PIPE"], subprocess["PIPE"], task["timeout"], false)
+        make _ := stdout["append"](result["stdout"])
+        make _ := stderr["append"](result["stderr"])
+        if result["returncode"] {
+            yield {"id": task["id"], "language_id": lang, "status": "failed", "exit_code": result["returncode"], "stage": index, "stdout": ""["join"](stdout), "stderr": ""["join"](stderr), "duration_ms": round(((time["monotonic"]() - start) * 1000))}
+        }
+    }
+    yield {"id": task["id"], "language_id": lang, "status": "passed", "exit_code": 0, "stdout": ""["join"](stdout), "stderr": ""["join"](stderr), "duration_ms": round(((time["monotonic"]() - start) * 1000))}
+    # py-except FileNotFoundError
+    yield {"id": task["id"], "language_id": lang, "status": "unavailable", "exit_code": nothing, "stdout": "", "stderr": str(e), "duration_ms": round(((time["monotonic"]() - start) * 1000))}
+    # py-except MeshError
+    make status := pick(("toolchain not installed" in str(e)), "unavailable", "failed")
+    yield {"id": task["id"], "language_id": lang, "status": status, "exit_code": nothing, "stdout": "", "stderr": str(e), "duration_ms": round(((time["monotonic"]() - start) * 1000))}
+    # py-except (OSError, subprocess.TimeoutExpired)
+    yield {"id": task["id"], "language_id": lang, "status": "failed", "exit_code": nothing, "stdout": "", "stderr": str(e), "duration_ms": round(((time["monotonic"]() - start) * 1000))}
+}
+
+craft schedule(tasks, root, parallelism) {
+    make _ := check_graph(tasks)
+    if (not tasks) {
+        yield {"schema": "vhs.polyglot-mesh-report.v1", "status": "empty", "parallelism": 0, "results": []}
+    }
+    make workers := min((parallelism or min(32, max(1, (os["cpu_count"]() or 1)))), len(tasks))
+    make pending := "{t['id']: t for t in tasks}"
+    make done := {}
+    make active := {}
+    make session := Path(tempfile["mkdtemp"]("omnilang-mesh-"))
+    # py-try
+    # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=workers, thread_name_prefix='omni')
+    while (pending or active) {
+        each _item in list(pending["items"]()) {
+            if any("(dep in done and done[dep]['status'] != 'passed' for dep in task['after'])") {
+                # py-assign: done[key] = {'id': key, 'language_id': task['language_id'], 'status': 'skipped', 'exit_code': None, 'stdout': '', 'stderr': 'dependency did not pass', 'duration_ms': 0}
+                vary _tmp_assign := {"id": key, "language_id": task["language_id"], "status": "skipped", "exit_code": nothing, "stdout": "", "stderr": "dependency did not pass", "duration_ms": 0}
+                make _ := pending["pop"](key)
+            }
+        }
+        each _item in list(pending["items"]()) {
+            if (len(active) >= workers) {
+                break
+            }
+            if all("(dep in done and done[dep]['status'] == 'passed' for dep in task['after'])") {
+                # py-assign: active[pool.submit(run_task, task, root, session)] = task
+                vary _tmp_assign := task
+                make _ := pending["pop"](key)
+            }
+        }
+        if active {
+            # py-assign: finished, _ = concurrent.futures.wait(active, return_when=concurrent.futures.FIRST_COMPLETED)
+            vary _tmp_assign := concurrent["futures"]["wait"](active, concurrent["futures"]["FIRST_COMPLETED"])
+            make finished := _tmp_assign[0]
+            make _ := _tmp_assign[1]
+            each future in finished {
+                make task := active["pop"](future)
+                # py-try
+                # py-assign: done[task['id']] = future.result()
+                vary _tmp_assign := future["result"]()
+                # py-except Exception
+                # py-assign: done[task['id']] = {'id': task['id'], 'language_id': task['language_id'], 'status': 'failed', 'exit_code': None, 'stdout': '', 'stderr': str(e), 'duration_ms': 0}
+                change _tmp_assign := {"id": task["id"], "language_id": task["language_id"], "status": "failed", "exit_code": nothing, "stdout": "", "stderr": str(e), "duration_ms": 0}
+            }
+        } else {
+            if pending {
+                # py-stmt: raise MeshError('scheduler cannot progress; dependency graph is blocked')
+            }
+        }
+    }
+    # py-finally
+    make _ := shutil["rmtree"](session, true)
+    make results := "[done[t['id']] for t in sorted(tasks, key=lambda x: x['order'])]"
+    yield {"schema": "vhs.polyglot-mesh-report.v1", "status": pick(all("(r['status'] == 'passed' for r in results)"), "passed", "failed"), "parallelism": workers, "results": results}
+}
+
+craft self_test() {
+    # py-with: tempfile.TemporaryDirectory(prefix='omni-test-')
+    make root := Path(d)
+    make tasks := [{"id": "a", "language_id": "python", "after": [], "source_text": "print('A')", "cwd": root, "timeout": 10, "order": 0}, {"id": "b", "language_id": "python", "after": [], "source_text": "print('B')", "cwd": root, "timeout": 10, "order": 1}, {"id": "c", "language_id": "python", "after": ["a", "b"], "source_text": "print('C')", "cwd": root, "timeout": 10, "order": 2}]
+    make report := schedule(tasks, root, 2)
+    if ((report["status"] != "passed") or ("[r['stdout'].strip() for r in report['results']]" != ["A", "B", "C"])) {
+        emit json["dumps"](report, 2)
+        yield 1
+    }
+    make sample := (root / "mixed.poly")
+    make _ := sample["write_text"]("%% python id=first\nprint(1)\n%% python id=second after=first\nprint(2)\n", "utf-8")
+    # py-assign: _, parsed = parse_poly(sample)
+    vary _tmp_assign := parse_poly(sample)
+    make _ := _tmp_assign[0]
+    make parsed := _tmp_assign[1]
+    if ("[t['id'] for t in parsed]" != ["first", "second"]) {
+        yield 1
+    }
+    # py-try
+    make _ := check_graph([{"id": "x", "after": ["y"]}, {"id": "y", "after": ["x"]}])
+    # py-except MeshError
+    # pass
+    emit "OmniLang Mesh self-test: passed"
+    yield 0
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"](__doc__)
+    make sub := parser["add_subparsers"]("cmd", true)
+    make _ := sub["add_parser"]("doctor")
+    make _ := sub["add_parser"]("self-test")
+    make check := sub["add_parser"]("check")
+    make _ := check["add_argument"]("path", Path)
+    make run := sub["add_parser"]("run")
+    make _ := run["add_argument"]("path", Path)
+    make _ := run["add_argument"]("--execute", "store_true")
+    make _ := run["add_argument"]("--consent", "store_true")
+    make _ := run["add_argument"]("--parallelism", int, 0)
+    make _ := run["add_argument"]("--json", "store_true")
+    make args := parser["parse_args"]()
+    # py-try
+    if (args["cmd"] == "doctor") {
+        each _item in PROFILES["items"]() {
+            make found := next("(shutil.which(x) for x in bins if shutil.which(x))", nothing)
+            emit (pick(found, "[+]", "[-]") + " " ++ text(lang) ++ " " ++ text((found or "not installed")))
+        }
+        yield 0
+    }
+    if (args["cmd"] == "self-test") {
+        yield self_test()
+    }
+    if (args["cmd"] == "check") {
+        if (args["path"]["suffix"]["lower"]() in [".poly", ".vpoly"]) {
+            # py-assign: _, tasks = parse_poly(args.path)
+            vary _tmp_assign := parse_poly(args["path"])
+            make _ := _tmp_assign[0]
+            make tasks := _tmp_assign[1]
+            emit "valid mixed source: " ++ text(len(tasks)) ++ " blocks; parallel unless after= is declared"
+        } else {
+            # py-assign: _, tasks, workers = load_manifest(args.path)
+            vary _tmp_assign := load_manifest(args["path"])
+            make _ := _tmp_assign[0]
+            make tasks := _tmp_assign[1]
+            vary workers := _tmp_assign[2]
+            emit "valid manifest: " ++ text(len(tasks)) ++ " tasks; parallelism=" ++ text((workers or "auto"))
+        }
+        yield 0
+    }
+    if (not (args["execute"] and args["consent"])) {
+        make _ := parser["error"]("run requires both --execute and --consent; use check or doctor for non-executing inspection")
+    }
+    if (not ((0 <= args["parallelism"]) and (args["parallelism"] <= 64))) {
+        make _ := parser["error"]("--parallelism must be 0..64")
+    }
+    if (args["path"]["suffix"]["lower"]() in [".poly", ".vpoly"]) {
+        # py-assign: root, tasks = parse_poly(args.path)
+        vary _tmp_assign := parse_poly(args["path"])
+        make root := _tmp_assign[0]
+        make tasks := _tmp_assign[1]
+        vary workers := args["parallelism"]
+    } else {
+        # py-assign: root, tasks, configured = load_manifest(args.path)
+        vary _tmp_assign := load_manifest(args["path"])
+        make root := _tmp_assign[0]
+        make tasks := _tmp_assign[1]
+        make configured := _tmp_assign[2]
+        vary workers := (args["parallelism"] or configured)
+    }
+    make report := schedule(tasks, root, workers)
+    if args["json"] {
+        emit json["dumps"](report, false, 2)
+    } else {
+        emit "OmniLang Mesh: " ++ text(report["status"]) ++ " (" ++ text(report["parallelism"]) ++ " workers)"
+        each result in report["results"] {
+            emit text(result["status"]) ++ " " ++ text(result["id"]) ++ " " ++ text(result["language_id"]) ++ " " ++ text(result["duration_ms"]) ++ " ms"
+            if result["stdout"] {
+                emit result["stdout"]
+            }
+            if result["stderr"] {
+                emit result["stderr"]
+            }
+        }
+    }
+    yield pick((report["status"] in ["passed", "empty"]), 0, 1)
+    # py-except (MeshError, OSError, UnicodeError, ValueError)
+    emit "omnilang-mesh: " ++ text(e)
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

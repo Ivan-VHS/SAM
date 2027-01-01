@@ -1,0 +1,80 @@
+# Converted from Python: tests/test_ecosystem_audit.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import importlib.util
+# py-import: import json
+# py-import: import subprocess
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+make MODULE_PATH := ((Path(__file__)["resolve"]()["parents"][1] / "tools") / "ecosystem_audit.py")
+make SPEC := importlib["util"]["spec_from_file_location"]("ecosystem_audit", MODULE_PATH)
+# py-stmt: assert SPEC and SPEC.loader
+make module := importlib["util"]["module_from_spec"](SPEC)
+make _ := SPEC["loader"]["exec_module"](module)
+# class WorkflowInventoryTests(unittest.TestCase)
+craft WorkflowInventoryTests__test_finds_duplicate_workflows_and_unpinned_actions(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make workflows := ((repo / ".github") / "workflows")
+    make _ := workflows["mkdir"](true)
+    make shared := "name: Shared\non: [push]\npermissions:\n  contents: read\nconcurrency:\n  group: test\njobs:\n  check:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@v7\n"
+    make _ := (workflows / "a.yml")["write_text"](shared, "utf-8")
+    make _ := (workflows / "b.yml")["write_text"](shared, "utf-8")
+    make result := module["workflow_inventory"](repo)
+    make _ := self["assertEqual"](result["workflow_count"], 2)
+    make _ := self["assertEqual"](result["duplicate_workflow_groups"][0]["copies"], 2)
+    make _ := self["assertEqual"](result["unpinned_action_ref_count"], 2)
+    make _ := self["assertEqual"](result["workflows_without_explicit_permissions"], [])
+    make _ := self["assertEqual"](result["workflows_without_any_timeout_minutes"], [])
+}
+
+craft WorkflowInventoryTests__test_missing_workflow_directory_is_a_zero_count(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make result := module["workflow_inventory"](Path(temporary))
+    make _ := self["assertEqual"](result["workflow_count"], 0)
+    make _ := self["assertEqual"](result["duplicate_workflow_groups"], [])
+}
+
+# class GitMetricsTests(unittest.TestCase)
+craft GitMetricsTests___git(self, repo) {
+    make result := subprocess["run"](["git", "-C", str(repo), args], true, true, true)
+    yield result["stdout"]["strip"]()
+}
+
+craft GitMetricsTests__test_reports_git_size_large_blobs_and_lfs_pointer(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := self["_git"](repo, "init", "-b", "main")
+    make _ := self["_git"](repo, "config", "user.name", "Audit Test")
+    make _ := self["_git"](repo, "config", "user.email", "audit@example.invalid")
+    make _ := (repo / "large.bin")["write_bytes"](("b'x'" * ((2 * 1024) * 1024)))
+    make pointer := (repo / "asset.psd")
+    make _ := pointer["write_bytes"]((("b'version https://git-lfs.github.com/spec/v1\\noid sha256:'" + ("b'a'" * 64)) + "b'\\nsize 2048\\n'"))
+    make _ := self["_git"](repo, "add", "large.bin", "asset.psd")
+    make _ := self["_git"](repo, "commit", "-m", "test: add fixture files")
+    make result := module["git_metrics"](repo, 90, 1)
+    make _ := self["assertTrue"](result["git_available"])
+    make _ := self["assertGreater"](result["git_common_dir_bytes"], 0)
+    make _ := self["assertEqual"](result["lfs_pointer_count"], 1)
+    make _ := self["assertTrue"](any("(item['path'] == 'large.bin' for item in result['large_git_blobs'])"))
+    make _ := self["assertEqual"](result["default_branch"], "main")
+}
+
+# class FleetTests(unittest.TestCase)
+craft FleetTests__test_missing_clones_are_reported_not_misrepresented_as_empty(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make config := (root / "fleet.json")
+    make _ := config["write_text"](json["dumps"]({"repositories": [{"repo": "Ivan-VHS/one", "enabled": true}, {"repo": "Ivan-VHS/two", "enabled": true}]}), "utf-8")
+    make _ := (root / "one")["mkdir"]()
+    make report := module["inspect_fleet"](config, root, 90, 10)
+    make _ := self["assertEqual"](report["summary"]["configured_repositories"], 2)
+    make _ := self["assertEqual"](report["repositories"][1]["clone_status"], "not-cloned")
+    make _ := self["assertEqual"](report["repositories"][0]["clone_status"], "not-a-git-repository")
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

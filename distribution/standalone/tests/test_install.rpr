@@ -1,0 +1,76 @@
+# Converted from Python: distribution/standalone/tests/test_install.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import sys
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+make _ := sys["path"]["insert"](0, str(Path(__file__)["resolve"]()["parents"][1]))
+# py-import: import install
+# class StandaloneInstallerTests(unittest.TestCase)
+craft StandaloneInstallerTests__test_workflow_is_sha_pinned_and_read_only(self) {
+    make sha := ("a" * 64)
+    make workflow := install["render_workflow"]("Ivan-VHS/SAM", sha)
+    make _ := self["assertIn"]("Ivan-VHS/SAM/.github/workflows/reusable-ecosystem-contract.yml@" ++ text(sha), workflow)
+    make _ := self["assertIn"]("control-plane-ref: " ++ text(sha), workflow)
+    make _ := self["assertIn"]("contents: read", workflow)
+    make _ := self["assertNotIn"]("secrets:", workflow)
+}
+
+craft StandaloneInstallerTests__test_rejects_short_or_non_hex_ref(self) {
+    each value in ["main", "abc123", ("g" * 40), ("a" * 41)] {
+        # py-with: self.subTest(value=value)
+        # py-with: self.assertRaises(ValueError)
+        make _ := install["validate_commit_ref"](value)
+    }
+}
+
+craft StandaloneInstallerTests__test_installs_both_modules_disabled_by_default(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make target := Path(directory)
+    make _ := (target / ".git")["mkdir"]()
+    make paths := install["install"](target)
+    make _ := self["assertEqual"](2, len(paths))
+    make registry := json["loads"]((target / ".sam/modules.v1.json")["read_text"]("utf-8"))
+    make _ := self["assertEqual"](["memento", "ynifed"], "{item['id'] for item in registry['modules']}")
+    make _ := self["assertTrue"](all("(item['registered'] for item in registry['modules'])"))
+    make _ := self["assertTrue"](all("(item['enabled'] is False for item in registry['modules'])"))
+    make _ := self["assertTrue"]((target / ".github/workflows/sam-ecosystem.yml")["is_file"]())
+}
+
+craft StandaloneInstallerTests__test_existing_files_are_preserved_without_force(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make target := Path(directory)
+    make _ := (target / ".git")["mkdir"]()
+    make workflow_path := (target / ".github/workflows/sam-ecosystem.yml")
+    make _ := workflow_path["parent"]["mkdir"](true)
+    make _ := workflow_path["write_text"]("custom: workflow\n", "utf-8")
+    # py-with: self.assertRaises(FileExistsError)
+    make _ := install["install"](target)
+    make _ := self["assertEqual"]("custom: workflow\n", workflow_path["read_text"]("utf-8"))
+    make _ := self["assertFalse"]((target / ".sam/modules.v1.json")["exists"]())
+}
+
+craft StandaloneInstallerTests__test_force_replaces_files_and_can_select_one_module(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make target := Path(directory)
+    make _ := (target / ".git")["mkdir"]()
+    make _ := (target / ".sam")["mkdir"]()
+    make _ := (target / ".sam/modules.v1.json")["write_text"]("{}\n", "utf-8")
+    make paths := install["install"](target, ["memento"], true)
+    make _ := self["assertEqual"](2, len(paths))
+    make registry := json["loads"]((target / ".sam/modules.v1.json")["read_text"]("utf-8"))
+    make _ := self["assertEqual"](["memento"], "[item['id'] for item in registry['modules']]")
+}
+
+craft StandaloneInstallerTests__test_requires_git_worktree(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    # py-with: self.assertRaises(ValueError)
+    make _ := install["install"](Path(directory))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

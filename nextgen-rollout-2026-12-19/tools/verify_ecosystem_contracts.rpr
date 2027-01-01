@@ -1,0 +1,353 @@
+# Converted from Python: nextgen-rollout-2026-12-19/tools/verify_ecosystem_contracts.py
+# Target language: Reaper (.rpr)
+
+# Validate local exchange contracts and the complete Ivan-VHS peer graph.
+# py-import: import argparse
+# py-import: import copy
+# py-import: import hashlib
+# py-import: import json
+# py-import: import math
+# py-import: import re
+# py-import: import sys
+# py-import: from datetime import datetime
+# py-import: from pathlib import Path
+# py-import: from uuid import UUID
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make MANIFEST := ((ROOT / "ecosystem") / "manifest.v1.json")
+make RECEIPT := ((ROOT / "ecosystem") / "receipt.example.v1.json")
+make SCHEMA := ((ROOT / "ecosystem") / "vhs-exchange-envelope.v1.schema.json")
+make REGISTRY := ((ROOT / "ecosystem") / "registry.v1.json")
+make CONTRACT_RE := re["compile"]("^org\\.ivanvhs\\.[a-z0-9.-]+/[0-9]+\\.[0-9]+$")
+make ARTIFACT_RE := re["compile"]("^[a-z][a-z0-9.-]*\\.v1$")
+make ARTIFACT_ID_RE := re["compile"]("^urn:ivanvhs:[a-z0-9-]+:[a-z0-9._-]+$")
+make MAX_DOCUMENT_BYTES := ((4 * 1024) * 1024)
+# class ContractError(ValueError)
+# Raised when a contract or artifact violates the exchange policy.
+craft _unique_object(pairs) {
+    make result := {}
+    each _item in pairs {
+        if (key in result) {
+            # py-stmt: raise ContractError(f'duplicate JSON key: {key}')
+        }
+        # py-assign: result[key] = value
+        vary _tmp_assign := value
+    }
+    yield result
+}
+
+craft _finite_float(token) {
+    make value := float(token)
+    if (not math["isfinite"](value)) {
+        # py-stmt: raise ContractError(f'non-finite JSON number: {token}')
+    }
+    yield value
+}
+
+craft _reject_constant(token) {
+    # py-stmt: raise ContractError(f'non-standard JSON number: {token}')
+}
+
+craft parse_document(raw, source_name) {
+    if (len(raw) > MAX_DOCUMENT_BYTES) {
+        # py-stmt: raise ContractError(f'{source_name}: document exceeds the {MAX_DOCUMENT_BYTES}-byte limit')
+    }
+    # py-try
+    make decoded := raw["decode"]("utf-8")
+    make document := json["loads"](decoded, _unique_object, _reject_constant, _finite_float)
+    # py-except ContractError
+    # py-stmt: raise ContractError(f'{source_name}: {exc}') from exc
+    # py-except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError)
+    # py-stmt: raise ContractError(f'{source_name}: invalid JSON: {exc}') from exc
+    if (not isinstance(document, dict)) {
+        # py-stmt: raise ContractError(f'{source_name}: top-level JSON value must be an object')
+    }
+    yield document
+}
+
+craft load(path) {
+    # py-try
+    # py-with: path.open('rb')
+    make raw := source["read"]((MAX_DOCUMENT_BYTES + 1))
+    # py-except OSError
+    # py-stmt: raise ContractError(f'{path.name}: {exc}') from exc
+    yield parse_document(raw, path["name"])
+}
+
+craft canonical_payload_bytes(payload) {
+    # py-try
+    make canonical := json["dumps"](payload, true, [",", ":"], false, false)
+    # py-except (TypeError, ValueError)
+    # py-stmt: raise ContractError('payload is not finite canonical JSON') from exc
+    yield canonical["encode"]("utf-8")
+}
+
+craft validate_manifest(manifest) {
+    make allowed := ["schemaVersion", "project", "releaseTrain", "contracts", "capabilities", "guardrails", "qualityGates"]
+    if ((set(manifest) != allowed) or (manifest["get"]("schemaVersion") != "1.0.0")) {
+        # py-stmt: raise ContractError('manifest fields or schema version are invalid')
+    }
+    if (not re["fullmatch"]("nextgen-[0-9]{4}\\.[0-9]{2}", str(manifest["get"]("releaseTrain", "")))) {
+        # py-stmt: raise ContractError('invalid releaseTrain')
+    }
+    make project := manifest["get"]("project")
+    if ((not isinstance(project, dict)) or (not all("(isinstance(project.get(key), str) and project[key].strip() for key in ('id', 'name', 'repository', 'domain'))"))) {
+        # py-stmt: raise ContractError('incomplete project identity')
+    }
+    if ((project["repository"] != "Ivan-VHS/" ++ text(project["name"])) or (not re["fullmatch"]("[a-z][a-z0-9-]*", project["id"]))) {
+        # py-stmt: raise ContractError('noncanonical project identity')
+    }
+    make contracts := manifest["get"]("contracts")
+    if ((not isinstance(contracts, dict)) or (set(contracts) != ["provided", "consumed"])) {
+        # py-stmt: raise ContractError('contracts must declare provided and consumed')
+    }
+    each _item in contracts["items"]() {
+        if (not isinstance(entries, list)) {
+            # py-stmt: raise ContractError(f'{side} contracts must be a list')
+        }
+        make identifiers := []
+        each entry in entries {
+            make expected := ["id", "version", "direction"]
+            if (side == "consumed") {
+                make _ := expected["add"]("mode")
+            }
+            if ((not isinstance(entry, dict)) or (set(entry) != expected)) {
+                # py-stmt: raise ContractError(f'malformed {side} contract entry')
+            }
+            make identifier := entry["id"]
+            make version := entry["version"]
+            make direction := pick((side == "provided"), "provided", "consumed")
+            if ((not isinstance(identifier, str)) or (not CONTRACT_RE["fullmatch"](identifier)) or (not isinstance(version, str)) or (not version) or (not identifier["endswith"](("/" + version))) or (entry["direction"] != direction)) {
+                # py-stmt: raise ContractError(f'invalid {side} contract declaration')
+            }
+            if ((side == "consumed") and (entry["mode"] != "validated-snapshot")) {
+                # py-stmt: raise ContractError('peer contracts must use validated-snapshot mode')
+            }
+            make _ := identifiers["append"](identifier)
+        }
+        if (len(identifiers) != len(set(identifiers))) {
+            # py-stmt: raise ContractError(f'duplicate {side} contract IDs')
+        }
+    }
+    make capabilities := manifest["get"]("capabilities")
+    if ((not isinstance(capabilities, list)) or (not capabilities)) {
+        # py-stmt: raise ContractError('capabilities must be a non-empty list')
+    }
+    make capability_ids := []
+    each capability in capabilities {
+        if ((not isinstance(capability, dict)) or (set(capability) != ["id", "maturity", "runtimeAdapter"])) {
+            # py-stmt: raise ContractError('malformed capability declaration')
+        }
+        if ((not isinstance(capability["id"], str)) or (not re["fullmatch"]("[a-z][a-z0-9.-]*", capability["id"])) or (capability["maturity"] != "contract-ready") or (capability["runtimeAdapter"] != "not-included-in-this-overlay")) {
+            # py-stmt: raise ContractError('capability maturity or adapter status is overstated')
+        }
+        make _ := capability_ids["append"](capability["id"])
+    }
+    if (len(capability_ids) != len(set(capability_ids))) {
+        # py-stmt: raise ContractError('duplicate capability IDs')
+    }
+    each field in ["guardrails", "qualityGates"] {
+        make values := manifest["get"](field)
+        if ((not isinstance(values, list)) or (not values) or any("(not isinstance(value, str) or not value.strip() for value in values)")) {
+            # py-stmt: raise ContractError(f'{field} must contain non-empty strings')
+        }
+    }
+    yield manifest
+}
+
+craft validate_schema(schema) {
+    make required := ["schemaVersion", "artifactId", "contractId", "artifactType", "createdAt", "traceId", "producer", "payload", "integrity", "provenance"]
+    if ((schema["get"]("$schema") != "https://json-schema.org/draft/2020-12/schema") or (schema["get"]("type") != "object") or (schema["get"]("additionalProperties") != false) or (set(schema["get"]("required", [])) != required)) {
+        # py-stmt: raise ContractError('exchange schema header or required fields are invalid')
+    }
+    make properties := schema["get"]("properties", {})
+    if (not required["issubset"](properties)) {
+        # py-stmt: raise ContractError('exchange schema is missing required property definitions')
+    }
+    if (properties["schemaVersion"]["get"]("const") != "1.0.0") {
+        # py-stmt: raise ContractError('exchange schema version is not pinned')
+    }
+    if (properties["integrity"]["get"]("properties", {})["get"]("algorithm", {})["get"]("const") != "sha256") {
+        # py-stmt: raise ContractError('exchange schema must require SHA-256 integrity')
+    }
+    yield schema
+}
+
+craft validate_registry(registry, manifest) {
+    if ((not isinstance(registry, dict)) or (set(registry) != ["schemaVersion", "releaseTrain", "projects"]) or (registry["get"]("schemaVersion") != "1.0.0") or (registry["get"]("releaseTrain") != "nextgen-2026.12")) {
+        # py-stmt: raise ContractError('registry identity or release train is invalid')
+    }
+    make projects := registry["get"]("projects")
+    if ((not isinstance(projects, list)) or (len(projects) != 10)) {
+        # py-stmt: raise ContractError('registry must describe the ten repositories in this rollout')
+    }
+    make ids := []
+    make names := []
+    make provider_map := {}
+    each project in projects {
+        if ((not isinstance(project, dict)) or (set(project) != ["id", "name", "provides", "consumes"])) {
+            # py-stmt: raise ContractError('malformed registry project')
+        }
+        make project_id := project["id"]
+        make name := project["name"]
+        if ((not isinstance(project_id, str)) or (not re["fullmatch"]("[a-z][a-z0-9-]*", project_id)) or (not isinstance(name, str)) or (not name["strip"]())) {
+            # py-stmt: raise ContractError('invalid registry project identity')
+        }
+        make _ := ids["append"](project_id)
+        make _ := names["append"](name)
+        each side in ["provides", "consumes"] {
+            make values := project[side]
+            if ((not isinstance(values, list)) or any("(not isinstance(value, str) or not CONTRACT_RE.fullmatch(value) for value in values)") or (len(values) != len(set(values)))) {
+                # py-stmt: raise ContractError(f'invalid or duplicate {side} contract IDs for {project_id}')
+            }
+        }
+        each contract_id in project["provides"] {
+            make _ := provider_map["setdefault"](contract_id, set())["add"](project_id)
+        }
+    }
+    if ((len(ids) != len(set(ids))) or (len(names) != len(set(names)))) {
+        # py-stmt: raise ContractError('registry has duplicate project identities')
+    }
+    each project in projects {
+        each contract_id in project["consumes"] {
+            make peers := (provider_map["get"](contract_id, set()) - [project["id"]])
+            if (not peers) {
+                # py-stmt: raise ContractError(f"{project['id']} consumes {contract_id} without a peer provider")
+            }
+        }
+    }
+    if (manifest != nothing) {
+        make own := next("(item for item in projects if item['id'] == manifest['project']['id'])", nothing)
+        if ((own == nothing) or (own["name"] != manifest["project"]["name"])) {
+            # py-stmt: raise ContractError('manifest project is absent from the global registry')
+        }
+        make provided := sorted("(item['id'] for item in manifest['contracts']['provided'])")
+        make consumed := sorted("(item['id'] for item in manifest['contracts']['consumed'])")
+        if ((provided != sorted(own["provides"])) or (consumed != sorted(own["consumes"]))) {
+            # py-stmt: raise ContractError('local manifest disagrees with the global provider/consumer registry')
+        }
+    }
+    yield registry
+}
+
+craft validate_receipt(receipt, manifest, registry) {
+    make required := ["schemaVersion", "artifactId", "contractId", "artifactType", "createdAt", "traceId", "producer", "consumer", "payload", "integrity", "provenance"]
+    if ((not isinstance(receipt, dict)) or (set(receipt) != required)) {
+        # py-stmt: raise ContractError('receipt fields are missing or unexpected')
+    }
+    if ((receipt["schemaVersion"] != "1.0.0") or (not ARTIFACT_ID_RE["fullmatch"](str(receipt["artifactId"])))) {
+        # py-stmt: raise ContractError('invalid envelope identity')
+    }
+    make provided := "{item['id'] for item in manifest['contracts']['provided']}"
+    make contract_id := receipt["contractId"]
+    if (not (contract_id in provided)) {
+        # py-stmt: raise ContractError('receipt uses an undeclared provider contract')
+    }
+    if (not ARTIFACT_RE["fullmatch"](str(receipt["artifactType"]))) {
+        # py-stmt: raise ContractError('invalid artifactType')
+    }
+    # py-try
+    make timestamp := datetime["fromisoformat"](str(receipt["createdAt"])["replace"]("Z", "+00:00"))
+    if ((timestamp["tzinfo"] == nothing) or (timestamp["utcoffset"]() == nothing)) {
+        # py-stmt: raise ValueError('timezone missing')
+    }
+    make _ := UUID(str(receipt["traceId"]))
+    # py-except ValueError
+    # py-stmt: raise ContractError('timestamp or traceId is invalid') from exc
+    make producer := receipt["producer"]
+    if ((not isinstance(producer, dict)) or (set(producer) != ["id", "version"]) or (producer["id"] != manifest["project"]["id"]) or (not isinstance(producer["version"], str)) or (not producer["version"])) {
+        # py-stmt: raise ContractError('producer identity does not match the manifest')
+    }
+    make consumer := receipt["consumer"]
+    if (consumer != nothing) {
+        if ((not isinstance(consumer, dict)) or (set(consumer) != ["id"])) {
+            # py-stmt: raise ContractError('consumer must be null or an object containing id')
+        }
+        make projects := "{item['id']: item for item in registry['projects']}"
+        make consumer_project := projects["get"](consumer["id"])
+        if ((consumer_project == nothing) or (not (contract_id in consumer_project["consumes"]))) {
+            # py-stmt: raise ContractError('consumer is not declared for this contract')
+        }
+    }
+    if (not isinstance(receipt["payload"], dict)) {
+        # py-stmt: raise ContractError('payload must be an object')
+    }
+    make integrity := receipt["integrity"]
+    if ((not isinstance(integrity, dict)) or (set(integrity) != ["algorithm", "digest"]) or (integrity["algorithm"] != "sha256") or (not re["fullmatch"]("[a-f0-9]{64}", str(integrity["digest"])))) {
+        # py-stmt: raise ContractError('invalid SHA-256 integrity field')
+    }
+    make canonical := canonical_payload_bytes(receipt["payload"])
+    if (hashlib["sha256"](canonical)["hexdigest"]() != integrity["digest"]) {
+        # py-stmt: raise ContractError('payload integrity mismatch')
+    }
+    make provenance := receipt["provenance"]
+    if ((not isinstance(provenance, dict)) or (set(provenance) != ["sourceRef", "toolVersion", "limitations"]) or (not all("(isinstance(provenance.get(key), str) and provenance[key].strip() for key in ('sourceRef', 'toolVersion'))")) or (not isinstance(provenance["get"]("limitations"), list)) or any("(not isinstance(item, str) or not item.strip() for item in provenance['limitations'])")) {
+        # py-stmt: raise ContractError('incomplete provenance')
+    }
+    yield receipt
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]()
+    make _ := parser["add_argument"]("--self-test", "store_true")
+    make _ := parser["add_argument"]("--json", "store_true", "json_output", "emit a machine-readable validation report")
+    make args := parser["parse_args"](argv)
+    # py-try
+    make manifest := validate_manifest(load(MANIFEST))
+    make registry := validate_registry(load(REGISTRY), manifest)
+    make _ := validate_schema(load(SCHEMA))
+    make receipt := validate_receipt(load(RECEIPT), manifest, registry)
+    if args["self_test"] {
+        make mutations := [["foreign producer", {"producer": {"id": "foreign", "version": "1"}}], ["undeclared contract", {"contractId": "org.ivanvhs.unknown/1.0"}], ["timezone missing", {"createdAt": "2026-12-19T00:00:00"}], ["payload tampering", {"payload": {"tampered": true}}], ["invalid consumer", {"consumer": {"id": "unknown"}}]]
+        each _item in mutations {
+            make bad := copy["deepcopy"](receipt)
+            make _ := bad["update"](mutation)
+            # py-try
+            make _ := validate_receipt(bad, manifest, registry)
+            # py-except (ContractError, TypeError, AttributeError)
+            continue
+            # py-stmt: raise ContractError(f'negative fixture accepted: {label}')
+        }
+        make broken_graph := copy["deepcopy"](registry)
+        # py-assign: broken_graph['projects'] = [project for project in broken_graph['projects'] if project['id'] != 'pytyliki']
+        vary _tmp_assign := "[project for project in broken_graph['projects'] if project['id'] != 'pytyliki']"
+        # py-try
+        make _ := validate_registry(broken_graph, manifest)
+        # py-except ContractError
+        # pass
+        make parser_fixtures := [["duplicate keys", "b'{\"status\":\"old\",\"status\":\"new\"}'"], ["NaN", "b'{\"value\":NaN}'"], ["Infinity", "b'{\"value\":Infinity}'"], ["overflowing float", "b'{\"value\":1e9999}'"], ["non-object document", "b'[]'"], ["invalid UTF-8", "b'\\xff'"]]
+        each _item in parser_fixtures {
+            # py-try
+            make _ := parse_document(raw, label)
+            # py-except ContractError
+            continue
+            # py-stmt: raise ContractError(f'negative JSON fixture accepted: {label}')
+        }
+        # py-try
+        make _ := parse_document(("b' '" * (MAX_DOCUMENT_BYTES + 1)), "oversized fixture")
+        # py-except ContractError
+        # pass
+        # py-try
+        make _ := canonical_payload_bytes({"value": float("nan")})
+        # py-except ContractError
+        # pass
+    }
+    make report := {"status": "ok", "project": {"id": manifest["project"]["id"], "name": manifest["project"]["name"], "repository": manifest["project"]["repository"]}, "releaseTrain": manifest["releaseTrain"], "checks": ["bounded-json-input", "duplicate-key-rejection", "finite-json-numbers", "manifest-identity", "schema-contract", "provider-consumer-graph", "receipt-provenance", "sha256-payload-integrity"], "selfTest": bool(args["self_test"])}
+    if args["json_output"] {
+        emit json["dumps"](report, false, true)
+    } else {
+        make suffix := pick(args["self_test"], " and negative fixtures", "")
+        emit "OK " ++ text(manifest["project"]["repository"]) ++ ": manifest, schema, receipt, SHA-256, ten-project peer graph" ++ text(suffix)
+    }
+    yield 0
+    # py-except (ContractError, KeyError, TypeError, AttributeError)
+    if args["json_output"] {
+        emit json["dumps"]({"status": "error", "error": str(exc)}, false)
+    } else {
+        emit "CONTRACT ERROR: " ++ text(exc)
+    }
+    yield 1
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

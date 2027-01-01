@@ -1,0 +1,170 @@
+# Converted from Python: neuro/kontexa/provider.py
+# Target language: Reaper (.rpr)
+
+# Loopback-only model adapter and local translation cache.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import os
+# py-import: import sqlite3
+# py-import: from pathlib import Path
+# py-import: import threading
+# py-import: import urllib.error
+# py-import: import urllib.request
+# py-import: from urllib.parse import urlparse
+# py-import: from typing import Any
+# py-import: from .engine import KontexaError
+# class ProviderError(RuntimeError)
+# Provider network, configuration or response error.
+# class _NoRedirectHandler(urllib.request.HTTPRedirectHandler)
+# Reject redirects; the local endpoint cannot forward private prompts elsewhere.
+craft _NoRedirectHandler__redirect_request(self, req, fp, code, msg, headers, newurl) {
+    yield nothing
+}
+
+# class OpenAICompatibleProvider
+# Backward-compatible class name for the local-only DAK-compatible API adapter.
+craft OpenAICompatibleProvider____init__(self) {
+    # py-assign: self.base_url = base_url.rstrip('/')
+    vary _tmp_assign := base_url["rstrip"]("/")
+    # py-assign: self.model = model.strip()
+    change _tmp_assign := model["strip"]()
+    # py-assign: self.timeout = max(15, min(int(timeout), 300))
+    change _tmp_assign := max(15, min(int(timeout), 300))
+    # py-assign: self.temperature = max(0.0, min(float(temperature), 1.0))
+    change _tmp_assign := max(0.0, min(float(temperature), 1.0))
+    make parsed := urlparse(self["base_url"])
+    # py-try
+    make port := parsed["port"]
+    # py-except ValueError
+    # py-stmt: raise ProviderError('Local model endpoint has an invalid port.') from error
+    if ((parsed["scheme"] != "http") or (parsed["hostname"] != "127.0.0.1")) {
+        # py-stmt: raise ProviderError('SAM inference accepts numeric 127.0.0.1 HTTP endpoints only.')
+    }
+    if (parsed["username"] or parsed["password"] or parsed["query"] or parsed["fragment"]) {
+        # py-stmt: raise ProviderError('Local model endpoint cannot contain credentials, query strings or fragments.')
+    }
+    if ((port != nothing) and (not ((1 <= port) and (port <= 65535)))) {
+        # py-stmt: raise ProviderError('Local model endpoint port is outside 1..65535.')
+    }
+    if (not (parsed["path"]["rstrip"]("/") in ["", "/v1", "/v1/chat/completions"])) {
+        # py-stmt: raise ProviderError('Local model endpoint path must be /v1 or /v1/chat/completions.')
+    }
+    if api_key {
+        # py-stmt: raise ProviderError('API keys are disabled in strict offline mode.')
+    }
+    if (not self["model"]) {
+        # py-stmt: raise ProviderError('Local model id is required.')
+    }
+}
+
+# @property
+craft OpenAICompatibleProvider__endpoint(self) {
+    if self["base_url"]["endswith"]("/chat/completions") {
+        yield self["base_url"]
+    }
+    if self["base_url"]["endswith"]("/v1") {
+        yield (self["base_url"] + "/chat/completions")
+    }
+    yield (self["base_url"] + "/v1/chat/completions")
+}
+
+craft OpenAICompatibleProvider__translate(self, messages) {
+    make payload := {"model": self["model"], "messages": messages, "temperature": self["temperature"], "stream": false}
+    make headers := {"Content-Type": "application/json", "Accept": "application/json"}
+    make request := urllib["request"]["Request"](self["endpoint"], json["dumps"](payload, false)["encode"]("utf-8"), headers, "POST")
+    # py-try
+    make opener := urllib["request"]["build_opener"](urllib["request"]["ProxyHandler"]({}), _NoRedirectHandler())
+    # py-with: opener.open(request, timeout=self.timeout)
+    make raw := response["read"]((((8 * 1024) * 1024) + 1))
+    if (len(raw) > ((8 * 1024) * 1024)) {
+        # py-stmt: raise ProviderError('Provider response exceeded the 8 MiB safety limit.')
+    }
+    # py-except urllib.error.HTTPError
+    if ((300 <= error["code"]) and (error["code"] < 400)) {
+        # py-stmt: raise ProviderError(f'Provider returned HTTP {error.code} redirect; configure its final HTTPS/loopback API URL directly.') from error
+    }
+    make detail := error["read"](2048)["decode"]("utf-8", "replace")
+    # py-stmt: raise ProviderError(f'Provider returned HTTP {error.code}: {detail[:500]}') from error
+    # py-except (urllib.error.URLError, TimeoutError, OSError)
+    # py-stmt: raise ProviderError(f'Could not reach the local model host: {error}') from error
+    # py-try
+    make document := json["loads"](raw["decode"]("utf-8"))
+    vary content := document["choices"][0]["message"]["content"]
+    # py-except (UnicodeDecodeError, json.JSONDecodeError, KeyError, IndexError, TypeError)
+    # py-stmt: raise ProviderError('Provider response does not match the OpenAI-compatible chat-completions shape.') from error
+    if isinstance(content, list) {
+        change content := ""["join"]("(str(part.get('text', '')) for part in content if isinstance(part, dict))")
+    }
+    if ((not isinstance(content, str)) or (not content["strip"]())) {
+        # py-stmt: raise ProviderError('Provider returned no text content.')
+    }
+    yield content
+}
+
+# class TranslationCache
+# SQLite cache keyed by source, context neighbours and translation settings.
+make MAX_ENTRIES := 10000
+make MAX_TRANSLATED_CHARS := 64000000
+make PRUNE_BATCH := 1000
+craft TranslationCache____init__(self, path) {
+    # py-assign: self.path = Path(path).expanduser()
+    vary _tmp_assign := Path(path)["expanduser"]()
+    make _ := self["path"]["parent"]["mkdir"](true, true)
+    # py-assign: self.connection = sqlite3.connect(self.path, check_same_thread=False)
+    change _tmp_assign := sqlite3["connect"](self["path"], false)
+    # py-assign: self._lock = threading.RLock()
+    change _tmp_assign := threading["RLock"]()
+    # py-try
+    make _ := os["chmod"](self["path"], 384)
+    # py-except OSError
+    # pass
+    make _ := self["connection"]["execute"]("PRAGMA journal_mode=WAL")
+    make _ := self["connection"]["execute"]("PRAGMA synchronous=NORMAL")
+    make _ := self["connection"]["execute"]("CREATE TABLE IF NOT EXISTS translations (cache_key TEXT PRIMARY KEY, translated TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+    make _ := self["connection"]["commit"]()
+    # py-try
+    each suffix in ["-wal", "-shm"] {
+        make sidecar := Path((str(self["path"]) + suffix))
+        if sidecar["exists"]() {
+            make _ := os["chmod"](sidecar, 384)
+        }
+    }
+    # py-except OSError
+    # pass
+}
+
+craft TranslationCache__get(self, key) {
+    # py-with: self._lock
+    make row := self["connection"]["execute"]("SELECT translated FROM translations WHERE cache_key = ?", [key])["fetchone"]()
+    yield pick(row, str(row[0]), nothing)
+}
+
+craft TranslationCache__set(self, key, translated) {
+    # py-with: self._lock
+    make _ := self["connection"]["execute"]("INSERT INTO translations(cache_key, translated) VALUES(?, ?) ON CONFLICT(cache_key) DO UPDATE SET translated=excluded.translated, created_at=CURRENT_TIMESTAMP", [key, translated])
+    make _ := self["connection"]["commit"]()
+    # py-assign: count, total_chars = self.connection.execute('SELECT COUNT(*), COALESCE(SUM(length(translated)), 0) FROM translations').fetchone()
+    vary _tmp_assign := self["connection"]["execute"]("SELECT COUNT(*), COALESCE(SUM(length(translated)), 0) FROM translations")["fetchone"]()
+    make count := _tmp_assign[0]
+    make total_chars := _tmp_assign[1]
+    if ((count > self["MAX_ENTRIES"]) or (total_chars > self["MAX_TRANSLATED_CHARS"])) {
+        make _ := self["connection"]["execute"]("DELETE FROM translations WHERE cache_key IN (SELECT cache_key FROM translations ORDER BY created_at ASC, rowid ASC LIMIT ?)", [self["PRUNE_BATCH"]])
+        make _ := self["connection"]["commit"]()
+    }
+}
+
+craft TranslationCache__clear(self) {
+    # py-with: self._lock
+    make _ := self["connection"]["execute"]("DELETE FROM translations")
+    make _ := self["connection"]["commit"]()
+}
+
+craft TranslationCache__count(self) {
+    # py-with: self._lock
+    yield int(self["connection"]["execute"]("SELECT COUNT(*) FROM translations")["fetchone"]()[0])
+}
+
+craft TranslationCache__close(self) {
+    # py-with: self._lock
+    make _ := self["connection"]["close"]()
+}

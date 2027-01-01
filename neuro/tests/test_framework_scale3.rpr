@@ -1,0 +1,33 @@
+# Converted from Python: neuro/tests/test_framework_scale3.py
+# Target language: Reaper (.rpr)
+
+# py-import: import unittest
+# py-import: from kontexa.frameworks import AnalysisEvidence, AnalysisFrameworkError, AnalysisStage, plan_analysis
+# class KontexaFrameworkScaleTests(unittest.TestCase)
+craft KontexaFrameworkScaleTests__test_structural_semantic_and_editorial_layers_compose(self) {
+    make stages := [AnalysisStage("shield", "structural", ["document.protected.v1"]), AnalysisStage("signals", "semantic", ["shield"], ["document.protected.v1"], ["semantic.signals.v1"]), AnalysisStage("editor", "editorial", ["signals"], ["semantic.signals.v1"], ["editorial.review.v1"])]
+    make plan := plan_analysis(stages, ["editor"])
+    make _ := self["assertEqual"](plan["ordered_stages"], ["shield", "signals", "editor"])
+    make _ := self["assertTrue"](plan["review_required"])
+    make _ := self["assertFalse"](plan["source_mutation"])
+    make _ := self["assertFalse"](plan["publication"])
+}
+
+craft KontexaFrameworkScaleTests__test_publication_and_source_mutation_are_not_analysis_effects(self) {
+    # py-with: self.assertRaisesRegex(AnalysisFrameworkError, 'unsafe')
+    make _ := plan_analysis([AnalysisStage("publish", "editorial", ["publish"])], ["publish"])
+}
+
+craft KontexaFrameworkScaleTests__test_evidence_is_separate_from_model_judgement(self) {
+    make evidence := AnalysisEvidence()
+    make _ := evidence["record"]("shield", true)
+    make _ := evidence["record"]("signals", true)
+    make _ := self["assertTrue"](evidence["ready_for_editorial_review"])
+    make _ := evidence["record"]("editor", false, "human approval pending")
+    make _ := self["assertFalse"](evidence["ready_for_editorial_review"])
+    make _ := self["assertEqual"](evidence["stages_run"], 3)
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

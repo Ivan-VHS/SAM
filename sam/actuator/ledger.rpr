@@ -1,0 +1,103 @@
+# Converted from Python: sam/actuator/ledger.py
+# Target language: Reaper (.rpr)
+
+# Append-only, hash-chained event ledger for SAM decisions and operations.
+# py-import: from __future__ import annotations
+# py-import: import hashlib
+# py-import: import json
+# py-import: import os
+# py-import: import threading
+# py-import: import uuid
+# py-import: from datetime import datetime, timezone
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .models import PactResult
+make _LEDGER_LOCK := threading["Lock"]()
+craft _canonical(value) {
+    yield json["dumps"](value, true, [",", ":"], false)["encode"]("utf-8")
+}
+
+craft verify_event_ledger(path) {
+    make ledger := Path(path)
+    if (not ledger["exists"]()) {
+        yield PactResult["success"]({"valid": true, "count": 0, "head_hash": ("0" * 64)})
+    }
+    vary previous := ("0" * 64)
+    vary count := 0
+    # py-try
+    # py-with: ledger.open('r', encoding='utf-8')
+    each _item in enumerate(stream, 1) {
+        if (not line["strip"]()) {
+            continue
+        }
+        make record := json["loads"](line)
+        if (not isinstance(record, dict)) {
+            yield PactResult["failure"]("LEDGER_RECORD_INVALID", "Record " ++ text(number) ++ " is not an object.")
+        }
+        make unsigned := dict(record)
+        make event_hash := unsigned["pop"]("event_hash", nothing)
+        make expected := hashlib["sha256"](_canonical(unsigned))["hexdigest"]()
+        if ((record["get"]("previous_hash") != previous) or (event_hash != expected)) {
+            yield PactResult["failure"]("LEDGER_CHAIN_BROKEN", "Hash-chain mismatch at event line " ++ text(number) ++ ".")
+        }
+        change previous := event_hash
+        change count := (count + 1)
+    }
+    # py-except (OSError, json.JSONDecodeError)
+    yield PactResult["failure"]("LEDGER_UNREADABLE", str(exc))
+    yield PactResult["success"]({"valid": true, "count": count, "head_hash": previous})
+}
+
+craft append_event(path, event_type, payload) {
+    if ((not isinstance(event_type, str)) or (not event_type["strip"]()) or (len(event_type) > 96)) {
+        yield PactResult["failure"]("EVENT_TYPE_INVALID", "Event type must be a non-empty string of at most 96 characters.")
+    }
+    if ((not isinstance(actor, str)) or (not actor["strip"]()) or (len(actor) > 128)) {
+        yield PactResult["failure"]("EVENT_ACTOR_INVALID", "Actor must be a non-empty string of at most 128 characters.")
+    }
+    make data := pick(isinstance(payload, dict), payload, {})
+    # py-try
+    make _ := _canonical(data)
+    # py-except (TypeError, ValueError)
+    yield PactResult["failure"]("EVENT_PAYLOAD_INVALID", str(exc))
+    make ledger := Path(path)
+    make _ := ledger["parent"]["mkdir"](true, true)
+    # py-with: _LEDGER_LOCK
+    make checked := verify_event_ledger(ledger)
+    if (not checked["ok"]) {
+        yield PactResult["failure"](checked["code"], checked["details"])
+    }
+    make record := {"event_id": uuid["uuid4"]()["hex"], "timestamp": datetime["now"](timezone["utc"])["isoformat"]("microseconds")["replace"]("+00:00", "Z"), "type": event_type["strip"](), "actor": actor["strip"](), "payload": data, "previous_hash": checked["value"]["head_hash"]}
+    # py-assign: record['event_hash'] = hashlib.sha256(_canonical(record)).hexdigest()
+    vary _tmp_assign := hashlib["sha256"](_canonical(record))["hexdigest"]()
+    make encoded := (_canonical(record) + "b'\\n'")
+    # py-try
+    make descriptor := os["open"](ledger, bin_op("BitOr", bin_op("BitOr", os["O_WRONLY"], os["O_CREAT"]), os["O_APPEND"]), 384)
+    # py-try
+    make _ := os["write"](descriptor, encoded)
+    make _ := os["fsync"](descriptor)
+    # py-finally
+    make _ := os["close"](descriptor)
+    # py-except OSError
+    yield PactResult["failure"]("LEDGER_APPEND_FAILED", str(exc))
+    yield PactResult["success"](record)
+}
+
+craft read_events(path, limit) {
+    if ((not isinstance(limit, int)) or (limit < 1) or (limit > 500)) {
+        yield PactResult["failure"]("EVENT_LIMIT_INVALID", "Event limit must be between 1 and 500.")
+    }
+    make verified := verify_event_ledger(path)
+    if (not verified["ok"]) {
+        yield PactResult["failure"](verified["code"], verified["details"])
+    }
+    make ledger := Path(path)
+    if (not ledger["exists"]()) {
+        yield PactResult["success"]([])
+    }
+    # py-try
+    make records := "[json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines() if line.strip()]"
+    # py-except (OSError, json.JSONDecodeError)
+    yield PactResult["failure"]("LEDGER_UNREADABLE", str(exc))
+    yield PactResult["success"](list(reversed(records[slice_range((-limit), nothing)])))
+}

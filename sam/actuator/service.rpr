@@ -1,0 +1,26 @@
+# Converted from Python: sam/actuator/service.py
+# Target language: Reaper (.rpr)
+
+# Application-facing Actuator read models shared by CLI and Control Center.
+# py-import: from __future__ import annotations
+# py-import: import os
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .ledger import read_events, verify_event_ledger
+# py-import: from .policy import load_toml, probe_architectural_conformance
+make MODULES := [{"id": "execution-context", "name": "Execution context forge", "state": "IMPLEMENTED", "detail": "Immutable, digest-sealed webhook context."}, {"id": "artifact-chain", "name": "Artifact integrity chain", "state": "IMPLEMENTED", "detail": "SHA-256 content digest and HMAC-SHA256 sidecar seals."}, {"id": "architecture-probe", "name": "Architecture conformance", "state": "IMPLEMENTED", "detail": "TOML rules, dependency extraction and blocker reports."}, {"id": "merge-adjudicator", "name": "Merge readiness adjudicator", "state": "IMPLEMENTED", "detail": "Pure fail-closed decision over required evidence gates."}, {"id": "event-ledger", "name": "Append-only event ledger", "state": "IMPLEMENTED", "detail": "SHA-256 hash chain with integrity verification."}, {"id": "impact-graph", "name": "Change impact planner", "state": "IMPLEMENTED", "detail": "Deterministic targeted plan with mandatory sanity and seal stages."}, {"id": "github-write-adapter", "name": "GitHub write adapter", "state": "DELEGATED", "detail": "Existing fleet auto-merge adapter remains the only approved remote write path."}, {"id": "live-evidence", "name": "Live GitHub evidence intake", "state": "NEXT_ADAPTER", "detail": "Requires authenticated, freshness-aware check, review and rules snapshots."}, {"id": "deterministic-build", "name": "Reproducible build verifier", "state": "NEXT_ADAPTER", "detail": "Two isolated hosts and binary comparison are not claimed as active yet."}, {"id": "supply-chain", "name": "Supply-chain and provenance probes", "state": "NEXT_ADAPTER", "detail": "SBOM, provenance and runner isolation adapters are not claimed as active yet."}]
+craft build_overview(root) {
+    make repo := Path(root)["resolve"]()
+    make config := load_toml(((repo / ".actuator") / "config.toml"))
+    make architecture := probe_architectural_conformance(repo)
+    make ledger_path := (((repo / ".actuator") / "state") / "events.jsonl")
+    make ledger := verify_event_ledger(ledger_path)
+    make events := read_events(ledger_path, 8)
+    make architecture_value := pick(architecture["ok"], architecture["value"], {"valid": false, "rule_count": 0, "source_file_count": 0, "violation_count": 1, "violations": [{"rule": architecture["code"], "file": "", "dependency": architecture["details"], "severity": "BLOCKER"}]})
+    make ledger_value := pick(ledger["ok"], ledger["value"], {"valid": false, "count": 0, "head_hash": nothing, "error": ledger["code"], "details": ledger["details"]})
+    make event_items := pick((events["ok"] and events["value"]), events["value"], [])
+    make ready := bool((config["ok"] and architecture["ok"] and architecture_value["valid"] and ledger["ok"]))
+    make app := pick(config["ok"], config["value"]["get"]("application", {}), {})
+    make execution := pick(config["ok"], config["value"]["get"]("execution", {}), {})
+    yield {"schema": "sam.actuator.overview.v1", "application": app["get"]("name", "SAM"), "module": app["get"]("module", "GitHub Actuator"), "spec_version": app["get"]("spec_version", "1.0.0"), "state": pick(ready, "OPERATIONAL", "ATTENTION_REQUIRED"), "mode": "LOCAL_READ_ONLY", "remote_write_enabled": false, "signing_key_configured": (len(os["environ"]["get"]("SAM_ACTUATOR_SIGNING_KEY", "")["encode"]("utf-8")) >= 32), "config_valid": config["ok"], "architecture": architecture_value, "ledger": ledger_value, "execution": {"timeout_minutes": execution["get"]("timeout_minutes", 60), "max_parallel_jobs": execution["get"]("max_parallel_jobs", 4), "always_run_sanity": execution["get"]("always_run_sanity", true), "always_seal_artifacts": execution["get"]("always_seal_artifacts", true)}, "modules": list(MODULES), "recent_events": event_items}
+}

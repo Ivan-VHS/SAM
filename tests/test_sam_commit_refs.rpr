@@ -1,0 +1,22 @@
+# Converted from Python: tests/test_sam_commit_refs.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import unittest
+# py-import: from tools.samctl import is_full_commit_sha
+# class FullCommitShaTests(unittest.TestCase)
+craft FullCommitShaTests__test_accepts_sha1_and_sha256(self) {
+    make _ := self["assertTrue"](is_full_commit_sha(("a" * 40)))
+    make _ := self["assertTrue"](is_full_commit_sha(("b" * 64)))
+}
+
+craft FullCommitShaTests__test_rejects_branch_tags_and_malformed_values(self) {
+    each value in ["main", "v1.0.0", ("a" * 39), ("a" * 41), ("g" * 40)] {
+        # py-with: self.subTest(value=value)
+        make _ := self["assertFalse"](is_full_commit_sha(value))
+    }
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

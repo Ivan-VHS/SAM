@@ -1,0 +1,210 @@
+# Converted from Python: verify_language_portfolio.py
+# Target language: Reaper (.rpr)
+
+# Validate this repository's evidence-backed language portfolio.
+#
+# This tool inventories language surfaces; it does not infer that a file extension
+# or a design document proves a language feature is implemented.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import sys
+# py-import: import tempfile
+# py-import: from collections import Counter
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make PROFILE_NAME := "LANGUAGE_PORTFOLIO.json"
+make SCHEMA := "ivhs.language-portfolio.v1"
+make MATURITY := ["implemented", "partial", "adapter", "specification", "documentation", "archival"]
+make FAMILIES := ["core-syntax", "types-contracts", "runtime-memory", "compiler-analysis", "backend-optimization", "standard-library", "tooling-ecosystem", "formal-ai-governance"]
+make SKIP_DIRS := [".git", ".venv", "venv", "node_modules", "build", "dist", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]
+make EXTENSIONS := {".rpr": "Reaper", ".opl": "OPL", ".ynf": "Ynifed-Core", ".ynq": "Ynifed Data Language", ".ptl": "Kremniy/PTL", ".py": "Python", ".c": "C", ".h": "C/C header", ".cpp": "C++", ".hpp": "C++ header", ".rs": "Rust", ".ts": "TypeScript", ".js": "JavaScript", ".mjs": "JavaScript", ".go": "Go", ".cs": "C#", ".kt": "Kotlin", ".swift": "Swift", ".zig": "Zig", ".hs": "Haskell", ".erl": "Erlang", ".php": "PHP", ".sql": "SQL", ".sh": "Shell", ".lua": "Lua", ".md": "Markdown", ".json": "JSON", ".yml": "YAML", ".yaml": "YAML", ".html": "HTML", ".css": "CSS"}
+craft _repo_file(root, raw) {
+    if ((not isinstance(raw, str)) or (not raw["strip"]())) {
+        # py-stmt: raise ValueError('evidence path must be a non-empty string')
+    }
+    make rel := Path(raw)
+    if (rel["is_absolute"]() or (".." in rel["parts"])) {
+        # py-stmt: raise ValueError(f'evidence path escapes repository: {raw!r}')
+    }
+    make base := root["resolve"]()
+    make candidate := (base / rel)["resolve"]()
+    # py-try
+    make _ := candidate["relative_to"](base)
+    # py-except ValueError
+    # py-stmt: raise ValueError(f'evidence path escapes repository: {raw!r}') from exc
+    if (not candidate["is_file"]()) {
+        # py-stmt: raise ValueError(f'evidence file does not exist: {raw}')
+    }
+    yield candidate
+}
+
+craft _discover_languages(root) {
+    make counts := Counter()
+    each path in root["rglob"]("*") {
+        if (not path["is_file"]()) {
+            continue
+        }
+        # py-try
+        make rel := path["relative_to"](root)
+        # py-except ValueError
+        continue
+        if any("(part in SKIP_DIRS for part in rel.parts)") {
+            continue
+        }
+        make language := EXTENSIONS["get"](path["suffix"]["lower"]())
+        if language {
+            # py-aug: counts[language] += 1
+        }
+    }
+    yield counts
+}
+
+craft audit(root) {
+    make errors := []
+    make profile_path := (root / PROFILE_NAME)
+    if (not profile_path["is_file"]()) {
+        yield [["missing " ++ text(PROFILE_NAME)], {}]
+    }
+    # py-try
+    make profile := json["loads"](profile_path["read_text"]("utf-8"))
+    # py-except (OSError, UnicodeError, json.JSONDecodeError)
+    yield [["cannot read " ++ text(PROFILE_NAME) ++ ": " ++ text(exc)], {}]
+    if (profile["get"]("schema") != SCHEMA) {
+        make _ := errors["append"]("schema must be " ++ text(SCHEMA))
+    }
+    if (profile["get"]("component_catalog") != "user-supplied-300-language-components-v1") {
+        make _ := errors["append"]("component_catalog must reference the 300-component language standard")
+    }
+    if (profile["get"]("component_count") != 300) {
+        make _ := errors["append"]("component_count must be exactly 300")
+    }
+    make repo := profile["get"]("repository")
+    if ((not isinstance(repo, str)) or (not repo["endswith"](("/" + root["name"])))) {
+        make _ := errors["append"]("repository must end with /" ++ text(root["name"]))
+    }
+    vary surfaces := profile["get"]("surfaces")
+    if ((not isinstance(surfaces, list)) or (not surfaces)) {
+        make _ := errors["append"]("surfaces must be a non-empty array")
+        change surfaces := []
+    }
+    make ids := set()
+    vary verified_paths := 0
+    each _item in enumerate(surfaces) {
+        make prefix := "surfaces[" ++ text(index) ++ "]"
+        if (not isinstance(surface, dict)) {
+            make _ := errors["append"](text(prefix) ++ " must be an object")
+            continue
+        }
+        make surface_id := surface["get"]("id")
+        if ((not isinstance(surface_id, str)) or (not surface_id)) {
+            make _ := errors["append"](text(prefix) ++ ".id must be a non-empty string")
+        } else {
+            if (surface_id in ids) {
+                make _ := errors["append"]("duplicate surface id: " ++ text(surface_id))
+            } else {
+                make _ := ids["add"](surface_id)
+            }
+        }
+        each field in ["language", "role", "maturity", "capabilities", "feature_families", "source_evidence", "test_evidence", "limits"] {
+            if (not (field in surface)) {
+                make _ := errors["append"](text(prefix) ++ "." ++ text(field) ++ " is required")
+            }
+        }
+        make maturity := surface["get"]("maturity")
+        if (not (maturity in MATURITY)) {
+            make _ := errors["append"](text(prefix) ++ ".maturity must be one of " ++ text(sorted(MATURITY)))
+        }
+        make families := surface["get"]("feature_families", [])
+        if (not isinstance(families, list)) {
+            make _ := errors["append"](text(prefix) ++ ".feature_families must be an array")
+        } else {
+            each family in families {
+                if (not (family in FAMILIES)) {
+                    make _ := errors["append"](text(prefix) ++ " has unknown feature family: " ++ text(family))
+                }
+            }
+        }
+        if ((not isinstance(surface["get"]("capabilities"), list)) or (not surface["get"]("capabilities"))) {
+            make _ := errors["append"](text(prefix) ++ ".capabilities must be a non-empty array")
+        }
+        vary source_evidence := surface["get"]("source_evidence", [])
+        vary test_evidence := surface["get"]("test_evidence", [])
+        if ((not isinstance(source_evidence, list)) or (not source_evidence)) {
+            make _ := errors["append"](text(prefix) ++ ".source_evidence must be a non-empty array")
+            change source_evidence := []
+        }
+        if (not isinstance(test_evidence, list)) {
+            make _ := errors["append"](text(prefix) ++ ".test_evidence must be an array")
+            change test_evidence := []
+        }
+        if ((maturity == "implemented") and (not test_evidence)) {
+            make _ := errors["append"](text(prefix) ++ ": implemented surfaces require test_evidence")
+        }
+        each _item in [["source_evidence", source_evidence], ["test_evidence", test_evidence]] {
+            each raw in paths {
+                # py-try
+                make _ := _repo_file(root, raw)
+                change verified_paths := (verified_paths + 1)
+                # py-except ValueError
+                make _ := errors["append"](text(prefix) ++ "." ++ text(field) ++ ": " ++ text(exc))
+            }
+        }
+        if (not isinstance(surface["get"]("limits"), list)) {
+            make _ := errors["append"](text(prefix) ++ ".limits must be an array")
+        }
+    }
+    make inventory := _discover_languages(root)
+    make summary := {"repository": repo, "surfaces": len(surfaces), "verified_evidence_files": verified_paths, "discovered_language_files": sum(inventory["values"]()), "discovered_languages": dict(sorted(inventory["items"]())), "maturity_counts": dict(sorted(Counter("(s.get('maturity', 'invalid') for s in surfaces if isinstance(s, dict))")["items"]()))}
+    yield [errors, summary]
+}
+
+craft self_test() {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temp)
+    make _ := (root / "evidence.txt")["write_text"]("ok", "utf-8")
+    # py-stmt: assert _repo_file(root, 'evidence.txt').is_file()
+    each bad in ["../outside.txt", "/etc/passwd", ""] {
+        # py-try
+        make _ := _repo_file(root, bad)
+        # py-except ValueError
+        # pass
+    }
+    # py-stmt: assert EXTENSIONS['.rpr'] == 'Reaper'
+    # py-stmt: assert EXTENSIONS['.ynq'] == 'Ynifed Data Language'
+    # py-stmt: assert 'formal-ai-governance' in FAMILIES
+    emit "self-test: PASS (path confinement, language suffix map, feature families)"
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"](__doc__)
+    make group := parser["add_mutually_exclusive_group"]()
+    make _ := group["add_argument"]("--check", "store_true", "validate profile and evidence paths")
+    make _ := group["add_argument"]("--self-test", "store_true", "run validator self-tests")
+    make _ := parser["add_argument"]("--root", Path, Path(__file__)["resolve"]()["parent"])
+    make args := parser["parse_args"]()
+    if args["self_test"] {
+        make _ := self_test()
+        yield 0
+    }
+    # py-assign: errors, summary = audit(args.root.resolve())
+    vary _tmp_assign := audit(args["root"]["resolve"]())
+    make errors := _tmp_assign[0]
+    make summary := _tmp_assign[1]
+    if errors {
+        each error in errors {
+            emit "ERROR: " ++ text(error)
+        }
+        yield 1
+    }
+    emit "LANGUAGE PORTFOLIO PASS: " ++ text(summary["repository"])
+    emit "surfaces: " ++ text(summary["surfaces"]) ++ " | evidence files: " ++ text(summary["verified_evidence_files"])
+    emit "discovered source/document files: " ++ text(summary["discovered_language_files"])
+    emit ("maturity: " + ", "["join"]("(f'{k}={v}' for k, v in summary['maturity_counts'].items())"))
+    emit ("languages: " + ", "["join"]("(f'{k}={v}' for k, v in summary['discovered_languages'].items())"))
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

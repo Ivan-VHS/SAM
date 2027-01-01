@@ -1,0 +1,337 @@
+# Converted from Python: tools/portfolio_fabric.py
+# Target language: Reaper (.rpr)
+
+# Fail-closed conformance check for SAM's unified thirteen-repository portfolio.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import sys
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make DEFAULT_MAP := (ROOT / "portfolio-integration-map.v1.json")
+make DEFAULT_FLEET := ((ROOT / ".github") / "federation-repos.json")
+craft load_json(path) {
+    # py-try
+    yield json["loads"](path["read_text"]("utf-8"))
+    # py-except OSError
+    # py-stmt: raise ValueError(f'cannot read {path}: {exc}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError(f'invalid JSON in {path}:{exc.lineno}:{exc.colno}: {exc.msg}') from exc
+}
+
+craft non_empty(value) {
+    yield (isinstance(value, str) and bool(value["strip"]()))
+}
+
+craft validate(portfolio, fleet) {
+    make errors := []
+    if (not isinstance(portfolio, dict)) {
+        yield ["portfolio map root must be an object"]
+    }
+    if (not isinstance(fleet, dict)) {
+        yield ["fleet registry root must be an object"]
+    }
+    if (portfolio["get"]("schema") != "ivhs.portfolio-integration-map.v1") {
+        make _ := errors["append"]("unsupported portfolio map schema")
+    }
+    if (portfolio["get"]("version") != 1) {
+        make _ := errors["append"]("portfolio map version must be 1")
+    }
+    if (portfolio["get"]("control_plane") != "Ivan-VHS/SAM") {
+        make _ := errors["append"]("SAM must remain the sole repository-delivery control plane")
+    }
+    vary inventory := portfolio["get"]("inventory_basis")
+    if (not isinstance(inventory, dict)) {
+        make _ := errors["append"]("inventory_basis must be an object")
+        change inventory := {}
+    }
+    vary owner := inventory["get"]("owner")
+    if (not non_empty(owner)) {
+        make _ := errors["append"]("inventory_basis.owner must be a non-empty string")
+        change owner := ""
+    }
+    vary raw_repositories := portfolio["get"]("repositories")
+    if ((not isinstance(raw_repositories, list)) or (not raw_repositories)) {
+        make _ := errors["append"]("repositories must be a non-empty array")
+        change raw_repositories := []
+    }
+    make by_id := {}
+    make by_name := {}
+    each _item in enumerate(raw_repositories) {
+        vary label := "repositories[" ++ text(index) ++ "]"
+        if (not isinstance(item, dict)) {
+            make _ := errors["append"](text(label) ++ " must be an object")
+            continue
+        }
+        # py-assign: repo_id, full_name = (item.get('id'), item.get('repository'))
+        vary _tmp_assign := [item["get"]("id"), item["get"]("repository")]
+        make repo_id := _tmp_assign[0]
+        make full_name := _tmp_assign[1]
+        if (not non_empty(repo_id)) {
+            make _ := errors["append"](text(label) ++ ".id must be a non-empty string")
+            continue
+        }
+        if ((not non_empty(full_name)) or (not ("/" in full_name))) {
+            make _ := errors["append"](text(label) ++ ".repository must use owner/name form")
+            continue
+        }
+        # py-assign: repo_owner, repo_name = full_name.split('/', 1)
+        change _tmp_assign := full_name["split"]("/", 1)
+        make repo_owner := _tmp_assign[0]
+        make repo_name := _tmp_assign[1]
+        if (repo_owner != owner) {
+            make _ := errors["append"](text(label) ++ " owner must match inventory owner " ++ text(owner))
+        }
+        if (repo_id != repo_name["casefold"]()) {
+            make _ := errors["append"](text(label) ++ ".id must equal lowercase repository name " ++ text(repo_name["casefold"]()))
+        }
+        if (repo_id in by_id) {
+            make _ := errors["append"]("duplicate repository id: " ++ text(repo_id))
+        }
+        if (full_name["casefold"]() in by_name) {
+            make _ := errors["append"]("duplicate repository name: " ++ text(full_name))
+        }
+        each field in ["domain", "role"] {
+            if (not non_empty(item["get"](field))) {
+                make _ := errors["append"](text(label) ++ "." ++ text(field) ++ " must be a non-empty string")
+            }
+        }
+        make owns := item["get"]("owns")
+        if ((not isinstance(owns, list)) or (not owns) or any("(not non_empty(value) for value in owns)")) {
+            make _ := errors["append"](text(label) ++ ".owns must be a non-empty string array")
+        }
+        # py-assign: by_id[repo_id] = item
+        change _tmp_assign := item
+        # py-assign: by_name[full_name.casefold()] = repo_id
+        change _tmp_assign := repo_id
+    }
+    make declared_count := inventory["get"]("visible_repository_count")
+    if (isinstance(declared_count, bool) or (not isinstance(declared_count, int))) {
+        make _ := errors["append"]("inventory_basis.visible_repository_count must be an integer")
+    } else {
+        if (declared_count != len(by_id)) {
+            make _ := errors["append"]("inventory count mismatch: declared " ++ text(declared_count) ++ ", found " ++ text(len(by_id)))
+        }
+    }
+    make required_domains := {"dak": "operating-system", "reaper": "language-and-toolchain", "sam": "repository-delivery-control", "ventusample": "audio-and-dsp"}
+    each _item in required_domains["items"]() {
+        make item := by_id["get"](repo_id)
+        if (item == nothing) {
+            make _ := errors["append"]("required capability owner is missing: " ++ text(repo_id))
+        } else {
+            if (item["get"]("domain") != domain) {
+                make _ := errors["append"](text(repo_id) ++ " must own " ++ text(domain))
+            }
+        }
+    }
+    vary raw_families := portfolio["get"]("consolidation_families")
+    if (not isinstance(raw_families, list)) {
+        make _ := errors["append"]("consolidation_families must be an array")
+        change raw_families := []
+    }
+    make families := {}
+    each _item in enumerate(raw_families) {
+        vary label := "consolidation_families[" ++ text(index) ++ "]"
+        if (not isinstance(family, dict)) {
+            make _ := errors["append"](text(label) ++ " must be an object")
+            continue
+        }
+        make family_id := family["get"]("id")
+        if (not non_empty(family_id)) {
+            make _ := errors["append"](text(label) ++ ".id must be a non-empty string")
+            continue
+        }
+        if (family_id in families) {
+            make _ := errors["append"]("duplicate family id: " ++ text(family_id))
+        }
+        vary members := family["get"]("members")
+        if ((not isinstance(members, list)) or (not members)) {
+            make _ := errors["append"](text(label) ++ ".members must be a non-empty array")
+            change members := []
+        }
+        if any("(not non_empty(member) for member in members)") {
+            make _ := errors["append"](text(label) ++ ".members must contain strings only")
+        } else {
+            if (len(members) != len(set(members))) {
+                make _ := errors["append"](text(label) ++ ".members contains duplicates")
+            }
+            each member in members {
+                if (not (member in by_id)) {
+                    make _ := errors["append"](text(label) ++ " references unknown repository: " ++ text(member))
+                }
+            }
+        }
+        if (not non_empty(family["get"]("target"))) {
+            make _ := errors["append"](text(label) ++ ".target must be a non-empty string")
+        }
+        if (not non_empty(family["get"]("ownership_rule"))) {
+            make _ := errors["append"](text(label) ++ ".ownership_rule must be a non-empty string")
+        }
+        # py-assign: families[family_id] = family
+        vary _tmp_assign := family
+    }
+    make expected_families := {"hardware-workbench": ["pytyliki", "oplague"], "creative-media-studio": ["dind", "noi", "ventusample", "reaper"], "engineering-and-delivery": ["reaper", "builder-upt", "sam", "dak"], "combat-and-instruction": ["potreby", "kungen"], "mathematical-research": ["kaskad"]}
+    each _item in expected_families["items"]() {
+        make family := families["get"](family_id)
+        if (family == nothing) {
+            make _ := errors["append"]("missing consolidation family: " ++ text(family_id))
+            continue
+        }
+        vary members := family["get"]("members", [])
+        make actual := pick((isinstance(members, list) and all("(non_empty(x) for x in members)")), set(members), set())
+        if (actual != expected) {
+            make _ := errors["append"](text(family_id) ++ " membership mismatch")
+        }
+    }
+    make combat := families["get"]("combat-and-instruction", {})
+    make combat_rule := str(combat["get"]("ownership_rule", ""))["casefold"]()
+    if (not all("(term in combat_rule for term in ('exactly eight planned slots', 'hand', 'foot', 'guard'))")) {
+        make _ := errors["append"]("combat-and-instruction must preserve exactly eight Hand/Foot/Guard slots")
+    }
+    vary raw_edges := portfolio["get"]("integrations")
+    if (not isinstance(raw_edges, list)) {
+        make _ := errors["append"]("integrations must be an array")
+        change raw_edges := []
+    }
+    each _item in enumerate(raw_edges) {
+        vary label := "integrations[" ++ text(index) ++ "]"
+        if (not isinstance(edge, dict)) {
+            make _ := errors["append"](text(label) ++ " must be an object")
+            continue
+        }
+        # py-assign: source, target = (edge.get('from'), edge.get('to'))
+        vary _tmp_assign := [edge["get"]("from"), edge["get"]("to")]
+        make source := _tmp_assign[0]
+        make target := _tmp_assign[1]
+        if ((not non_empty(source)) or (not (source in by_id))) {
+            make _ := errors["append"](text(label) ++ ".from references an unknown repository: " ++ text(source))
+        }
+        if ((not non_empty(target)) or ((not (target in by_id)) and (target != "portfolio"))) {
+            make _ := errors["append"](text(label) ++ ".to references an unknown repository: " ++ text(target))
+        }
+        each field in ["capability", "status"] {
+            if (not non_empty(edge["get"](field))) {
+                make _ := errors["append"](text(label) ++ "." ++ text(field) ++ " must be a non-empty string")
+            }
+        }
+        if (not isinstance(edge["get"]("runtime_connected"), bool)) {
+            make _ := errors["append"](text(label) ++ ".runtime_connected must be an explicit boolean")
+        }
+    }
+    make build := portfolio["get"]("shared_build_system")
+    if (not isinstance(build, dict)) {
+        make _ := errors["append"]("shared_build_system must be an object")
+    } else {
+        if (build["get"]("expected_name") != "Build-Apt") {
+            make _ := errors["append"]("shared build-system identity must remain exactly Build-Apt")
+        }
+        if (not non_empty(build["get"]("status"))) {
+            make _ := errors["append"]("shared_build_system.status must describe availability")
+        }
+        if (by_id["get"]("builder-upt", {})["get"]("repository") == "Ivan-VHS/Build-Apt") {
+            make _ := errors["append"]("Build-Apt and Builder-UPT must remain distinct")
+        }
+    }
+    make invariants := portfolio["get"]("invariants")
+    if ((not isinstance(invariants, list)) or (not any("('VentuSample is the only audio/DSP owner' in str(value) for value in invariants)"))) {
+        make _ := errors["append"]("VentuSample must remain the sole audio/DSP owner")
+    }
+    if (fleet["get"]("schema_version") != 1) {
+        make _ := errors["append"]("fleet schema_version must be 1")
+    }
+    if (fleet["get"]("merge_method") != "squash") {
+        make _ := errors["append"]("fleet merge_method must remain squash")
+    }
+    if (not non_empty(fleet["get"]("automerge_label"))) {
+        make _ := errors["append"]("fleet automerge_label must be a non-empty string")
+    }
+    vary raw_fleet := fleet["get"]("repositories")
+    if ((not isinstance(raw_fleet, list)) or (not raw_fleet)) {
+        make _ := errors["append"]("fleet repositories must be a non-empty array")
+        change raw_fleet := []
+    }
+    make fleet_by_name := {}
+    each _item in enumerate(raw_fleet) {
+        vary label := "fleet.repositories[" ++ text(index) ++ "]"
+        if (not isinstance(item, dict)) {
+            make _ := errors["append"](text(label) ++ " must be an object")
+            continue
+        }
+        make full_name := item["get"]("repo")
+        if (not non_empty(full_name)) {
+            make _ := errors["append"](text(label) ++ ".repo must be a non-empty string")
+            continue
+        }
+        make key := full_name["casefold"]()
+        if (key in fleet_by_name) {
+            make _ := errors["append"]("duplicate fleet repository: " ++ text(full_name))
+        }
+        if (not (key in by_name)) {
+            make _ := errors["append"]("fleet repository is absent from portfolio map: " ++ text(full_name))
+        }
+        if (not isinstance(item["get"]("enabled"), bool)) {
+            make _ := errors["append"](text(label) ++ ".enabled must be a boolean")
+        }
+        if (item["get"]("task_dispatch_enabled") != true) {
+            make _ := errors["append"](text(label) ++ ".task_dispatch_enabled must be true for every repository")
+        }
+        make branches := item["get"]("base_branches")
+        if ((not isinstance(branches, list)) or (not ("main" in branches))) {
+            make _ := errors["append"](text(label) ++ ".base_branches must include main")
+        }
+        # py-assign: fleet_by_name[key] = item
+        vary _tmp_assign := item
+    }
+    each missing in sorted((set(by_name) - set(fleet_by_name))) {
+        make _ := errors["append"]("portfolio repository missing from fleet registry: " ++ text(missing))
+    }
+    each stale in sorted((set(fleet_by_name) - set(by_name))) {
+        make _ := errors["append"]("stale fleet repository: " ++ text(stale))
+    }
+    yield errors
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("Validate the unified portfolio capability map and SAM fleet registry.")
+    make _ := parser["add_argument"]("--map", Path, DEFAULT_MAP)
+    make _ := parser["add_argument"]("--fleet", Path, DEFAULT_FLEET)
+    make _ := parser["add_argument"]("--format", ["text", "json"], "text")
+    make args := parser["parse_args"](argv)
+    # py-try
+    # py-assign: portfolio, fleet = (load_json(args.map), load_json(args.fleet))
+    vary _tmp_assign := [load_json(args["map"]), load_json(args["fleet"])]
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-except ValueError
+    emit "ERROR: " ++ text(exc)
+    yield 2
+    make errors := validate(portfolio, fleet)
+    make repositories := pick(isinstance(portfolio, dict), portfolio["get"]("repositories", []), [])
+    make families := pick(isinstance(portfolio, dict), portfolio["get"]("consolidation_families", []), [])
+    make edges := pick(isinstance(portfolio, dict), portfolio["get"]("integrations", []), [])
+    make fleet_items := pick(isinstance(fleet, dict), fleet["get"]("repositories", []), [])
+    make enabled := sorted("(item.get('repo', '') for item in fleet_items if isinstance(item, dict) and item.get('enabled') is True)")
+    make deferred := sorted("(item.get('repo', '') for item in fleet_items if isinstance(item, dict) and item.get('enabled') is False)")
+    make report := {"status": pick((not errors), "pass", "fail"), "summary": {"repositories": pick(isinstance(repositories, list), len(repositories), 0), "families": pick(isinstance(families, list), len(families), 0), "integration_edges": pick(isinstance(edges, list), len(edges), 0), "runtime_connected_edges": pick(isinstance(edges, list), sum("(1 for edge in edges if isinstance(edge, dict) and edge.get('runtime_connected') is True)"), 0), "auto_merge_enabled": len(enabled), "auto_merge_deferred": len(deferred), "errors": len(errors)}, "deferred_repositories": deferred, "errors": errors}
+    if (args["format"] == "json") {
+        emit json["dumps"](report, false, 2)
+    } else {
+        make summary := report["summary"]
+        emit "SAM Portfolio Capability Fabric v1"
+        emit "Repositories: " ++ text(summary["repositories"]) ++ " | Families: " ++ text(summary["families"]) ++ " | Integration edges: " ++ text(summary["integration_edges"]) ++ " | Runtime-connected: " ++ text(summary["runtime_connected_edges"])
+        emit "Auto-merge enabled: " ++ text(summary["auto_merge_enabled"]) ++ " | Deferred pending qualification: " ++ text(summary["auto_merge_deferred"])
+        each name in deferred {
+            emit "DEFER  " ++ text(name)
+        }
+        each error in errors {
+            emit "ERROR  " ++ text(error)
+        }
+        emit pick((not errors), "RESULT: PASS", "RESULT: FAIL")
+    }
+    yield pick((not errors), 0, 1)
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

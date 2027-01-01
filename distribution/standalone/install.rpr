@@ -1,0 +1,147 @@
+# Converted from Python: distribution/standalone/install.py
+# Target language: Reaper (.rpr)
+
+# Install SAM's pinned GitHub workflow and optional module registrations.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import sys
+# py-import: import tempfile
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make APP_ROOT := Path(__file__)["resolve"]()["parent"]
+make MANIFEST_PATH := (APP_ROOT / "manifest.v1.json")
+make DEFAULT_MODULES := ["memento", "ynifed"]
+make WORKFLOW_PATH := Path(".github/workflows/sam-ecosystem.yml")
+make MODULES_PATH := Path(".sam/modules.v1.json")
+make REPOSITORY := "Ivan-VHS/SAM"
+craft load_manifest() {
+    # py-try
+    make value := json["loads"](MANIFEST_PATH["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise ValueError(f'cannot load SAM application manifest: {exc}') from exc
+    if ((not isinstance(value, dict)) or (value["get"]("schema") != "sam.standalone-app.v1")) {
+        # py-stmt: raise ValueError('unsupported SAM application manifest')
+    }
+    if (not isinstance(value["get"]("modules"), list)) {
+        # py-stmt: raise ValueError('application manifest must contain a modules array')
+    }
+    yield value
+}
+
+craft validate_commit_ref(value) {
+    if ((not isinstance(value, str)) or (not re["fullmatch"]("(?:[0-9a-f]{40}|[0-9a-f]{64})", value))) {
+        # py-stmt: raise ValueError('control-plane ref must be a full lowercase SHA-1 or SHA-256 commit id')
+    }
+    yield value
+}
+
+craft render_workflow(repository, ref) {
+    if (repository != REPOSITORY) {
+        # py-stmt: raise ValueError('unexpected control-plane repository')
+    }
+    change ref := validate_commit_ref(ref)
+    yield "\n"["join"](["name: SAM Ecosystem Gate", "", "on:", "  push:", "  pull_request:", "  workflow_dispatch:", "", "permissions:", "  contents: read", "", "concurrency:", "  group: sam-ecosystem-${{ github.workflow }}-${{ github.ref }}", "  cancel-in-progress: true", "", "jobs:", "  sam-contract:", "    name: SAM / Repository Contract", ("    uses: Ivan-VHS/SAM/.github/workflows/reusable-ecosystem-contract.yml@" + ref), "    with:", ("      control-plane-ref: " + ref), "    permissions:", "      contents: read", ""])
+}
+
+craft build_module_registry(manifest, selected) {
+    make modules := []
+    make known := set()
+    each item in manifest["modules"] {
+        if (not isinstance(item, dict)) {
+            # py-stmt: raise ValueError('module manifest entries must be objects')
+        }
+        make module_id := item["get"]("id")
+        if ((not isinstance(module_id, str)) or (not module_id)) {
+            # py-stmt: raise ValueError('every module requires a stable id')
+        }
+        make _ := known["add"](module_id)
+        if (module_id in selected) {
+            make _ := modules["append"]({"id": module_id, "name": item["name"], "source_repository": item["source_repository"], "role": item["role"], "runtime_status": item["runtime_status"], "activation": item["activation"], "registered": true, "enabled": false, "safety": item["get"]("safety", []), "sam_surfaces": item["get"]("sam_surfaces", [])})
+        }
+    }
+    make unknown := (selected - known)
+    if unknown {
+        # py-stmt: raise ValueError('unknown modules: ' + ', '.join(sorted(unknown)))
+    }
+    make control_plane := manifest["control_plane"]
+    yield {"schema": "sam.embedded-modules.v1", "application": manifest["application"]["id"], "version": manifest["version"], "control_plane": {"repository": control_plane["repository"], "immutable_ref": validate_commit_ref(control_plane["immutable_ref"])}, "modules": modules, "policy": {"default_enabled": false, "remote_execution": false, "secrets_in_repository": false, "activation_requires_review": true}}
+}
+
+craft atomic_write(path, content, overwrite) {
+    make _ := path["parent"]["mkdir"](true, true)
+    if (path["exists"]() and (not overwrite)) {
+        # py-stmt: raise FileExistsError(f'refusing to overwrite existing file: {path}')
+    }
+    # py-assign: descriptor, temporary_name = tempfile.mkstemp(prefix=f'.{path.name}.', dir=path.parent)
+    vary _tmp_assign := tempfile["mkstemp"]("." ++ text(path["name"]) ++ ".", path["parent"])
+    make descriptor := _tmp_assign[0]
+    make temporary_name := _tmp_assign[1]
+    make temporary := Path(temporary_name)
+    # py-try
+    # py-with: os.fdopen(descriptor, 'w', encoding='utf-8', newline='\n')
+    make _ := stream["write"](content)
+    make _ := stream["flush"]()
+    make _ := os["fsync"](stream["fileno"]())
+    if (path["exists"]() and (not overwrite)) {
+        # py-stmt: raise FileExistsError(f'refusing to overwrite existing file: {path}')
+    }
+    make _ := os["replace"](temporary, path)
+    # py-finally
+    # py-try
+    make _ := temporary["unlink"](true)
+    # py-except OSError
+    # pass
+}
+
+craft install(repository_path, selected_modules, overwrite, commit_ref) {
+    make target := repository_path["expanduser"]()["resolve"]()
+    if ((not target["is_dir"]()) or (not (target / ".git")["exists"]())) {
+        # py-stmt: raise ValueError(f'target must be an existing Git working tree: {target}')
+    }
+    make manifest := load_manifest()
+    make control_plane := manifest["control_plane"]
+    make ref := validate_commit_ref((commit_ref or control_plane["immutable_ref"]))
+    make modules := set(pick((selected_modules == nothing), DEFAULT_MODULES, selected_modules))
+    make workflow := render_workflow(control_plane["repository"], ref)
+    make registry := build_module_registry(manifest, modules)
+    make outputs := {text((target / WORKFLOW_PATH)): workflow, text((target / MODULES_PATH)): (json["dumps"](registry, false, 2) + "\n")}
+    make collisions := "[path for path in outputs if path.exists()]"
+    if (collisions and (not overwrite)) {
+        make names := ", "["join"]("(str(path.relative_to(target)) for path in collisions)")
+        # py-stmt: raise FileExistsError('existing SAM files were left untouched: ' + names)
+    }
+    make written := []
+    each _item in outputs["items"]() {
+        make _ := atomic_write(path, output_content, overwrite)
+        make _ := written["append"](path)
+    }
+    yield written
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("Install SAM's pinned GitHub workflow and MEMENTO / Ynifed module registrations.")
+    make _ := parser["add_argument"]("--repo", true, "path to an existing target Git checkout")
+    make _ := parser["add_argument"]("--modules", "*", DEFAULT_MODULES, list(DEFAULT_MODULES), "module registrations to include (default: memento ynifed)")
+    make _ := parser["add_argument"]("--ref", "full immutable SAM commit SHA; defaults to the manifest's reviewed ref")
+    make _ := parser["add_argument"]("--force", "store_true", "replace the two SAM-owned files when they already exist")
+    make args := parser["parse_args"](argv)
+    # py-try
+    make paths := install(Path(args["repo"]), set(args["modules"]), args["force"], args["ref"])
+    # py-except (ValueError, FileExistsError, OSError)
+    emit "SAM install failed: " ++ text(exc)
+    yield 2
+    emit "SAM integration installed:"
+    each path in paths {
+        emit "  " ++ text(path)
+    }
+    emit "No secrets were added and no live GitHub write permission was granted."
+    emit "Review and commit the generated workflow and .sam/modules.v1.json."
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

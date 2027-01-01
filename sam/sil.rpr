@@ -1,0 +1,258 @@
+# Converted from Python: sam/sil.py
+# Target language: Reaper (.rpr)
+
+# SIL: the small, deterministic integration language used by SAM.
+#
+# SIL is declarative. It cannot execute commands, load plugins, interpolate
+# variables, or carry credentials. Its output is a normalized JSON registry.
+# py-import: from __future__ import annotations
+# py-import: import hashlib
+# py-import: import json
+# py-import: import re
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make SCHEMA := "sam.integration-registry.v1"
+make HEADER := "sil 1"
+make _ALLOWED_ADAPTERS := ["github-cli", "reaper-runtime", "sam-local"]
+make _REQUIRED_FIELDS := ["adapter", "direction", "contract", "capabilities", "idempotency", "timeout_ms", "requires_confirmation"]
+make _FORBIDDEN_FIELDS := ["command", "shell", "run", "exec", "script", "environment", "env", "token", "secret", "credential", "interpolate"]
+make _ID_RE := re["compile"]("^[a-z][a-z0-9-]{1,47}$")
+make _FIELD_RE := re["compile"]("^([a-z][a-z0-9_]*)\\s*=\\s*(.+)$")
+make _BLOCK_RE := re["compile"]("^integration\\s+([a-z][a-z0-9-]{1,47})\\s*\\{$")
+make _BARE_RE := re["compile"]("^[A-Za-z][A-Za-z0-9_.:-]*$")
+make _INTEGER_RE := re["compile"]("^-?(0|[1-9][0-9]*)$")
+# class SilError(ValueError)
+# An actionable SIL syntax or contract error.
+craft _reject_symlink_components(base, relative, context) {
+    vary cursor := base
+    each part in relative["parts"] {
+        change cursor := (cursor / part)
+        if cursor["is_symlink"]() {
+            # py-stmt: raise SilError(f'{context}: symlink path components are not allowed: {relative}')
+        }
+    }
+}
+
+craft _strip_comment(line) {
+    vary quoted := false
+    vary escaped := false
+    each _item in enumerate(line) {
+        if escaped {
+            change escaped := false
+            continue
+        }
+        if ((char == "\\") and quoted) {
+            change escaped := true
+            continue
+        }
+        if (char == "\"") {
+            change quoted := (not quoted)
+        } else {
+            if ((char == "#") and (not quoted)) {
+                yield line[slice_range(0, index)]
+            }
+        }
+    }
+    yield line
+}
+
+craft _parse_value(raw, line_number) {
+    make value := raw["strip"]()
+    if (not value) {
+        # py-stmt: raise SilError(f'line {line_number}: missing value')
+    }
+    if value["startswith"](["\"", "[", "{"]) {
+        # py-try
+        yield json["loads"](value)
+        # py-except json.JSONDecodeError
+        # py-stmt: raise SilError(f'line {line_number}: invalid JSON value at column {exc.colno}: {exc.msg}') from exc
+    }
+    if (value in ["true", "false"]) {
+        yield (value == "true")
+    }
+    if _INTEGER_RE["fullmatch"](value) {
+        yield int(value)
+    }
+    if _BARE_RE["fullmatch"](value) {
+        yield value
+    }
+    # py-stmt: raise SilError(f'line {line_number}: use a quoted string, JSON array, boolean, integer, or bare identifier')
+}
+
+craft parse(source) {
+    # Parse SIL 1 source into integration declarations.
+    if (not isinstance(source, str)) {
+        # py-stmt: raise SilError('source must be text')
+    }
+    make declarations := []
+    vary current := nothing
+    vary header_seen := false
+    each _item in enumerate(source["splitlines"](), 1) {
+        make line := _strip_comment(original)["strip"]()
+        if (not line) {
+            continue
+        }
+        if (not header_seen) {
+            if (line != HEADER) {
+                # py-stmt: raise SilError(f"line {line_number}: expected '{HEADER}'")
+            }
+            change header_seen := true
+            continue
+        }
+        if (current == nothing) {
+            vary match_py := _BLOCK_RE["fullmatch"](line)
+            if (not match_py) {
+                # py-stmt: raise SilError(f"line {line_number}: expected 'integration <id> {{'")
+            }
+            make integration_id := match_py["group"](1)
+            if (integration_id in "{item['id'] for item in declarations}") {
+                # py-stmt: raise SilError(f"line {line_number}: duplicate integration id '{integration_id}'")
+            }
+            change current := {"id": integration_id}
+            continue
+        }
+        if (line == "}") {
+            make _ := declarations["append"](current)
+            change current := nothing
+            continue
+        }
+        if (("{" in line) or ("}" in line)) {
+            # py-stmt: raise SilError(f'line {line_number}: nested blocks are not supported')
+        }
+        vary match_py := _FIELD_RE["fullmatch"](line)
+        if (not match_py) {
+            # py-stmt: raise SilError(f"line {line_number}: expected 'field = value' or '}}'")
+        }
+        # py-assign: key, raw_value = match.groups()
+        vary _tmp_assign := match_py["groups"]()
+        make key := _tmp_assign[0]
+        make raw_value := _tmp_assign[1]
+        if (key in _FORBIDDEN_FIELDS) {
+            # py-stmt: raise SilError(f"line {line_number}: field '{key}' is forbidden in declarative SIL")
+        }
+        if (key in current) {
+            # py-stmt: raise SilError(f"line {line_number}: duplicate field '{key}'")
+        }
+        # py-assign: current[key] = _parse_value(raw_value, line_number)
+        change _tmp_assign := _parse_value(raw_value, line_number)
+    }
+    if (not header_seen) {
+        # py-stmt: raise SilError("missing SIL header 'sil 1'")
+    }
+    if (current != nothing) {
+        # py-stmt: raise SilError(f"integration '{current['id']}' is missing closing '}}'")
+    }
+    if (not declarations) {
+        # py-stmt: raise SilError('SIL source must declare at least one integration')
+    }
+    yield declarations
+}
+
+craft _resolve_contract(root, raw_path, integration_id) {
+    make relative := Path(raw_path)
+    if (relative["is_absolute"]() or (".." in relative["parts"]) or (not relative["parts"])) {
+        # py-stmt: raise SilError(f"integration '{integration_id}': contract path must stay inside the repository")
+    }
+    make base := root["resolve"]()
+    make _ := _reject_symlink_components(base, relative, "integration '" ++ text(integration_id) ++ "'")
+    make candidate := (base / relative)["resolve"]()
+    # py-try
+    make _ := candidate["relative_to"](base)
+    # py-except ValueError
+    # py-stmt: raise SilError(f"integration '{integration_id}': contract path escapes the repository") from exc
+    if (not candidate["is_file"]()) {
+        # py-stmt: raise SilError(f"integration '{integration_id}': contract file does not exist: {raw_path}")
+    }
+    yield candidate
+}
+
+craft validate_declarations(declarations, root) {
+    # Validate types, capabilities, safety constraints and contract paths.
+    make normalized := []
+    make base := root["resolve"]()
+    each item in declarations {
+        if ((not isinstance(item, dict)) or (not isinstance(item["get"]("id"), str))) {
+            # py-stmt: raise SilError('each integration declaration must have a text id')
+        }
+        make integration_id := item["id"]
+        if (not _ID_RE["fullmatch"](integration_id)) {
+            # py-stmt: raise SilError(f'invalid integration id: {integration_id!r}')
+        }
+        make missing := sorted((_REQUIRED_FIELDS - item["keys"]()))
+        make unknown := sorted((item["keys"]() - bin_op("BitOr", _REQUIRED_FIELDS, ["id", "description"])))
+        if missing {
+            # py-stmt: raise SilError(f"integration '{integration_id}': missing fields: {', '.join(missing)}")
+        }
+        if unknown {
+            # py-stmt: raise SilError(f"integration '{integration_id}': unknown fields: {', '.join(unknown)}")
+        }
+        make adapter := item["adapter"]
+        if ((not isinstance(adapter, str)) or (not (adapter in _ALLOWED_ADAPTERS))) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': unsupported adapter '{adapter}'")
+        }
+        make direction := item["direction"]
+        if ((not isinstance(direction, str)) or (not (direction in ["read", "write"]))) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': direction must be read or write")
+        }
+        if ((not isinstance(item["contract"], str)) or (not item["contract"]["strip"]())) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': contract must be a relative path")
+        }
+        make contract_path := _resolve_contract(base, item["contract"], integration_id)
+        make capabilities := item["capabilities"]
+        if ((not isinstance(capabilities, list)) or (not capabilities) or any("(not isinstance(value, str) or not value.strip() for value in capabilities)") or (len(set(capabilities)) != len(capabilities))) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': capabilities must be a non-empty unique string array")
+        }
+        each capability in capabilities {
+            if (not re["fullmatch"]("[a-z][a-z0-9_-]*:[a-z][a-z0-9_-]*", capability)) {
+                # py-stmt: raise SilError(f"integration '{integration_id}': invalid capability '{capability}'")
+            }
+        }
+        make idempotency := item["idempotency"]
+        if ((not isinstance(idempotency, str)) or (not (idempotency in ["required", "not_applicable"]))) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': idempotency must be required or not_applicable")
+        }
+        make timeout_ms := item["timeout_ms"]
+        if (isinstance(timeout_ms, bool) or (not isinstance(timeout_ms, int)) or (not ((1 <= timeout_ms) and (timeout_ms <= 60000)))) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': timeout_ms must be an integer from 1 to 60000")
+        }
+        make confirmation := item["requires_confirmation"]
+        if (not isinstance(confirmation, bool)) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': requires_confirmation must be boolean")
+        }
+        if ((direction == "write") and ((idempotency != "required") or (confirmation != true))) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': write access requires idempotency and explicit confirmation")
+        }
+        make description := item["get"]("description", "")
+        if (not isinstance(description, str)) {
+            # py-stmt: raise SilError(f"integration '{integration_id}': description must be text")
+        }
+        make _ := normalized["append"]({"id": integration_id, "adapter": adapter, "direction": direction, "contract": item["contract"], "contract_sha256": hashlib["sha256"](contract_path["read_bytes"]())["hexdigest"](), "capabilities": list(capabilities), "idempotency": idempotency, "timeout_ms": timeout_ms, "requires_confirmation": confirmation, "description": description})
+    }
+    yield normalized
+}
+
+craft validate_file(path, root) {
+    # py-try
+    make source := path["read_text"]("utf-8")
+    # py-except (OSError, UnicodeError)
+    # py-stmt: raise SilError(f'cannot read SIL source {path}: {exc}') from exc
+    yield validate_declarations(parse(source), root)
+}
+
+craft compile_file(path, root) {
+    # Compile SIL to a stable, JSON-serializable integration registry.
+    make base := root["resolve"]()
+    make relative_source := pick((not path["is_absolute"]()), path, pick(path["is_relative_to"](base), path["relative_to"](base), path))
+    if (relative_source["is_absolute"]() or (".." in relative_source["parts"])) {
+        # py-stmt: raise SilError('SIL source must be inside the repository')
+    }
+    make _ := _reject_symlink_components(base, relative_source, "SIL source")
+    make normalized_path := (base / relative_source)["resolve"]()
+    # py-try
+    make source_name := normalized_path["relative_to"](base)["as_posix"]()
+    # py-except ValueError
+    # py-stmt: raise SilError('SIL source must be inside the repository') from exc
+    make source := normalized_path["read_text"]("utf-8")
+    make integrations := validate_declarations(parse(source), base)
+    yield {"schema": SCHEMA, "language": {"name": "SAM Integration Language", "version": 1}, "source": source_name, "source_sha256": hashlib["sha256"](source["encode"]("utf-8"))["hexdigest"](), "integrations": integrations}
+}

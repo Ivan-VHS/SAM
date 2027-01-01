@@ -1,0 +1,77 @@
+# Converted from Python: tools/handbook_compass.py
+# Target language: Reaper (.rpr)
+
+# Read-only handbook navigator and link checker for SAM.
+# py-import: import argparse, json, re, sys
+# py-import: from pathlib import Path
+# py-import: from urllib.parse import unquote, urlsplit
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make DOCS := ((ROOT / "docs") / "handbook")
+make PAGES := ["index.md", "LEARNING_PATH.md", "ARCHITECTURE_MAP.md", "BRANCHES_AND_VERSIONING.md", "QUALITY_AND_COMPLETION.md", "SUPPLEMENTARY_MATERIALS.md", "DESIGN_SYSTEM.md"]
+make TITLES := ["Start", "Learn", "Architecture", "Branches/versions", "Quality/evidence", "Materials", "Design"]
+make LINK_RE := re["compile"]("(?<!!)\\[[^\\]]+\\]\\(([^)]+)\\)")
+craft check() {
+    make missing := "['docs/handbook/' + p for p in PAGES if not (DOCS / p).is_file()]"
+    make broken := []
+    if DOCS["is_dir"]() {
+        each source in sorted(DOCS["glob"]("*.md")) {
+            each _item in enumerate(source["read_text"]("utf-8")["splitlines"](), 1) {
+                each raw in LINK_RE["findall"](line) {
+                    make target := raw["strip"]()["split"](1)[0]["strip"]("<>")
+                    make u := urlsplit(target)
+                    if (u["scheme"] or target["startswith"]("#") or (not u["path"])) {
+                        continue
+                    }
+                    make q := (source["parent"] / unquote(u["path"]))["resolve"]()
+                    # py-try
+                    make _ := q["relative_to"](ROOT["resolve"]())
+                    # py-except ValueError
+                    make _ := broken["append"]({"source": str(source["relative_to"](ROOT)), "line": n, "target": target, "reason": "outside repository"})
+                    continue
+                    if (not q["exists"]()) {
+                        make _ := broken["append"]({"source": str(source["relative_to"](ROOT)), "line": n, "target": target, "reason": "missing"})
+                    }
+                }
+            }
+        }
+    }
+    yield {"project": "SAM", "status": pick(((not missing) and (not broken)), "pass", "incomplete"), "missing_pages": missing, "broken_links": broken}
+}
+
+craft main() {
+    make p := argparse["ArgumentParser"]()
+    make _ := p["add_argument"]("command", ["map", "check", "self-test"], "?", "map")
+    make _ := p["add_argument"]("--json", "store_true")
+    make a := p["parse_args"]()
+    if (a["command"] == "map") {
+        vary r := {"project": "SAM", "pages": "[{'title': t, 'path': 'docs/handbook/' + f} for t, f in zip(TITLES, PAGES)]"}
+        if a["json"] {
+            emit json["dumps"](r, false, 2)
+        } else {
+            emit "SAM handbook compass"
+            each x in r["pages"] {
+                emit ((("- " + x["title"]) + ": ") + x["path"])
+            }
+        }
+        yield 0
+    }
+    vary r := check()
+    if (a["command"] == "self-test") {
+        # py-assign: r['self_test'] = {'catalog': len(PAGES) == 7, 'root': ROOT.is_dir()}
+        vary _tmp_assign := {"catalog": (len(PAGES) == 7), "root": ROOT["is_dir"]()}
+        # py-assign: r['status'] = 'pass' if r['status'] == 'pass' and all(r['self_test'].values()) else 'incomplete'
+        vary _tmp_assign := pick(((r["status"] == "pass") and all(r["self_test"]["values"]())), "pass", "incomplete")
+    }
+    if a["json"] {
+        emit json["dumps"](r, false, 2)
+    } else {
+        emit ("SAM: " + r["status"])
+        make _ := "[print('MISSING: ' + x) for x in r['missing_pages']]"
+        make _ := "[print('BROKEN: ' + str(x)) for x in r['broken_links']]"
+    }
+    yield pick((r["status"] == "pass"), 0, 1)
+}
+
+if (__name__ == "__main__") {
+    make _ := sys["exit"](main())
+}

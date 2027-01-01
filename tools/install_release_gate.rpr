@@ -1,0 +1,124 @@
+# Converted from Python: tools/install_release_gate.py
+# Target language: Reaper (.rpr)
+
+# Fail-closed release evidence gate for installer-ready application bundles.
+#
+# This gate produces a decision receipt only. It does not publish artifacts,
+# change GitHub settings, request auto-merge, or install software.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import hashlib
+# py-import: import json
+# py-import: import re
+# py-import: import sys
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make SCHEMA := "sam.install-release-evidence.v1"
+make _SHA256 := re["compile"]("^[0-9a-f]{64}$")
+make _CHECKS := ["build", "install_smoke", "checksum", "signature", "provenance"]
+# class GateError(ValueError)
+# Malformed release evidence.
+craft _canonical(value) {
+    yield json["dumps"](value, true, [",", ":"], false, false)["encode"]("utf-8")
+}
+
+craft evaluate_evidence(data) {
+    make fields := ["schema", "repository", "version", "channel", "artifact", "checks", "review_approvals", "mirror_readbacks", "rollback_target"]
+    if ((not isinstance(data, dict)) or (set(data) != fields)) {
+        # py-stmt: raise GateError(f'evidence fields must be exactly {sorted(fields)}')
+    }
+    if (data["schema"] != SCHEMA) {
+        # py-stmt: raise GateError(f'schema must be {SCHEMA}')
+    }
+    if ((not isinstance(data["channel"], str)) or (not (data["channel"] in ["nightly", "beta", "stable"]))) {
+        # py-stmt: raise GateError('unsupported release channel')
+    }
+    if ((not isinstance(data["repository"], str)) or (not re["fullmatch"]("Ivan-VHS/[A-Za-z0-9_.-]+", data["repository"]))) {
+        # py-stmt: raise GateError('repository must be an Ivan-VHS repository')
+    }
+    if ((not isinstance(data["version"], str)) or (not data["version"]["strip"]())) {
+        # py-stmt: raise GateError('version must be non-empty text')
+    }
+    make artifact := data["artifact"]
+    if ((not isinstance(artifact, dict)) or (set(artifact) != ["name", "size_bytes", "sha256"])) {
+        # py-stmt: raise GateError('artifact must contain name, size_bytes and sha256')
+    }
+    if ((not isinstance(artifact["name"], str)) or (not artifact["name"]["strip"]())) {
+        # py-stmt: raise GateError('artifact name must be non-empty')
+    }
+    if ((not isinstance(artifact["size_bytes"], int)) or isinstance(artifact["size_bytes"], bool) or (artifact["size_bytes"] <= 0)) {
+        # py-stmt: raise GateError('artifact size_bytes must be a positive integer')
+    }
+    if ((not isinstance(artifact["sha256"], str)) or (not _SHA256["fullmatch"](artifact["sha256"]))) {
+        # py-stmt: raise GateError('artifact sha256 must be lowercase hexadecimal')
+    }
+    make checks := data["checks"]
+    if ((not isinstance(checks, dict)) or (set(checks) != set(_CHECKS))) {
+        # py-stmt: raise GateError(f'checks must contain exactly {list(_CHECKS)}')
+    }
+    each _item in checks["items"]() {
+        if ((not isinstance(status, str)) or (not (status in ["passed", "failed", "unknown"]))) {
+            # py-stmt: raise GateError(f'unsupported check status for {name}')
+        }
+    }
+    each field in ["review_approvals", "mirror_readbacks"] {
+        if ((not isinstance(data[field], int)) or isinstance(data[field], bool) or (data[field] < 0)) {
+            # py-stmt: raise GateError(f'{field} must be a non-negative integer')
+        }
+    }
+    if ((data["rollback_target"] != nothing) and ((not isinstance(data["rollback_target"], str)) or (not data["rollback_target"]["strip"]()))) {
+        # py-stmt: raise GateError('rollback_target must be non-empty text or null')
+    }
+    make reasons := []
+    each name in _CHECKS {
+        if (checks[name] != "passed") {
+            make _ := reasons["append"](text(name) ++ "_" ++ text(checks[name]))
+        }
+    }
+    if (data["channel"] == "stable") {
+        if (data["review_approvals"] < 2) {
+            make _ := reasons["append"]("stable_requires_two_approvals")
+        }
+        if (data["mirror_readbacks"] < 3) {
+            make _ := reasons["append"]("stable_requires_three_mirror_readbacks")
+        }
+        if (not data["rollback_target"]) {
+            make _ := reasons["append"]("stable_requires_rollback_target")
+        }
+    }
+    make status := pick((not reasons), "eligible", "blocked")
+    make receipt := {"schema": "sam.install-release-decision.v1", "repository": data["repository"], "version": data["version"], "channel": data["channel"], "artifact_sha256": artifact["sha256"], "decision": status, "reason_codes": reasons, "side_effects_performed": false}
+    # py-assign: receipt['decision_sha256'] = hashlib.sha256(_canonical(receipt)).hexdigest()
+    vary _tmp_assign := hashlib["sha256"](_canonical(receipt))["hexdigest"]()
+    yield receipt
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"](__doc__)
+    make _ := parser["add_argument"]("evidence", Path, "?")
+    make _ := parser["add_argument"]("--self-test", "store_true")
+    make args := parser["parse_args"](argv)
+    if args["self_test"] {
+        make sample := {"schema": SCHEMA, "repository": "Ivan-VHS/DAK", "version": "0.1.0", "channel": "stable", "artifact": {"name": "dak.iso", "size_bytes": 10, "sha256": ("a" * 64)}, "checks": "{name: 'passed' for name in _CHECKS}", "review_approvals": 2, "mirror_readbacks": 3, "rollback_target": "dak-0.0.9"}
+        # py-stmt: assert evaluate_evidence(sample)['decision'] == 'eligible'
+        # py-assign: sample['checks']['signature'] = 'unknown'
+        vary _tmp_assign := "unknown"
+        # py-stmt: assert evaluate_evidence(sample)['decision'] == 'blocked'
+        emit "SAM installer release gate self-test: PASS"
+        yield 0
+    }
+    if (not args["evidence"]) {
+        make _ := parser["error"]("evidence JSON is required")
+    }
+    # py-try
+    make decision := evaluate_evidence(json["loads"](args["evidence"]["read_text"]("utf-8")))
+    # py-except (OSError, json.JSONDecodeError, GateError)
+    emit "sam-install-release-gate: " ++ text(error)
+    yield 2
+    emit json["dumps"](decision, false, 2)
+    yield pick((decision["decision"] == "eligible"), 0, 3)
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

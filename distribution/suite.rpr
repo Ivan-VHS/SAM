@@ -1,0 +1,117 @@
+# Converted from Python: distribution/suite.py
+# Target language: Reaper (.rpr)
+
+# Portable SAM Suite launcher.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import functools
+# py-import: import os
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import webbrowser
+# py-import: from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parent"]
+make SAM_ROOT := (ROOT / "SAM")
+make MEMENTO_ROOT := (ROOT / "MEMENTO")
+make REAPER_ROOT := (ROOT / "ReaperRuntime")
+make YNIFED_CONTRACTS := ((ROOT / "Contracts") / "Ynifed")
+craft sam(arguments) {
+    make cli := ((SAM_ROOT / "tools") / "samctl.py")
+    if (not cli["is_file"]()) {
+        emit "SAM CLI is missing from this bundle."
+        yield 2
+    }
+    yield subprocess["run"]([sys["executable"], str(cli), arguments], SAM_ROOT, false)["returncode"]
+}
+
+craft memento(host, port, open_browser) {
+    if (not (MEMENTO_ROOT / "index.html")["is_file"]()) {
+        emit "MEMENTO PWA is missing from this bundle."
+        yield 2
+    }
+    make handler := functools["partial"](SimpleHTTPRequestHandler, str(MEMENTO_ROOT))
+    make server := ThreadingHTTPServer([host, port], handler)
+    make address := "http://" ++ text(host) ++ ":" ++ text(port)
+    emit "MEMENTO is running at " ++ text(address) ++ ". Press Ctrl+C to stop."
+    if open_browser {
+        make _ := webbrowser["open"](address)
+    }
+    # py-try
+    make _ := server["serve_forever"]()
+    # py-except KeyboardInterrupt
+    emit "\nMEMENTO server stopped."
+    # py-finally
+    make _ := server["server_close"]()
+    yield 0
+}
+
+craft ynifed() {
+    if (not YNIFED_CONTRACTS["is_dir"]()) {
+        emit "Ynifed adapter contracts are missing."
+        yield 2
+    }
+    make contracts := sorted(YNIFED_CONTRACTS["glob"]("*.rpr"))
+    if (not contracts) {
+        emit "No Ynifed contract files were found."
+        yield 2
+    }
+    make env := os["environ"]["copy"]()
+    # py-assign: env['PYTHONPATH'] = str(REAPER_ROOT) + os.pathsep + env.get('PYTHONPATH', '')
+    vary _tmp_assign := ((str(REAPER_ROOT) + os["pathsep"]) + env["get"]("PYTHONPATH", ""))
+    each source in contracts {
+        make result := subprocess["run"]([sys["executable"], "-m", "reaper", "--check", str(source)], REAPER_ROOT, env, false)
+        if result["returncode"] {
+            yield result["returncode"]
+        }
+    }
+    if (not ((ROOT / "Ynifed") / "README.md")["is_file"]()) {
+        emit "Ynifed Reaper integration contracts: PASS."
+        emit "Independent Ynifed application/runtime is not included in this bundle."
+    } else {
+        emit "Ynifed contracts: PASS. Independent source is in ./Ynifed."
+    }
+    yield 0
+}
+
+craft doctor() {
+    make checks := {"Python 3.10+": (sys["version_info"] >= [3, 10]), "SAM CLI": ((SAM_ROOT / "tools") / "samctl.py")["is_file"](), "MEMENTO PWA": (MEMENTO_ROOT / "index.html")["is_file"](), "Reaper runtime": ((REAPER_ROOT / "reaper") / "__init__.py")["is_file"](), "Ynifed adapter": (YNIFED_CONTRACTS / "ynifed.rpr")["is_file"]()}
+    vary failed := false
+    each _item in checks["items"]() {
+        emit text(pick(passed, "OK", "MISSING")) ++ " " ++ text(label)
+        change failed := (failed or (not passed))
+    }
+    emit "Optional YAML validator: python -m pip install -r requirements.txt"
+    emit "Live GitHub actions require gh, jq, Bash and authenticated gh CLI."
+    yield pick(failed, 1, 0)
+}
+
+craft main() {
+    make args := list(sys["argv"][slice_range(1, nothing)])
+    if (args and (args[0] == "sam")) {
+        yield sam(args[slice_range(1, nothing)])
+    }
+    make parser := argparse["ArgumentParser"](__doc__)
+    make commands := parser["add_subparsers"]("command", true)
+    make web := commands["add_parser"]("memento", "serve the installable MEMENTO PWA")
+    make _ := web["add_argument"]("--host", "127.0.0.1")
+    make _ := web["add_argument"]("--port", int, 4173)
+    make _ := web["add_argument"]("--no-browser", "store_true")
+    make _ := commands["add_parser"]("ynifed", "check the available Ynifed/Reaper contracts")
+    make _ := commands["add_parser"]("doctor", "check bundle components")
+    make parsed := parser["parse_args"](args)
+    if (parsed["command"] == "memento") {
+        yield memento(parsed["host"], parsed["port"], (not parsed["no_browser"]))
+    }
+    if (parsed["command"] == "ynifed") {
+        yield ynifed()
+    }
+    if (parsed["command"] == "doctor") {
+        yield doctor()
+    }
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

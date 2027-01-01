@@ -1,0 +1,255 @@
+# Converted from Python: marketing/validate_product_site.py
+# Target language: Reaper (.rpr)
+
+# Validate static product-site HTML using only the Python standard library.
+# py-import: from __future__ import annotations
+# py-import: import json
+# py-import: import sys
+# py-import: from html.parser import HTMLParser
+# py-import: from pathlib import Path
+# py-import: from urllib.parse import urlsplit
+# class _PageParser(HTMLParser)
+craft _PageParser____init__(self) {
+    make _ := super()["__init__"](true)
+    # py-assign: self.title_count = 0
+    vary _tmp_assign := 0
+    # py-ann: self.title_parts: list[str] = []
+    # py-ann: self.h1_parts: list[list[str]] = []
+    # py-ann: self.meta_descriptions: list[str] = []
+    # py-ann: self.json_ld_parts: list[list[str]] = []
+    # py-ann: self.ids: set[str] = set()
+    # py-ann: self.duplicate_ids: set[str] = set()
+    # py-ann: self.links: list[str] = []
+    # py-ann: self.images: list[tuple[str, str | None]] = []
+    # py-ann: self.external_scripts: list[str] = []
+    # py-ann: self.external_styles: list[str] = []
+    # py-assign: self._in_title = False
+    change _tmp_assign := false
+    # py-assign: self._in_h1 = False
+    change _tmp_assign := false
+    # py-assign: self._in_json_ld = False
+    change _tmp_assign := false
+}
+
+craft _PageParser__handle_starttag(self, tag, attrs) {
+    make values := dict(attrs)
+    make element_id := values["get"]("id")
+    if element_id {
+        if (element_id in self["ids"]) {
+            make _ := self["duplicate_ids"]["add"](element_id)
+        }
+        make _ := self["ids"]["add"](element_id)
+    }
+    if (tag == "title") {
+        # py-aug: self.title_count += 1
+        # py-assign: self._in_title = True
+        vary _tmp_assign := true
+    } else {
+        if (tag == "h1") {
+            make _ := self["h1_parts"]["append"]([])
+            # py-assign: self._in_h1 = True
+            vary _tmp_assign := true
+        } else {
+            if ((tag == "meta") and ((values["get"]("name") or "")["lower"]() == "description")) {
+                make _ := self["meta_descriptions"]["append"]((values["get"]("content") or "")["strip"]())
+            } else {
+                if ((tag == "script") and ((values["get"]("type") or "")["lower"]() == "application/ld+json")) {
+                    make _ := self["json_ld_parts"]["append"]([])
+                    # py-assign: self._in_json_ld = True
+                    vary _tmp_assign := true
+                } else {
+                    if ((tag == "script") and values["get"]("src", "")["startswith"](["http://", "https://"])) {
+                        make _ := self["external_scripts"]["append"](values["src"])
+                    } else {
+                        if ((tag == "link") and ("stylesheet" in (values["get"]("rel") or "")["lower"]()["split"]())) {
+                            vary href := (values["get"]("href") or "")
+                            if href["startswith"](["http://", "https://"]) {
+                                make _ := self["external_styles"]["append"](href)
+                            } else {
+                                if href {
+                                    make _ := self["links"]["append"](href)
+                                }
+                            }
+                        } else {
+                            if (tag == "a") {
+                                vary href := values["get"]("href")
+                                if href {
+                                    make _ := self["links"]["append"](href)
+                                }
+                            } else {
+                                if (tag == "img") {
+                                    make _ := self["images"]["append"]([(values["get"]("src") or ""), values["get"]("alt")])
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+craft _PageParser__handle_endtag(self, tag) {
+    if (tag == "title") {
+        # py-assign: self._in_title = False
+        vary _tmp_assign := false
+    } else {
+        if (tag == "h1") {
+            # py-assign: self._in_h1 = False
+            vary _tmp_assign := false
+        } else {
+            if (tag == "script") {
+                # py-assign: self._in_json_ld = False
+                vary _tmp_assign := false
+            }
+        }
+    }
+}
+
+craft _PageParser__handle_data(self, data) {
+    if self["_in_title"] {
+        make _ := self["title_parts"]["append"](data)
+    }
+    if (self["_in_h1"] and self["h1_parts"]) {
+        make _ := self["h1_parts"][(-1)]["append"](data)
+    }
+    if (self["_in_json_ld"] and self["json_ld_parts"]) {
+        make _ := self["json_ld_parts"][(-1)]["append"](data)
+    }
+}
+
+craft validate_html(html, page_path, site_root) {
+    make errors := []
+    make parser := _PageParser()
+    # py-try
+    make _ := parser["feed"](html)
+    make _ := parser["close"]()
+    # py-except Exception
+    yield ["HTML parsing failed: " ++ text(exc)]
+    make title := " "["join"](parser["title_parts"])["strip"]()
+    if ((parser["title_count"] != 1) or (not title)) {
+        make _ := errors["append"]("Page must contain exactly one non-empty title element.")
+    }
+    if ((len(parser["meta_descriptions"]) != 1) or (not parser["meta_descriptions"][0])) {
+        make _ := errors["append"]("Page must contain exactly one non-empty meta description.")
+    } else {
+        if (len(parser["meta_descriptions"][0]) > 180) {
+            make _ := errors["append"]("Meta description is longer than 180 characters.")
+        }
+    }
+    make h1_text := "[' '.join(parts).strip() for parts in parser.h1_parts]"
+    if ((len(h1_text) != 1) or (not h1_text[0])) {
+        make _ := errors["append"]("Page must contain exactly one non-empty H1 heading.")
+    }
+    if (not parser["json_ld_parts"]) {
+        make _ := errors["append"]("Page must contain a JSON-LD block.")
+    }
+    each _item in enumerate(parser["json_ld_parts"], 1) {
+        # py-try
+        make data := json["loads"](""["join"](parts)["strip"]())
+        # py-except json.JSONDecodeError
+        make _ := errors["append"]("JSON-LD block " ++ text(index) ++ " is invalid JSON: " ++ text(exc["msg"]) ++ ".")
+        continue
+        if (not isinstance(data, dict)) {
+            make _ := errors["append"]("JSON-LD block " ++ text(index) ++ " must contain an object.")
+            continue
+        }
+        each required in ["@context", "@type", "name", "description"] {
+            if (not data["get"](required)) {
+                make _ := errors["append"]("JSON-LD block " ++ text(index) ++ " is missing " ++ text(required) ++ ".")
+            }
+        }
+    }
+    each element_id in sorted(parser["duplicate_ids"]) {
+        make _ := errors["append"]("Duplicate id attribute: " ++ text(element_id) ++ ".")
+    }
+    each _item in parser["images"] {
+        if ((not alt) or (not alt["strip"]())) {
+            make _ := errors["append"]("Image is missing descriptive alt text: " ++ text((src or "(no src)")) ++ ".")
+        }
+    }
+    if parser["external_scripts"] {
+        make _ := errors["append"]("External JavaScript is not allowed on the static product site.")
+    }
+    if parser["external_styles"] {
+        make _ := errors["append"]("External stylesheets are not allowed; use the local product-site stylesheet.")
+    }
+    each href in parser["links"] {
+        make parsed := urlsplit(href)
+        if ((parsed["scheme"] in ["http", "https", "mailto", "tel", "data"]) or href["startswith"]("//")) {
+            continue
+        }
+        if href["startswith"]("#") {
+            make target := href[slice_range(1, nothing)]
+            if (target and (not (target in parser["ids"]))) {
+                make _ := errors["append"]("Broken in-page fragment link: " ++ text(href) ++ ".")
+            }
+            continue
+        }
+        make relative := parsed["path"]
+        if (not relative) {
+            continue
+        }
+        make target_path := (page_path["parent"] / relative)["resolve"]()
+        make root := site_root["resolve"]()
+        # py-try
+        make _ := target_path["relative_to"](root)
+        # py-except ValueError
+        make _ := errors["append"]("Local link escapes product-site: " ++ text(href) ++ ".")
+        continue
+        if (not target_path["exists"]()) {
+            make _ := errors["append"]("Missing local link target: " ++ text(href) ++ ".")
+        }
+    }
+    make lower_html := html["lower"]()
+    each marker in ["example.com", "your-domain", "todo", "tbd"] {
+        if (marker in lower_html) {
+            make _ := errors["append"]("Unresolved placeholder text found: " ++ text(marker) ++ ".")
+        }
+    }
+    yield errors
+}
+
+craft validate_site(site_root) {
+    if ((not site_root["exists"]()) or (not site_root["is_dir"]())) {
+        yield ["Product-site directory does not exist: " ++ text(site_root)]
+    }
+    if (not (site_root / "index.html")["is_file"]()) {
+        yield ["Product site must contain product-site/index.html."]
+    }
+    make pages := sorted(site_root["rglob"]("*.html"))
+    if (not pages) {
+        yield ["No HTML pages were found in product-site."]
+    }
+    make errors := []
+    each page_path in pages {
+        # py-try
+        make html := page_path["read_text"]("utf-8")
+        # py-except (OSError, UnicodeDecodeError)
+        make _ := errors["append"](text(page_path["relative_to"](site_root)) ++ ": unable to read page: " ++ text(exc))
+        continue
+        each error in validate_html(html, page_path, site_root) {
+            make _ := errors["append"](text(page_path["relative_to"](site_root)) ++ ": " ++ text(error))
+        }
+    }
+    yield errors
+}
+
+craft main() {
+    make repository_root := Path(__file__)["resolve"]()["parents"][1]
+    make site_root := (repository_root / "product-site")
+    make errors := validate_site(site_root)
+    if errors {
+        emit "Product-site validation failed:"
+        each error in errors {
+            emit "- " ++ text(error)
+        }
+        yield 1
+    }
+    emit "Product-site validation passed: " ++ text(len(list(site_root["rglob"]("*.html")))) ++ " HTML pages checked."
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

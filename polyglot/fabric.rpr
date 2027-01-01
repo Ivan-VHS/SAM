@@ -1,0 +1,517 @@
+# Converted from Python: polyglot/fabric.py
+# Target language: Reaper (.rpr)
+
+# VHS Polyglot Fabric: .poly extraction plus concurrent multi-language build/run.
+# py-import: from __future__ import annotations
+# py-import: import argparse, asyncio, json, os, re, shlex, sys, tempfile
+# py-import: from pathlib import Path
+make SCHEMA := "vhs.polyglot-fabric.v1"
+make ID := re["compile"]("^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+make LANG := re["compile"]("^[A-Za-z0-9][A-Za-z0-9_+.-]{0,63}$")
+make TOKEN := re["compile"]("\\{(root|build|source|output|module|language|dep:[A-Za-z0-9][A-Za-z0-9_.-]{0,63})\\}")
+# class FabricError(Exception)
+# pass
+craft safe_path(value, label) {
+    make path := Path(value)
+    if ((not value) or path["is_absolute"]() or (".." in path["parts"])) {
+        # py-stmt: raise FabricError(f'{label} must be a non-empty relative path: {value!r}')
+    }
+    yield path
+}
+
+craft parse_poly(path) {
+    # py-assign: cells, active, body = ({}, None, [])
+    vary _tmp_assign := [{}, nothing, []]
+    make cells := _tmp_assign[0]
+    make active := _tmp_assign[1]
+    make body := _tmp_assign[2]
+    each _item in enumerate(path["read_text"]("utf-8")["splitlines"](true), 1) {
+        make marker := line["strip"]()
+        if (active == nothing) {
+            if ((not marker) or marker["startswith"]("#") or (marker == "%%polyglot 1")) {
+                continue
+            }
+            if (not marker["startswith"]("%%module ")) {
+                # py-stmt: raise FabricError(f'{path}:{number}: text outside a module block')
+            }
+            make fields := {}
+            # py-try
+            make parts := shlex["split"](marker[slice_range(9, nothing)])
+            # py-except ValueError
+            # py-stmt: raise FabricError(f'{path}:{number}: {exc}') from exc
+            each part in parts {
+                if (not ("=" in part)) {
+                    # py-stmt: raise FabricError(f'{path}:{number}: expected key=value')
+                }
+                # py-assign: key, value = part.split('=', 1)
+                change _tmp_assign := part["split"]("=", 1)
+                make key := _tmp_assign[0]
+                make value := _tmp_assign[1]
+                if ((key in fields) or (not value)) {
+                    # py-stmt: raise FabricError(f'{path}:{number}: duplicate or empty {key}')
+                }
+                # py-assign: fields[key] = value
+                change _tmp_assign := value
+            }
+            if (set(fields) != ["id", "language", "path"]) {
+                # py-stmt: raise FabricError(f'{path}:{number}: use id= language= path=')
+            }
+            # py-assign: mid, lang, rel = (fields['id'], fields['language'], fields['path'])
+            change _tmp_assign := [fields["id"], fields["language"], fields["path"]]
+            make mid := _tmp_assign[0]
+            make lang := _tmp_assign[1]
+            make rel := _tmp_assign[2]
+            make _ := safe_path(rel, "cell path")
+            if ((not ID["fullmatch"](mid)) or (not LANG["fullmatch"](lang)) or (mid in cells)) {
+                # py-stmt: raise FabricError(f'{path}:{number}: invalid or duplicate module/language id')
+            }
+            # py-assign: active, body = ((mid, lang, rel, number), [])
+            change _tmp_assign := [[mid, lang, rel, number], []]
+            change active := _tmp_assign[0]
+            change body := _tmp_assign[1]
+        } else {
+            if (marker == "%%endmodule") {
+                # py-assign: mid, lang, rel, _ = active
+                change _tmp_assign := active
+                make mid := _tmp_assign[0]
+                make lang := _tmp_assign[1]
+                make rel := _tmp_assign[2]
+                make _ := _tmp_assign[3]
+                # py-assign: cells[mid] = (lang, rel, ''.join(body))
+                change _tmp_assign := [lang, rel, ""["join"](body)]
+                # py-assign: active, body = (None, [])
+                change _tmp_assign := [nothing, []]
+                change active := _tmp_assign[0]
+                change body := _tmp_assign[1]
+            } else {
+                make _ := body["append"](line)
+            }
+        }
+    }
+    if active {
+        # py-stmt: raise FabricError(f'{path}:{active[3]}: missing %%endmodule')
+    }
+    if (not cells) {
+        # py-stmt: raise FabricError(f'{path}: no module blocks')
+    }
+    yield cells
+}
+
+# class Fabric
+craft Fabric____init__(self, root, manifest) {
+    # py-assign: self.root = root.resolve()
+    vary _tmp_assign := root["resolve"]()
+    # py-assign: self.manifest_path = manifest if manifest.is_absolute() else self.root / manifest
+    change _tmp_assign := pick(manifest["is_absolute"](), manifest, (self["root"] / manifest))
+    # py-assign: self.build = self.root / 'build/polyglot'
+    change _tmp_assign := (self["root"] / "build/polyglot")
+    # py-assign: self.modules, self.sources, self.cells = ({}, {}, {})
+    change _tmp_assign := [{}, {}, {}]
+}
+
+craft Fabric__load(self) {
+    # py-try
+    make data := json["loads"](self["manifest_path"]["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise FabricError(f'cannot load manifest: {exc}') from exc
+    if ((not isinstance(data, dict)) or (data["get"]("schema") != SCHEMA)) {
+        # py-stmt: raise FabricError(f'manifest schema must be {SCHEMA}')
+    }
+    # py-assign: self.limit = data.get('max_parallel', 0) or (os.cpu_count() or 2)
+    vary _tmp_assign := (data["get"]("max_parallel", 0) or (os["cpu_count"]() or 2))
+    if ((not isinstance(self["limit"], int)) or (self["limit"] < 1)) {
+        # py-stmt: raise FabricError('max_parallel must be zero or a positive integer')
+    }
+    make items := data["get"]("modules")
+    if ((not isinstance(items, list)) or (not items)) {
+        # py-stmt: raise FabricError('manifest must register at least one module')
+    }
+    each m in items {
+        # py-assign: mid, lang = (m.get('id'), m.get('language'))
+        change _tmp_assign := [m["get"]("id"), m["get"]("language")]
+        make mid := _tmp_assign[0]
+        make lang := _tmp_assign[1]
+        if ((not isinstance(mid, str)) or (not ID["fullmatch"](mid)) or (mid in self["modules"])) {
+            # py-stmt: raise FabricError(f'invalid or duplicate module id: {mid!r}')
+        }
+        if ((not isinstance(lang, str)) or (not LANG["fullmatch"](lang))) {
+            # py-stmt: raise FabricError(f'{mid}: invalid language id')
+        }
+        each key in ["build", "run"] {
+            make cmds := m["get"](key, [])
+            if ((not isinstance(cmds, list)) or any("(not isinstance(c, list) or not c or (not all((isinstance(x, str) for x in c))) for c in cmds)")) {
+                # py-stmt: raise FabricError(f'{mid}: {key} must be arrays of argv arrays')
+            }
+        }
+        if ((not m["get"]("build")) and (not m["get"]("run"))) {
+            # py-stmt: raise FabricError(f'{mid}: declare build or run commands')
+        }
+        each key in ["build_depends_on", "run_depends_on"] {
+            if (not isinstance(m["get"](key, []), list)) {
+                # py-stmt: raise FabricError(f'{mid}: {key} must be an array')
+            }
+        }
+        if (not isinstance(m["get"]("env", {}), dict)) {
+            # py-stmt: raise FabricError(f'{mid}: env must be an object')
+        }
+        # py-assign: self.modules[mid] = m
+        change _tmp_assign := m
+    }
+}
+
+craft Fabric__output(self, mid) {
+    make p := safe_path(self["modules"][mid]["get"]("output", "build/polyglot/artifacts/" ++ text(mid)), text(mid) ++ " output")
+    make out := (self["root"] / p)["resolve"]()
+    if (not out["is_relative_to"](self["root"])) {
+        # py-stmt: raise FabricError(f'{mid}: output escapes repository')
+    }
+    yield out
+}
+
+craft Fabric__source_list(self, mid) {
+    if (mid in self["sources"]) {
+        yield self["sources"][mid]
+    }
+    # py-assign: m, paths = (self.modules[mid], [])
+    vary _tmp_assign := [self["modules"][mid], []]
+    make m := _tmp_assign[0]
+    make paths := _tmp_assign[1]
+    make refs := pick(m["get"]("source"), [m["source"]], m["get"]("sources", []))
+    each ref in refs {
+        # py-assign: rel, sep, cell_id = ref.rpartition('#')
+        change _tmp_assign := ref["rpartition"]("#")
+        make rel := _tmp_assign[0]
+        make sep := _tmp_assign[1]
+        make cell_id := _tmp_assign[2]
+        make p := safe_path(pick(sep, rel, ref), text(mid) ++ " source")
+        vary source := (self["root"] / p)["resolve"]()
+        if ((not source["is_relative_to"](self["root"])) or (not source["is_file"]())) {
+            # py-stmt: raise FabricError(f'{mid}: source not found inside repository: {ref}')
+        }
+        if sep {
+            if (source["suffix"] != ".poly") {
+                # py-stmt: raise FabricError(f'{mid}: #cell references require .poly')
+            }
+            make key := str(source)
+            if (not (key in self["cells"])) {
+                # py-assign: self.cells[key] = parse_poly(source)
+                change _tmp_assign := parse_poly(source)
+            }
+            if (not (cell_id in self["cells"][key])) {
+                # py-stmt: raise FabricError(f'{mid}: cell {cell_id!r} not found in {rel}')
+            }
+            # py-assign: lang, cell_path, content = self.cells[key][cell_id]
+            change _tmp_assign := self["cells"][key][cell_id]
+            make lang := _tmp_assign[0]
+            make cell_path := _tmp_assign[1]
+            make content := _tmp_assign[2]
+            if (lang != m["language"]) {
+                # py-stmt: raise FabricError(f"{mid}: cell language {lang} does not match manifest {m['language']}")
+            }
+            make generated := (((((self["build"] / "generated") / p["parent"]) / p["stem"]) / cell_id) / safe_path(cell_path, "cell path"))
+            make _ := generated["parent"]["mkdir"](true, true)
+            make _ := generated["write_text"](content, "utf-8")
+            change source := generated
+        }
+        make _ := paths["append"](source)
+    }
+    # py-assign: self.sources[mid] = paths
+    change _tmp_assign := paths
+    yield paths
+}
+
+craft Fabric__validate(self) {
+    each _item in self["modules"]["items"]() {
+        make paths := self["source_list"](mid)
+        each key in ["build_depends_on", "run_depends_on"] {
+            each dep in m["get"](key, []) {
+                if (not (dep in self["modules"])) {
+                    # py-stmt: raise FabricError(f'{mid}: unknown dependency {dep!r}')
+                }
+            }
+        }
+        each cmds in [m["get"]("build", []), m["get"]("run", [])] {
+            each cmd in cmds {
+                each arg in cmd {
+                    if (("{source}" in arg) and (not paths)) {
+                        # py-stmt: raise FabricError(f'{mid}: {{source}} used without source')
+                    }
+                    if (("{sources}" in arg) and (arg != "{sources}")) {
+                        # py-stmt: raise FabricError('{sources} must be a standalone argument')
+                    }
+                    each dep in re["findall"]("\\{dep:([^}]+)\\}", arg) {
+                        if (not (dep in self["modules"])) {
+                            # py-stmt: raise FabricError(f'{mid}: unknown output dependency {dep!r}')
+                        }
+                    }
+                }
+            }
+        }
+        make _ := self["output"](mid)
+    }
+    make _ := self["_cycles"]("build_depends_on")
+    make _ := self["_cycles"]("run_depends_on")
+}
+
+craft Fabric___cycles(self, key) {
+    # py-assign: done, active = (set(), set())
+    vary _tmp_assign := [set(), set()]
+    make done := _tmp_assign[0]
+    make active := _tmp_assign[1]
+    craft visit(mid) {
+        if (mid in active) {
+            # py-stmt: raise FabricError(f'dependency cycle in {key}: {mid}')
+        }
+        if (mid in done) {
+            yield nothing
+        }
+        make _ := active["add"](mid)
+        each dep in self["modules"][mid]["get"](key, []) {
+            make _ := visit(dep)
+        }
+        make _ := active["remove"](mid)
+        make _ := done["add"](mid)
+    }
+
+    each mid in self["modules"] {
+        make _ := visit(mid)
+    }
+}
+
+craft Fabric__env(self, mid) {
+    # py-assign: m, env = (self.modules[mid], os.environ.copy())
+    vary _tmp_assign := [self["modules"][mid], os["environ"]["copy"]()]
+    make m := _tmp_assign[0]
+    make env := _tmp_assign[1]
+    make _ := env["update"]({"POLYGLOT_MODULE": mid, "POLYGLOT_LANGUAGE": m["language"], "POLYGLOT_ROOT": str(self["root"]), "POLYGLOT_BUILD_DIR": str(self["build"]), "POLYGLOT_OUTPUT": str(self["output"](mid))})
+    each dep in set((m["get"]("build_depends_on", []) + m["get"]("run_depends_on", []))) {
+        # py-assign: env['POLYGLOT_DEP_' + re.sub('\\W', '_', dep).upper() + '_OUTPUT'] = str(self.output(dep))
+        change _tmp_assign := str(self["output"](dep))
+    }
+    each _item in m["get"]("env", {})["items"]() {
+        # py-assign: env[k] = self.expand(v, mid)[0]
+        change _tmp_assign := self["expand"](v, mid)[0]
+    }
+    yield env
+}
+
+craft Fabric__expand(self, token, mid) {
+    # py-assign: m, paths = (self.modules[mid], self.source_list(mid))
+    vary _tmp_assign := [self["modules"][mid], self["source_list"](mid)]
+    make m := _tmp_assign[0]
+    make paths := _tmp_assign[1]
+    make values := {"root": str(self["root"]), "build": str(self["build"]), "source": pick(paths, str(paths[0]), ""), "output": str(self["output"](mid)), "module": mid, "language": m["language"]}
+    if (token == "{sources}") {
+        yield "[str(p) for p in paths]"
+    }
+    craft sub(match_py) {
+        make key := match_py["group"](1)
+        yield pick(key["startswith"]("dep:"), str(self["output"](key[slice_range(4, nothing)])), values[key])
+    }
+
+    yield [TOKEN["sub"](sub, token)]
+}
+
+craft Fabric__argv(self, command, mid) {
+    make result := []
+    each token in command {
+        make _ := result["extend"](self["expand"](token, mid))
+    }
+    yield result
+}
+
+# async function
+craft Fabric__command(self, argv, mid, phase, semaphore) {
+    # py-with: semaphore
+    emit "[" ++ text(mid) ++ ":" ++ text(phase) ++ "] $ " ++ text(shlex["join"](argv))
+    # py-try
+    make proc := asyncio["create_subprocess_exec"](self["root"], self["env"](mid), asyncio["subprocess"]["PIPE"], asyncio["subprocess"]["STDOUT"])
+    # py-except FileNotFoundError
+    # py-stmt: raise FabricError(f'{mid}: executable not found: {argv[0]}') from exc
+    # py-stmt: assert proc.stdout
+    each line in proc["stdout"] {
+        emit "[" ++ text(mid) ++ ":" ++ text(phase) ++ "] " ++ text(line["decode"]("replace")["rstrip"]())
+    }
+    make code := proc["wait"]()
+    if code {
+        # py-stmt: raise FabricError(f'{mid}: {phase} command exited {code}')
+    }
+}
+
+# async function
+craft Fabric__build_all(self) {
+    make _ := self["validate"]()
+    make _ := self["build"]["mkdir"](true, true)
+    # py-assign: semaphore, tasks = (asyncio.Semaphore(self.limit), {})
+    vary _tmp_assign := [asyncio["Semaphore"](self["limit"]), {}]
+    make semaphore := _tmp_assign[0]
+    make tasks := _tmp_assign[1]
+    # async function
+    craft build_one(mid) {
+        make m := self["modules"][mid]
+        make _ := asyncio["gather"]()
+        make _ := self["output"](mid)["parent"]["mkdir"](true, true)
+        each cmd in m["get"]("build", []) {
+            make _ := self["command"](self["argv"](cmd, mid), mid, "build", semaphore)
+        }
+    }
+
+    each mid in self["modules"] {
+        # py-assign: tasks[mid] = asyncio.create_task(build_one(mid))
+        change _tmp_assign := asyncio["create_task"](build_one(mid))
+    }
+    make results := asyncio["gather"](true)
+    make errors := "[x for x in results if isinstance(x, BaseException)]"
+    each error in errors {
+        emit "[fabric:build] " ++ text(error)
+    }
+    yield pick(errors, 1, 0)
+}
+
+# async function
+craft Fabric__run_all(self) {
+    make _ := self["validate"]()
+    # py-assign: active, pumps, failed = ({}, {}, asyncio.Event())
+    vary _tmp_assign := [{}, {}, asyncio["Event"]()]
+    make active := _tmp_assign[0]
+    make pumps := _tmp_assign[1]
+    make failed := _tmp_assign[2]
+    # async function
+    craft stop_all() {
+        make procs := list(active["values"]())
+        each proc in procs {
+            if (proc["returncode"] == nothing) {
+                make _ := proc["terminate"]()
+            }
+        }
+        if procs {
+            # py-try
+            make _ := asyncio["wait_for"](asyncio["gather"](), 3)
+            # py-except asyncio.TimeoutError
+            each proc in procs {
+                if (proc["returncode"] == nothing) {
+                    make _ := proc["kill"]()
+                }
+            }
+            make _ := asyncio["gather"](true)
+        }
+    }
+
+    # async function
+    craft run_one(mid, m) {
+        each cmd in m["get"]("run", []) {
+            if failed["is_set"]() {
+                yield nothing
+            }
+            make argv := self["argv"](cmd, mid)
+            emit "[" ++ text(mid) ++ ":run] $ " ++ text(shlex["join"](argv))
+            # py-try
+            make proc := asyncio["create_subprocess_exec"](self["root"], self["env"](mid), asyncio["subprocess"]["PIPE"], asyncio["subprocess"]["STDOUT"])
+            # py-except FileNotFoundError
+            make _ := failed["set"]()
+            make _ := stop_all()
+            # py-stmt: raise FabricError(f'{mid}: executable not found: {argv[0]}') from exc
+            # py-assign: active[mid] = proc
+            vary _tmp_assign := proc
+            if (failed["is_set"]() and (proc["returncode"] == nothing)) {
+                make _ := proc["terminate"]()
+            }
+            # async function
+            craft pump() {
+                # py-stmt: assert proc.stdout
+                each line in proc["stdout"] {
+                    emit "[" ++ text(mid) ++ ":run] " ++ text(line["decode"]("replace")["rstrip"]())
+                }
+                yield proc["wait"]()
+            }
+
+            # py-assign: pumps[mid] = asyncio.create_task(pump())
+            change _tmp_assign := asyncio["create_task"](pump())
+            make code := pumps[mid]
+            make _ := active["pop"](mid, nothing)
+            make _ := pumps["pop"](mid, nothing)
+            if code {
+                make _ := failed["set"]()
+                make _ := stop_all()
+                # py-stmt: raise FabricError(f'{mid}: runtime exited {code}')
+            }
+        }
+    }
+
+    make runnable := "[(mid, m) for mid, m in self.modules.items() if m.get('run')]"
+    if (not runnable) {
+        # py-stmt: raise FabricError('no modules declare run commands')
+    }
+    make results := asyncio["gather"](true)
+    make errors := "[x for x in results if isinstance(x, BaseException)]"
+    if errors {
+        make _ := failed["set"]()
+        make _ := stop_all()
+        make _ := asyncio["gather"](true)
+        each error in errors {
+            emit "[fabric:run] " ++ text(error)
+        }
+        yield 1
+    }
+    yield 0
+}
+
+craft self_test() {
+    # py-with: tempfile.TemporaryDirectory(prefix='polyglot-fabric-')
+    make root := Path(tmp)
+    make _ := (root / "polyglot")["mkdir"]()
+    make _ := (root / "polyglot/mixed.poly")["write_text"]("%%polyglot 1\n%%module id=one language=c11 path=src/one.c\nint answer(void){return 42;}\n%%endmodule\n%%module id=two language=python path=src/two.py\nprint('cell-ok')\n%%endmodule\n", "utf-8")
+    make manifest := {"schema": SCHEMA, "max_parallel": 2, "modules": [{"id": "one", "language": "c11", "source": "polyglot/mixed.poly#one", "build": [[sys["executable"], "-c", "import pathlib,sys;pathlib.Path(sys.argv[1]).write_text('ok')", "{output}"]]}, {"id": "two", "language": "python", "source": "polyglot/mixed.poly#two", "build": [[sys["executable"], "-m", "py_compile", "{source}"]], "run": [[sys["executable"], "{source}"]]}]}
+    make _ := (root / "polyglot/fabric.json")["write_text"](json["dumps"](manifest), "utf-8")
+    make f := Fabric(root, Path("polyglot/fabric.json"))
+    make _ := f["load"]()
+    make _ := f["validate"]()
+    if (asyncio["run"](f["build_all"]()) or asyncio["run"](f["run_all"]())) {
+        # py-stmt: raise FabricError('self-test failed')
+    }
+    emit "VHS_POLYGLOT_FABRIC_SELF_TEST:PASS"
+    yield 0
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Concurrent mixed-language build and runtime coordinator")
+    make _ := parser["add_argument"]("command", ["validate", "list", "build", "run", "self-test"])
+    make _ := parser["add_argument"]("--root", ".")
+    make _ := parser["add_argument"]("--manifest", "polyglot/fabric.json")
+    make args := parser["parse_args"]()
+    if (args["command"] == "self-test") {
+        # py-try
+        yield self_test()
+        # py-except FabricError
+        emit "polyglot-fabric: " ++ text(exc)
+        yield 2
+    }
+    # py-try
+    make fabric := Fabric(Path(args["root"]), Path(args["manifest"]))
+    make _ := fabric["load"]()
+    make _ := fabric["validate"]()
+    if (args["command"] == "validate") {
+        emit "Polyglot Fabric: " ++ text(len(fabric["modules"])) ++ " modules validated"
+        yield 0
+    }
+    if (args["command"] == "list") {
+        each _item in fabric["modules"]["items"]() {
+            emit text(mid) ++ " " ++ text(mod["language"]) ++ " " ++ text(mod["get"]("source", ","["join"](mod["get"]("sources", []))))
+        }
+        yield 0
+    }
+    if (args["command"] == "build") {
+        yield asyncio["run"](fabric["build_all"]())
+    }
+    if (args["command"] == "run") {
+        yield asyncio["run"](fabric["run_all"]())
+    }
+    # py-except FabricError
+    emit "polyglot-fabric: " ++ text(exc)
+    yield 2
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

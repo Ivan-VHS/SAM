@@ -1,0 +1,48 @@
+# Converted from Python: sam_app.py
+# Target language: Reaper (.rpr)
+
+# Launch SAM's native local Control Center.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import ipaddress
+craft validate_loopback_host(value) {
+    # Retain the legacy loopback validator for callers of the old local server.
+    if (value["lower"]() == "localhost") {
+        yield value
+    }
+    # py-try
+    make address := ipaddress["ip_address"](value)
+    # py-except ValueError
+    # py-stmt: raise ValueError('SAM binds to loopback only; use 127.0.0.1, ::1 or localhost') from exc
+    if (not address["is_loopback"]) {
+        # py-stmt: raise ValueError('SAM binds to loopback only; remote network interfaces are not allowed')
+    }
+    yield value
+    craft __init__(self, root) {
+        # py-assign: self.root = root or tk.Tk()
+        vary _tmp_assign := (root or tk["Tk"]())
+        make _ := self["root"]["title"]("SAM · Gatehouse Control Center")
+        make _ := self["root"]["geometry"]("1440x920")
+        make _ := self["root"]["minsize"](1100, 720)
+        make _ := self["root"]["configure"]("#090B0D")
+        # py-ann: self._events: queue.Queue[tuple[str, object, Callable[[object], None] | None, str | None]] = queue.Queue()
+        # py-assign: self._busy = False
+        change _tmp_assign := false
+        # py-ann: self._tables: dict[str, ttk.Treeview] = {}
+        make _ := self["_build"]()
+        make _ := self["refresh_local"]()
+        make _ := self["root"]["after"](100, self["_poll_events"])
+    }
+
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("Launch the native SAM Control Center.")
+    make _ := parser["parse_args"](argv)
+    # py-import: from sam.native_workbench import main as native_main
+    yield native_main()
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

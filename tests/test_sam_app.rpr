@@ -1,0 +1,60 @@
+# Converted from Python: tests/test_sam_app.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: from unittest.mock import patch
+# py-import: import sam_app
+# class SamNativeEntrypointTests(unittest.TestCase)
+craft SamNativeEntrypointTests__test_default_command_is_native_ui(self) {
+    # py-assign: args, forwarded = sam_app.build_parser().parse_known_args([])
+    vary _tmp_assign := sam_app["build_parser"]()["parse_known_args"]([])
+    make args := _tmp_assign[0]
+    make forwarded := _tmp_assign[1]
+    make _ := self["assertEqual"](args["command"], "ui")
+    make _ := self["assertEqual"](forwarded, [])
+    make _ := self["assertTrue"](callable(sam_app["SamDesktopApp"]))
+}
+
+craft SamNativeEntrypointTests__test_http_and_browser_runtime_were_removed(self) {
+    each name in ["SamRequestHandler", "LocalOnlyHTTPServer", "IPv6LocalOnlyHTTPServer", "validate_loopback_host"] {
+        make _ := self["assertFalse"](hasattr(sam_app, name))
+    }
+}
+
+craft SamNativeEntrypointTests__test_cli_command_routes_to_canonical_samctl(self) {
+    # py-with: patch('sam_app._run_control_command', return_value=4)
+    make _ := self["assertEqual"](sam_app["main"](["fleet-dry-run", "--format", "json"]), 4)
+    make _ := run["assert_called_once_with"]("fleet-dry-run", ["--format", "json"])
+}
+
+craft SamNativeEntrypointTests__test_fleet_alias_maps_to_canonical_subcommands(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make _ := (root / "tools")["mkdir"]()
+    make _ := ((root / "tools") / "samctl.py")["write_text"]("# fixture\n", "utf-8")
+    # py-with: patch.object(sam_app, 'ROOT', root)
+    make argv := sam_app["_command_argv"]("fleet-dry-run", ["--format", "json"])
+    make _ := self["assertIsNotNone"](argv)
+    make _ := self["assertEqual"](argv[1], str(((root / "tools") / "samctl.py")))
+    make _ := self["assertEqual"](argv[slice_range(2, nothing)], ["fleet", "dry-run", "--format", "json"])
+}
+
+craft SamNativeEntrypointTests__test_missing_cli_has_no_server_fallback(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    # py-with: patch.object(sam_app, 'ROOT', Path(temporary))
+    make _ := self["assertIsNone"](sam_app["_command_argv"]("verify", []))
+}
+
+craft SamNativeEntrypointTests__test_browser_options_are_rejected_for_cli_commands(self) {
+    # py-with: patch('sam_app._run_control_command')
+    # py-with: self.assertRaises(SystemExit)
+    make _ := sam_app["main"](["verify", "--no-browser"])
+    make _ := run["assert_not_called"]()
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

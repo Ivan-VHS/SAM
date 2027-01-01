@@ -1,0 +1,430 @@
+# Converted from Python: tools/samctl.py
+# Target language: Reaper (.rpr)
+
+# SAM control-plane CLI for repository workflow contracts and safe fleet automation.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import json
+# py-import: import os
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make VERSION := "1.1.0"
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+craft is_full_commit_sha(value) {
+    # Return whether value is a complete SHA-1 or SHA-256 object id.
+    yield (isinstance(value, str) and (len(value) in [40, 64]) and all("(character in '0123456789abcdef' for character in value)"))
+}
+
+make DEFAULT_CONFIG := ((ROOT / ".github") / "federation-repos.json")
+make DEFAULT_POLICY := ((ROOT / ".github") / "auto-merge-omega-policy.v1.json")
+craft load_json(path) {
+    # py-try
+    yield json["loads"](path["read_text"]("utf-8"))
+    # py-except (OSError, UnicodeError)
+    # py-stmt: raise ValueError(f'cannot read valid UTF-8 JSON from {path}: {exc}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError(f'invalid JSON in {path}:{exc.lineno}:{exc.colno}: {exc.msg}') from exc
+}
+
+craft load_yaml(path) {
+    # py-try
+    # py-import: import yaml
+    # py-except ImportError
+    # py-stmt: raise RuntimeError('PyYAML is required for workflow validation. Install it with: python -m pip install PyYAML==6.0.2') from exc
+    # py-try
+    yield yaml["load"](path["read_text"]("utf-8"), yaml["BaseLoader"])
+    # py-except (OSError, UnicodeError, yaml.YAMLError)
+    # py-stmt: raise ValueError(f'invalid UTF-8 workflow YAML in {path}: {exc}') from exc
+}
+
+craft inspect_repository(repo) {
+    change repo := repo["resolve"]()
+    make workflow_dir := ((repo / ".github") / "workflows")
+    make errors := []
+    make warnings := []
+    make workflows := []
+    if (not repo["is_dir"]()) {
+        yield {"repository": str(repo), "errors": ["repository path does not exist: " ++ text(repo)], "warnings": [], "workflows": []}
+    }
+    if (not workflow_dir["is_dir"]()) {
+        make _ := errors["append"]("missing .github/workflows directory")
+        yield {"repository": str(repo), "errors": errors, "warnings": warnings, "workflows": workflows}
+    }
+    make files := sorted([workflow_dir["rglob"]("*.yml"), workflow_dir["rglob"]("*.yaml")])
+    if (not files) {
+        make _ := errors["append"]("no GitHub Actions workflow files found")
+    }
+    make gate_path := (workflow_dir / "sam-ecosystem.yml")
+    if (not gate_path["is_file"]()) {
+        make _ := errors["append"]("missing required SAM control-plane entrypoint: .github/workflows/sam-ecosystem.yml")
+    }
+    each path in files {
+        make relative := path["relative_to"](repo)["as_posix"]()
+        # py-try
+        make document := load_yaml(path)
+        # py-except (ValueError, RuntimeError)
+        make _ := errors["append"](str(exc))
+        continue
+        if (not isinstance(document, dict)) {
+            make _ := errors["append"](text(relative) ++ ": workflow root must be a YAML mapping")
+            continue
+        }
+        if ((not isinstance(document["get"]("name"), str)) or (not document["get"]("name", "")["strip"]())) {
+            make _ := errors["append"](text(relative) ++ ": missing non-empty workflow name")
+        }
+        if (not ("on" in document)) {
+            make _ := errors["append"](text(relative) ++ ": missing trigger declaration ('on')")
+        }
+        if ((not isinstance(document["get"]("jobs"), dict)) or (not document["get"]("jobs"))) {
+            make _ := errors["append"](text(relative) ++ ": jobs must be a non-empty mapping")
+            continue
+        }
+        make workflow_warnings := []
+        if ((not ("permissions" in document)) and (not any("(isinstance(job, dict) and 'permissions' in job for job in document['jobs'].values())"))) {
+            make _ := workflow_warnings["append"]("no explicit permissions block")
+        }
+        if (not ("concurrency" in document)) {
+            make _ := workflow_warnings["append"]("no workflow-level concurrency group")
+        }
+        each _item in document["jobs"]["items"]() {
+            if (not isinstance(job, dict)) {
+                make _ := errors["append"](text(relative) ++ ": job '" ++ text(job_id) ++ "' must be a mapping")
+                continue
+            }
+            if ((not ("runs-on" in job)) and (not ("uses" in job))) {
+                make _ := errors["append"](text(relative) ++ ": job '" ++ text(job_id) ++ "' needs runs-on or reusable-workflow uses")
+            }
+            if (not ("timeout-minutes" in job)) {
+                make _ := workflow_warnings["append"]("job '" ++ text(job_id) ++ "' has no timeout-minutes")
+            }
+        }
+        craft collect_uses(value) {
+            make found := []
+            if isinstance(value, dict) {
+                each _item in value["items"]() {
+                    if ((key == "uses") and isinstance(child, str)) {
+                        make _ := found["append"](child)
+                    } else {
+                        make _ := found["extend"](collect_uses(child))
+                    }
+                }
+            } else {
+                if isinstance(value, list) {
+                    each child in value {
+                        make _ := found["extend"](collect_uses(child))
+                    }
+                }
+            }
+            yield found
+        }
+
+        each action_ref in collect_uses(document) {
+            if (action_ref["startswith"]("./") or action_ref["startswith"]("docker://")) {
+                continue
+            }
+            if (not ("@" in action_ref)) {
+                make _ := workflow_warnings["append"]("uses reference has no version pin: " ++ text(action_ref))
+                continue
+            }
+            make revision := action_ref["rsplit"]("@", 1)[1]
+            if (not is_full_commit_sha(revision)) {
+                make _ := workflow_warnings["append"]("action/reusable workflow is not pinned to a full SHA-1/SHA-256 commit: " ++ text(action_ref))
+            }
+        }
+        make trigger_text := json["dumps"](document["get"]("on", {}), false)
+        if ("pull_request_target" in trigger_text) {
+            if ("run" in json["dumps"](document["get"]("jobs", {}), false)) {
+                make _ := workflow_warnings["append"]("pull_request_target workflow contains run steps; verify that untrusted PR code is never executed")
+            }
+        }
+        make _ := workflows["append"]({"path": relative, "name": document["get"]("name", ""), "jobs": len(document["jobs"]), "warnings": workflow_warnings})
+        make _ := warnings["extend"]("(f'{relative}: {warning}' for warning in workflow_warnings)")
+    }
+    yield {"repository": str(repo), "workflow_count": len(workflows), "error_count": len(errors), "warning_count": len(warnings), "errors": errors, "warnings": warnings, "workflows": workflows}
+}
+
+craft print_report(report, output_format) {
+    if (output_format == "json") {
+        emit json["dumps"](report, false, 2)
+        yield nothing
+    }
+    emit "SAM Control Plane " ++ text(VERSION)
+    emit "Repository: " ++ text(report["repository"])
+    emit "Workflows: " ++ text(report["get"]("workflow_count", 0)) ++ " | Errors: " ++ text(report["error_count"]) ++ " | Warnings: " ++ text(report["warning_count"])
+    each error in report["errors"] {
+        emit "ERROR  " ++ text(error)
+    }
+    each warning in report["warnings"] {
+        emit "WARN   " ++ text(warning)
+    }
+    if (not report["errors"]) {
+        emit "RESULT: PASS — workflow contract is structurally valid."
+    } else {
+        emit "RESULT: FAIL — fix the errors before merging."
+    }
+}
+
+craft command_verify(args) {
+    make report := inspect_repository(Path(args["repo"]))
+    make _ := print_report(report, args["format"])
+    yield pick(report["error_count"], 1, 0)
+}
+
+craft command_fleet_list(args) {
+    # py-try
+    make config := load_json(Path(args["config"]))
+    # py-except ValueError
+    emit "ERROR: " ++ text(exc)
+    yield 2
+    make repositories := pick(isinstance(config, dict), config["get"]("repositories"), nothing)
+    if (not isinstance(repositories, list)) {
+        emit "ERROR: federation config must contain a repositories array"
+        yield 2
+    }
+    emit "Fleet config: " ++ text(args["config"])
+    each item in repositories {
+        if (not isinstance(item, dict)) {
+            continue
+        }
+        make state := pick((item["get"]("enabled") == true), "enabled", "disabled")
+        make branches := ", "["join"](item["get"]("base_branches", ["main"]))
+        emit text(state) ++ " " ++ text(item["get"]("repo", "<invalid>")) ++ "  [" ++ text(branches) ++ "]"
+    }
+    yield 0
+}
+
+craft command_fleet_audit(args) {
+    make script := ((ROOT / "tools") / "ecosystem_audit.py")
+    make command := [sys["executable"], str(script), "--config", str(Path(args["config"])["resolve"]()), "--repos-root", str(Path(args["repos_root"])["resolve"]()), "--stale-days", str(args["stale_days"]), "--large-object-mib", str(args["large_object_mib"]), "--format", args["format"]]
+    if args["output"] {
+        make _ := command["extend"](["--output", str(Path(args["output"])["resolve"]())])
+    }
+    # py-try
+    yield subprocess["run"](command, ROOT, false)["returncode"]
+    # py-except OSError
+    emit "ERROR: cannot start fleet audit: " ++ text(exc)
+    yield 2
+}
+
+craft command_fleet_run(args) {
+    if ((args["mode"] == "request") and (not args["confirm"])) {
+        emit "Refusing to request auto-merge without explicit --confirm. Use 'fleet dry-run' first."
+        yield 2
+    }
+    make script := ((ROOT / "scripts") / "fleet_automerge.sh")
+    if (not script["is_file"]()) {
+        emit "ERROR: fleet adapter not found: " ++ text(script)
+        yield 2
+    }
+    make environment := os["environ"]["copy"]()
+    # py-assign: environment['DRY_RUN'] = '1' if args.mode == 'dry-run' else '0'
+    vary _tmp_assign := pick((args["mode"] == "dry-run"), "1", "0")
+    # py-try
+    yield subprocess["run"](["bash", str(script), str(Path(args["config"])["resolve"]())], ROOT, environment, false)["returncode"]
+    # py-except FileNotFoundError
+    emit "ERROR: Bash is required for fleet automation (Git Bash or WSL on Windows)."
+    yield 2
+}
+
+craft command_doctor(args) {
+    make repo := Path(args["repo"])["resolve"]()
+    make checks := {"git": (shutil["which"]("git") != nothing), "gh": (shutil["which"]("gh") != nothing), "jq": (shutil["which"]("jq") != nothing)}
+    # py-try
+    # py-import: import yaml
+    # py-assign: checks['PyYAML'] = True
+    vary _tmp_assign := true
+    # py-except ImportError
+    # py-assign: checks['PyYAML'] = False
+    change _tmp_assign := false
+    # py-assign: checks['workflow directory'] = (repo / '.github' / 'workflows').is_dir()
+    change _tmp_assign := ((repo / ".github") / "workflows")["is_dir"]()
+    # py-assign: checks['SAM control-plane entrypoint'] = (repo / '.github' / 'workflows' / 'sam-ecosystem.yml').is_file()
+    change _tmp_assign := (((repo / ".github") / "workflows") / "sam-ecosystem.yml")["is_file"]()
+    each _item in checks["items"]() {
+        emit text(pick(available, "OK", "MISSING")) ++ " " ++ text(name)
+    }
+    if (checks["gh"] and checks["jq"]) {
+        make auth := subprocess["run"](["gh", "auth", "status"], subprocess["DEVNULL"], subprocess["DEVNULL"], false)
+        emit text(pick((auth["returncode"] == 0), "OK", "MISSING")) ++ " GitHub CLI authentication"
+    }
+    yield pick(all(checks["values"]()), 0, 1)
+}
+
+craft command_language(args) {
+    # py-import: from sam import reaper
+    if (args["language_action"] == "info") {
+        emit "Reference runtime: " ++ text(reaper["REPOSITORY"]) ++ "@" ++ text(reaper["PIN"])
+        emit "Install target: .sam-runtime/reaper (isolated virtual environment)"
+        emit "SAM consumes the pinned upstream reference runtime; it does not bundle a self-hosted compiler."
+        yield 0
+    }
+    if (args["language_action"] == "install") {
+        yield reaper["install"](ROOT)
+    }
+    if (args["language_action"] == "verify") {
+        yield reaper["verify"](ROOT)
+    }
+    if (args["language_action"] == "uninstall") {
+        yield reaper["uninstall"](ROOT, getattr(args, "confirm", nothing))
+    }
+    yield 2
+}
+
+craft command_integration(args) {
+    # py-import: from sam.sil import compile_file
+    # py-try
+    make artifact := compile_file(Path(args["source"]), ROOT)
+    # py-except (OSError, ValueError)
+    emit "SIL ERROR: " ++ text(exc)
+    yield 1
+    if (args["integration_action"] == "validate") {
+        emit "SIL 1 PASS: " ++ text(len(artifact["integrations"])) ++ " integrations; source sha256 " ++ text(artifact["source_sha256"])
+        each item in artifact["integrations"] {
+            emit text(item["id"]) ++ " " ++ text(item["adapter"]) ++ " " ++ text(item["direction"]) ++ " timeout=" ++ text(item["timeout_ms"]) ++ "ms"
+        }
+        yield 0
+    }
+    emit json["dumps"](artifact, false, 2)
+    yield 0
+}
+
+craft command_admin_validate(args) {
+    # py-import: from sam.admin import validate_registry
+    make report := validate_registry(ROOT)
+    if (args["format"] == "json") {
+        emit json["dumps"](report, false, 2)
+    } else {
+        emit "Managed registry: " ++ text(pick(report["valid"], "PASS", "FAIL")) ++ " | checks=" ++ text(report["checks"]) ++ " | cli=" ++ text(report["cli_tools"]) ++ " | audit=" ++ text(report["audit_events"])
+        each error in report["errors"] {
+            emit "ERROR " ++ text(error)
+        }
+    }
+    yield pick(report["valid"], 0, 1)
+}
+
+craft command_admin_list(args) {
+    # py-import: from sam.admin import list_resources
+    make collection := pick((args["collection"] == "cli"), "cli_tools", "checks")
+    # py-try
+    make items := list_resources(ROOT, collection)
+    # py-except ValueError
+    emit "ADMIN ERROR: " ++ text(exc)
+    yield 1
+    each item in items {
+        make reference := item[pick((collection == "checks"), "workflow", "entry")]
+        emit text(item["state"]) ++ " " ++ text(item["id"]) ++ " " ++ text(reference)
+    }
+    yield 0
+}
+
+craft command_admin_retire(args) {
+    # py-import: from sam.admin import retire_resource
+    make collection := pick((args["collection"] == "cli"), "cli_tools", "checks")
+    # py-try
+    make result := retire_resource(ROOT, collection, args["identifier"], args["reason"], args["apply"], args["confirm"])
+    # py-except ValueError
+    emit "ADMIN ERROR: " ++ text(exc)
+    yield 1
+    emit json["dumps"](result, false, 2)
+    yield 0
+}
+
+craft command_admin_cleanup(args) {
+    # py-import: from sam.admin import cleanup_generated
+    # py-try
+    make result := cleanup_generated(ROOT, args["apply"], args["confirm"])
+    # py-except ValueError
+    emit "ADMIN ERROR: " ++ text(exc)
+    yield 1
+    emit json["dumps"](result, false, 2)
+    yield 0
+}
+
+craft build_parser() {
+    make parser := argparse["ArgumentParser"]("samctl", "One CLI for SAM workflow contracts and safe GitHub fleet automation.")
+    make _ := parser["add_argument"]("--version", "version", "%(prog)s " ++ text(VERSION))
+    make commands := parser["add_subparsers"]("command", true)
+    each _item in [["verify", command_verify], ["audit", command_verify]] {
+        vary item := commands["add_parser"](name, "validate workflow structure and report policy drift")
+        make _ := item["add_argument"]("--repo", ".", "repository working tree (default: current directory)")
+        make _ := item["add_argument"]("--format", ["text", "json"], "text")
+        make _ := item["set_defaults"](handler)
+    }
+    make fleet := commands["add_parser"]("fleet", "inspect and operate the configured repository fleet")
+    make fleet_commands := fleet["add_subparsers"]("fleet_command", true)
+    make listing := fleet_commands["add_parser"]("list", "list configured repositories")
+    make _ := listing["add_argument"]("--config", str(DEFAULT_CONFIG))
+    make _ := listing["set_defaults"](command_fleet_list)
+    make audit := fleet_commands["add_parser"]("audit", "measure local Git, LFS, branch, and workflow hygiene")
+    make _ := audit["add_argument"]("--config", str(DEFAULT_CONFIG))
+    make _ := audit["add_argument"]("--repos-root", str(ROOT["parent"]), "directory containing one local clone per repository name")
+    make _ := audit["add_argument"]("--stale-days", int, 90)
+    make _ := audit["add_argument"]("--large-object-mib", int, 10)
+    make _ := audit["add_argument"]("--format", ["text", "json", "markdown"], "text")
+    make _ := audit["add_argument"]("--output", "optional output file")
+    make _ := audit["set_defaults"](command_fleet_audit)
+    each _item in [["dry-run", "evaluate auto-merge eligibility without side effects"], ["request", "request GitHub auto-merge for explicitly opted-in eligible PRs"]] {
+        vary item := fleet_commands["add_parser"](mode, help_text)
+        make _ := item["add_argument"]("--config", str(DEFAULT_CONFIG))
+        make _ := item["add_argument"]("--confirm", "store_true", "required acknowledgement for the request mode")
+        make _ := item["set_defaults"](command_fleet_run, mode)
+    }
+    make language := commands["add_parser"]("language", "manage the pinned Reaper language runtime")
+    make language_commands := language["add_subparsers"]("language_action", true)
+    each action in ["info", "install", "verify", "uninstall"] {
+        vary item := language_commands["add_parser"](action)
+        if (action == "uninstall") {
+            make _ := item["add_argument"]("--confirm")
+        }
+        make _ := item["set_defaults"](command_language)
+    }
+    make integration := commands["add_parser"]("integration", "validate or compile SAM Integration Language")
+    make integration_commands := integration["add_subparsers"]("integration_action", true)
+    each action in ["validate", "compile"] {
+        vary item := integration_commands["add_parser"](action)
+        make _ := item["add_argument"]("--source", "integrations/sam.sil")
+        make _ := item["set_defaults"](command_integration)
+    }
+    make admin := commands["add_parser"]("admin", "manage SAM-owned registries and generated artifacts")
+    make admin_commands := admin["add_subparsers"]("admin_action", true)
+    make validate := admin_commands["add_parser"]("validate")
+    make _ := validate["add_argument"]("--format", ["text", "json"], "text")
+    make _ := validate["set_defaults"](command_admin_validate)
+    each name in ["checks", "cli"] {
+        make group := admin_commands["add_parser"](name, "inspect and retire SAM-owned " ++ text(name) ++ " registry entries")
+        make group_commands := group["add_subparsers"]("registry_action", true)
+        make show := group_commands["add_parser"]("list")
+        make _ := show["set_defaults"](command_admin_list, name)
+        make retire := group_commands["add_parser"]("retire")
+        make _ := retire["add_argument"]("identifier")
+        make _ := retire["add_argument"]("--reason", true)
+        make _ := retire["add_argument"]("--apply", "store_true", "write the retirement record; default is dry-run")
+        make _ := retire["add_argument"]("--confirm", "must exactly match the target entry id")
+        make _ := retire["set_defaults"](command_admin_retire, name)
+    }
+    make cleanup := admin_commands["add_parser"]("cleanup", "preview or remove allow-listed generated artifacts")
+    make _ := cleanup["add_argument"]("--apply", "store_true", "remove files; default is dry-run")
+    make _ := cleanup["add_argument"]("--confirm", "must be CLEAN-SAM when --apply is used")
+    make _ := cleanup["set_defaults"](command_admin_cleanup)
+    make doctor := commands["add_parser"]("doctor", "check local tooling and repository setup")
+    make _ := doctor["add_argument"]("--repo", ".")
+    make _ := doctor["set_defaults"](command_doctor)
+    yield parser
+}
+
+craft main(argv) {
+    make parser := build_parser()
+    make args := parser["parse_args"](argv)
+    # py-try
+    yield int(args["handler"](args))
+    # py-except (ValueError, RuntimeError)
+    emit "ERROR: " ++ text(exc)
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

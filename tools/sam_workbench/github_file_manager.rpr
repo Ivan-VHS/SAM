@@ -1,0 +1,94 @@
+# Converted from Python: tools/sam_workbench/github_file_manager.py
+# Target language: Reaper (.rpr)
+
+# Safe local-clone file manager for GitHub-backed repositories.
+#
+# The Git clone is the source of truth. Listing, search and preview are read-only;
+# sensitive paths are hidden unless explicitly requested, and preview text is
+# redacted by default.
+# py-import: from __future__ import annotations
+# py-import: import fnmatch
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+# py-import: from .common import WorkbenchError, is_sensitive_path, read_text, repo_root, resolve_repo_file, should_skip_path, tracked_paths
+# py-import: from .security_radar import redact_text
+craft list_files(repo) {
+    make root := repo_root(repo)
+    if ((limit < 1) or (limit > 500)) {
+        # py-stmt: raise WorkbenchError('file listing limit must be between 1 and 500')
+    }
+    make normalized := prefix["replace"]("\\", "/")["strip"]("/")
+    make rows := []
+    each relative in tracked_paths(root) {
+        if (normalized and (not ((relative == normalized) or relative["startswith"]((normalized + "/"))))) {
+            continue
+        }
+        if should_skip_path(relative) {
+            continue
+        }
+        make sensitive := is_sensitive_path(relative)
+        if (sensitive and (not include_sensitive)) {
+            continue
+        }
+        # py-try
+        make safe_path := resolve_repo_file(root, relative)
+        make size := safe_path["stat"]()["st_size"]
+        # py-except (OSError, WorkbenchError)
+        continue
+        make _ := rows["append"]({"path": relative, "bytes": size, "sensitive": sensitive})
+        if (len(rows) >= limit) {
+            break
+        }
+    }
+    yield {"schema": "sam.workbench.github-file-manager.v1", "repository": str(root), "operation": "list", "count": len(rows), "limit": limit, "files": rows, "read_only": true}
+}
+
+craft search_files(repo, query) {
+    make root := repo_root(repo)
+    if (not query) {
+        # py-stmt: raise WorkbenchError('search query must not be empty')
+    }
+    if ((limit < 1) or (limit > 500)) {
+        # py-stmt: raise WorkbenchError('search result limit must be between 1 and 500')
+    }
+    make matches := []
+    make folded := query["casefold"]()
+    each relative in tracked_paths(root) {
+        if (should_skip_path(relative) or (not fnmatch["fnmatch"](relative, glob))) {
+            continue
+        }
+        make sensitive := is_sensitive_path(relative)
+        if (sensitive and (not include_sensitive)) {
+            continue
+        }
+        # py-try
+        make safe_path := resolve_repo_file(root, relative)
+        make text := read_text(safe_path, (512 * 1024))
+        # py-except WorkbenchError
+        continue
+        each _item in enumerate(text["splitlines"](), 1) {
+            if (folded in line["casefold"]()) {
+                make _ := matches["append"]({"path": relative, "line": line_number, "text": pick(include_sensitive, line, redact_text(line))})
+                if (len(matches) >= limit) {
+                    break
+                }
+            }
+        }
+        if (len(matches) >= limit) {
+            break
+        }
+    }
+    yield {"schema": "sam.workbench.github-file-manager.v1", "repository": str(root), "operation": "search", "query": query, "count": len(matches), "matches": matches, "read_only": true}
+}
+
+craft show_file(repo, relative) {
+    make root := repo_root(repo)
+    make sensitive := is_sensitive_path(relative)
+    if (sensitive and (not allow_sensitive)) {
+        # py-stmt: raise WorkbenchError('sensitive file preview denied; pass --include-sensitive explicitly')
+    }
+    make path := resolve_repo_file(root, relative)
+    make text := read_text(path, max_bytes)
+    make display := pick(raw, text, redact_text(text))
+    yield {"schema": "sam.workbench.github-file-manager.v1", "repository": str(root), "operation": "show", "path": relative, "bytes": path["stat"]()["st_size"], "sensitive": sensitive, "redacted": (not raw), "content": display, "read_only": true}
+}

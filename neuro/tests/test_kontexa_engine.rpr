@@ -1,0 +1,327 @@
+# Converted from Python: neuro/tests/test_kontexa_engine.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import unittest
+# py-import: from kontexa.engine import MAX_DOCUMENT_CHARS, DEFAULT_CHUNK_CHARS, KontexaError, StructuralShield, analyze_document, semantic_chunk, extract_glossary_candidates, _check_protected_counts, _numeric_signature, translate_document
+# class StructuralShieldTests(unittest.TestCase)
+craft StructuralShieldTests__test_round_trip_preserves_markdown_code_templates_and_links(self) {
+    make source := "# A heading\n\nText with `inline_code`, {{user.name}}, ${count}, %s and [link](https://example.com/path).\n\n```python\nvalue = {\"id\": 1}\n```\n"
+    make shield := StructuralShield()
+    make protected := shield["protect"](source)
+    make _ := self["assertNotEqual"](protected, source)
+    # py-assign: restored, warnings = shield.restore(protected)
+    vary _tmp_assign := shield["restore"](protected)
+    make restored := _tmp_assign[0]
+    make warnings := _tmp_assign[1]
+    make _ := self["assertEqual"](restored, source)
+    make _ := self["assertEqual"](warnings, [])
+}
+
+craft StructuralShieldTests__test_missing_token_is_rejected(self) {
+    make shield := StructuralShield()
+    make protected := shield["protect"]("Use `value` here")
+    # py-with: self.assertRaisesRegex(KontexaError, 'Missing protected token')
+    make _ := shield["restore"](protected["replace"]("⟦KX000001⟧", "lost"))
+}
+
+craft StructuralShieldTests__test_chunk_token_validator_is_chunk_local(self) {
+    make shield := StructuralShield()
+    make protected := shield["protect"]("`one` and `two`")
+    make chunks := semantic_chunk(protected, 800)
+    make _ := self["assertTrue"](_check_protected_counts(shield, protected))
+    make _ := self["assertFalse"](_check_protected_counts(shield, chunks[0]["text"]["replace"]("⟦KX000002⟧", "missing")))
+}
+
+craft StructuralShieldTests__test_variable_length_and_unclosed_fences_are_preserved_verbatim(self) {
+    make source := "Intro text.\n\n````python\nprint('keep this code')\n`````\n\n~~~text\nthis unclosed fence must remain untouched\n"
+    make shield := StructuralShield()
+    make protected := shield["protect"](source)
+    make _ := self["assertEqual"](shield["restore"](protected)[0], source)
+    make _ := self["assertEqual"](sum("(item.kind == 'fence' for item in shield.tokens)"), 2)
+    make _ := self["assertNotIn"]("print('keep this code')", protected)
+    make _ := self["assertNotIn"]("this unclosed fence", protected)
+}
+
+craft StructuralShieldTests__test_indented_markdown_code_blocks_are_preserved(self) {
+    make source := "Paragraph.\n\n    mov rax, 1\n    ret\n\nParagraph after code.\n"
+    make shield := StructuralShield()
+    make protected := shield["protect"](source)
+    make _ := self["assertEqual"](shield["restore"](protected)[0], source)
+    make _ := self["assertNotIn"]("mov rax", protected)
+    make _ := self["assertIn"]("Paragraph after code.", protected)
+}
+
+craft StructuralShieldTests__test_strict_restore_rejects_duplicated_tokens(self) {
+    make shield := StructuralShield()
+    make protected := shield["protect"]("Keep `code` verbatim.")
+    make duplicated := protected["replace"](" verbatim.", " ⟦KX000001⟧ verbatim.")
+    # py-with: self.assertRaisesRegex(KontexaError, 'Duplicated protected token')
+    make _ := shield["restore"](duplicated)
+}
+
+craft StructuralShieldTests__test_multi_backtick_code_spans_and_html_payloads_are_preserved(self) {
+    make source := "Use ``a `quoted` token`` here.\n\n<script>window.secret = 'do not translate';</script>\n<pre><code>mov rax, 1</code></pre>"
+    make shield := StructuralShield()
+    make protected := shield["protect"](source)
+    make _ := self["assertEqual"](shield["restore"](protected)[0], source)
+    make _ := self["assertNotIn"]("window.secret", protected)
+    make _ := self["assertNotIn"]("mov rax", protected)
+    make _ := self["assertGreaterEqual"](len(shield["tokens"]), 3)
+}
+
+# class SemanticChunkingTests(unittest.TestCase)
+craft SemanticChunkingTests__test_reconstructs_exact_source(self) {
+    make source := "# Title\n\nFirst paragraph.\n\nSecond paragraph with detail.\n\n- item one\n- item two\n"
+    make chunks := semantic_chunk(source, 800)
+    make _ := self["assertEqual"](""["join"]("(chunk.text for chunk in chunks)"), source)
+    make _ := self["assertTrue"](all("(len(chunk.text) <= 800 for chunk in chunks)"))
+}
+
+craft SemanticChunkingTests__test_crlf_blank_lines_are_kept_as_semantic_boundaries(self) {
+    make source := "# Title\r\n\r\nFirst section.\r\n\r\nSecond section.\r\n"
+    make chunks := semantic_chunk(source, 800)
+    make _ := self["assertEqual"](""["join"]("(chunk.text for chunk in chunks)"), source)
+    make _ := self["assertEqual"](chunks[0]["text"], source)
+}
+
+craft SemanticChunkingTests__test_oversized_paragraph_is_split_without_loss(self) {
+    make source := ("A sentence with a useful boundary. " * 120)
+    make chunks := semantic_chunk(source, 800)
+    make _ := self["assertGreater"](len(chunks), 1)
+    make _ := self["assertEqual"](""["join"]("(chunk.text for chunk in chunks)"), source)
+    make _ := self["assertTrue"](all("(len(chunk.text) <= 800 for chunk in chunks)"))
+}
+
+craft SemanticChunkingTests__test_empty_document_has_no_chunks(self) {
+    make _ := self["assertEqual"](semantic_chunk(""), [])
+}
+
+craft SemanticChunkingTests__test_chunk_size_is_bounded(self) {
+    # py-with: self.assertRaises(KontexaError)
+    make _ := semantic_chunk("hello", 100)
+    # py-with: self.assertRaises(KontexaError)
+    make _ := semantic_chunk("hello", 9000)
+}
+
+# class DocumentAnalysisTests(unittest.TestCase)
+craft DocumentAnalysisTests__test_exact_60000_character_limit_is_accepted(self) {
+    make report := analyze_document(("x" * MAX_DOCUMENT_CHARS))
+    make _ := self["assertEqual"](report["source_chars"], MAX_DOCUMENT_CHARS)
+}
+
+craft DocumentAnalysisTests__test_60001_characters_are_rejected(self) {
+    # py-with: self.assertRaisesRegex(KontexaError, 'maximum is 60,000')
+    make _ := analyze_document(("x" * (MAX_DOCUMENT_CHARS + 1)))
+}
+
+craft DocumentAnalysisTests__test_large_document_graph_remains_valid_json_under_limit(self) {
+    make sections := []
+    each index in range(48) {
+        make _ := sections["append"]("# Section " ++ text(index) ++ "\n\nAPI Gateway and DocumentContextGraph are used in this section.\n\n")
+    }
+    make text := (""["join"](sections) + ("Additional content with stable context. " * 450))[slice_range(0, MAX_DOCUMENT_CHARS)]
+    make report := analyze_document(text)
+    make _ := self["assertGreater"](report["graph_nodes"], 1)
+    make _ := self["assertIsInstance"](report["context_graph"]["edges"], list)
+}
+
+craft DocumentAnalysisTests__test_builds_document_graph_with_sections_terms_and_code(self) {
+    make text := "# Overview\n\nThe API connects modules.\n\n## Runtime\n\n```python\nvalue = 1\n```\n"
+    make report := analyze_document(text)
+    make graph := report["context_graph"]
+    make node_types := "{node['type'] for node in graph['nodes']}"
+    make relations := "{edge['relation'] for edge in graph['edges']}"
+    make _ := self["assertIn"]("document", node_types)
+    make _ := self["assertIn"]("section", node_types)
+    make _ := self["assertIn"]("term", node_types)
+    make _ := self["assertIn"]("code_language", node_types)
+    make _ := self["assertIn"]("contains", relations)
+    make _ := self["assertIn"]("mentions", relations)
+}
+
+craft DocumentAnalysisTests__test_counts_unicode_code_points(self) {
+    make text := ("😀" * 10)
+    make report := analyze_document(text)
+    make _ := self["assertEqual"](report["source_chars"], 10)
+}
+
+craft DocumentAnalysisTests__test_glossary_extracts_abbreviations_and_camel_case(self) {
+    make terms := "{item['source'] for item in extract_glossary_candidates('API Gateway and DocumentContextGraph with KONTEXA')}"
+    make _ := self["assertIn"]("API", terms)
+    make _ := self["assertIn"]("DocumentContextGraph", terms)
+    make _ := self["assertIn"]("KONTEXA", terms)
+}
+
+craft DocumentAnalysisTests__test_numeric_markers_are_stable(self) {
+    make _ := self["assertEqual"](_numeric_signature("up to 60 000 chars, 99.5%, 20 MiB"), ["60000", "99.5%", "20MiB"])
+}
+
+# class _MemoryCache
+craft _MemoryCache____init__(self) {
+    # py-assign: self.data = {}
+    vary _tmp_assign := {}
+}
+
+craft _MemoryCache__get(self, key) {
+    yield self["data"]["get"](key)
+}
+
+craft _MemoryCache__set(self, key, value) {
+    # py-assign: self.data[key] = value
+    vary _tmp_assign := value
+}
+
+# class _EchoProvider
+make model := "test-model"
+make endpoint := "http://127.0.0.1/test"
+craft _EchoProvider____init__(self) {
+    # py-assign: self.calls = 0
+    vary _tmp_assign := 0
+    # py-assign: self.change_number = change_number
+    change _tmp_assign := change_number
+    # py-assign: self.audit_risk = audit_risk
+    change _tmp_assign := audit_risk
+}
+
+craft _EchoProvider__translate(self, messages) {
+    # py-import: import json
+    # py-aug: self.calls += 1
+    if ("separate semantic audit pass" in messages[0]["content"]) {
+        yield json["dumps"]({"risk": self["audit_risk"], "back_translation": "original meaning", "tone_drift": "none", "register_score": 100, "issues": []})
+    }
+    make content := messages[1]["content"]
+    make start := content["find"]("<KONTEXA_SOURCE_SEGMENT>\n")
+    make end := content["find"]("\n</KONTEXA_SOURCE_SEGMENT>", start)
+    if ((start < 0) or (end < 0)) {
+        # py-stmt: raise AssertionError('Translation payload markers were not found')
+    }
+    vary result := content[slice_range((start + len("<KONTEXA_SOURCE_SEGMENT>\n")), end)]
+    if self["change_number"] {
+        change result := result["replace"]("60 000", "60 001")
+    }
+    yield result
+}
+
+# class TranslationPipelineTests(unittest.TestCase)
+craft TranslationPipelineTests__test_translation_restores_protected_fragments_and_audits(self) {
+    make source := "# Document\n\nKeep `code` and {{user_id}} unchanged. Limit: 60 000."
+    make provider := _EchoProvider()
+    # py-assign: translated, report = translate_document(source, provider=provider, source_lang='English', target_lang='Ukrainian', semantic_audit=True)
+    vary _tmp_assign := translate_document(source, provider, "English", "Ukrainian", true)
+    make translated := _tmp_assign[0]
+    make report := _tmp_assign[1]
+    make _ := self["assertEqual"](translated, source)
+    make _ := self["assertTrue"](report["protected_integrity"])
+    make _ := self["assertTrue"](report["numeric_markers_preserved"])
+    make _ := self["assertEqual"](report["semantic_audit"][0]["risk"], "low")
+    make _ := self["assertEqual"](report["status"], "complete")
+    make _ := self["assertEqual"](provider["calls"], 2)
+}
+
+craft TranslationPipelineTests__test_contextual_cache_reuses_unchanged_segment(self) {
+    make source := "One short paragraph.\n\nSecond short paragraph."
+    make provider := _EchoProvider()
+    make cache := _MemoryCache()
+    # py-assign: first, first_report = translate_document(source, provider=provider, source_lang='English', target_lang='Ukrainian', cache=cache)
+    vary _tmp_assign := translate_document(source, provider, "English", "Ukrainian", cache)
+    make first := _tmp_assign[0]
+    make first_report := _tmp_assign[1]
+    make calls_after_first := provider["calls"]
+    # py-assign: second, second_report = translate_document(source, provider=provider, source_lang='English', target_lang='Ukrainian', cache=cache)
+    change _tmp_assign := translate_document(source, provider, "English", "Ukrainian", cache)
+    make second := _tmp_assign[0]
+    make second_report := _tmp_assign[1]
+    make _ := self["assertEqual"](first, second)
+    make _ := self["assertEqual"](second_report["cache_hits"], second_report["chunk_count"])
+    make _ := self["assertEqual"](provider["calls"], calls_after_first)
+}
+
+craft TranslationPipelineTests__test_numeric_mismatch_requires_review(self) {
+    make source := "The limit is 60 000 characters."
+    # py-assign: translated, report = translate_document(source, provider=_EchoProvider(change_number=True), source_lang='English', target_lang='Ukrainian')
+    vary _tmp_assign := translate_document(source, _EchoProvider(true), "English", "Ukrainian")
+    make translated := _tmp_assign[0]
+    make report := _tmp_assign[1]
+    make _ := self["assertIn"]("60 001", translated)
+    make _ := self["assertFalse"](report["numeric_markers_preserved"])
+    make _ := self["assertEqual"](report["status"], "needs_review")
+}
+
+craft TranslationPipelineTests__test_normative_source_language_requires_human_review(self) {
+    # py-assign: _, report = translate_document('The service must not delete user data.', provider=_EchoProvider(), source_lang='English', target_lang='Ukrainian')
+    vary _tmp_assign := translate_document("The service must not delete user data.", _EchoProvider(), "English", "Ukrainian")
+    make _ := _tmp_assign[0]
+    make report := _tmp_assign[1]
+    make _ := self["assertTrue"](any("(item['code'] == 'normative_language' for item in report.warnings)"))
+    make _ := self["assertEqual"](report["status"], "needs_review")
+}
+
+craft TranslationPipelineTests__test_optional_semantic_audit_failure_keeps_translation_for_review(self) {
+    # class AuditUnavailableProvider(_EchoProvider)
+    craft AuditUnavailableProvider____init__(self) {
+        # py-assign: self.calls = 0
+        vary _tmp_assign := 0
+    }
+
+    craft AuditUnavailableProvider__translate(self, messages) {
+        # py-aug: self.calls += 1
+        if (self["calls"] == 1) {
+            yield "Translated text."
+        }
+        # py-stmt: raise RuntimeError('provider unavailable')
+    }
+
+    make provider := AuditUnavailableProvider()
+    # py-assign: translated, report = translate_document('Source text.', provider=provider, source_lang='English', target_lang='Russian', semantic_audit=True)
+    vary _tmp_assign := translate_document("Source text.", provider, "English", "Russian", true)
+    make translated := _tmp_assign[0]
+    make report := _tmp_assign[1]
+    make _ := self["assertEqual"](translated, "Translated text.")
+    make _ := self["assertEqual"](report["status"], "needs_review")
+    make _ := self["assertEqual"](report["semantic_audit"][0]["risk"], "unknown")
+    make _ := self["assertTrue"](any("(item['code'] == 'semantic_audit_unavailable' for item in report.warnings)"))
+}
+
+craft TranslationPipelineTests__test_hard_lock_requires_a_target(self) {
+    # py-with: self.assertRaisesRegex(KontexaError, 'approved target')
+    make _ := translate_document("Kontexa", _EchoProvider(), "English", "Ukrainian", [{"source": "Kontexa", "target": "", "mode": "hard_lock"}])
+}
+
+craft TranslationPipelineTests__test_hard_lock_is_enforced_by_shield_not_only_by_model_prompt(self) {
+    make source := "Kontexa is a product.\n\n```text\nKontexa\n```"
+    # py-assign: translated, report = translate_document(source, provider=_EchoProvider(), source_lang='English', target_lang='Russian', glossary=[{'source': 'Kontexa', 'target': 'Контекса', 'mode': 'hard_lock'}])
+    vary _tmp_assign := translate_document(source, _EchoProvider(), "English", "Russian", [{"source": "Kontexa", "target": "Контекса", "mode": "hard_lock"}])
+    make translated := _tmp_assign[0]
+    make report := _tmp_assign[1]
+    make _ := self["assertEqual"](translated, "Контекса is a product.\n\n```text\nKontexa\n```")
+    make _ := self["assertEqual"](report["glossary_matches"], 1)
+    make _ := self["assertEqual"](report["glossary_expected"], 1)
+    make _ := self["assertTrue"](report["protected_integrity"])
+    make _ := self["assertFalse"](any("(item['code'] == 'glossary_lock_mismatch' for item in report.warnings)"))
+}
+
+craft TranslationPipelineTests__test_do_not_translate_terms_are_restored_exactly_and_longest_lock_wins(self) {
+    make source := "OpenAI Gateway uses OpenAI."
+    # py-assign: translated, report = translate_document(source, provider=_EchoProvider(), source_lang='English', target_lang='Ukrainian', glossary=[{'source': 'OpenAI', 'target': 'OpenAI', 'mode': 'do_not_translate'}, {'source': 'OpenAI Gateway', 'target': 'Шлюз OpenAI', 'mode': 'hard_lock'}])
+    vary _tmp_assign := translate_document(source, _EchoProvider(), "English", "Ukrainian", [{"source": "OpenAI", "target": "OpenAI", "mode": "do_not_translate"}, {"source": "OpenAI Gateway", "target": "Шлюз OpenAI", "mode": "hard_lock"}])
+    make translated := _tmp_assign[0]
+    make report := _tmp_assign[1]
+    make _ := self["assertEqual"](translated, "Шлюз OpenAI uses OpenAI.")
+    make _ := self["assertEqual"](report["glossary_matches"], 3)
+    make _ := self["assertEqual"](report["glossary_expected"], 3)
+}
+
+craft TranslationPipelineTests__test_conflicting_glossary_locks_are_rejected(self) {
+    # py-with: self.assertRaisesRegex(KontexaError, 'conflicts')
+    make _ := translate_document("Kontexa.", _EchoProvider(), "English", "Russian", [{"source": "Kontexa", "target": "Контекса", "mode": "hard_lock"}, {"source": "Kontexa", "target": "Контеksa", "mode": "hard_lock"}])
+}
+
+craft TranslationPipelineTests__test_invalid_unicode_surrogate_is_rejected(self) {
+    # py-with: self.assertRaisesRegex(KontexaError, 'invalid Unicode surrogate')
+    make _ := analyze_document("bad\ud800text")
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

@@ -1,0 +1,29 @@
+# Converted from Python: sam.py
+# Target language: Reaper (.rpr)
+
+# Unified SAM application entry point.
+#
+# Run without arguments to open the local-only Control Center. Pass CLI commands
+# to use the same SAM policy and repository-control tooling.
+# py-import: from __future__ import annotations
+# py-import: import sys
+# py-import: from collections.abc import Sequence
+# py-import: from sam_app import main as ui_main
+# py-import: from tools.samctl import main as cli_main
+craft main(argv) {
+    vary arguments := list(pick((argv == nothing), sys["argv"][slice_range(1, nothing)], argv))
+    if (not arguments) {
+        yield int(ui_main([]))
+    }
+    if (arguments[0] in ["ui", "gui", "dashboard"]) {
+        yield int(ui_main(arguments[slice_range(1, nothing)]))
+    }
+    if (arguments[0] in ["cli", "ctl"]) {
+        change arguments := arguments[slice_range(1, nothing)]
+    }
+    yield int(cli_main(arguments))
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

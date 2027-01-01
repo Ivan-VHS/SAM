@@ -1,0 +1,304 @@
+# Converted from Python: scripts/enrich_documentation.py
+# Target language: Reaper (.rpr)
+
+# Add source-derived reader guides to repository Markdown documents.
+# py-import: from __future__ import annotations
+# py-import: import os
+# py-import: import re
+# py-import: import unicodedata
+# py-import: from pathlib import Path
+# py-import: from urllib.parse import quote
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make EXTENSIONS := [".md", ".mdx"]
+make SKIP_DIRS := [".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist", "target", "vendor", "third_party", "third-party", "external", "generated"]
+make LEGAL_NAMES := ["LICENSE", "COPYING", "NOTICE", "THIRD_PARTY_NOTICES", "COPYRIGHT", "COPYRIGHT_NOTICE"]
+make START := "<!-- IVHS-DOCUMENT-GUIDE:START -->"
+make END := "<!-- IVHS-DOCUMENT-GUIDE:END -->"
+make ENTRY_POINTS := ["README.md", "ARCHITECTURE.md", "GETTING_STARTED.md", "FAQ.md", "SUPPORT.md", "PROJECT_ATLAS.md"]
+make PURPOSE_RULES := [[["readme"], "Use this page as the project's entry point and first orientation."], [["architecture", "system design"], "Use this page to understand system boundaries, components, and how they relate."], [["api", "schema", "contract", "protocol", "abi"], "Use this page when implementing or reviewing an interface, data shape, or compatibility boundary."], [["getting started", "quick start", "installation", "install", "build", "setup"], "Use this page to configure the environment and complete the documented first-use workflow."], [["security", "threat", "hardening", "privacy"], "Use this page to understand security assumptions, controls, and operational limits."], [["test", "testing", "conformance", "validation", "qa"], "Use this page to plan, run, or interpret verification and conformance checks."], [["design", "ui", "ux", "visual", "interaction"], "Use this page to understand the intended visual language, interaction rules, or interface decisions."], [["roadmap", "forecast", "milestone"], "Use this page to understand planned work and distinguish current implementation from future intent."], [["changelog", "release", "migration"], "Use this page to review release history, compatibility changes, or migration notes."], [["faq", "troubleshooting", "support"], "Use this page to answer common questions or diagnose a reported problem."], [["research", "theory", "proof", "theorem", "experiment"], "Use this page to inspect research questions, definitions, evidence, and stated limitations."], [["contributing", "agents", "development", "engineering"], "Use this page when working on the repository or preparing a change for review."], [["training", "curriculum", "learning", "handbook", "method"], "Use this page to follow the learning material and its progression rules."]]
+make FENCE := (chr(96) * 3)
+craft fence_start(line) {
+    yield (re["match"]((("^\\s*(" + re["escape"](FENCE)) + "|~~~)"), line) != nothing)
+}
+
+craft clean_inline(value) {
+    change value := re["sub"]("!\\[([^\\]]*)\\]\\([^)]+\\)", "\\1", value)
+    change value := re["sub"]("\\[([^\\]]+)\\]\\([^)]+\\)", "\\1", value)
+    change value := re["sub"]("<https?://[^>]+>", "", value)
+    change value := re["sub"]("<[^>]+>", "", value)
+    change value := re["sub"]((chr(96) + "+"), "", value)
+    change value := re["sub"]("[*_~]+", "", value)
+    yield re["sub"]("\\s+", " ", value)["strip"]()
+}
+
+craft get_title(text, path) {
+    vary in_fence := false
+    each line in text["splitlines"]() {
+        if fence_start(line) {
+            change in_fence := (not in_fence)
+            continue
+        }
+        if (not in_fence) {
+            make match_py := re["match"]("^\\s{0,3}#\\s+(.+?)\\s*#*\\s*$", line)
+            if match_py {
+                yield clean_inline(match_py["group"](1))[slice_range(0, 100)]
+            }
+        }
+    }
+    yield path["stem"]["replace"]("_", " ")["replace"]("-", " ")["strip"]()["title"]()
+}
+
+craft get_intro(text) {
+    make paragraph := []
+    vary seen_title := false
+    vary in_fence := false
+    each line in text["splitlines"]() {
+        if fence_start(line) {
+            change in_fence := (not in_fence)
+            continue
+        }
+        if in_fence {
+            continue
+        }
+        if re["match"]("^\\s{0,3}#\\s+", line) {
+            change seen_title := true
+            continue
+        }
+        if (not seen_title) {
+            continue
+        }
+        vary stripped := line["strip"]()
+        if (not stripped) {
+            if paragraph {
+                break
+            }
+            continue
+        }
+        if stripped["startswith"](["<!--", "|", "![", "<img", "<p", "<div", "---"]) {
+            if paragraph {
+                break
+            }
+            continue
+        }
+        if stripped["startswith"](">") {
+            change stripped := stripped["lstrip"]("> ")["strip"]()
+        }
+        if stripped["startswith"](["#", "- ", "* ", "+ ", "1. ", "2. "]) {
+            if paragraph {
+                break
+            }
+            continue
+        }
+        make _ := paragraph["append"](stripped)
+        if (sum("(len(item) for item in paragraph)") > 650) {
+            break
+        }
+    }
+    vary intro := clean_inline(" "["join"](paragraph))
+    if (not intro) {
+        yield ""
+    }
+    change intro := " "["join"](re["split"]("(?<=[.!?])\\s+", intro)[slice_range(0, 2)])["strip"]()
+    yield (intro[slice_range(0, 360)]["rstrip"](" ,;:") + pick((len(intro) > 360), "…", ""))
+}
+
+craft get_headings(text) {
+    make headings := []
+    vary in_fence := false
+    each line in text["splitlines"]() {
+        if fence_start(line) {
+            change in_fence := (not in_fence)
+            continue
+        }
+        if in_fence {
+            continue
+        }
+        make match_py := re["match"]("^\\s{0,3}#{2,3}\\s+(.+?)\\s*#*\\s*$", line)
+        if match_py {
+            make heading := clean_inline(match_py["group"](1))
+            if (heading and (not ("document guide" in heading["lower"]()))) {
+                make _ := headings["append"](heading[slice_range(0, 90)])
+            }
+        }
+    }
+    yield headings[slice_range(0, 8)]
+}
+
+craft heading_slug(heading) {
+    vary value := unicodedata["normalize"]("NFKC", heading)["lower"]()["strip"]()
+    change value := re["sub"]("[^\\w\\s-]", "", value, re["UNICODE"])
+    change value := re["sub"]("[\\s_]+", "-", value)
+    yield re["sub"]("-+", "-", value)["strip"]("-")
+}
+
+craft purpose_for(path, title) {
+    make haystack := ((path["name"] + " ") + title)["lower"]()["replace"]("_", " ")["replace"]("-", " ")
+    each _item in PURPOSE_RULES {
+        if any("(word in haystack for word in words)") {
+            yield purpose
+        }
+    }
+    yield "Use this page to understand the topic named in its title and apply the information or rules recorded in its sections."
+}
+
+craft related_links(path, root_files) {
+    make links := []
+    each name in ENTRY_POINTS {
+        if ((name in root_files) and (path["as_posix"]() != name)) {
+            make relative := Path(os["path"]["relpath"]((ROOT / name), (ROOT / path)["parent"]))["as_posix"]()
+            make _ := links["append"]("[" ++ text(Path(name)["stem"]["replace"]("_", " ")["title"]()) ++ "](" ++ text(quote(relative, "/.-_~")) ++ ")")
+        }
+        if (len(links) == 4) {
+            break
+        }
+    }
+    yield links
+}
+
+craft safe_mermaid_label(value) {
+    change value := value["replace"]("\"", "'")["replace"]("[", "(")["replace"]("]", ")")
+    change value := re["sub"]("[\\r\\n]+", " ", value)
+    yield value[slice_range(0, 44)]
+}
+
+craft build_guide(path, text, root_files) {
+    make title := get_title(text, path)
+    make intro := get_intro(text)
+    make headings := get_headings(text)
+    make out := [START, "> **Document guide**"]
+    make _ := out["append"]("> **Purpose:** " ++ text(purpose_for(path, title)))
+    if intro {
+        make _ := out["append"]("> **Context:** " ++ text(intro))
+    }
+    if headings {
+        vary links := "[f\"[{h}]({'#' + heading_slug(h)})\" for h in headings[:5]]"
+        make _ := out["append"](("> **Key sections:** " + " · "["join"](links)))
+    }
+    vary links := related_links(path, root_files)
+    if links {
+        make _ := out["append"](("> **Project entry points:** " + " · "["join"](links)))
+    }
+    if (len(headings) >= 2) {
+        make _ := out["extend"](["", "**Reading map** — a navigation outline of this document, not a runtime or execution sequence.", "", (FENCE + "mermaid"), "flowchart TD", "  doc([\"" ++ text(safe_mermaid_label(title)) ++ "\"])"])
+        vary previous := "doc"
+        each _item in enumerate(headings[slice_range(0, 7)]) {
+            make node := "section" ++ text(index)
+            make _ := out["append"]("  " ++ text(previous) ++ " --> " ++ text(node) ++ "[\"" ++ text(safe_mermaid_label(heading)) ++ "\"]")
+            vary previous := node
+        }
+        make _ := out["append"](FENCE)
+    }
+    make _ := out["append"](END)
+    yield "\n"["join"](out)
+}
+
+craft insert_after_title(text, guide) {
+    make lines := text["splitlines"]()
+    vary insert_at := 0
+    vary in_fence := false
+    if (lines and (lines[0]["strip"]() == "---")) {
+        each index in range(1, len(lines)) {
+            if (lines[index]["strip"]() == "---") {
+                change insert_at := (index + 1)
+                break
+            }
+        }
+    }
+    each _item in enumerate(lines) {
+        if fence_start(line) {
+            change in_fence := (not in_fence)
+            continue
+        }
+        if ((not in_fence) and re["match"]("^\\s{0,3}#\\s+", line)) {
+            change insert_at := (index + 1)
+            break
+        }
+    }
+    make updated := ((lines[slice_range(0, insert_at)] + ["", guide, ""]) + lines[slice_range(insert_at, nothing)])
+    yield ("\n"["join"](updated)["lstrip"]("\n") + pick((text["endswith"]("\n") or text), "\n", ""))
+}
+
+craft process_file(path, root_files) {
+    make raw := path["read_bytes"]()
+    if (len(raw) > 1500000) {
+        yield [false, "oversize"]
+    }
+    make bom := raw["startswith"]("b'\\xef\\xbb\\xbf'")
+    # py-try
+    make source := raw["decode"]("utf-8-sig")
+    # py-except UnicodeDecodeError
+    yield [false, "non-utf8"]
+    make newline := pick(("b'\\r\\n'" in raw), "\r\n", "\n")
+    vary normalized := source["replace"]("\r\n", "\n")["replace"]("\r", "\n")
+    if ((path["stem"]["upper"]() in LEGAL_NAMES) or (path["name"]["upper"]() in LEGAL_NAMES)) {
+        yield [false, "legal"]
+    }
+    if ((START in normalized) and (END in normalized)) {
+        change normalized := re["sub"](((re["escape"](START) + ".*?") + re["escape"](END)), "", normalized, re["DOTALL"], 1)
+        change normalized := re["sub"]("\\n{3,}", "\n\n", normalized)
+    }
+    make guide := build_guide(path["relative_to"](ROOT), normalized, root_files)
+    make updated := insert_after_title(normalized, guide)
+    vary encoded := updated["replace"]("\n", newline)["encode"]("utf-8")
+    if bom {
+        change encoded := ("b'\\xef\\xbb\\xbf'" + encoded)
+    }
+    if (encoded == raw) {
+        yield [false, "unchanged"]
+    }
+    make _ := path["write_bytes"](encoded)
+    yield [true, "updated"]
+}
+
+craft main() {
+    make root_files := "{p.name for p in ROOT.iterdir() if p.is_file()}"
+    make candidates := []
+    each path in ROOT["rglob"]("*") {
+        if ((not path["is_file"]()) or (not (path["suffix"]["lower"]() in EXTENSIONS))) {
+            continue
+        }
+        if any("(part in SKIP_DIRS for part in path.relative_to(ROOT).parts)") {
+            continue
+        }
+        make _ := candidates["append"](path)
+    }
+    # py-assign: updated = skipped = 0
+    vary _tmp_assign := 0
+    vary updated := _tmp_assign
+    vary skipped := _tmp_assign
+    make reasons := {}
+    make failures := []
+    each path in sorted(candidates) {
+        # py-try
+        # py-assign: changed, reason = process_file(path, root_files)
+        change _tmp_assign := process_file(path, root_files)
+        make changed := _tmp_assign[0]
+        make reason := _tmp_assign[1]
+        if changed {
+            change updated := (updated + 1)
+        } else {
+            change skipped := (skipped + 1)
+            # py-assign: reasons[reason] = reasons.get(reason, 0) + 1
+            change _tmp_assign := (reasons["get"](reason, 0) + 1)
+        }
+        # py-except Exception
+        make _ := failures["append"](text(path["relative_to"](ROOT)) ++ ": " ++ text(exc))
+    }
+    emit "Scanned: " ++ text(len(candidates)) ++ "; updated: " ++ text(updated) ++ "; skipped: " ++ text(skipped)
+    if reasons {
+        emit ("Skip reasons: " + ", "["join"]("(f'{key}={value}' for key, value in sorted(reasons.items()))"))
+    }
+    if failures {
+        emit "Failures:"
+        each failure in failures[slice_range(0, 50)] {
+            emit (" - " + failure)
+        }
+        emit "Total failures: " ++ text(len(failures))
+        yield 1
+    }
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

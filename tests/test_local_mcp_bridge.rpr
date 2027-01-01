@@ -1,0 +1,69 @@
+# Converted from Python: tests/test_local_mcp_bridge.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import os
+# py-import: import subprocess
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: from unittest.mock import patch
+# py-import: from sam.bridge import mcp_server
+# class ProtocolTests(unittest.TestCase)
+craft ProtocolTests__test_initialize_and_catalog(self) {
+    make reply := mcp_server["handle_message"]({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
+    make _ := self["assertEqual"](reply["result"]["serverInfo"]["name"], "sam-local-workbench")
+    make names := "{item['name'] for item in mcp_server.handle_message({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'})['result']['tools']}"
+    make _ := self["assertTrue"]((["sam_git_status", "sam_git_push", "sam_read_file", "sam_write_file", "sam_git_log"] <= names))
+}
+
+craft ProtocolTests__test_notification_has_no_response(self) {
+    make _ := self["assertIsNone"](mcp_server["handle_message"]({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+}
+
+# class BoundaryTests(unittest.TestCase)
+craft BoundaryTests__setUp(self) {
+    # py-assign: self.temp = tempfile.TemporaryDirectory()
+    vary _tmp_assign := tempfile["TemporaryDirectory"]()
+    make _ := self["addCleanup"](self["temp"]["cleanup"])
+    # py-assign: self.root = Path(self.temp.name)
+    change _tmp_assign := Path(self["temp"]["name"])
+    # py-assign: self.repo = self.root / 'repo'
+    change _tmp_assign := (self["root"] / "repo")
+    make _ := self["repo"]["mkdir"]()
+    make _ := subprocess["run"](["git", "init", str(self["repo"])], true, subprocess["DEVNULL"], subprocess["DEVNULL"])
+}
+
+craft BoundaryTests__test_repo_must_be_inside_workspace(self) {
+    # py-with: patch.dict(os.environ, {'SAM_WORKSPACE_ROOTS': str(self.root)})
+    make _ := self["assertEqual"](mcp_server["resolve_repo"](str(self["repo"])), self["repo"]["resolve"]())
+    # py-with: self.assertRaisesRegex(ValueError, 'inside SAM_WORKSPACE_ROOTS')
+    make _ := mcp_server["resolve_repo"](str(Path["home"]()))
+}
+
+craft BoundaryTests__test_secret_and_traversal_paths_are_blocked(self) {
+    # py-with: self.assertRaisesRegex(ValueError, 'credential')
+    make _ := mcp_server["safe_relative"](self["repo"], ".env", true)
+    # py-with: self.assertRaisesRegex(ValueError, 'canonical')
+    make _ := mcp_server["safe_relative"](self["repo"], "../outside.txt", true)
+    # py-with: self.assertRaisesRegex(ValueError, '.git')
+    make _ := mcp_server["safe_relative"](self["repo"], ".git/config", true)
+}
+
+craft BoundaryTests__test_write_operations_require_confirmation(self) {
+    # py-with: self.assertRaisesRegex(ValueError, 'confirmed=true')
+    make _ := mcp_server["require_confirmation"]({"confirmed": false})
+    make _ := mcp_server["require_confirmation"]({"confirmed": true})
+}
+
+craft BoundaryTests__test_branch_and_stage_require_confirmation(self) {
+    # py-with: patch.dict(os.environ, {'SAM_WORKSPACE_ROOTS': str(self.root)})
+    # py-with: self.assertRaisesRegex(ValueError, 'confirmed=true')
+    make _ := mcp_server["git_branch_create"]({"repo_path": str(self["repo"]), "branch": "test"})
+    # py-with: self.assertRaisesRegex(ValueError, 'confirmed=true')
+    make _ := mcp_server["git_stage"]({"repo_path": str(self["repo"]), "paths": ["README.md"]})
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

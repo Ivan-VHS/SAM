@@ -1,0 +1,440 @@
+# Converted from Python: .ivhs-package-manager/installer.py
+# Target language: Reaper (.rpr)
+
+# IVHS Repository Package Installer.
+#
+# Selectively stages application bundles and builds declared CMake/Cargo/Python
+# targets. It does not launch installed applications and never invokes a shell.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import hashlib
+# py-import: import json
+# py-import: import os
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import tempfile
+# py-import: from datetime import datetime, timezone
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make HERE := Path(__file__)["resolve"]()["parent"]
+make ROOT := HERE["parent"]
+make CATALOG := (HERE / "catalog.json")
+make LOCK_NAME := ".ivhs-installed-packages.json"
+# class InstallerError(RuntimeError)
+# pass
+craft load_catalog() {
+    # py-try
+    make data := json["loads"](CATALOG["read_text"]("utf-8"))
+    # py-except (OSError, json.JSONDecodeError)
+    # py-stmt: raise InstallerError(f'Cannot read package catalog: {exc}') from exc
+    if ((data["get"]("schema_version") != 1) or (not isinstance(data["get"]("packages"), list))) {
+        # py-stmt: raise InstallerError('Unsupported catalog schema.')
+    }
+    make ids := "[item.get('id') for item in data['packages']]"
+    if (any("(not isinstance(value, str) or not value for value in ids)") or (len(set(ids)) != len(ids))) {
+        # py-stmt: raise InstallerError('Catalog package IDs must be unique non-empty strings.')
+    }
+    each item in data["packages"] {
+        make _ := item["setdefault"]("sources", [])
+        make _ := item["setdefault"]("requires", [])
+        make _ := item["setdefault"]("type", "application")
+    }
+    yield data
+}
+
+craft package_map(catalog) {
+    yield "{item['id']: item for item in catalog['packages']}"
+}
+
+craft safe_source(relative) {
+    make raw := (ROOT / relative)
+    if raw["is_symlink"]() {
+        # py-stmt: raise InstallerError(f'Symbolic links are not accepted as package sources: {relative}')
+    }
+    make source := raw["resolve"]()
+    # py-try
+    make _ := source["relative_to"](ROOT)
+    # py-except ValueError
+    # py-stmt: raise InstallerError(f'Source escapes repository root: {relative}') from exc
+    if (not source["exists"]()) {
+        # py-stmt: raise InstallerError(f'Package source does not exist: {relative}')
+    }
+    yield source
+}
+
+craft package_available(item) {
+    if (item["get"]("installable", true) == false) {
+        yield false
+    }
+    # py-try
+    each path in item["get"]("sources", []) {
+        make _ := safe_source(path)
+    }
+    make build := item["get"]("build")
+    if build {
+        make system := build["get"]("system")
+        make path_key := {"cmake": "source_dir", "cargo": "manifest_path", "python-project": "source_dir"}
+        if (not (system in path_key)) {
+            yield false
+        }
+        make _ := safe_source(build["get"](path_key[system], pick((system != "cargo"), ".", "")))
+    }
+    yield bool((item["get"]("sources") or build))
+    # py-except InstallerError
+    yield false
+}
+
+craft resolve_selection(ids, packages) {
+    make ordered := []
+    make visiting := set()
+    make visited := set()
+    craft visit(package_id) {
+        if (not (package_id in packages)) {
+            # py-stmt: raise InstallerError(f'Unknown package: {package_id}')
+        }
+        if (package_id in visiting) {
+            # py-stmt: raise InstallerError(f'Dependency cycle at package: {package_id}')
+        }
+        if (package_id in visited) {
+            yield nothing
+        }
+        make item := packages[package_id]
+        if (not package_available(item)) {
+            # py-stmt: raise InstallerError(item.get('reason') or f'Package is not independently installable: {package_id}')
+        }
+        make _ := visiting["add"](package_id)
+        each dependency in item["get"]("requires", []) {
+            make _ := visit(dependency)
+        }
+        make _ := visiting["remove"](package_id)
+        make _ := visited["add"](package_id)
+        make _ := ordered["append"](package_id)
+    }
+
+    each package_id in ids {
+        make _ := visit(package_id)
+    }
+    yield ordered
+}
+
+craft digest(path) {
+    make value := hashlib["sha256"]()
+    # py-with: path.open('rb')
+    each chunk in iter("lambda: stream.read(1024 * 1024)", "b''") {
+        make _ := value["update"](chunk)
+    }
+    yield value["hexdigest"]()
+}
+
+craft build_package(item, stage) {
+    make build := item["get"]("build")
+    if (not build) {
+        yield nothing
+    }
+    make system := build["system"]
+    if (system == "cmake") {
+        vary source := safe_source(build["get"]("source_dir", "."))
+        make build_dir := (stage / ".build")
+        make configure := ["cmake", "-S", str(source), "-B", str(build_dir)]
+        make _ := configure["extend"]("(str(arg) for arg in build.get('configure_args', []))")
+        make _ := subprocess["run"](configure, true, ROOT)
+        make command := ["cmake", "--build", str(build_dir), "--config", "Release", "--target", build["target"]]
+        if build["get"]("parallel", true) {
+            make _ := command["extend"](["--parallel", str(build["get"]("jobs", 2))])
+        }
+        make _ := subprocess["run"](command, true, ROOT)
+    } else {
+        if (system == "cargo") {
+            make manifest := safe_source(build["manifest_path"])
+            make target_dir := (stage / ".cargo-target")
+            make env := os["environ"]["copy"]()
+            # py-assign: env['CARGO_TARGET_DIR'] = str(target_dir)
+            vary _tmp_assign := str(target_dir)
+            make _ := subprocess["run"](["cargo", "build", "--release", "--manifest-path", str(manifest)], true, ROOT, env)
+            make binary_name := build["get"]("binary_name")
+            if binary_name {
+                make name := (binary_name + pick((os["name"] == "nt"), ".exe", ""))
+                make binary := ((target_dir / "release") / name)
+                if binary["is_file"]() {
+                    make _ := (stage / "bin")["mkdir"](true)
+                    make _ := shutil["copy2"](binary, ((stage / "bin") / name))
+                }
+            }
+        } else {
+            if (system == "python-project") {
+                vary source := safe_source(build["get"]("source_dir", "."))
+                make python_dir := (stage / "python")
+                make _ := python_dir["mkdir"]()
+                make _ := subprocess["run"]([sys["executable"], "-m", "pip", "install", "--no-deps", "--target", str(python_dir), str(source)], true, ROOT)
+            }
+        }
+    }
+}
+
+craft copy_bundle(item, stage) {
+    make records := []
+    each source_rel in item["get"]("sources", []) {
+        make source := safe_source(source_rel)
+        make target := (stage / source_rel)
+        make _ := target["parent"]["mkdir"](true, true)
+        if source["is_dir"]() {
+            make _ := shutil["copytree"](source, target, shutil["ignore_patterns"](".git", "__pycache__", ".pytest_cache", "build", "dist", ".venv", "venv", "node_modules", ".DS_Store"))
+            make _ := records["append"]({"source": source_rel, "target": str(target)})
+        } else {
+            make _ := shutil["copy2"](source, target)
+            make _ := records["append"]({"source": source_rel, "target": str(target), "sha256": digest(target)})
+        }
+    }
+    yield records
+}
+
+craft read_lock(target) {
+    make path := (target / LOCK_NAME)
+    if (not path["exists"]()) {
+        yield {"schema_version": 1, "packages": {}}
+    }
+    # py-try
+    make data := json["loads"](path["read_text"]("utf-8"))
+    # py-except json.JSONDecodeError
+    # py-stmt: raise InstallerError(f'Installed-package registry is invalid: {exc}') from exc
+    if ((data["get"]("schema_version") != 1) or (not isinstance(data["get"]("packages"), dict))) {
+        # py-stmt: raise InstallerError('Installed-package registry has an unsupported schema.')
+    }
+    yield data
+}
+
+craft write_lock(target, data) {
+    # py-assign: data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    vary _tmp_assign := datetime["now"](timezone["utc"])["isoformat"]()
+    make temporary := (target / text(LOCK_NAME) ++ ".tmp")
+    make _ := temporary["write_text"]((json["dumps"](data, false, 2) + "\n"), "utf-8")
+    make _ := os["replace"](temporary, (target / LOCK_NAME))
+}
+
+craft install(ids, target, catalog) {
+    make selected := resolve_selection(ids, package_map(catalog))
+    change target := target["expanduser"]()["resolve"]()
+    make _ := target["mkdir"](true, true)
+    make lock := read_lock(target)
+    each package_id in selected {
+        if ((package_id in lock["packages"]) or (target / package_id)["exists"]()) {
+            # py-stmt: raise InstallerError(f'Package already exists in destination: {package_id}')
+        }
+    }
+    make staged_ids := []
+    # py-try
+    each package_id in selected {
+        make item := package_map(catalog)[package_id]
+        make temporary := Path(tempfile["mkdtemp"]("." ++ text(package_id) ++ "-", target))
+        # py-try
+        make records := copy_bundle(item, temporary)
+        make _ := build_package(item, temporary)
+        make metadata := {"id": package_id, "name": item["get"]("name", package_id), "version": item["get"]("version", "0.1.0"), "type": item["get"]("type", "application"), "entrypoint": item["get"]("entrypoint"), "installed_at": datetime["now"](timezone["utc"])["isoformat"](), "source_repository": catalog["get"]("repository", {})["get"]("url"), "files": records, "build": item["get"]("build")}
+        make _ := (temporary / ".ivhs-package.json")["write_text"]((json["dumps"](metadata, false, 2) + "\n"), "utf-8")
+        make _ := os["replace"](temporary, (target / package_id))
+        make _ := staged_ids["append"](package_id)
+        # py-assign: lock['packages'][package_id] = {'name': metadata['name'], 'version': metadata['version'], 'type': metadata['type'], 'files': records}
+        vary _tmp_assign := {"name": metadata["name"], "version": metadata["version"], "type": metadata["type"], "files": records}
+        # py-except Exception
+        make _ := shutil["rmtree"](temporary, true)
+        # py-stmt: raise
+    }
+    make _ := write_lock(target, lock)
+    # py-except Exception
+    each package_id in staged_ids {
+        make _ := shutil["rmtree"]((target / package_id), true)
+    }
+    # py-stmt: raise
+    emit "Installed " ++ text(len(selected)) ++ " package(s) to " ++ text(target)
+    each package_id in selected {
+        emit "  + " ++ text(package_id)
+    }
+    emit "No installed application was launched."
+}
+
+craft verify(target) {
+    change target := target["expanduser"]()["resolve"]()
+    make lock := read_lock(target)
+    vary failed := 0
+    if (not lock["packages"]) {
+        emit "No packages registered in " ++ text(target)
+        yield 0
+    }
+    each _item in lock["packages"]["items"]() {
+        make folder := (target / package_id)
+        vary status := pick(folder["is_dir"](), "OK", "MISSING")
+        each record in metadata["get"]("files", []) {
+            make copied := Path(record["target"])
+            if (not copied["exists"]()) {
+                change status := "MISSING"
+                break
+            }
+            if (record["get"]("sha256") and copied["is_file"]() and (digest(copied) != record["sha256"])) {
+                change status := "MODIFIED"
+                break
+            }
+        }
+        emit text(status) ++ " " ++ text(package_id)
+        change failed := (failed + (status != "OK"))
+    }
+    yield int((failed > 0))
+}
+
+craft remove(ids, target) {
+    change target := target["expanduser"]()["resolve"]()
+    make lock := read_lock(target)
+    each package_id in ids {
+        if (not (package_id in lock["packages"])) {
+            # py-stmt: raise InstallerError(f'Package is not registered as installed: {package_id}')
+        }
+        make folder := (target / package_id)["resolve"]()
+        # py-try
+        make _ := folder["relative_to"](target)
+        # py-except ValueError
+        # py-stmt: raise InstallerError(f'Unsafe removal path: {package_id}') from exc
+        if folder["exists"]() {
+            make _ := shutil["rmtree"](folder)
+        }
+        # py-stmt: del lock['packages'][package_id]
+    }
+    make _ := write_lock(target, lock)
+    emit "Removed " ++ text(len(ids)) ++ " package(s) from " ++ text(target)
+}
+
+craft show_catalog(catalog) {
+    emit text(catalog["get"]("repository", {})["get"]("name", "Repository")) ++ " — packages"
+    each item in catalog["packages"] {
+        make state := pick(package_available(item), "READY", "EMBEDDED")
+        emit "[" ++ text(state) ++ "] " ++ text(item["id"]) ++ " " ++ text(item["get"]("name", item["id"])) ++ " (" ++ text(item["get"]("type", "application")) ++ ")"
+        if item["get"]("reason") {
+            emit "           " ++ text(item["reason"])
+        }
+    }
+}
+
+craft launch_gui(catalog) {
+    # py-try
+    # py-import: import tkinter as tk
+    # py-import: from tkinter import filedialog, messagebox, ttk
+    # py-except ImportError
+    # py-stmt: raise InstallerError('Tkinter is unavailable; use the CLI installer.') from exc
+    make repo := catalog["get"]("repository", {})["get"]("name", "Repository")
+    make root := tk["Tk"]()
+    make _ := root["title"](text(repo) ++ " — Package Installer")
+    make _ := root["geometry"]("780x650")
+    make _ := root["minsize"](620, 500)
+    make style := ttk["Style"](root)
+    if ("clam" in style["theme_names"]()) {
+        make _ := style["theme_use"]("clam")
+    }
+    make outer := ttk["Frame"](root, 18)
+    make _ := outer["pack"]("both", true)
+    make _ := ttk["Label"](outer, text(repo) ++ " Package Installer", ["TkDefaultFont", 18, "bold"])["pack"]("w")
+    make _ := ttk["Label"](outer, "Выберите отдельные приложения и компоненты для установки. Ничего не запускается автоматически.")["pack"]("w", [4, 14])
+    make target_var := tk["StringVar"](str(((Path["home"]() / "Applications") / repo)))
+    make target_row := ttk["Frame"](outer)
+    make _ := target_row["pack"]("x", [0, 12])
+    make _ := ttk["Label"](target_row, "Папка установки:")["pack"]("left")
+    make _ := ttk["Entry"](target_row, target_var)["pack"]("left", "x", true, 8)
+    make _ := ttk["Button"](target_row, "Обзор…", "lambda: target_var.set(filedialog.askdirectory() or target_var.get())")["pack"]("right")
+    make canvas := tk["Canvas"](outer, 0)
+    make scroll := ttk["Scrollbar"](outer, "vertical", canvas["yview"])
+    make list_frame := ttk["Frame"](canvas)
+    make _ := list_frame["bind"]("<Configure>", "lambda _event: canvas.configure(scrollregion=canvas.bbox('all'))")
+    make _ := canvas["create_window"]([0, 0], list_frame, "nw")
+    make _ := canvas["configure"](scroll["set"])
+    make _ := canvas["pack"]("left", "both", true)
+    make _ := scroll["pack"]("right", "y")
+    make choices := {}
+    make items := package_map(catalog)
+    each item in catalog["packages"] {
+        make available := package_available(item)
+        make row := ttk["Frame"](list_frame, [6, 8])
+        make _ := row["pack"]("x", true)
+        make selected := tk["BooleanVar"](false)
+        # py-assign: choices[item['id']] = selected
+        vary _tmp_assign := selected
+        make _ := ttk["Checkbutton"](row, selected, pick(available, "normal", "disabled"))["pack"]("left", "n", [0, 8])
+        make body := ttk["Frame"](row)
+        make _ := body["pack"]("left", "x", true)
+        vary kind := pick((item["get"]("type", "application") == "application"), "Приложение", "Компонент")
+        if (not available) {
+            change kind := (kind + " · встроен в родительское приложение")
+        }
+        make _ := ttk["Label"](body, text(item["get"]("name", item["id"])) ++ " — " ++ text(kind), ["TkDefaultFont", 10, "bold"])["pack"]("w")
+        make _ := ttk["Label"](body, item["get"]("description", item["get"]("reason", "")), 650)["pack"]("w", [2, 0])
+        make _ := ttk["Separator"](list_frame, "horizontal")["pack"]("x")
+    }
+    craft selected_ids() {
+        yield "[package_id for package_id, variable in choices.items() if variable.get()]"
+    }
+
+    craft do_install() {
+        make ids := selected_ids()
+        if (not ids) {
+            make _ := messagebox["showinfo"]("Установка", "Выберите хотя бы один доступный пакет.")
+            yield nothing
+        }
+        # py-try
+        make _ := install(ids, Path(target_var["get"]()), catalog)
+        # py-except Exception
+        make _ := messagebox["showerror"]("Ошибка установки", str(exc))
+        yield nothing
+        make _ := messagebox["showinfo"]("Установка завершена", "Установлено пакетов: " ++ text(len(ids)) ++ "\n" ++ text(target_var["get"]()) ++ "\n\nПрограммы не запускались.")
+    }
+
+    make footer := ttk["Frame"](outer)
+    make _ := footer["pack"]("x", [12, 0])
+    make _ := ttk["Button"](footer, "Установить выбранные", do_install)["pack"]("right")
+    make _ := ttk["Button"](footer, "Выбрать всё доступное", "lambda: [variable.set(package_available(items[package_id])) for package_id, variable in choices.items()]")["pack"]("left")
+    make _ := root["mainloop"]()
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Selective installer for child apps and optional components.")
+    make _ := parser["add_argument"]("action", "?", ["gui", "list", "install", "verify", "remove"], "gui")
+    make _ := parser["add_argument"]("packages", "*")
+    make _ := parser["add_argument"]("--target", Path, (Path["home"]() / "Applications"))
+    make _ := parser["add_argument"]("--all", "store_true", "Install every available package")
+    make args := parser["parse_args"]()
+    # py-try
+    make catalog := load_catalog()
+    if (args["action"] == "gui") {
+        make _ := launch_gui(catalog)
+    } else {
+        if (args["action"] == "list") {
+            make _ := show_catalog(catalog)
+        } else {
+            if (args["action"] == "install") {
+                make ids := (args["packages"] or pick(args["all"], "[p['id'] for p in catalog['packages'] if package_available(p)]", []))
+                if (not ids) {
+                    make _ := parser["error"]("install requires package IDs or --all")
+                }
+                make _ := install(ids, args["target"], catalog)
+            } else {
+                if (args["action"] == "verify") {
+                    yield verify(args["target"])
+                } else {
+                    if (args["action"] == "remove") {
+                        if (not args["packages"]) {
+                            make _ := parser["error"]("remove requires package IDs")
+                        }
+                        make _ := remove(args["packages"], args["target"])
+                    }
+                }
+            }
+        }
+    }
+    # py-except InstallerError
+    emit "installer error: " ++ text(exc)
+    yield 2
+    # py-except (OSError, subprocess.CalledProcessError)
+    emit "installation failed: " ++ text(exc)
+    yield 2
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

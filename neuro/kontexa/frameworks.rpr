@@ -1,0 +1,129 @@
+# Converted from Python: neuro/kontexa/frameworks.py
+# Target language: Reaper (.rpr)
+
+# Three-layer analysis framework planner for Kontexa.
+#
+# This planner separates local structural checks, model-assisted semantic review
+# and human editorial approval. A plan is evidence preparation, never publication
+# or mutation of the source document.
+# py-import: from __future__ import annotations
+# py-import: from dataclasses import dataclass, field
+# py-import: from collections.abc import Iterable, Sequence
+# class AnalysisFrameworkError(ValueError)
+# Invalid analysis-stage contract or unsafe pipeline composition.
+# class AnalysisStage
+# py-ann: stage_id: str
+# py-ann: layer: str
+make dependencies := []
+make requires := []
+make provides := []
+make effects := ["document.read", "analysis.report"]
+# class AnalysisPlan
+# py-ann: ordered_stages: tuple[str, ...]
+# py-ann: available_outputs: tuple[str, ...]
+make review_required := true
+make source_mutation := false
+make publication := false
+# class AnalysisEvidence
+make stages_run := 0
+make stages_passed := 0
+make stages_failed := 0
+make diagnostics := field(list)
+craft AnalysisEvidence__record(self, stage_id, passed, diagnostic) {
+    if (not stage_id["strip"]()) {
+        # py-stmt: raise AnalysisFrameworkError('stage id is required')
+    }
+    # py-aug: self.stages_run += 1
+    if passed {
+        # py-aug: self.stages_passed += 1
+    } else {
+        # py-aug: self.stages_failed += 1
+        if diagnostic {
+            make _ := self["diagnostics"]["append"](text(stage_id) ++ ": " ++ text(diagnostic))
+        }
+    }
+}
+
+# @property
+craft AnalysisEvidence__ready_for_editorial_review(self) {
+    yield ((self["stages_run"] > 0) and (self["stages_failed"] == 0))
+}
+
+make _FORBIDDEN := frozenset(["document.write", "publish", "send", "identity.infer", "consent.override"])
+craft plan_analysis(stages, selected) {
+    make items := tuple(stages)
+    make catalog := {}
+    each item in items {
+        if ((not item["stage_id"]) or (item["stage_id"] in catalog)) {
+            # py-stmt: raise AnalysisFrameworkError('stage ids must be unique and non-empty')
+        }
+        if (not (item["layer"] in ["structural", "semantic", "editorial", "evidence"])) {
+            # py-stmt: raise AnalysisFrameworkError(f'{item.stage_id}: unknown analysis layer')
+        }
+        if _FORBIDDEN["intersection"](item["effects"]) {
+            # py-stmt: raise AnalysisFrameworkError(f'{item.stage_id}: unsafe side effect declared')
+        }
+        if (len(item["dependencies"]) != len(set(item["dependencies"]))) {
+            # py-stmt: raise AnalysisFrameworkError(f'{item.stage_id}: duplicate dependency')
+        }
+        # py-assign: catalog[item.stage_id] = item
+        vary _tmp_assign := item
+    }
+    each item in items {
+        if any("(dependency not in catalog for dependency in item.dependencies)") {
+            # py-stmt: raise AnalysisFrameworkError(f'{item.stage_id}: missing stage dependency')
+        }
+    }
+    make closure := set()
+    craft include(key) {
+        if (not (key in catalog)) {
+            # py-stmt: raise AnalysisFrameworkError(f'unknown stage: {key}')
+        }
+        if (key in closure) {
+            yield nothing
+        }
+        make _ := closure["add"](key)
+        each dependency in catalog[key]["dependencies"] {
+            make _ := include(dependency)
+        }
+    }
+
+    each key in selected {
+        make _ := include(key)
+    }
+    make order := []
+    make state := {}
+    craft visit(key) {
+        make current := state["get"](key, 0)
+        if (current == 1) {
+            # py-stmt: raise AnalysisFrameworkError(f'stage dependency cycle at {key}')
+        }
+        if (current == 2) {
+            yield nothing
+        }
+        # py-assign: state[key] = 1
+        vary _tmp_assign := 1
+        each dependency in catalog[key]["dependencies"] {
+            make _ := visit(dependency)
+        }
+        # py-assign: state[key] = 2
+        change _tmp_assign := 2
+        make _ := order["append"](key)
+    }
+
+    each item in items {
+        if (item["stage_id"] in closure) {
+            make _ := visit(item["stage_id"])
+        }
+    }
+    make available := set(initial_outputs)
+    each key in order {
+        make stage := catalog[key]
+        make missing := set(stage["requires"])["difference"](available)
+        if missing {
+            # py-stmt: raise AnalysisFrameworkError(f"{key}: missing inputs {', '.join(sorted(missing))}")
+        }
+        make _ := available["update"](stage["provides"])
+    }
+    yield AnalysisPlan(tuple(order), tuple(sorted(available)))
+}

@@ -1,0 +1,431 @@
+# Converted from Python: polyglot/runtime/fabric.py
+# Target language: Reaper (.rpr)
+
+# Polyglot Runtime Fabric: explicit parallel checks and supervised workers.
+#
+# Usage:
+#   python polyglot/runtime/fabric.py validate
+#   python polyglot/runtime/fabric.py doctor
+#   python polyglot/runtime/fabric.py check
+#   python polyglot/runtime/fabric.py run
+#
+# Checks are independent jobs executed concurrently. Services are long-lived processes
+# started together, restarted by policy, and stopped together. Commands are argv arrays:
+# shell interpolation is deliberately disabled. Add a service only when its entrypoint
+# is a real executable; a language label or source file is not an entrypoint.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import asyncio
+# py-import: import json
+# py-import: import os
+# py-import: from pathlib import Path
+# py-import: import shutil
+# py-import: import sys
+# py-import: from typing import Any
+make HERE := Path(__file__)["resolve"]()["parent"]
+make ROOT := HERE["parents"][1]
+make DEFAULT_MANIFEST := (HERE / "runtime.manifest.v1.json")
+make SCHEMA := "ivhs.polyglot-runtime-fabric.v1"
+make RESTART_POLICIES := ["never", "on-failure", "always"]
+craft read_json(path) {
+    # py-try
+    make value := json["loads"](path["read_text"]("utf-8"))
+    # py-except FileNotFoundError
+    # py-stmt: raise ValueError(f'missing file: {path}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise ValueError(f'invalid JSON in {path}: {exc}') from exc
+    if (not isinstance(value, dict)) {
+        # py-stmt: raise ValueError(f'{path} must contain a JSON object')
+    }
+    yield value
+}
+
+craft load_manifest(path) {
+    make data := read_json(path)
+    if (data["get"]("schema") != SCHEMA) {
+        # py-stmt: raise ValueError(f'schema must be {SCHEMA}')
+    }
+    if ((not isinstance(data["get"]("repository"), str)) or (not data["repository"]["strip"]())) {
+        # py-stmt: raise ValueError('repository must be a non-empty string')
+    }
+    each key in ["checks", "services"] {
+        if (not isinstance(data["get"](key, []), list)) {
+            # py-stmt: raise ValueError(f'{key} must be an array')
+        }
+    }
+    if (not isinstance(data["get"]("policy", {}), dict)) {
+        # py-stmt: raise ValueError('policy must be an object')
+    }
+    make seen := set()
+    each kind in ["checks", "services"] {
+        each item in data["get"](kind, []) {
+            if (not isinstance(item, dict)) {
+                # py-stmt: raise ValueError(f'each {kind} entry must be an object')
+            }
+            make item_id := item["get"]("id")
+            if ((not isinstance(item_id, str)) or (not item_id["strip"]())) {
+                # py-stmt: raise ValueError(f'every {kind} entry needs a non-empty id')
+            }
+            if (item_id in seen) {
+                # py-stmt: raise ValueError(f'duplicate task/service id: {item_id}')
+            }
+            make _ := seen["add"](item_id)
+            if (kind == "checks") {
+                make steps := item["get"]("steps")
+                if ((not isinstance(steps, list)) or (not steps)) {
+                    # py-stmt: raise ValueError(f'check {item_id} needs a non-empty steps array')
+                }
+                each step in steps {
+                    make _ := _validate_argv(step, item_id)
+                }
+            } else {
+                make _ := _validate_argv(item["get"]("command"), item_id)
+                if (not (item["get"]("restart", data["get"]("policy", {})["get"]("default_restart", "on-failure")) in RESTART_POLICIES)) {
+                    # py-stmt: raise ValueError(f'service {item_id} has an invalid restart policy')
+                }
+            }
+            make cwd := item["get"]("cwd", ".")
+            if ((not isinstance(cwd, str)) or (not (ROOT / cwd)["resolve"]()["is_dir"]())) {
+                # py-stmt: raise ValueError(f'{item_id} has a missing or invalid cwd: {cwd!r}')
+            }
+            make env := item["get"]("env", {})
+            if ((not isinstance(env, dict)) or (not all("(isinstance(k, str) and isinstance(v, str) for k, v in env.items())"))) {
+                # py-stmt: raise ValueError(f'{item_id} env must be a string-to-string object')
+            }
+        }
+    }
+    make portfolio := data["get"]("language_portfolio_path")
+    if (portfolio != nothing) {
+        if ((not isinstance(portfolio, str)) or (not (ROOT / portfolio)["is_file"]())) {
+            # py-stmt: raise ValueError(f'language portfolio file does not exist: {portfolio!r}')
+        }
+        make profile := read_json((ROOT / portfolio))
+        if (not isinstance(profile["get"]("surfaces", []), list)) {
+            # py-stmt: raise ValueError('language portfolio surfaces must be an array')
+        }
+    }
+    make surfaces := data["get"]("language_surfaces", [])
+    if (not isinstance(surfaces, list)) {
+        # py-stmt: raise ValueError('language_surfaces must be an array')
+    }
+    yield data
+}
+
+craft _validate_argv(argv, item_id) {
+    if ((not isinstance(argv, list)) or (not argv) or (not all("(isinstance(part, str) and part for part in argv)"))) {
+        # py-stmt: raise ValueError(f'{item_id} command must be a non-empty string array')
+    }
+}
+
+craft _surfaces(data) {
+    make inline := data["get"]("language_surfaces")
+    if inline {
+        yield inline
+    }
+    make rel := data["get"]("language_portfolio_path")
+    if rel {
+        make profile := read_json((ROOT / rel))
+        yield "[item for item in profile.get('surfaces', []) if isinstance(item, dict)]"
+    }
+    yield []
+}
+
+craft _runtime_candidates(language) {
+    make value := language["lower"]()
+    if (("c++" in value) or ("cpp" in value)) {
+        yield ["c++", "clang++", "g++"]
+    }
+    if (value["startswith"]("c11") or (value == "c") or ("c17" in value)) {
+        yield ["cc", "clang", "gcc"]
+    }
+    if ("python" in value) {
+        yield [sys["executable"]]
+    }
+    if ("rust" in value) {
+        yield ["cargo"]
+    }
+    if ("go" in value) {
+        yield ["go"]
+    }
+    if (("typescript" in value) or ("javascript" in value) or ("node" in value)) {
+        yield ["node", "npm"]
+    }
+    if (("bash" in value) or ("shell" in value)) {
+        yield ["bash", "sh"]
+    }
+    if ("php" in value) {
+        yield ["php"]
+    }
+    if ("lua" in value) {
+        yield ["lua"]
+    }
+    if ("erlang" in value) {
+        yield ["erl"]
+    }
+    if ("sql" in value) {
+        yield ["sqlite3"]
+    }
+    if (("c#" in value) or ("dotnet" in value)) {
+        yield ["dotnet"]
+    }
+    if ("kotlin" in value) {
+        yield ["kotlinc"]
+    }
+    if ("swift" in value) {
+        yield ["swift"]
+    }
+    if ("haskell" in value) {
+        yield ["ghc", "runghc"]
+    }
+    if ("zig" in value) {
+        yield ["zig"]
+    }
+    if ("java" in value) {
+        yield ["java", "javac"]
+    }
+    yield []
+}
+
+craft doctor(data) {
+    make surfaces := _surfaces(data)
+    emit "Polyglot Runtime Fabric — " ++ text(data["repository"])
+    emit "Declared language surfaces: " ++ text(len(surfaces))
+    each surface in surfaces {
+        make language := str(surface["get"]("language", surface["get"]("id", "unknown")))
+        make candidates := _runtime_candidates(language)
+        make found := next("(name for name in candidates if shutil.which(name))", nothing)
+        if found {
+            vary state := "runtime found: " ++ text(found)
+        } else {
+            if candidates {
+                vary state := "runtime not on PATH (checked: " ++ text(", "["join"](candidates)) ++ ")"
+            } else {
+                vary state := "contract/specification surface; no standalone runtime probe"
+            }
+        }
+        emit "  - " ++ text(language) ++ ": " ++ text(state)
+    }
+    emit "Configured checks: " ++ text(len(data["get"]("checks", [])))
+    emit "Configured long-running services: " ++ text(len(data["get"]("services", [])))
+    emit "Runtime discovery is informational; it does not claim compiler or adapter conformance."
+    yield 0
+}
+
+craft _task_env(item) {
+    make env := os["environ"]["copy"]()
+    make _ := env["update"](item["get"]("env", {}))
+    yield env
+}
+
+# async function
+craft _run_check(item, semaphore) {
+    # py-with: semaphore
+    make item_id := item["id"]
+    make cwd := (ROOT / item["get"]("cwd", "."))["resolve"]()
+    emit "[" ++ text(item_id) ++ "] started"
+    each _item in enumerate(item["steps"], 1) {
+        emit "[" ++ text(item_id) ++ "] step " ++ text(index) ++ ": " ++ text(" "["join"](argv))
+        # py-try
+        make process := asyncio["create_subprocess_exec"](str(cwd), _task_env(item), asyncio["subprocess"]["PIPE"], asyncio["subprocess"]["STDOUT"])
+        make timeout := item["get"]("timeout_seconds")
+        if (timeout == nothing) {
+            # py-assign: output, _ = await process.communicate()
+            vary _tmp_assign := process["communicate"]()
+            make output := _tmp_assign[0]
+            make _ := _tmp_assign[1]
+        } else {
+            # py-assign: output, _ = await asyncio.wait_for(process.communicate(), timeout=float(timeout))
+            vary _tmp_assign := asyncio["wait_for"](process["communicate"](), float(timeout))
+            make output := _tmp_assign[0]
+            make _ := _tmp_assign[1]
+        }
+        # py-except FileNotFoundError
+        emit "[" ++ text(item_id) ++ "] executable not found: " ++ text(argv[0])
+        yield false
+        # py-except asyncio.TimeoutError
+        make _ := process["kill"]()
+        # py-assign: output, _ = await process.communicate()
+        vary _tmp_assign := process["communicate"]()
+        make output := _tmp_assign[0]
+        make _ := _tmp_assign[1]
+        make _ := _print_output(item_id, output)
+        emit "[" ++ text(item_id) ++ "] timed out"
+        yield false
+        make _ := _print_output(item_id, output)
+        if (process["returncode"] != 0) {
+            emit "[" ++ text(item_id) ++ "] failed with exit code " ++ text(process["returncode"])
+            yield false
+        }
+    }
+    emit "[" ++ text(item_id) ++ "] passed"
+    yield true
+}
+
+craft _print_output(prefix, output) {
+    make text := output["decode"]("utf-8", "replace")["rstrip"]()
+    if text {
+        each line in text["splitlines"]() {
+            emit "[" ++ text(prefix) ++ "] " ++ text(line)
+        }
+    }
+}
+
+# async function
+craft run_checks(data) {
+    make checks := "[item for item in data.get('checks', []) if item.get('enabled', True)]"
+    if (not checks) {
+        emit "No checks configured."
+        yield 0
+    }
+    make limit := int(data["get"]("policy", {})["get"]("max_parallel_checks", 8))
+    if (limit < 1) {
+        # py-stmt: raise ValueError('max_parallel_checks must be at least 1')
+    }
+    make semaphore := asyncio["Semaphore"](limit)
+    make results := asyncio["gather"]()
+    make passed := sum(results)
+    emit "Parallel check result: " ++ text(passed) ++ "/" ++ text(len(results)) ++ " passed"
+    yield pick(all(results), 0, 1)
+}
+
+# async function
+craft _stream_service_output(service_id, reader) {
+    while true {
+        make line := reader["readline"]()
+        if (not line) {
+            break
+        }
+        emit "[" ++ text(service_id) ++ "] " ++ text(line["decode"]("utf-8", "replace")["rstrip"]())
+    }
+}
+
+# async function
+craft _supervise_service(item, stop_event, active, default_policy) {
+    make service_id := item["id"]
+    make restart := item["get"]("restart", default_policy["get"]("default_restart", "on-failure"))
+    make max_restarts := int(item["get"]("max_restarts", default_policy["get"]("max_restarts", 3)))
+    make delay := float(item["get"]("restart_delay_seconds", default_policy["get"]("restart_delay_seconds", 1.0)))
+    vary attempts := 0
+    make cwd := (ROOT / item["get"]("cwd", "."))["resolve"]()
+    while (not stop_event["is_set"]()) {
+        # py-try
+        make process := asyncio["create_subprocess_exec"](str(cwd), _task_env(item), asyncio["subprocess"]["PIPE"], asyncio["subprocess"]["STDOUT"])
+        # py-except FileNotFoundError
+        emit "[" ++ text(service_id) ++ "] executable not found: " ++ text(item["command"][0])
+        yield nothing
+        # py-assign: active[service_id] = process
+        vary _tmp_assign := process
+        emit "[" ++ text(service_id) ++ "] started pid=" ++ text(process["pid"])
+        make output_task := asyncio["create_task"](_stream_service_output(service_id, process["stdout"]))
+        # py-try
+        make code := process["wait"]()
+        make _ := output_task
+        # py-except asyncio.CancelledError
+        if (process["returncode"] == nothing) {
+            make _ := process["terminate"]()
+            # py-try
+            make _ := asyncio["wait_for"](process["wait"](), 3.0)
+            # py-except asyncio.TimeoutError
+            make _ := process["kill"]()
+            make _ := process["wait"]()
+        }
+        make _ := output_task["cancel"]()
+        # py-stmt: raise
+        # py-finally
+        make _ := active["pop"](service_id, nothing)
+        make should_restart := ((restart == "always") or ((restart == "on-failure") and (code != 0)))
+        if ((not should_restart) or (attempts >= max_restarts)) {
+            emit "[" ++ text(service_id) ++ "] stopped exit=" ++ text(code) ++ " restarts=" ++ text(attempts)
+            yield nothing
+        }
+        change attempts := (attempts + 1)
+        emit "[" ++ text(service_id) ++ "] restarting " ++ text(attempts) ++ "/" ++ text(max_restarts) ++ " in " ++ text(delay) ++ "s"
+        # py-try
+        make _ := asyncio["wait_for"](stop_event["wait"](), delay)
+        # py-except asyncio.TimeoutError
+        # pass
+    }
+}
+
+# async function
+craft _stop_active(active) {
+    make processes := "[process for process in active.values() if process.returncode is None]"
+    each process in processes {
+        # py-try
+        make _ := process["terminate"]()
+        # py-except ProcessLookupError
+        # pass
+    }
+    each process in processes {
+        # py-try
+        make _ := asyncio["wait_for"](process["wait"](), 3.0)
+        # py-except asyncio.TimeoutError
+        make _ := process["kill"]()
+        make _ := process["wait"]()
+    }
+}
+
+# async function
+craft run_services(data) {
+    make services := "[item for item in data.get('services', []) if item.get('enabled', True)]"
+    if (not services) {
+        emit "No long-running services configured. Add verified service entrypoints to services before using run."
+        yield 0
+    }
+    make stop_event := asyncio["Event"]()
+    make active := {}
+    make tasks := "[asyncio.create_task(_supervise_service(item, stop_event, active, data.get('policy', {}))) for item in services]"
+    emit "Starting " ++ text(len(tasks)) ++ " polyglot services concurrently. Press Ctrl+C to stop the group."
+    # py-try
+    make _ := asyncio["gather"]()
+    # py-except asyncio.CancelledError
+    make _ := stop_event["set"]()
+    make _ := _stop_active(active)
+    make _ := asyncio["gather"](true)
+    # py-stmt: raise
+    yield 0
+}
+
+# async function
+craft self_test() {
+    make command := [sys["executable"], "-c", "import time; time.sleep(0.15); print('parallel-probe-ok')"]
+    make probe := {"policy": {"max_parallel_checks": 2}, "checks": [{"id": "probe-python-a", "steps": [command]}, {"id": "probe-python-b", "steps": [command]}]}
+    make result := run_checks(probe)
+    if (result == 0) {
+        emit "Supervisor self-test passed."
+    }
+    yield result
+}
+
+craft main() {
+    make parser := argparse["ArgumentParser"]("Polyglot Runtime Fabric")
+    make _ := parser["add_argument"]("command", ["validate", "doctor", "check", "run", "self-test"])
+    make _ := parser["add_argument"]("--manifest", Path, DEFAULT_MANIFEST)
+    make args := parser["parse_args"]()
+    # py-try
+    if (args["command"] == "self-test") {
+        yield asyncio["run"](self_test())
+    }
+    make data := load_manifest(args["manifest"])
+    if (args["command"] == "validate") {
+        emit "Valid manifest: " ++ text(data["repository"]) ++ " (" ++ text(len(data["get"]("checks", []))) ++ " checks, " ++ text(len(data["get"]("services", []))) ++ " services)"
+        yield 0
+    }
+    if (args["command"] == "doctor") {
+        yield doctor(data)
+    }
+    if (args["command"] == "check") {
+        yield asyncio["run"](run_checks(data))
+    }
+    yield asyncio["run"](run_services(data))
+    # py-except (ValueError, OSError)
+    emit "polyglot-fabric: " ++ text(exc)
+    yield 2
+    # py-except KeyboardInterrupt
+    emit "\nPolyglot Runtime Fabric stopped."
+    yield 130
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

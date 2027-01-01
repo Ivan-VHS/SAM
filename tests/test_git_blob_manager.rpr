@@ -1,0 +1,178 @@
+# Converted from Python: tests/test_git_blob_manager.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import subprocess
+# py-import: import tempfile
+# py-import: import unittest
+# py-import: from pathlib import Path
+# py-import: import sys
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str((ROOT / "tools")))
+# py-import: from sam_workbench.common import WorkbenchError
+# py-import: from sam_workbench.git_blob_manager import compare_blobs, create_blob, export_blob, inspect_blob, list_blobs, verify_blob
+craft git(repo) {
+    make result := subprocess["run"](["git", "-C", str(repo), args], true, true, true, false)
+    yield result["stdout"]["strip"]()
+}
+
+craft init_repo(repo) {
+    make _ := repo["mkdir"](true, true)
+    make args := ["git", "init", "-b", "main"]
+    if sha256 {
+        make _ := args["insert"](2, "--object-format=sha256")
+    }
+    make result := subprocess["run"]((args + [str(repo)]), false, true, true)
+    if result["returncode"] {
+        # py-stmt: raise unittest.SkipTest('installed Git does not support SHA-256 repositories')
+    }
+    make _ := git(repo, "config", "user.name", "SAM Blob Tests")
+    make _ := git(repo, "config", "user.email", "sam-blob@example.invalid")
+}
+
+craft commit_all(repo) {
+    make _ := git(repo, "add", "-A")
+    make _ := git(repo, "commit", "-m", "test: add blob fixtures")
+}
+
+# class GitBlobTests(unittest.TestCase)
+craft GitBlobTests__test_binary_round_trip_preserves_every_byte_and_does_not_change_index(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make repo := (root / "repo")
+    make _ := init_repo(repo)
+    make original := (root / "payload.bin")
+    make payload := ((bytes(range(256)) * 257) + "b'\\x00\\xff\\xfe\\x80SAM\\n'")
+    make _ := original["write_bytes"](payload)
+    make created := create_blob(repo, original)
+    make _ := self["assertTrue"](created["sha"])
+    make _ := self["assertEqual"](created["size_bytes"], len(payload))
+    make _ := self["assertFalse"](created["commit_created"])
+    make _ := self["assertFalse"](created["remote_uploaded"])
+    make _ := self["assertEqual"](git(repo, "status", "--porcelain"), "")
+    make _ := self["assertEqual"](inspect_blob(repo, created["sha"])["type"], "blob")
+    make exported := ((root / "out") / "restored.bin")
+    make report := export_blob(repo, created["sha"], exported)
+    make _ := self["assertTrue"](report["bytes_verified"])
+    make _ := self["assertEqual"](exported["read_bytes"](), payload)
+    make _ := self["assertTrue"](verify_blob(repo, created["sha"], exported)["matches"])
+}
+
+craft GitBlobTests__test_create_and_verify_use_git_raw_bytes_not_text_filters(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make repo := (root / "repo")
+    make _ := init_repo(repo)
+    make _ := (repo / ".gitattributes")["write_text"]("*.dat text eol=crlf\n", "utf-8")
+    make source := (root / "bytes.dat")
+    make _ := source["write_bytes"]("b'a\\r\\nb\\x00\\xff\\n'")
+    make created := create_blob(repo, source)
+    make _ := self["assertTrue"](verify_blob(repo, created["sha"], source)["matches"])
+    make _ := source["write_bytes"]("b'changed'")
+    make _ := self["assertFalse"](verify_blob(repo, created["sha"], source)["matches"])
+}
+
+craft GitBlobTests__test_list_blobs_reads_tree_metadata_and_filters_prefix(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := init_repo(repo)
+    make _ := (repo / "src")["mkdir"]()
+    make _ := (repo / "docs")["mkdir"]()
+    make _ := ((repo / "src") / "data.bin")["write_bytes"]("b'\\x00\\x01\\xff'")
+    make _ := ((repo / "docs") / "guide.md")["write_text"]("guide\n", "utf-8")
+    make _ := (repo / ".env")["write_text"]("TOKEN=hidden\n", "utf-8")
+    make _ := commit_all(repo)
+    make listed := list_blobs(repo, "src")
+    make _ := self["assertEqual"](listed["count"], 1)
+    make _ := self["assertEqual"](listed["blobs"][0]["path"], "src/data.bin")
+    make _ := self["assertEqual"](listed["blobs"][0]["size_bytes"], 3)
+    make all_visible := list_blobs(repo)
+    make _ := self["assertNotIn"](".env", "[row['path'] for row in all_visible['blobs']]")
+    make with_sensitive := list_blobs(repo, true)
+    make _ := self["assertIn"](".env", "[row['path'] for row in with_sensitive['blobs']]")
+}
+
+craft GitBlobTests__test_export_never_overwrites_without_explicit_force(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make repo := (root / "repo")
+    make _ := init_repo(repo)
+    make source := (root / "sample.bin")
+    make _ := source["write_bytes"]("b'original'")
+    make created := create_blob(repo, source)
+    make target := (root / "target.bin")
+    make _ := target["write_bytes"]("b'keep me'")
+    # py-with: self.assertRaisesRegex(WorkbenchError, 'already exists')
+    make _ := export_blob(repo, created["sha"], target)
+    make _ := self["assertEqual"](target["read_bytes"](), "b'keep me'")
+    make _ := export_blob(repo, created["sha"], target, true)
+    make _ := self["assertEqual"](target["read_bytes"](), "b'original'")
+}
+
+craft GitBlobTests__test_blob_comparison_distinguishes_identical_and_different_bytes(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make repo := (root / "repo")
+    make _ := init_repo(repo)
+    make left := (root / "left.bin")
+    make right := (root / "right.bin")
+    make same := (root / "same.bin")
+    make _ := left["write_bytes"]("b'one\\x00two'")
+    make _ := right["write_bytes"]("b'one\\x00three'")
+    make _ := same["write_bytes"]("b'one\\x00two'")
+    make a := create_blob(repo, left)["sha"]
+    make b := create_blob(repo, right)["sha"]
+    make c := create_blob(repo, same)["sha"]
+    make _ := self["assertFalse"](compare_blobs(repo, a, b)["same_content"])
+    make _ := self["assertTrue"](compare_blobs(repo, a, c)["same_content"])
+}
+
+craft GitBlobTests__test_rejects_non_blob_objects_and_malformed_object_ids(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make repo := Path(temporary)
+    make _ := init_repo(repo)
+    make _ := (repo / "README.md")["write_text"]("hello\n", "utf-8")
+    make _ := commit_all(repo)
+    make commit_sha := git(repo, "rev-parse", "HEAD")
+    # py-with: self.assertRaisesRegex(WorkbenchError, 'not a blob')
+    make _ := inspect_blob(repo, commit_sha)
+    # py-with: self.assertRaisesRegex(WorkbenchError, f'full {len(commit_sha)}-character')
+    make _ := inspect_blob(repo, "abc")
+}
+
+craft GitBlobTests__test_sensitive_inputs_and_symlinks_are_blocked_by_default(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make repo := (root / "repo")
+    make _ := init_repo(repo)
+    make secret := (root / ".env.local")
+    make _ := secret["write_text"]("TOKEN=private", "utf-8")
+    # py-with: self.assertRaisesRegex(WorkbenchError, 'sensitive input')
+    make _ := create_blob(repo, secret)
+    make _ := self["assertTrue"](create_blob(repo, secret, true)["sha"])
+    make target := (root / "target.bin")
+    make _ := target["write_bytes"]("b'data'")
+    make link := (root / "link.bin")
+    # py-try
+    make _ := link["symlink_to"](target)
+    # py-except OSError
+    make _ := self["skipTest"]("symlinks unavailable on this host")
+    # py-with: self.assertRaisesRegex(WorkbenchError, 'symbolic-link')
+    make _ := create_blob(repo, link)
+}
+
+craft GitBlobTests__test_sha256_repository_uses_full_sha256_object_ids(self) {
+    # py-with: tempfile.TemporaryDirectory()
+    make root := Path(temporary)
+    make repo := (root / "repo")
+    make _ := init_repo(repo, true)
+    make source := (root / "wide.bin")
+    make _ := source["write_bytes"]("b'sha256 blob'")
+    make created := create_blob(repo, source)
+    make _ := self["assertEqual"](len(created["sha"]), 64)
+    make _ := self["assertTrue"](verify_blob(repo, created["sha"], source)["matches"])
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}

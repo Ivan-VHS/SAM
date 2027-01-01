@@ -1,0 +1,391 @@
+# Converted from Python: polyweave/runtime.py
+# Target language: Reaper (.rpr)
+
+# PolyWeave: explicit, process-isolated concurrent polyglot task runner.
+# py-import: from __future__ import annotations
+# py-import: import argparse
+# py-import: import concurrent.futures
+# py-import: import json
+# py-import: import os
+# py-import: import re
+# py-import: import shlex
+# py-import: import shutil
+# py-import: import subprocess
+# py-import: import sys
+# py-import: import time
+# py-import: from pathlib import Path
+# py-import: from typing import Any
+make HEADER := "#!polyweave/v1"
+make MODULE_RE := re["compile"]("^@module\\s+([A-Za-z][A-Za-z0-9_.-]*)\\s+([A-Za-z][A-Za-z0-9_.+-]*)(?:\\s+(.*))?$")
+make PLACEHOLDER_RE := re["compile"]("\\{([a-z_]+)\\}")
+make ID_RE := re["compile"]("^[A-Za-z][A-Za-z0-9_.-]*$")
+# class PolyWeaveError(ValueError)
+# Invalid project configuration or source file.
+craft topological_layers(modules) {
+    make pending := "{item['id']: set(item['depends_on']) for item in modules}"
+    make layers := []
+    make completed := set()
+    while pending {
+        make ready := sorted("(key for key, deps in pending.items() if deps <= completed)")
+        if (not ready) {
+            # py-stmt: raise PolyWeaveError('dependency cycle detected among: ' + ', '.join(sorted(pending)))
+        }
+        make _ := layers["append"](ready)
+        make _ := completed["update"](ready)
+        each key in ready {
+            make _ := pending["pop"](key)
+        }
+    }
+    yield layers
+}
+
+craft parse_source(source) {
+    make lines := source["splitlines"]()
+    if ((not lines) or (lines[0]["strip"]() != HEADER)) {
+        # py-stmt: raise PolyWeaveError(f'source must start with {HEADER}')
+    }
+    make modules := []
+    vary current := nothing
+    each _item in enumerate(lines[slice_range(1, nothing)], 2) {
+        if (line == "@end") {
+            if (current == nothing) {
+                # py-stmt: raise PolyWeaveError(f'line {number}: unexpected @end')
+            }
+            # py-assign: current['source'] = '\n'.join(current.pop('_lines')).rstrip() + '\n'
+            vary _tmp_assign := ("\n"["join"](current["pop"]("_lines"))["rstrip"]() + "\n")
+            if (not current["source"]["strip"]()) {
+                # py-stmt: raise PolyWeaveError(f"line {number}: module {current['id']} is empty")
+            }
+            make _ := modules["append"](current)
+            change current := nothing
+            continue
+        }
+        make match_py := MODULE_RE["match"](line)
+        if match_py {
+            if (current != nothing) {
+                # py-stmt: raise PolyWeaveError(f"line {number}: close module {current['id']} before opening another")
+            }
+            # py-assign: module_id, language, raw_attrs = match.groups()
+            vary _tmp_assign := match_py["groups"]()
+            make module_id := _tmp_assign[0]
+            make language := _tmp_assign[1]
+            make raw_attrs := _tmp_assign[2]
+            make attrs := {}
+            each item in shlex["split"]((raw_attrs or "")) {
+                if (not ("=" in item)) {
+                    # py-stmt: raise PolyWeaveError(f'line {number}: expected key=value, got {item!r}')
+                }
+                # py-assign: key, value = item.split('=', 1)
+                vary _tmp_assign := item["split"]("=", 1)
+                make key := _tmp_assign[0]
+                make value := _tmp_assign[1]
+                if ((not (key in ["after", "timeout"])) or (key in attrs)) {
+                    # py-stmt: raise PolyWeaveError(f'line {number}: unsupported or duplicate attribute {key!r}')
+                }
+                # py-assign: attrs[key] = value
+                change _tmp_assign := value
+            }
+            # py-try
+            make timeout := float(attrs["get"]("timeout", "60"))
+            # py-except ValueError
+            # py-stmt: raise PolyWeaveError(f'line {number}: timeout must be numeric') from exc
+            if ((module_id in [".", ".."]) or (".." in module_id["split"](".")) or (not ID_RE["fullmatch"](module_id)) or (not ((0 < timeout) and (timeout <= 3600)))) {
+                # py-stmt: raise PolyWeaveError(f'line {number}: invalid module id or timeout')
+            }
+            change current := {"id": module_id, "language": language["lower"](), "depends_on": "[part for part in attrs.get('after', '').split(',') if part]", "timeout": timeout, "_lines": []}
+            continue
+        }
+        if (current == nothing) {
+            if line["strip"]() {
+                # py-stmt: raise PolyWeaveError(f'line {number}: content outside a module')
+            }
+        } else {
+            make _ := current["_lines"]["append"](pick(line["startswith"]("@@"), line[slice_range(1, nothing)], line))
+        }
+    }
+    if (current != nothing) {
+        # py-stmt: raise PolyWeaveError(f"module {current['id']} is missing @end")
+    }
+    if (not modules) {
+        # py-stmt: raise PolyWeaveError('source contains no modules')
+    }
+    make seen := set()
+    each module in modules {
+        if (module["id"] in seen) {
+            # py-stmt: raise PolyWeaveError(f"duplicate module id {module['id']!r}")
+        }
+        make _ := seen["add"](module["id"])
+    }
+    each module in modules {
+        each dependency in module["depends_on"] {
+            if ((not (dependency in seen)) or (dependency == module["id"])) {
+                # py-stmt: raise PolyWeaveError(f"module {module['id']} has invalid dependency {dependency!r}")
+            }
+        }
+    }
+    make _ := topological_layers(modules)
+    yield modules
+}
+
+craft load_project(path) {
+    # py-try
+    make project := json["loads"](path["read_text"]("utf-8"))
+    # py-except FileNotFoundError
+    # py-stmt: raise PolyWeaveError(f'project manifest not found: {path}') from exc
+    # py-except json.JSONDecodeError
+    # py-stmt: raise PolyWeaveError(f'invalid project manifest: {exc}') from exc
+    if (project["get"]("schema") != "vhs.polyweave.project.v1") {
+        # py-stmt: raise PolyWeaveError('unsupported project schema')
+    }
+    if (not isinstance(project["get"]("adapters"), dict)) {
+        # py-stmt: raise PolyWeaveError('project.adapters must be an object')
+    }
+    yield project
+}
+
+craft _expand(command, values) {
+    make output := []
+    each token in command {
+        craft replace(match_py) {
+            make key := match_py["group"](1)
+            if (not (key in values)) {
+                # py-stmt: raise PolyWeaveError(f'unknown command placeholder {{{key}}}')
+            }
+            yield values[key]
+        }
+
+        make _ := output["append"](PLACEHOLDER_RE["sub"](replace, str(token)))
+    }
+    yield output
+}
+
+craft _execute(command, cwd, env, timeout, label) {
+    if (not command) {
+        # py-stmt: raise PolyWeaveError(f'{label}: command is empty')
+    }
+    # py-try
+    make result := subprocess["run"](command, cwd, env, true, subprocess["PIPE"], subprocess["PIPE"], timeout, false, false)
+    # py-except FileNotFoundError
+    # py-stmt: raise PolyWeaveError(f'{label}: executable not found: {command[0]}') from exc
+    # py-except subprocess.TimeoutExpired
+    # py-stmt: raise PolyWeaveError(f'{label}: timed out after {timeout:g}s') from exc
+    if result["returncode"] {
+        make detail := (result["stderr"] or result["stdout"])["strip"]()
+        # py-stmt: raise PolyWeaveError(f'{label}: exit {result.returncode}' + (f'\n{detail[-2500:]}' if detail else ''))
+    }
+    yield result
+}
+
+craft validate(project, source_path) {
+    # py-try
+    make modules := parse_source(source_path["read_text"]("utf-8"))
+    # py-except OSError
+    # py-stmt: raise PolyWeaveError(f'cannot read source: {exc}') from exc
+    each module in modules {
+        make adapter := project["adapters"]["get"](module["language"])
+        if (not isinstance(adapter, dict)) {
+            # py-stmt: raise PolyWeaveError(f"module {module['id']} uses unregistered language {module['language']!r}")
+        }
+        each field in ["run", "extension"] {
+            if (not (field in adapter)) {
+                # py-stmt: raise PolyWeaveError(f"adapter {module['language']} is missing {field}")
+            }
+        }
+        if ((not isinstance(adapter["run"], list)) or (not adapter["run"])) {
+            # py-stmt: raise PolyWeaveError(f"adapter {module['language']}.run must be a command array")
+        }
+        if ((not isinstance(adapter["extension"], str)) or (not adapter["extension"]["startswith"]("."))) {
+            # py-stmt: raise PolyWeaveError(f"adapter {module['language']}.extension must start with a dot")
+        }
+        each field in ["probe", "setup", "build"] {
+            if ((field in adapter) and ((not isinstance(adapter[field], list)) or (not adapter[field]))) {
+                # py-stmt: raise PolyWeaveError(f"adapter {module['language']}.{field} must be a command array")
+            }
+        }
+    }
+    yield modules
+}
+
+craft doctor(project) {
+    each _item in sorted(project["adapters"]["items"]()) {
+        make probe := adapter["get"]("probe")
+        if (not probe) {
+            emit text(language) ++ " unconfigured"
+            continue
+        }
+        # py-try
+        make _ := subprocess["run"](probe, subprocess["DEVNULL"], subprocess["DEVNULL"], 10, true, false)
+        emit text(language) ++ " available"
+        # py-except (OSError, subprocess.SubprocessError)
+        emit text(language) ++ " not installed"
+    }
+    yield 0
+}
+
+craft run_project(project_path, source_path, jobs, fail_fast) {
+    make project := load_project(project_path)
+    make modules := validate(project, source_path)
+    make root := project_path["resolve"]()["parent"]["parent"]
+    make output_root := (root / project["get"]("execution", {})["get"]("output_dir", "build/polyweave"))["resolve"]()
+    if ((output_root != root) and (not (root in output_root["parents"]))) {
+        # py-stmt: raise PolyWeaveError('execution.output_dir must stay inside the repository')
+    }
+    make _ := output_root["mkdir"](true, true)
+    make max_workers := (jobs or int(project["get"]("execution", {})["get"]("max_parallel", 4)))
+    if (not ((1 <= max_workers) and (max_workers <= 64))) {
+        # py-stmt: raise PolyWeaveError('jobs must be between 1 and 64')
+    }
+    make by_id := "{item['id']: item for item in modules}"
+    # py-assign: pending, completed, failed, blocked = (set(by_id), set(), set(), set())
+    vary _tmp_assign := [set(by_id), set(), set(), set()]
+    make pending := _tmp_assign[0]
+    make completed := _tmp_assign[1]
+    make failed := _tmp_assign[2]
+    make blocked := _tmp_assign[3]
+    make running := {}
+    vary stop_scheduling := false
+    craft execute_module(module) {
+        # py-assign: module_id, language = (module['id'], module['language'])
+        vary _tmp_assign := [module["id"], module["language"]]
+        make module_id := _tmp_assign[0]
+        make language := _tmp_assign[1]
+        make adapter := project["adapters"][language]
+        make module_dir := ((output_root / "modules") / module_id)["resolve"]()
+        if module_dir["exists"]() {
+            make _ := shutil["rmtree"](module_dir)
+        }
+        make _ := module_dir["mkdir"](true, true)
+        make source_file := (module_dir / adapter["get"]("source_name", ("main" + adapter["extension"])))["resolve"]()
+        if (not (module_dir in source_file["parents"])) {
+            # py-stmt: raise PolyWeaveError(f'unsafe source_name for {module_id}')
+        }
+        make binary := str((module_dir / pick((os["name"] == "nt"), "module.exe", "module")))
+        make values := {"source": str(source_file), "binary": binary, "outdir": str(module_dir), "workspace": str(root), "module": module_id, "stem": source_file["stem"]}
+        make env := "{key: value for key, value in os.environ.items() if not re.search('(TOKEN|SECRET|PASSWORD|PRIVATE_KEY|CREDENTIAL)', key, re.IGNORECASE)}"
+        make _ := env["update"]({"POLYWEAVE_WORKSPACE": str(root), "POLYWEAVE_MODULE_ID": module_id, "POLYWEAVE_LANGUAGE": language, "POLYWEAVE_OUTPUT_DIR": str(module_dir), "POLYWEAVE_CONCURRENCY": str(max_workers)})
+        make dependency_paths := {}
+        make normalized_names := set()
+        each dependency in module["depends_on"] {
+            make dependency_dir := str(((output_root / "modules") / dependency))
+            # py-assign: dependency_paths[dependency] = dependency_dir
+            change _tmp_assign := dependency_dir
+            make normalized := re["sub"]("[^A-Za-z0-9]", "_", dependency)["upper"]()
+            if (normalized in normalized_names) {
+                # py-stmt: raise PolyWeaveError(f'dependency ids collide in environment mapping for {module_id}')
+            }
+            make _ := normalized_names["add"](normalized)
+            # py-assign: env['POLYWEAVE_DEPENDENCY_' + normalized] = dependency_dir
+            change _tmp_assign := dependency_dir
+        }
+        # py-assign: env['POLYWEAVE_DEPENDENCIES'] = json.dumps(dependency_paths, sort_keys=True)
+        change _tmp_assign := json["dumps"](dependency_paths, true)
+        make timeout := module["timeout"]
+        if adapter["get"]("setup") {
+            make _ := _execute(_expand(adapter["setup"], values), root, env, timeout, text(module_id) ++ " setup")
+        }
+        make _ := source_file["write_text"](module["source"], "utf-8")
+        if adapter["get"]("build") {
+            make _ := _execute(_expand(adapter["build"], values), root, env, timeout, text(module_id) ++ " build")
+        }
+        make result := _execute(_expand(adapter["run"], values), root, env, timeout, text(module_id) ++ " run")
+        make _ := (module_dir / "stdout.log")["write_text"](result["stdout"], "utf-8")
+        make _ := (module_dir / "stderr.log")["write_text"](result["stderr"], "utf-8")
+        if result["stdout"] {
+            emit "[" ++ text(module_id) ++ "]\n" ++ text(result["stdout"])
+        }
+    }
+
+    make started := time["monotonic"]()
+    # py-with: concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+    while (pending or running) {
+        if stop_scheduling {
+            each module_id in sorted(pending) {
+                make _ := blocked["add"](module_id)
+                emit "[" ++ text(module_id) ++ "] SKIPPED: fail-fast is active"
+            }
+            make _ := pending["clear"]()
+        }
+        vary progress := false
+        each module_id in sorted(list(pending)) {
+            make module := by_id[module_id]
+            make deps := set(module["depends_on"])
+            if bin_op("BitAnd", deps, bin_op("BitOr", failed, blocked)) {
+                make _ := pending["remove"](module_id)
+                make _ := blocked["add"](module_id)
+                emit "[" ++ text(module_id) ++ "] BLOCKED: dependency failed"
+                vary progress := true
+            } else {
+                if ((deps <= completed) and (len(running) < max_workers)) {
+                    make _ := pending["remove"](module_id)
+                    # py-assign: running[pool.submit(execute_module, module)] = module_id
+                    change _tmp_assign := module_id
+                    vary progress := true
+                }
+            }
+        }
+        if running {
+            # py-assign: done, _ = concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)
+            change _tmp_assign := concurrent["futures"]["wait"](running, concurrent["futures"]["FIRST_COMPLETED"])
+            make done := _tmp_assign[0]
+            make _ := _tmp_assign[1]
+            each future in done {
+                make module_id := running["pop"](future)
+                # py-try
+                make _ := future["result"]()
+                make _ := completed["add"](module_id)
+                emit "[" ++ text(module_id) ++ "] PASS"
+                # py-except Exception
+                make _ := failed["add"](module_id)
+                emit "[" ++ text(module_id) ++ "] FAIL: " ++ text(exc)
+                change stop_scheduling := (stop_scheduling or fail_fast)
+            }
+            vary progress := true
+        }
+        if ((not progress) and pending and (not running)) {
+            # py-stmt: raise PolyWeaveError('scheduler stalled; dependency graph is not runnable')
+        }
+    }
+    make elapsed := (time["monotonic"]() - started)
+    make ok := ((not failed) and (not blocked))
+    emit "POLYWEAVE: " ++ text(pick(ok, "PASS", "FAIL")) ++ " completed=" ++ text(len(completed)) ++ "/" ++ text(len(modules)) ++ " failed=" ++ text(len(failed)) ++ " blocked=" ++ text(len(blocked)) ++ " elapsed=" ++ text(elapsed) ++ "s"
+    yield pick(ok, 0, 1)
+}
+
+craft main(argv) {
+    make parser := argparse["ArgumentParser"]("PolyWeave polyglot runtime fabric")
+    make _ := parser["add_argument"]("--project", Path, Path(__file__)["with_name"]("project.json"))
+    make commands := parser["add_subparsers"]("command", true)
+    make _ := commands["add_parser"]("doctor", "report installed toolchains")
+    make check := commands["add_parser"]("validate", "validate a .pwx source file")
+    make _ := check["add_argument"]("source", Path)
+    make run := commands["add_parser"]("run", "run independent modules concurrently")
+    make _ := run["add_argument"]("source", Path)
+    make _ := run["add_argument"]("--jobs", int, nothing)
+    make _ := run["add_argument"]("--fail-fast", "store_true")
+    make args := parser["parse_args"](argv)
+    # py-try
+    make project := load_project(args["project"])
+    if (args["command"] == "doctor") {
+        yield doctor(project)
+    }
+    if (args["command"] == "validate") {
+        make modules := validate(project, args["source"])
+        make layers := topological_layers(modules)
+        emit "POLYWEAVE:VALID modules=" ++ text(len(modules)) ++ " parallel_layers=" ++ text(len(layers))
+        each _item in enumerate(layers, 1) {
+            emit "layer " ++ text(number) ++ ": " ++ text(", "["join"](layer))
+        }
+        yield 0
+    }
+    if (args["command"] == "run") {
+        yield run_project(args["project"], args["source"], args["jobs"], args["fail_fast"])
+    }
+    # py-except (PolyWeaveError, OSError, ValueError, json.JSONDecodeError)
+    emit "POLYWEAVE:ERROR " ++ text(exc)
+    yield 2
+    yield 2
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}

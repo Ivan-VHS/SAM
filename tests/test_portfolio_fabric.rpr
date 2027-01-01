@@ -1,0 +1,146 @@
+# Converted from Python: tests/test_portfolio_fabric.py
+# Target language: Reaper (.rpr)
+
+# py-import: from __future__ import annotations
+# py-import: import copy
+# py-import: import sys
+# py-import: import unittest
+# py-import: from pathlib import Path
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make _ := sys["path"]["insert"](0, str((ROOT / "tools")))
+# py-import: from portfolio_fabric import load_json, validate
+make REPOSITORIES := [["dak", "DAK", "operating-system"], ["reaper", "Reaper", "language-and-toolchain"], ["pytyliki", "Pytyliki", "processor-systems"], ["oplague", "OPlague", "device-and-driver-evidence"], ["ventusample", "VentuSample", "audio-and-dsp"], ["kaskad", "Kaskad", "mathematical-research"], ["sam", "SAM", "repository-delivery-control"], ["potreby", "Potreby", "fighting-game"], ["dind", "DIND", "video-animation-production"], ["noi", "Noi", "media-review-and-look-development"], ["kungen", "Kungen", "martial-arts-curriculum"], ["builder-upt", "Builder-UPT", "project-build-planning-and-packaging"], ["hopeyourise", "HopeYouRise", "portfolio-incubation-and-acceptance-evidence"]]
+craft valid_documents() {
+    make repositories := "[{'id': repo_id, 'repository': f'Ivan-VHS/{name}', 'domain': domain, 'role': f'Owner for {domain}.', 'owns': [f'{domain} source of truth']} for repo_id, name, domain in REPOSITORIES]"
+    make portfolio := {"schema": "ivhs.portfolio-integration-map.v1", "version": 1, "control_plane": "Ivan-VHS/SAM", "inventory_basis": {"owner": "Ivan-VHS", "visible_repository_count": 13}, "repositories": repositories, "consolidation_families": [{"id": "hardware-workbench", "members": ["pytyliki", "oplague"], "target": "Hardware workbench", "ownership_rule": "Single owners."}, {"id": "creative-media-studio", "members": ["dind", "noi", "ventusample", "reaper"], "target": "Creative studio", "ownership_rule": "Single owners."}, {"id": "engineering-and-delivery", "members": ["reaper", "builder-upt", "sam", "dak"], "target": "Delivery fabric", "ownership_rule": "Single owners."}, {"id": "combat-and-instruction", "members": ["potreby", "kungen"], "target": "Combat and instruction", "ownership_rule": "Potreby uses exactly eight planned slots per fighter: Hand, Foot and Guard; Kungen owns curriculum."}, {"id": "mathematical-research", "members": ["kaskad"], "target": "Research", "ownership_rule": "Keep research independent."}, {"id": "portfolio-incubation", "members": ["hopeyourise"], "target": "Acceptance evidence", "ownership_rule": "Produce non-duplicating adapters and fixtures."}], "integrations": [{"from": "sam", "to": "dak", "capability": "delivery evidence", "status": "specified", "runtime_connected": false}, {"from": "sam", "to": "portfolio", "capability": "portfolio control", "status": "control_plane_owner", "runtime_connected": false}], "shared_build_system": {"expected_name": "Build-Apt", "status": "not_visible_in_connected_github_repository_inventory"}, "invariants": ["VentuSample is the only audio/DSP owner in the portfolio."]}
+    make enabled := ["DAK", "Reaper", "Pytyliki", "OPlague", "VentuSample", "Kaskad", "SAM", "Kungen"]
+    make fleet := {"schema_version": 1, "merge_method": "squash", "automerge_label": "automerge", "repositories": "[{'repo': f'Ivan-VHS/{name}', 'enabled': name in enabled, 'task_dispatch_enabled': True, 'base_branches': ['main']} for _, name, _ in REPOSITORIES]"}
+    yield [portfolio, fleet]
+}
+
+# class PortfolioFabricTests(unittest.TestCase)
+# @unittest.skipUnless((ROOT / 'portfolio-integration-map.v1.json').is_file() and (ROOT / '.github' / 'federation-repos.json').is_file(), 'repository manifests are available in the GitHub checkout')
+craft PortfolioFabricTests__test_current_repository_manifests_are_conformant(self) {
+    make portfolio := load_json((ROOT / "portfolio-integration-map.v1.json"))
+    make fleet := load_json(((ROOT / ".github") / "federation-repos.json"))
+    make _ := self["assertEqual"](validate(portfolio, fleet), [])
+}
+
+craft PortfolioFabricTests__test_valid_thirteen_repository_fabric_passes(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    make _ := self["assertEqual"](validate(portfolio, fleet), [])
+}
+
+craft PortfolioFabricTests__test_stale_fleet_repository_fails_closed(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-assign: fleet['repositories'][0]['repo'] = 'Ivan-VHS/OldRepo'
+    change _tmp_assign := "Ivan-VHS/OldRepo"
+    make errors := validate(portfolio, fleet)
+    make _ := self["assertTrue"](any("('absent from portfolio map' in item for item in errors)"))
+    make _ := self["assertTrue"](any("('missing from fleet registry' in item for item in errors)"))
+}
+
+craft PortfolioFabricTests__test_missing_fleet_entry_fails(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    make _ := fleet["repositories"]["pop"]()
+    make _ := self["assertTrue"](any("('missing from fleet registry' in item for item in validate(portfolio, fleet))"))
+}
+
+craft PortfolioFabricTests__test_duplicate_repository_identity_fails(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    make _ := portfolio["repositories"]["append"](copy["deepcopy"](portfolio["repositories"][0]))
+    # py-aug: portfolio['inventory_basis']['visible_repository_count'] += 1
+    make errors := validate(portfolio, fleet)
+    make _ := self["assertTrue"](any("('duplicate repository id' in item for item in errors)"))
+    make _ := self["assertTrue"](any("('duplicate repository name' in item for item in errors)"))
+}
+
+craft PortfolioFabricTests__test_unknown_integration_endpoint_fails(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-assign: portfolio['integrations'][0]['to'] = 'ghost'
+    change _tmp_assign := "ghost"
+    make _ := self["assertTrue"](any("('unknown repository: ghost' in item for item in validate(portfolio, fleet))"))
+}
+
+craft PortfolioFabricTests__test_runtime_connection_must_be_explicit(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-assign: portfolio['integrations'][0]['runtime_connected'] = 'yes'
+    change _tmp_assign := "yes"
+    make _ := self["assertTrue"](any("('runtime_connected must be an explicit boolean' in item for item in validate(portfolio, fleet))"))
+}
+
+craft PortfolioFabricTests__test_build_apt_cannot_be_relabelled_as_builder_upt(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-assign: portfolio['shared_build_system']['expected_name'] = 'Builder-UPT'
+    change _tmp_assign := "Builder-UPT"
+    make _ := self["assertTrue"](any("('identity must remain exactly Build-Apt' in item for item in validate(portfolio, fleet))"))
+}
+
+craft PortfolioFabricTests__test_combat_contract_cannot_be_weakened(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-assign: portfolio['consolidation_families'][3]['ownership_rule'] = 'A real-time fighting game.'
+    change _tmp_assign := "A real-time fighting game."
+    make _ := self["assertTrue"](any("('exactly eight Hand/Foot/Guard slots' in item for item in validate(portfolio, fleet))"))
+}
+
+craft PortfolioFabricTests__test_unqualified_repositories_stay_disabled(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    make by_name := "{item['repo'].split('/', 1)[1]: item for item in fleet['repositories']}"
+    each name in ["Potreby", "DIND", "Noi", "Builder-UPT", "HopeYouRise"] {
+        make _ := self["assertFalse"](by_name[name]["enabled"])
+    }
+    make _ := self["assertEqual"](validate(portfolio, fleet), [])
+}
+
+craft PortfolioFabricTests__test_every_repository_is_enabled_for_task_dispatch(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    make _ := self["assertEqual"](len(fleet["repositories"]), 13)
+    make _ := self["assertTrue"](all("(item['task_dispatch_enabled'] for item in fleet['repositories'])"))
+}
+
+craft PortfolioFabricTests__test_task_dispatch_cannot_be_disabled_even_when_auto_merge_is_deferred(self) {
+    # py-assign: portfolio, fleet = valid_documents()
+    vary _tmp_assign := valid_documents()
+    make portfolio := _tmp_assign[0]
+    make fleet := _tmp_assign[1]
+    # py-assign: fleet['repositories'][-1]['enabled'] = False
+    change _tmp_assign := false
+    # py-assign: fleet['repositories'][-1]['task_dispatch_enabled'] = False
+    change _tmp_assign := false
+    make errors := validate(portfolio, fleet)
+    make _ := self["assertTrue"](any("('task_dispatch_enabled must be true' in item for item in errors)"))
+}
+
+if (__name__ == "__main__") {
+    make _ := unittest["main"]()
+}
