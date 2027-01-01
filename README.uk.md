@@ -1,7 +1,7 @@
 <!-- SAM README · Українська · top-tier repository identity v1 -->
 <div align="center">
 <img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%" />
-<img src="ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
+<img src="src/ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
 
 # SAM — центр керування доставленням GitHub
 
@@ -53,14 +53,14 @@ Reaper визначає допустимість операції та фікс�
 
 ## Документація
 
-- [Architecture](ARCHITECTURE.md)
-- [Merge-gate contract](contracts/merge_gate.v1.json)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Merge-gate contract](config/contracts/merge_gate.v1.json)
 - [Control Center](control-center/)
-- [Reaper application core](reaper/application_core.rpr)
-- [Reaper command shell](cmd/mq-orchestrator/console_shell.rpr)
+- [Reaper application core](src/reaper/application_core.rpr)
+- [Reaper command shell](src/cmd/mq-orchestrator/console_shell.rpr)
 - [133 productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md)
 - [Capability Forge catalogue](docs/CAPABILITY_FORGE_6448.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](docs/CONTRIBUTING.md)
 - [License](LICENSE)
 
 ## Аудит і перевірка
@@ -69,7 +69,7 @@ Run the audit and ecosystem verification targets shown above. Remote completion 
 
 ## Участь і ліцензія
 
-Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
+Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
 
 ---
 
