@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VHS-Upscale-Fabric/blob/main/upscaling/profile.v1.schema.json",
+  "title": "VHS Upscale Fabric repository profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile_id",
+    "project",
+    "purpose",
+    "integration",
+    "entrypoint",
+    "default_scale",
+    "default_method",
+    "max_scale",
+    "max_dimension",
+    "max_output_pixels",
+    "supported_methods",
+    "supported_formats",
+    "targets",
+    "source_policy",
+    "output_policy",
+    "ai_policy",
+    "notes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "vhs.upscaling.profile.v1"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "integration": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entrypoint": {
+      "const": "tools/upscale_assets.py"
+    },
+    "default_scale": {
+      "type": "number",
+      "exclusiveMinimum": 1,
+      "maximum": 8
+    },
+    "default_method": {
+      "enum": [
+        "nearest",
+        "bilinear",
+        "bicubic",
+        "lanczos"
+      ]
+    },
+    "max_scale": {
+      "type": "number",
+      "exclusiveMinimum": 1,
+      "maximum": 8
+    },
+    "max_dimension": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32768
+    },
+    "max_output_pixels": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "supported_methods": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ]
+      }
+    },
+    "supported_formats": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp",
+          "bmp",
+          "tif",
+          "tiff"
+        ]
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "source_policy": {
+      "const": "read-only"
+    },
+    "output_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ai_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
