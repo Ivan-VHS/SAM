@@ -34,3 +34,8 @@ jobs:
         run: python -m src/reaper --check tests/repository_fabric_v1.rpr
       - name: Execute Repository Fabric conformance
         run: python -m src/reaper src/ecosystem/Reaper/tests/repository_fabric_v1.rpr
+
+      - name: Check SAM Reaper provider adapter
+        run: python -m src.reaper --check "$GITHUB_WORKSPACE/src/reaper-ports/v1/provider_dispatch.rpr"
+      - name: Execute SAM Reaper provider adapter conformance
+        run: python -m src.reaper "$GITHUB_WORKSPACE/src/reaper-ports/v1/tests/provider_dispatch_test.rpr"

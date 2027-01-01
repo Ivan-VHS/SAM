@@ -1,0 +1,20 @@
+import "../provider_dispatch.rpr" as provider
+
+make delivery_pull_request_eligible_result := provider["provider_dispatch"]("delivery.pull_request_eligible", [4,4,1,1,0,true,true])
+assert(delivery_pull_request_eligible_result[0] == "reaper.provider-result.v1" and delivery_pull_request_eligible_result[3] == "ok" and delivery_pull_request_eligible_result[4] == true, "delivery.pull_request_eligible dispatch mismatch")
+make delivery_auto_merge_allowed_result := provider["provider_dispatch"]("delivery.auto_merge_allowed", [true,true,true,true])
+assert(delivery_auto_merge_allowed_result[0] == "reaper.provider-result.v1" and delivery_auto_merge_allowed_result[3] == "ok" and delivery_auto_merge_allowed_result[4] == true, "delivery.auto_merge_allowed dispatch mismatch")
+make delivery_queue_transition_result := provider["provider_dispatch"]("delivery.queue_transition", ["waiting","eligible"])
+assert(delivery_queue_transition_result[0] == "reaper.provider-result.v1" and delivery_queue_transition_result[3] == "ok" and delivery_queue_transition_result[4] == true, "delivery.queue_transition dispatch mismatch")
+make delivery_merge_receipt_valid_result := provider["provider_dispatch"]("delivery.merge_receipt_valid", ["head-a","head-b","merged","policy-v1"])
+assert(delivery_merge_receipt_valid_result[0] == "reaper.provider-result.v1" and delivery_merge_receipt_valid_result[3] == "ok" and delivery_merge_receipt_valid_result[4] == true, "delivery.merge_receipt_valid dispatch mismatch")
+make delivery_secret_safe_result := provider["provider_dispatch"]("delivery.secret_safe", ["token","[redacted]"])
+assert(delivery_secret_safe_result[0] == "reaper.provider-result.v1" and delivery_secret_safe_result[3] == "ok" and delivery_secret_safe_result[4] == true, "delivery.secret_safe dispatch mismatch")
+
+make bad_arity := provider["provider_dispatch"]("delivery.pull_request_eligible", [])
+assert(bad_arity[3] == "error" and bad_arity[4] == "invalid-arity", "argument count must be validated")
+make unknown := provider["provider_dispatch"]("unknown.operation", [])
+assert(unknown[3] == "error" and unknown[4] == "unknown-operation", "unknown operations must fail closed")
+make malformed := provider["provider_dispatch"]("", [])
+assert(malformed[3] == "error" and malformed[4] == "invalid-request", "malformed request must be rejected")
+emit "SAM_REAPER_PROVIDER_DISPATCH_V1:PASS"
