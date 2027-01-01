@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
+  "repository": "Ivan-VHS/SAM",
+  "contribution": "Define a same-SHA promotion gate for HopeYouRise C17/CTest, Zig conformance, Reaper reference/VM checks and the 13-repository portfolio receipt; pending or stale checks block promotion.",
+  "deliverables": [
+    "docs/engineering/HYR_RUNTIME_V2_RELEASE_GATE.md"
+  ],
+  "evidence": "GitHub commit 4384e9ad0a17c37ef9cf16c2140d1bcca7354dc653e6684dba36b54a29fcdee0 adds the release gate. Reaper/native workflow results remain pending at last observation; no green receipt is fabricated.",
+  "status": "implemented"
+}

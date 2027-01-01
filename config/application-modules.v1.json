@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "schema_uri": "https://raw.githubusercontent.com/Ivan-VHS/Reaper/main/schemas/application-modules.v1.schema.json",
+  "product": {
+    "id": "sam",
+    "name": "SAM",
+    "kind": "delivery_control_plane",
+    "user_visible_surfaces": [
+      "SAM GitHub Delivery Control Center",
+      "SAM CLI"
+    ],
+    "canonical_entry_points": [
+      "reaper/application_core.rpr",
+      "cmd/mq-orchestrator/console_shell.rpr"
+    ],
+    "non_goals": [
+      "Splitting one coherent product into separately installed micro-apps.",
+      "Dropping supported capabilities or changing domain authority during internal consolidation."
+    ]
+  },
+  "modules": [
+    {
+      "id": "repository-evidence",
+      "name": "Repository & PR Evidence",
+      "responsibility": "Collect repository and pull request state, reviews, checks, branch rules and source revision evidence.",
+      "owns": [
+        "repository snapshot",
+        "PR evidence bundle"
+      ],
+      "public_contracts": [
+        "GitHub evidence contract"
+      ],
+      "implementation_roots": [
+        "reaper",
+        "config",
+        "tests"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "merge-policy",
+      "name": "Merge Policy Evaluator",
+      "responsibility": "Evaluate merge eligibility fail-closed against required reviews, status checks, protections and policy version.",
+      "owns": [
+        "policy rules",
+        "eligibility decisions"
+      ],
+      "public_contracts": [
+        "merge gate contract"
+      ],
+      "implementation_roots": [
+        "reaper",
+        "config",
+        "tests"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "queue-planner",
+      "name": "Merge Queue Planner",
+      "responsibility": "Build deterministic, reviewable merge order and dependency-aware queue plans without performing remote writes.",
+      "owns": [
+        "queue plan",
+        "dependency constraints"
+      ],
+      "public_contracts": [
+        "queue plan schema"
+      ],
+      "implementation_roots": [
+        "reaper",
+        "cmd",
+        "tests"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "github-actuator",
+      "name": "GitHub Actuator",
+      "responsibility": "Perform only explicitly approved GitHub actions and never bypass repository protections or approval gates.",
+      "owns": [
+        "remote action request",
+        "action receipt"
+      ],
+      "public_contracts": [
+        "GitHub actuator interface"
+      ],
+      "implementation_roots": [
+        "reaper",
+        "cmd",
+        "tests"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "reconciliation-audit",
+      "name": "Reconciliation & Audit",
+      "responsibility": "Re-read remote state after actions, distinguish accepted requests from completed merges and keep durable audit history.",
+      "owns": [
+        "reconciliation receipt",
+        "audit trail"
+      ],
+      "public_contracts": [
+        "delivery receipt schema"
+      ],
+      "implementation_roots": [
+        "reaper",
+        "config",
+        "tests"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "control-center-cli",
+      "name": "Control Center & CLI",
+      "responsibility": "Present one complete operator experience over shared policy, queue and reconciliation services.",
+      "owns": [
+        "operator navigation",
+        "CLI commands",
+        "workspace state"
+      ],
+      "public_contracts": [
+        "application command API"
+      ],
+      "implementation_roots": [
+        "reaper",
+        "cmd",
+        "config"
+      ],
+      "depends_on": []
+    }
+  ],
+  "canonical_records": {
+    "api_contracts": "Versioned merge gate, evidence, queue, audit and GitHub actuator contracts remain canonical in SAM's policy and contract registry.",
+    "domain_data": "Repository inventory, PR evidence, queue plans, policy decisions and delivery receipts remain SAM domain records; remote GitHub remains authoritative for actual PR state.",
+    "settings": "Control Center and CLI share one settings/policy source; credentials remain in approved host secret stores and never copied into project data.",
+    "project_history": "Decision receipts, reconciliation outcomes, audit records and queue history are append-only or explicitly versioned, never silently replaced.",
+    "provenance": "Policy version, source PR SHA, branch protection snapshot, required checks and remote action receipt remain bound to every decision."
+  },
+  "compatibility": {
+    "policy": "temporary_facade_until_migration_complete",
+    "aliases": [
+      {
+        "legacy_name": "config/.portfolio/task.json",
+        "canonical_target": ".portfolio/task.json",
+        "status": "active",
+        "removal_gate": "Retire only after local portfolio workflows and task tooling read the root .portfolio/task.json path and CI proves no remaining dependency on the config-prefixed record."
+      }
+    ],
+    "preserve_public_contracts": true
+  },
+  "migration": {
+    "current_phase": "inventory_and_target_mapping",
+    "phases": [
+      {
+        "id": "inventory_and_target_mapping",
+        "exit_criteria": [
+          "Every existing entry point, module, caller and source of truth is inventoried.",
+          "Canonical owners and data/settings/history locations are named without guessing legacy aliases."
+        ]
+      },
+      {
+        "id": "module_extraction",
+        "exit_criteria": [
+          "Each responsibility has one canonical module and versioned public contract.",
+          "Moved implementation preserves observable behavior and product boundaries."
+        ]
+      },
+      {
+        "id": "compatibility_routing",
+        "exit_criteria": [
+          "Known old entry points route to canonical modules through thin facades.",
+          "No compatibility facade maintains an independent implementation or state store."
+        ]
+      },
+      {
+        "id": "parity_verification",
+        "exit_criteria": [
+          "Normal, boundary, failure, persistence and recovery cases pass parity tests.",
+          "API/ABI, serialized data and user settings remain compatible or have reversible migrations."
+        ]
+      },
+      {
+        "id": "legacy_cleanup",
+        "exit_criteria": [
+          "All callers are migrated and the cleanup gate has recorded evidence.",
+          "Superseded implementations and aliases are removed without deleting user data or history."
+        ]
+      },
+      {
+        "id": "complete",
+        "exit_criteria": [
+          "All required modules are canonical, verified and documented.",
+          "No unverified legacy implementation or compatibility alias remains."
+        ]
+      }
+    ],
+    "cleanup_gate": [
+      "Repository-wide static and dynamic caller inventory finds no live references to the legacy implementation.",
+      "External consumers have migrated or completed a published deprecation window.",
+      "Parity and regression suites pass, including boundary, failure, restart and recovery cases.",
+      "Canonical APIs, ABI, data, settings, project files and historical records are validated after migration.",
+      "Rollback, backups and migration receipts are tested and identify exact source and destination revisions.",
+      "Build files, CI, packaging, examples and documentation no longer depend on the retired path."
+    ],
+    "destructive_cleanup_authorized": false
+  },
+  "invariants": [
+    "The user-facing product remains complete; consolidation does not remove supported workflows.",
+    "Each business or technical capability has one canonical module owner and one source of truth.",
+    "Public APIs, ABI, stable IDs and serialized formats remain compatible until a versioned migration completes.",
+    "User data, settings, project state and history are preserved and recoverable throughout migration.",
+    "Legacy aliases are thin temporary facades and never fork implementation or persisted state.",
+    "Physical cleanup is denied until caller, parity, persistence, rollback and release checks are evidenced."
+  ]
+}
