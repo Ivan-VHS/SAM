@@ -364,58 +364,6 @@ collect pull-request state → verify required review and check evidence → eva
 
 ### Operational checklist
 
-Keep the following checks visible for this project:
-
-- **01 · Configuration — pull-request identity.** Validate pull-request identity: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **02 · Input bounds — head SHA freshness.** Validate head SHA freshness: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **03 · Output contract — base branch freshness.** Validate base branch freshness: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **04 · Ownership — required reviewers.** Validate required reviewers: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **05 · State transition — review dismissal.** Validate review dismissal: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **06 · Idempotency — required status checks.** Validate required status checks: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **07 · Retry policy — check suite provenance.** Validate check suite provenance: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **08 · Resource budget — branch protection.** Validate branch protection: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **09 · Path handling — ruleset evaluation.** Validate ruleset evaluation: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **10 · Encoding — fail-closed decision.** Validate fail-closed decision: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **11 · Versioning — missing evidence.** Validate missing evidence: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **12 · Compatibility — stale evidence.** Validate stale evidence: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **13 · Deterministic mode — queue eligibility.** Validate queue eligibility: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **14 · Environment — dependency ordering.** Validate dependency ordering: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **15 · Diagnostics — merge conflict.** Validate merge conflict: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **16 · Logging — update-branch result.** Validate update-branch result: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **17 · Privacy — auto-merge request.** Validate auto-merge request: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **18 · Authorization — merge queue entry.** Validate merge queue entry: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **19 · Dependency health — remote mutation.** Validate remote mutation: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **20 · Test isolation — API acceptance.** Validate API acceptance: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **21 · Fixture quality — merge completion.** Validate merge completion: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **22 · Failure recovery — reconciliation receipt.** Validate reconciliation receipt: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **23 · Partial results — idempotency key.** Validate idempotency key: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **24 · Performance baseline — retry safety.** Validate retry safety: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **25 · Accessibility — rate limit.** Validate rate limit: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **26 · Localization — pagination.** Validate pagination: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **27 · Screenshot provenance — permission boundary.** Validate permission boundary: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **28 · Release manifest — token scope.** Validate token scope: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **29 · Change review — repository allowlist.** Validate repository allowlist: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **30 · Known limitations — organization policy.** Validate organization policy: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **31 · Migration — audit event.** Validate audit event: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **32 · Extension point — decision receipt.** Validate decision receipt: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **33 · Cache validity — operator override.** Validate operator override: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **34 · Concurrency — manual approval.** Validate manual approval: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **35 · Shutdown — dry-run output.** Validate dry-run output: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **36 · Data retention — queue cancellation.** Validate queue cancellation: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **37 · Export safety — partial failure.** Validate partial failure: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **38 · Artifact integrity — out-of-order event.** Validate out-of-order event: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **39 · Documentation drift — webhook replay.** Validate webhook replay: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **40 · Operator feedback — state drift.** Validate state drift: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **41 · Recovery checkpoint — branch deletion.** Validate branch deletion: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **42 · External adapter — release protection.** Validate release protection: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **43 · Host assumptions — policy version.** Validate policy version: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **44 · Security report — config validation.** Validate config validation: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **45 · Regression evidence — test fixture.** Validate test fixture: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **46 · Source provenance — integration test.** Validate integration test: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **47 · Build reproducibility — remote contract.** Validate remote contract: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **48 · Package layout — workflow status.** Validate workflow status: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **49 · Install boundary — artifact retention.** Validate artifact retention: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
-- **50 · Upgrade path — incident review.** Validate incident review: its input, owner, output and failure boundary; record the revision and runtime environment, and preserve a reproducible result.
 
 ### Maintenance principle
 
