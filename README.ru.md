@@ -55,7 +55,7 @@ Reaper определяет допустимость операции и фик�
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Merge-gate contract](config/contracts/merge_gate.v1.json)
-- [Control Center](control-center/)
+- [Control Center](docs/control-center/)
 - [Reaper application core](src/reaper/application_core.rpr)
 - [Reaper command shell](src/cmd/mq-orchestrator/console_shell.rpr)
 - [133 productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md)
