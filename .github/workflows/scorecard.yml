@@ -20,9 +20,6 @@ concurrency:
 # Start with no token permissions. Grant only what the analysis job requires.
 permissions: {}
 
-# Prevent actions from accessing shared caches.
-cache-mode: none
-
 jobs:
   analysis:
     name: 'Scorecard analysis'
