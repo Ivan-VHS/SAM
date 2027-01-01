@@ -37,7 +37,7 @@ def main() -> int:
         "publisher_authentication": "not-established-by-sha256"
     }
     destination = args.receipt or args.artifact.with_suffix(args.artifact.suffix + ".sam-receipt.json")
-    destination.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    destination.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"SAM DAK gate: verified (integrity only); receipt: {destination}")
     return 0
 
