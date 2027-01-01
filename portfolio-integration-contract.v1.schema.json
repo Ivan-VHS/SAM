@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/SAM/portfolio-integration-contract.v1.schema.json",
+  "title": "SAM GitHub delivery and reconciliation receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "task_id",
+    "pr_number",
+    "head_sha",
+    "base_sha",
+    "policy_version",
+    "checks",
+    "review_decision",
+    "requested_action",
+    "remote_reconciled",
+    "evidence_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sam.delivery-receipt/v1"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^Ivan-VHS/[A-Za-z0-9_.-]+$"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pr_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "head_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "conclusion"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conclusion": {
+            "enum": [
+              "success",
+              "failure",
+              "neutral",
+              "pending",
+              "skipped"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "review_decision": {
+      "enum": [
+        "approved",
+        "changes_requested",
+        "review_required",
+        "not_required"
+      ]
+    },
+    "requested_action": {
+      "enum": [
+        "none",
+        "open_pr",
+        "request_review",
+        "enable_auto_merge",
+        "merge"
+      ]
+    },
+    "remote_reconciled": {
+      "type": "boolean"
+    },
+    "merge_commit_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    },
+    "evidence_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    }
+  }
+}
