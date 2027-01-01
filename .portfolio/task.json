@@ -7,8 +7,10 @@
     "docs/APPLICATION_MODULARIZATION_V1.md",
     "config/application-modules.v1.json",
     ".portfolio/history/2027-01-01-dak-anthem-mobile-os-platform.json",
+    "config/.portfolio/history/2027-01-01-pre-application-modularization-2027-01-01-hyr-reaper-runtime-expansion-v2.json",
+    "config/.portfolio/task.json",
     ".portfolio/task.json"
   ],
-  "evidence": "The repository-specific module map, preservation contract and migration/cleanup gates are committed on feat/modular-apps-20270101. Previous portfolio task metadata is retained in the history archive. Source extraction, complete legacy alias inventory, parity verification and physical cleanup remain later gated phases.",
+  "evidence": "The repository-specific module map, preservation contract and migration/cleanup gates are committed on feat/modular-apps-20270101. Previous portfolio task metadata is retained in the history archive. Source extraction, complete legacy alias inventory, parity verification and physical cleanup remain later gated phases. The previous config/.portfolio/task.json record is archived; this historical OmniRepo task path remains an active compatibility mirror of the root portfolio record until its local workflow is migrated.",
   "status": "implemented"
 }
