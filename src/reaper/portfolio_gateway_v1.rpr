@@ -1,0 +1,73 @@
+# Reciprocal Reaper portfolio gateway for Ivan-VHS/SAM.
+# Domain implementation and authority remain in this repository.
+
+export make PORTFOLIO_GATEWAY_SCHEMA := "reaper.peer-portfolio-gateway/v1"
+export make REPOSITORY_ID := "sam"
+export make REPOSITORY_FULL_NAME := "Ivan-VHS/SAM"
+
+export craft portfolio_gateway_operations_v1() {
+    yield [
+        ["merge.eligibility.evaluate", "read_only", "github.pull_request.read", "reference_runtime_contract", "src/reaper/portfolio/merge_gate"],
+        ["merge.queue.plan", "pure", "none", "reference_runtime_contract", "src/reaper/portfolio/queue"],
+        ["github.merge.request", "provider_mutation", "github.merge.request", "provider_owned", "src/Ecosystem.Contracts"]
+    ]
+}
+
+export craft portfolio_gateway_profile_v1() {
+    yield {
+        "schema": PORTFOLIO_GATEWAY_SCHEMA,
+        "repository_id": REPOSITORY_ID,
+        "repository": REPOSITORY_FULL_NAME,
+        "reaper_ingress": "reaper.portfolio-gateway/v1",
+        "reaper_owner": "Ivan-VHS/Reaper",
+        "domain_owner": REPOSITORY_FULL_NAME,
+        "integration_maturity": "reference_runtime_contract",
+        "local_authority": ["src/reaper/application_core.rpr", "src/reaper/portfolio/merge_gate", "src/reaper/portfolio/queue", "src/Ecosystem.Contracts"],
+        "native_boundaries": ["C#/.NET and authenticated GitHub transport", "SAM owns the GitHub actuator", "Reaper produces policy and plans; GitHub actions remain provider-owned"],
+        "operations": portfolio_gateway_operations_v1(),
+        "denied_operations": ["github.merge.request_without_review", "branch_protection_bypass", "fabricated_ci_receipt", "reaper_direct_github_mutation"],
+        "completion_rule": "A Reaper plan is not an execution receipt; peer-owned adapters must return and reconcile authoritative evidence."
+    }
+}
+
+export craft operation_is_registered_v1(operation_id) {
+    each operation in portfolio_gateway_operations_v1() {
+        when operation[0] == operation_id {
+            yield true
+        }
+    }
+    yield false
+}
+
+export craft validate_portfolio_gateway_v1() {
+    make profile := portfolio_gateway_profile_v1()
+    make operations := portfolio_gateway_operations_v1()
+    when profile["schema"] != PORTFOLIO_GATEWAY_SCHEMA {
+        yield [false, "PGW-E0001", 0]
+    }
+    when profile["repository_id"] != REPOSITORY_ID or profile["repository"] != REPOSITORY_FULL_NAME {
+        yield [false, "PGW-E0002", 0]
+    }
+    when profile["reaper_ingress"] != "reaper.portfolio-gateway/v1" or profile["reaper_owner"] != "Ivan-VHS/Reaper" {
+        yield [false, "PGW-E0003", 0]
+    }
+    when size(operations) == 0 {
+        yield [false, "PGW-E0004", 0]
+    }
+    vary ids := []
+    each operation in operations {
+        when kind(operation) != "list" or size(operation) != 5 {
+            yield [false, "PGW-E0005", size(ids)]
+        }
+        when operation[0] == "" or operation[1] == "" or operation[3] == "" or operation[4] == "" {
+            yield [false, "PGW-E0005", size(ids)]
+        }
+        change ids := push(ids, operation[0])
+    }
+    when size(unique(ids)) != size(ids) {
+        yield [false, "PGW-E0006", size(ids)]
+    }
+    yield [true, "PASS", size(operations)]
+}
+
+emit "REAPER_PEER_GATEWAY:sam:LOADED"
