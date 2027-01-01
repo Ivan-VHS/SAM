@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed conformance check for SAM's unified twelve-repository portfolio."""
+"""Fail-closed conformance check for SAM's unified thirteen-repository portfolio."""
 
 from __future__ import annotations
 
