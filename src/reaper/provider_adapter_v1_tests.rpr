@@ -4,4 +4,9 @@ make policy := adapter["provider_call"]("release.actuator-policy", [])
 assert(policy["immediate_merge"] == false)
 assert(policy["protection_bypass"] == false)
 assert(adapter["provider_call"]("unknown.operation", []) == ["ERR", "SAM_PROVIDER_UNKNOWN_OPERATION"])
+# Every registered operation must be recognized and reject wrong arity before invoking project code.
+assert(adapter["provider_call"]("release.merge-gate-decision", [null, null, null, null, null, null, null, null]) == ["ERR", "SAM_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("change.impact-report", [null, null, null]) == ["ERR", "SAM_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("release.decision-receipt-valid", [null, null]) == ["ERR", "SAM_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("release.actuator-policy", [null]) == ["ERR", "SAM_PROVIDER_ARGUMENT_COUNT"])
 emit "SAM Reaper provider adapter tests: PASS"
