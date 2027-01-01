@@ -1,17 +1,10 @@
 <!-- SAM README · Русский · top-tier repository identity v1 -->
+<!-- SAM / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%" />
-<img src="src/ui/sam-control-room-radar.svg" alt="SAM control-room radar visualization" width="100%" />
-
-# SAM — центр управления доставкой GitHub
-
-**Плоскость управления с приоритетом политик для доказательств Pull Request, очередей слияния и контролируемого auto-merge.**
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-<img src="https://img.shields.io/badge/Workflow-PR%20delivery-171717?style=for-the-badge" alt="Pull request delivery" />
-<img src="https://img.shields.io/badge/Policy-Fail--closed-d4af37?style=for-the-badge" alt="Fail-closed policy" />
-<img src="https://img.shields.io/badge/Interface-CLI%20%2B%20Control%20Center-171717?style=for-the-badge" alt="CLI and Control Center" />
+<img src="docs/brand/readme-cover-2027.svg" alt="SAM editorial identity cover" width="100%" />
+<h1>SAM — центр управления доставкой GitHub</h1>
+<p><strong>Плоскость управления с приоритетом политик для доказательств Pull Request, очередей слияния и контролируемого auto-merge.</strong></p>
+<p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
 ## Обзор
@@ -74,3 +67,11 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 ---
 
 <sub>Maintained by [Ivan-VHS](https://github.com/Ivan-VHS). Repository protection and required evidence remain authoritative.</sub>
+
+## Визуальная айдентика и доказательства
+
+Обложка — бренд-материал, а не скриншот Control Center. Диаграммы процессов объясняют логику политик и не доказывают, что конкретное действие GitHub завершилось. Настоящий снимок продукта должен происходить из конкретной сборки и не раскрывать учётные данные, приватные данные репозитория или действующие токены доступа. Утверждения о доставке подтверждаются согласованным состоянием GitHub, head SHA pull request и обязательными проверками.
+
+---
+
+> 证据先行，合并有度。
