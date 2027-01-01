@@ -1,0 +1,37 @@
+name: DAK Shell peer integration contract
+
+on:
+  pull_request:
+    paths: ["config/integrations/dak-shell.v1.json", "DAK_SHELL_INTEGRATION.md", ".github/workflows/dak-shell-peer-contract.yml"]
+  push:
+    branches: [main, "feat/**", "fix/**"]
+    paths: ["config/integrations/dak-shell.v1.json", "DAK_SHELL_INTEGRATION.md", ".github/workflows/dak-shell-peer-contract.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-contract:
+    name: Validate DAK Shell contribution metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate schema fields and repository ownership
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const c = JSON.parse(fs.readFileSync("config/integrations/dak-shell.v1.json", "utf8"));
+            const expected = process.env.GITHUB_REPOSITORY.toLowerCase();
+            if (c.schema !== "dak.shell.peer-integration.v1" || c.version !== 1) throw new Error("Unsupported DAK Shell peer contract.");
+            if (String(c.repository).toLowerCase() !== expected || String(c.owner).toLowerCase() !== expected) throw new Error("Contract owner must match this repository.");
+            for (const key of ["role", "surface", "status", "authority"]) if (typeof c[key] !== "string" || !c[key].trim()) throw new Error("Missing contract field: " + key);
+            for (const key of ["platforms", "capabilities", "verification", "non_goals", "contract_rules"]) if (!Array.isArray(c[key]) || c[key].length === 0) throw new Error("Missing contract list: " + key);
+            if (!c.contract_rules.some((rule) => String(rule).includes("versioned public APIs"))) throw new Error("Public API boundary is required.");
+            console.log("DAK Shell peer contract: PASS — " + c.repository + " / " + c.role);
+          '
+      - name: Ensure integration notes are present
+        run: test -s DAK_SHELL_INTEGRATION.md
