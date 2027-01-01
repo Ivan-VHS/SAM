@@ -1,0 +1,157 @@
+{
+  "schema": "ivhs.system-core.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "product": "SAM",
+  "domain": "GitHub change admission, merge governance, actuator safety and auditable delivery",
+  "runtime": "Go merge worker and API integration with Reaper policy contracts",
+  "architecture": {
+    "entrypoint": "composition",
+    "modules": [
+      {
+        "id": "change-intake",
+        "kind": "policy-core",
+        "maturity": "implemented",
+        "sources": [
+          "reaper/application_core.rpr",
+          "reaper-ops/change_impact.rpr"
+        ],
+        "tests": [
+          "policy/tests/reaper_mergegate_tests.rpr"
+        ],
+        "depends": [],
+        "owns": "Change classification, impact and required evidence determination."
+      },
+      {
+        "id": "merge-admission",
+        "kind": "safety-core",
+        "maturity": "implemented",
+        "sources": [
+          "reaper/application_core.rpr",
+          "policy/reaper_mergegate.rpr"
+        ],
+        "tests": [
+          "tests/test_actuator_core.py",
+          "policy/tests/reaper_mergegate_tests.rpr"
+        ],
+        "depends": [
+          "change-intake"
+        ],
+        "owns": "Fail-closed merge gating and approval requirements."
+      },
+      {
+        "id": "actuator",
+        "kind": "execution-boundary",
+        "maturity": "partial",
+        "sources": [
+          "docs/GITHUB_ACTUATOR_CORE_V1.md",
+          "modules/polyglot-native/tests/polyglot_smoke.c"
+        ],
+        "tests": [
+          "tests/test_actuator_core.py"
+        ],
+        "depends": [
+          "merge-admission"
+        ],
+        "owns": "Authorized, idempotent GitHub actions through the production worker."
+      },
+      {
+        "id": "delivery-evidence",
+        "kind": "verification-core",
+        "maturity": "partial",
+        "sources": [
+          "dashboard/delivery_metrics_tests.rpr",
+          "distribution/standalone/manifest.v1.json"
+        ],
+        "tests": [
+          "distribution/tests/test_build_suite.py"
+        ],
+        "depends": [
+          "actuator"
+        ],
+        "owns": "Commit receipts, CI outcomes and immutable delivery evidence."
+      },
+      {
+        "id": "composition",
+        "kind": "composition",
+        "maturity": "implemented",
+        "sources": [
+          "reaper/application_core.rpr"
+        ],
+        "tests": [
+          "tests/test_actuator_core.py"
+        ],
+        "depends": [
+          "merge-admission",
+          "actuator",
+          "delivery-evidence"
+        ],
+        "owns": "Single SAM Gatehouse decision and execution flow."
+      }
+    ],
+    "lifecycle": {
+      "initial": "cold",
+      "states": [
+        "cold",
+        "validating",
+        "ready",
+        "degraded",
+        "stopping",
+        "stopped",
+        "failed"
+      ],
+      "transitions": {
+        "cold": [
+          "validating",
+          "failed"
+        ],
+        "validating": [
+          "ready",
+          "degraded",
+          "failed"
+        ],
+        "ready": [
+          "degraded",
+          "stopping",
+          "failed"
+        ],
+        "degraded": [
+          "ready",
+          "stopping",
+          "failed"
+        ],
+        "failed": [
+          "validating",
+          "stopping"
+        ],
+        "stopping": [
+          "stopped"
+        ],
+        "stopped": []
+      },
+      "readiness_rule": "ready is emitted only after every required dependency has completed its own initialization and verification"
+    }
+  },
+  "invariants": [
+    "The Go worker is the sole production executor of GitHub mutations; Reaper policy is advisory and never mutates GitHub directly.",
+    "Every mutation requires a fresh, SHA-bound repository snapshot and complete branch-protection, review and CI evidence.",
+    "Missing, stale or contradictory evidence fails closed.",
+    "A requested merge, an enabled auto-merge state and a completed merge are distinct outcomes."
+  ],
+  "boundaries": [
+    "The composition root orchestrates owned modules; it does not duplicate their domain algorithms.",
+    "Cross-repository capabilities are consumed through versioned contracts and explicit adapters, never shared mutable state.",
+    "A declared capability is not evidence of execution, hardware access, safety, or production readiness."
+  ],
+  "migration": {
+    "supersedes": [
+      "docs/standards/ENGINEERING_AND_RELEASE_200.md"
+    ],
+    "policy": "The architecture graph is the active source of subsystem ownership and dependency truth. Legacy numeric registers remain historical evidence only; they are not runtime backlogs, completion scores, or independent authorities."
+  },
+  "verification": {
+    "validator": "tools/validate_system_core.py",
+    "command": "python tools/validate_system_core.py",
+    "ci_status": "pending"
+  }
+}
