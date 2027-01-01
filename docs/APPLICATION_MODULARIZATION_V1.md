@@ -45,3 +45,7 @@ Implementation roots currently identified: `reaper/`, `cmd/`, `config/`, `docs/`
 Do not delete implementation code, user data, content, settings, project files or history in this phase. Physical cleanup requires no live callers, migrated external consumers, passing parity tests, validated persistence, tested rollback and updated builds/CI/docs/packages. Every retirement must record deleted paths, successor module and verification evidence.
 
 The portfolio-wide rules are maintained in [Reaper's modularization standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/APPLICATION_MODULARIZATION_PORTFOLIO_STANDARD_V1.md). The schema is [application-modules.v1.schema.json](https://github.com/Ivan-VHS/Reaper/blob/main/schemas/application-modules.v1.schema.json).
+
+## Existing local task-path compatibility
+
+This repository's current local portfolio workflow still consumes `config/.portfolio/task.json`. It is retained as a temporary compatibility mirror of the canonical root `.portfolio/task.json`; its pre-migration content is archived under `config/.portfolio/history/`. Remove this path only after the workflow and all callers migrate and CI verifies the root path exclusively.
