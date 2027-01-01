@@ -1,0 +1,44 @@
+{
+  "schema": "ivan-vhs.reaper-portfolio-peer.v1",
+  "version": "1.0.0",
+  "repository": {
+    "id": "sam",
+    "full_name": "Ivan-VHS/SAM"
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "fabric_schema": "ivan-vhs.reaper-portfolio-fabric.v1",
+    "registry_revision": "81f9a3b8688e337fe5cdfa9fec817692ab048cd4"
+  },
+  "role": "GitHub delivery control center for pull-request evidence, merge queues, guarded auto-merge and remote reconciliation.",
+  "authority": "SAM owns merge-queue policy and GitHub delivery actuation; Reaper supplies build/test evidence and local policy outcomes.",
+  "exports": [
+    "sam.delivery-decision.v1",
+    "sam.merge-evidence.v1"
+  ],
+  "imports": [
+    "reaper.project-context.v1",
+    "reaper.delivery-evidence.v1",
+    "builder-upt.build-receipt.v1"
+  ],
+  "routes": [
+    "hub-context-sam",
+    "hub-export-sam-delivery-decision",
+    "hub-export-sam-merge-evidence",
+    "hub-special-sam-delivery-evidence",
+    "peer-builder-upt-sam-build-receipt",
+    "peer-sam-builder-upt-delivery-decision"
+  ],
+  "guardrails": [
+    "Branch protection and required checks remain authoritative.",
+    "An accepted auto-merge request is not a completed merge; reconcile remote state.",
+    "Reaper does not bypass SAM policy or perform hidden GitHub writes."
+  ],
+  "verification": {
+    "files": [
+      "README.md"
+    ],
+    "validator": "scripts/validate_portfolio_fabric.py",
+    "mode": "contract-only"
+  }
+}
