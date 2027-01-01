@@ -89,3 +89,27 @@ try
 catch (ResourceSafetyException error) when (error.Code == "stale-owner") { }
 
 Console.WriteLine("SAM_CSHARP_RESOURCE_SAFETY:PASS");
+
+
+// Managed DLL artifact inspection is read-only; it does not load extensions into the policy process.
+var policyAssemblyPath = typeof(MergeQueueGate).Assembly.Location;
+var managedArtifact = ManagedAssemblyArtifacts.Inspect(policyAssemblyPath);
+if (!managedArtifact.FullPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+    || managedArtifact.ClrHeaderRva == 0
+    || managedArtifact.Sha256.Length != 64)
+    throw new InvalidOperationException("SAM policy assembly must be a valid managed DLL artifact");
+
+var pinnedArtifact = ManagedAssemblyArtifacts.Verify(policyAssemblyPath, managedArtifact.Sha256);
+if (!string.Equals(pinnedArtifact.Sha256, managedArtifact.Sha256, StringComparison.Ordinal))
+    throw new InvalidOperationException("SAM assembly digest verification was not stable");
+
+try
+{
+    ManagedAssemblyArtifacts.Verify(policyAssemblyPath, new string('0', 64));
+    throw new InvalidOperationException("a mismatched managed DLL digest must fail closed");
+}
+catch (InvalidDataException error) when (error.Message.Contains("SHA-256", StringComparison.Ordinal))
+{
+}
+
+Console.WriteLine("SAM_MANAGED_DLL_ARTIFACTS:PASS");
