@@ -34,8 +34,8 @@ SAM 将本地 Control Center 与 CLI 统一到共享的策略、队列规划、�
 ## 快速开始
 
 ```sh
-python sam.py
-python sam.py --help
+reaper reaper/application_core.rpr
+reaper cmd/mq-orchestrator/console_shell.rpr
 ```
 
 运行生态系统级审计：
