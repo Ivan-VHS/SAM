@@ -116,6 +116,39 @@ export craft validate_repository_kernel() {
     yield tensor_ok and relation_count > 0 and size(axioms) == 4 and size(duties) >= 3
 }
 
+
+
+# Reaper Repository Kernel Provider v1.
+# This extends the repository's own kernel contract; it does not replace its native runtime.
+export craft reaper_provider_contract_v1() {
+    yield {
+        "schema": "reaper.repository-provider.v1",
+        "repository": "Ivan-VHS/SAM",
+        "repository_id": "sam",
+        "contract_version": 1,
+        "provider_abi": "ReaperRepositoryProviderV1",
+        "authoritative_runtime": "SAM control plane, policy core and single production GitHub actuator",
+        "native_authority_boundary": "SAM alone owns merge eligibility, queue decisions, idempotent receipts, guarded auto-merge actuation and remote reconciliation. Reaper cannot bypass SAM.",
+        "capabilities": ["pr-eligibility","review-and-ci-evidence","merge-queue-planning","decision-receipts","guarded-auto-merge","remote-reconciliation","audit-and-control-center"],
+        "operations": [["git.review.assess",["state.read","network"],16384],["git.queue.plan",["state.read"],32768],["git.receipt.read",["state.read"],16384],["git.automerge.request",["git.actuation","network"],16384],["git.remote.reconcile",["network"],16384],["git.audit.export",["state.read"],32768]],
+        "provider_state": "contract_only",
+        "runtime_registration": "not_registered",
+        "dispatch_entrypoint": "reaper_repository_call_v1",
+        "requires_explicit_effect_grant": true,
+        "imported_source_auto_execution": false
+    }
+}
+
+export craft reaper_provider_contract_valid_v1() {
+    make contract := reaper_provider_contract_v1()
+    yield contract["schema"] == "reaper.repository-provider.v1"
+        and contract["repository"] == "Ivan-VHS/SAM"
+        and contract["repository_id"] == "sam"
+        and contract["contract_version"] == 1
+        and size(contract["operations"]) == 6
+        and contract["provider_state"] == "contract_only"
+}
+
 export craft repository_kernel() {
     yield {
         "schema": "ivhs.repository.kernel.v1",
@@ -129,6 +162,8 @@ export craft repository_kernel() {
             "required_evidence_relations": tensor_required_evidence_count(),
             "kernel_valid": validate_repository_kernel()
         },
-        "execution_boundary": "source-contract-only; repository runtime integration requires its own adapter and tests"
+        "execution_boundary": "native provider registration is required; callback execution stays with the repository owner",
+        "reaper_provider": reaper_provider_contract_v1(),
+        "reaper_provider_valid": reaper_provider_contract_valid_v1()
     }
 }
