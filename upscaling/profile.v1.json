@@ -1,0 +1,37 @@
+{
+  "schema": "vhs.upscaling.profile.v1",
+  "profile_id": "sam-control-center-artifacts",
+  "project": "SAM",
+  "purpose": "Control Center screenshots, delivery evidence visualizations and report assets.",
+  "integration": "CPU asset preprocessing",
+  "entrypoint": "tools/upscale_assets.py",
+  "default_scale": 2,
+  "default_method": "lanczos",
+  "max_scale": 4,
+  "max_dimension": 32768,
+  "max_output_pixels": 100000000,
+  "supported_methods": [
+    "nearest",
+    "bilinear",
+    "bicubic",
+    "lanczos"
+  ],
+  "supported_formats": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "bmp",
+    "tif",
+    "tiff"
+  ],
+  "targets": [
+    "dashboard screenshots",
+    "report illustrations",
+    "release evidence graphics"
+  ],
+  "source_policy": "read-only",
+  "output_policy": "sidecar-or-explicit-output; atomic-write; no in-place replacement",
+  "ai_policy": "not-enabled-in-this-adapter",
+  "notes": "Use the project-native renderer or vector source when available; this tool handles offline raster assets."
+}
