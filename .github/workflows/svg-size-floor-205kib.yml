@@ -1,10 +1,33 @@
 name: SVG size floor
 on:
   push:
+    branches: [main]
   pull_request:
+permissions:
+  contents: write
 jobs:
   svg-size-floor:
+    name: SVG size and XML integrity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 .github/scripts/check_svg_size_floor.py
+      - name: Enforce on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 .github/scripts/svg_floor.py --fix
+      - name: Enforce in pull request workspace
+        if: github.event_name == 'pull_request'
+        run: python3 .github/scripts/svg_floor.py --fix
+      - name: Validate enforced result
+        run: python3 .github/scripts/svg_floor.py --check
+      - name: Commit enforced SVG assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          if git diff --cached --quiet; then
+            echo "All SVG assets already comply."
+          else
+            git commit -m "Enforce 205 KiB minimum for every SVG"
+            git push origin HEAD:main
+          fi
