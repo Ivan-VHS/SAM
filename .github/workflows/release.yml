@@ -68,8 +68,56 @@ jobs:
           go build -trimpath -ldflags="-s -w" -o "dist/$binary" .
           (cd dist && sha256sum "$binary" > "$binary.sha256")
       - uses: actions/upload-artifact@v7
+        if: matrix.goos != 'windows' || !startsWith(github.ref, 'refs/tags/')
         with:
           name: sam-mq-orchestrator-${{ matrix.suffix }}
+          path: cmd/mq-orchestrator/dist/*
+          if-no-files-found: error
+          retention-days: 90
+
+
+  sign-windows:
+    name: Build and Authenticode-sign Windows x64 release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: Test Windows-targeted orchestrator
+        working-directory: cmd/mq-orchestrator
+        run: go test ./...
+      - name: Build Windows x64 executable
+        working-directory: cmd/mq-orchestrator
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          go build -trimpath -ldflags="-s -w" -o dist/sam-mq-orchestrator-windows-x64.exe .
+          if ($LASTEXITCODE -ne 0) { throw "Windows executable build failed." }
+      - name: Sign Windows executable when publisher identity is configured
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+          WINDOWS_SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_SIGNING_TIMESTAMP_URL }}
+        run: ./.github/scripts/sign_windows_artifacts.ps1 -Paths 'cmd/mq-orchestrator/dist/sam-mq-orchestrator-windows-x64.exe'
+      - name: Generate Windows executable checksum
+        shell: pwsh
+        working-directory: cmd/mq-orchestrator
+        run: |
+          $file = "dist/sam-mq-orchestrator-windows-x64.exe"
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  sam-mq-orchestrator-windows-x64.exe" | Set-Content "dist/sam-mq-orchestrator-windows-x64.exe.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sam-mq-orchestrator-windows-x64
           path: cmd/mq-orchestrator/dist/*
           if-no-files-found: error
           retention-days: 90
