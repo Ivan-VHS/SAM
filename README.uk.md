@@ -34,8 +34,8 @@ SAM поєднує локальний Control Center і CLI навколо сп�
 ## Швидкий старт
 
 ```sh
-python sam.py
-python sam.py --help
+reaper reaper/application_core.rpr
+reaper cmd/mq-orchestrator/console_shell.rpr
 ```
 
 Запуск перевірок рівня екосистеми:
