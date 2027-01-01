@@ -84,13 +84,16 @@ def upscale_file(source: Path, destination: Path, *, scale: float, method: str,
         with Image.open(source) as opened:
             if getattr(opened, "n_frames", 1) != 1:
                 raise UpscaleError("animated or multi-page images must be split into frames first")
+            width, height = opened.size
+            if width <= 0 or height <= 0:
+                raise UpscaleError("input image has invalid dimensions")
+            if width > max_dimension or height > max_dimension or width * height > max_output_pixels:
+                raise UpscaleError("input image exceeds the configured dimension or pixel budget")
             icc_profile = opened.info.get("icc_profile")
             oriented = ImageOps.exif_transpose(opened)
             has_alpha = oriented.mode in ("RGBA", "LA") or "transparency" in opened.info
             image = oriented.convert("RGBA" if has_alpha else "RGB")
             width, height = image.size
-            if width <= 0 or height <= 0:
-                raise UpscaleError("input image has invalid dimensions")
             new_width = max(width + 1, int(math.floor(width * scale + 0.5)))
             new_height = max(height + 1, int(math.floor(height * scale + 0.5)))
             if new_width > max_dimension or new_height > max_dimension:
