@@ -34,8 +34,8 @@ SAM объединяет локальный Control Center и CLI вокруг �
 ## Быстрый старт
 
 ```sh
-python sam.py
-python sam.py --help
+reaper reaper/application_core.rpr
+reaper cmd/mq-orchestrator/console_shell.rpr
 ```
 
 Запуск проверок уровня экосистемы:
@@ -54,7 +54,7 @@ SAM не обходит защиту веток, обязательные отз
 - [Архитектура](ARCHITECTURE.md)
 - [Контракт merge gate](contracts/merge_gate.v1.json)
 - [Control Center](control-center/)
-- [Точка входа CLI](sam.py)
+- [Ядро приложения Reaper](reaper/application_core.rpr)
 - [133 действия продуктивности](docs/SAM_PRODUCTIVITY_ACTIONS_133.md)
 - [Каталог Capability Forge](docs/CAPABILITY_FORGE_6448.md)
 
