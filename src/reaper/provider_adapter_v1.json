@@ -1,0 +1,50 @@
+{
+  "schema": "vhs.local-provider.v1",
+  "provider_id": "sam",
+  "repository": "Ivan-VHS/SAM",
+  "adapter_abi": "reaper-polyglot-adapter.v1",
+  "adapter_source": "src/reaper/provider_adapter_v1.rpr",
+  "transport": "reaper-provider-framed-json.v1",
+  "transport_abi": 1,
+  "operations": [
+    {
+      "id": "release.merge-gate-decision",
+      "function_id": "merge_gate_decision",
+      "argument_count": 7,
+      "effect": "release.gate.inspect",
+      "capability": "release.policy"
+    },
+    {
+      "id": "change.impact-report",
+      "function_id": "impact_report",
+      "argument_count": 2,
+      "effect": "change.impact.inspect",
+      "capability": "change.read"
+    },
+    {
+      "id": "release.decision-receipt-valid",
+      "function_id": "decision_receipt_valid",
+      "argument_count": 1,
+      "effect": "release.receipt.validate",
+      "capability": "release.read"
+    },
+    {
+      "id": "release.actuator-policy",
+      "function_id": "actuator_policy",
+      "argument_count": 0,
+      "effect": "release.actuator.inspect",
+      "capability": "release.read"
+    }
+  ],
+  "qualification": {
+    "status": "pending_native_execution",
+    "qualified_operations": [],
+    "required_evidence": [
+      "native Reaper runtime test",
+      "provider operation result receipt",
+      "host permission and resource-limit test",
+      "CI run for this repository"
+    ],
+    "reason": "Adapter maps existing domain functions; native host/provider execution evidence has not yet been collected."
+  }
+}
