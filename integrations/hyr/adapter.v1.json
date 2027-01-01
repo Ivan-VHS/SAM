@@ -36,6 +36,7 @@
   ],
   "verification": [
     "go test ./...",
-    "Keep gameplay tool execution outside the fixed-step HYR runtime"
+    "Keep gameplay tool execution outside the fixed-step HYR runtime",
+    "For a HopeYouRise runtime upgrade, pin the exact engine commit and attach CMake/CTest plus Zig 0.17.1 build-and-test receipts from that same source SHA; a descriptor alone is not a runtime qualification."
   ]
 }
