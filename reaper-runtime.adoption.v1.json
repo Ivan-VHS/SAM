@@ -1,0 +1,64 @@
+{
+  "schema": "ivhs.reaper.runtime-consumer.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/SAM",
+  "runtime_authority": {
+    "name": "Reaper",
+    "mandatory": true,
+    "entrypoint": "Reaper Polyglot Fabric",
+    "source_of_truth": "https://github.com/Ivan-VHS/Reaper/blob/main/language/reaper-required-runtime-formats.v1.json",
+    "fallback": "forbidden"
+  },
+  "project_role": {
+    "id": "delivery-policy-and-evidence-control-plane",
+    "responsibility": "Owns merge-queue policy, pull-request evidence collection, guarded automation, reconciliation and delivery audit. Reaper is the mandatory source runtime for policy modules and the cross-format admission authority; GitHub APIs remain explicit external providers."
+  },
+  "format_routes": {
+    ".ptl": {
+      "adapter": "pytyliki",
+      "profile": "pytyliki-c11",
+      "purpose": "Bounded native verification helpers and deterministic metrics workers.",
+      "execution_boundary": "C11 helpers consume explicit validated input; no direct GitHub credentials, implicit network capability or merge authority."
+    },
+    ".opl": {
+      "adapter": "opl",
+      "profile": "opl-v1-readonly",
+      "purpose": "Read-only inspection of workflow artifacts, manifests and release evidence.",
+      "execution_boundary": "Inspection only; never mutates repositories, pull requests or workflow state."
+    },
+    ".ka": {
+      "adapter": "reaper",
+      "profile": "ka",
+      "purpose": "Ukrainian Reaper policy sources for merge admission, evidence gates and delivery automation.",
+      "execution_boundary": "Reaper owns policy interpretation; GitHub state changes are permitted only through explicit audited host APIs."
+    },
+    ".gdr": {
+      "adapter": "godra",
+      "profile": "godra-0.1",
+      "purpose": "Formal models for queue invariants, dependency graphs and proof obligations.",
+      "execution_boundary": "Syntax-only until typed canonical IR and proof-checking are implemented; never treat parsed obligations as proofs."
+    },
+    ".most": {
+      "adapter": "reaper",
+      "profile": "most-ru",
+      "purpose": "Russian Reaper policy and audit-report sources.",
+      "execution_boundary": "Same Reaper canonical IR/runtime as KA."
+    }
+  },
+  "host_boundary": {
+    "native_provider_is_not_semantic_authority": true,
+    "explicit_capability_grants": true,
+    "source_digest_binding_required": true,
+    "unsupported_constructs": "stable-diagnostic",
+    "unknown_formats": "reject",
+    "runtime_fallback": "none",
+    "remote_mutations_require_explicit_host_capability": true,
+    "merge_decisions_require_policy_and_remote_reconciliation": true
+  },
+  "release_gates": [
+    "Reaper evaluates source policy before any repository mutation.",
+    "Every GitHub mutation is an explicit host capability and has an audit receipt.",
+    "Queue invariants and approval proof obligations are not represented as proven without a checker.",
+    "The five-format conformance corpus passes."
+  ]
+}
