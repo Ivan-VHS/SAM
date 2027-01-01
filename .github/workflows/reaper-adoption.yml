@@ -34,9 +34,8 @@ jobs:
           ref: 577bc5d8b55b4a1ca93b3d509ded20205d976ce3
           path: .reaper-toolchain
           persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install the pinned Reaper reference runtime
         run: python -m pip install -e .reaper-toolchain
       - name: Parse and type-check the local Reaper adoption profile

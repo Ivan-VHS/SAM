@@ -37,10 +37,8 @@ jobs:
           ref: d0aaaa3fa1a39069a3ce699a8074891d170d8b6e
           path: .reaper-toolchain
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install pinned Reaper reference runtime
         run: python -m pip install -e .reaper-toolchain --no-deps
       - name: Parse and validate Reaper surface manifest

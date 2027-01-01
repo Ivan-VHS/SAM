@@ -16,11 +16,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate declared language surfaces and evidence
-        run: python verify_language_portfolio.py --check
+        run: reaper-c verify_language_portfolio.rpr --check
       - name: Test the evidence validator
-        run: python verify_language_portfolio.py --self-test
+        run: reaper-c verify_language_portfolio.rpr --self-test

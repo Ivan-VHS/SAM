@@ -1,0 +1,19 @@
+{
+  "schema": "ivhs.reaper-ecosystem.v1",
+  "repository": "Ivan-VHS/SAM",
+  "primary_language": "reaper",
+  "source_extension": ".rpr",
+  "python_policy": "retired",
+  "toolchain": {
+    "repository": "https://github.com/Ivan-VHS/Reaper",
+    "branch": "main",
+    "native_cli": "reaper-c",
+    "stdlib_host_header": "include/reaper/stdlib_host.h",
+    "stdlib_modules": [
+      "stdlib/io.rpr",
+      "stdlib/json.rpr",
+      "stdlib/subprocess.rpr",
+      "stdlib/test_runner.rpr"
+    ]
+  }
+}

@@ -6,8 +6,8 @@ on:
       - "portfolio-integration-map.v1.json"
       - ".github/federation-repos.json"
       - ".github/workflows/portfolio-fabric.yml"
-      - "tools/portfolio_fabric.py"
-      - "tests/test_portfolio_fabric.py"
+      - "tools/portfolio_fabric.rpr"
+      - "tests/test_portfolio_fabric.rpr"
       - "Makefile"
   push:
     branches: [main]
@@ -15,8 +15,8 @@ on:
       - "portfolio-integration-map.v1.json"
       - ".github/federation-repos.json"
       - ".github/workflows/portfolio-fabric.yml"
-      - "tools/portfolio_fabric.py"
-      - "tests/test_portfolio_fabric.py"
+      - "tools/portfolio_fabric.rpr"
+      - "tests/test_portfolio_fabric.rpr"
       - "Makefile"
   workflow_dispatch:
 
@@ -38,13 +38,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Compile validator and tests
-        run: python -m compileall -q tools/portfolio_fabric.py tests/test_portfolio_fabric.py
+        run: python -m compileall -q tools/portfolio_fabric.reaper-c tests/test_portfolio_fabric.rpr
       - name: Validate portfolio and fleet alignment
-        run: python tools/portfolio_fabric.py --format text
+        run: reaper-c tools/portfolio_fabric.rpr --format text
       - name: Run focused conformance suite
         run: make test-portfolio-fabric

@@ -5,8 +5,8 @@ on:
     branches:
       - docs/self-contained-visual-docs
     paths:
-      - scripts/enrich_documentation.py
-      - scripts/markdown_implementation_audit.py
+      - scripts/enrich_documentation.rpr
+      - scripts/markdown_implementation_audit.rpr
       - .github/workflows/documentation-self-containment.yml
   workflow_dispatch:
 
@@ -24,12 +24,10 @@ jobs:
         with:
           ref: docs/self-contained-visual-docs
           fetch-depth: 0
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Add document guides and section maps
-        run: python scripts/enrich_documentation.py
+        run: reaper-c scripts/enrich_documentation.rpr
       - name: Validate and commit documentation updates
         shell: bash
         run: |
@@ -133,14 +131,12 @@ jobs:
           ref: main
           path: portfolio/Builder-UPT
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Run audit parser self-tests
-        run: python portfolio/SAM/scripts/markdown_implementation_audit.py --self-test --portfolio-root portfolio --output-dir artifacts/markdown-audit
+        run: reaper-c portfolio/SAM/scripts/markdown_implementation_audit.rpr --self-test --portfolio-root portfolio --output-dir artifacts/markdown-audit
       - name: Build complete Markdown inventory and requirement queue
-        run: python portfolio/SAM/scripts/markdown_implementation_audit.py --portfolio-root portfolio --output-dir artifacts/markdown-audit
+        run: reaper-c portfolio/SAM/scripts/markdown_implementation_audit.rpr --portfolio-root portfolio --output-dir artifacts/markdown-audit
       - name: Upload full inventory and audit queue
         uses: actions/upload-artifact@v4
         with:

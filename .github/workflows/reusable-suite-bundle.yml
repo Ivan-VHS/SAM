@@ -43,10 +43,8 @@ jobs:
           ref: main
           token: ${{ secrets.ynifed-token || github.token }}
           path: components/Ynifed
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -54,14 +52,14 @@ jobs:
       - name: Validate the bundle builder
         working-directory: components/SAM
         run: |
-          python -m py_compile distribution/build_suite.py distribution/suite.py
+          python -m py_compile distribution/build_suite.reaper-c distribution/suite.rpr
           python -m unittest discover -s distribution/tests -v
       - name: Test MEMENTO browser policy
         working-directory: components/Reaper
         run: node --test applications/memento/tests/*.test.mjs
       - name: Test MEMENTO Reaper policy
         working-directory: components/Reaper
-        run: python -m unittest discover -s tests -p 'test_memento_policy.py' -v
+        run: python -m unittest discover -s tests -p 'test_memento_policy.rpr' -v
       - name: Validate Ynifed/Reaper contracts
         working-directory: components/Reaper
         run: |
@@ -72,11 +70,11 @@ jobs:
         run: |
           args=(--sam-dir components/SAM --reaper-dir components/Reaper --output dist)
           if [[ -d components/Ynifed ]]; then args+=(--ynifed-dir components/Ynifed); fi
-          python components/SAM/distribution/build_suite.py "${args[@]}"
+          reaper-c components/SAM/distribution/build_suite.rpr "${args[@]}"
       - name: Smoke-test the generated bundle
         run: |
-          python dist/SAM-Suite-0.1.0/suite.py doctor
-          python dist/SAM-Suite-0.1.0/suite.py ynifed
+          reaper-c dist/SAM-Suite-0.1.0/suite.rpr doctor
+          reaper-c dist/SAM-Suite-0.1.0/suite.rpr ynifed
       - name: Upload portable ZIP
         uses: actions/upload-artifact@v4
         with:

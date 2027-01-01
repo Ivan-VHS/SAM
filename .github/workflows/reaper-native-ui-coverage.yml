@@ -6,7 +6,7 @@ on:
       - "**/*.html"
       - "**/*.htm"
       - "web-surfaces/**"
-      - "tools/validate_reaper_ui_coverage.py"
+      - "tools/validate_reaper_ui_coverage.rpr"
       - ".github/workflows/reaper-native-ui-coverage.yml"
   push:
     branches: [main]
@@ -14,7 +14,7 @@ on:
       - "**/*.html"
       - "**/*.htm"
       - "web-surfaces/**"
-      - "tools/validate_reaper_ui_coverage.py"
+      - "tools/validate_reaper_ui_coverage.rpr"
       - ".github/workflows/reaper-native-ui-coverage.yml"
   workflow_dispatch:
 
@@ -27,16 +27,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate every HTML route and its Reaper scene
-        run: python tools/validate_reaper_ui_coverage.py
+        run: reaper-c tools/validate_reaper_ui_coverage.rpr
       - name: Publish coverage report
         if: always()
         run: |
-          python tools/validate_reaper_ui_coverage.py --json > reaper-ui-coverage.json || true
+          reaper-c tools/validate_reaper_ui_coverage.rpr --json > reaper-ui-coverage.json || true
           {
             echo "## Reaper native UI coverage"
             cat reaper-ui-coverage.json

@@ -29,10 +29,8 @@ jobs:
           repository: Ivan-VHS/Reaper
           ref: feat/native-scene-web-adapter-v1
           path: vendor/Reaper
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install Reaper compiler
         run: python -m pip install -e vendor/Reaper
       - name: Compile all mapped web scenes

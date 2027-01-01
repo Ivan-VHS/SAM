@@ -1,0 +1,43 @@
+name: Reaper Toolchain (No Python)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-no-python:
+    runs-on: ubuntu-latest
+    container: debian:bookworm-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install native build essentials only
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cmake git ca-certificates
+          rm -rf /var/lib/apt/lists/*
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Checkout Ivan-VHS/Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: reaper-toolchain
+      - name: Enforce zero Python files policy
+        run: |
+          PY_COUNT=$(find repo -type f -name '*.py' ! -path '*/.git/*' | wc -l)
+          echo "Found ${PY_COUNT} .py files"
+          test "${PY_COUNT}" -eq 0
+      - name: Build Reaper native toolchain without Python
+        run: |
+          cmake -S reaper-toolchain -B build/reaper -DCMAKE_BUILD_TYPE=Release -DREAPER_BUILD_TESTS=ON -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE
+          cmake --build build/reaper --target reaper-c reaper-stdlib-host-tests --parallel 2
+          build/reaper/reaper-stdlib-host-tests

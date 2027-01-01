@@ -4,14 +4,14 @@ on:
   push:
     paths:
       - 'project-atlas/**'
-      - 'tools/project_atlas.py'
+      - 'tools/project_atlas.rpr'
       - 'PROJECT_ATLAS.html'
       - 'README.md'
       - '.github/workflows/project-atlas.yml'
   pull_request:
     paths:
       - 'project-atlas/**'
-      - 'tools/project_atlas.py'
+      - 'tools/project_atlas.rpr'
       - 'PROJECT_ATLAS.html'
       - 'README.md'
       - '.github/workflows/project-atlas.yml'
@@ -33,11 +33,9 @@ jobs:
         run: git config --global init.defaultObjectFormat sha256
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate manifest and linked source paths
-        run: python tools/project_atlas.py validate
+        run: reaper-c tools/project_atlas.rpr validate
       - name: Check visible atlas content
-        run: python tools/project_atlas.py check
+        run: reaper-c tools/project_atlas.rpr check

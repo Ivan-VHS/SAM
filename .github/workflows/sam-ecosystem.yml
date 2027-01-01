@@ -10,7 +10,7 @@ on:
       - ".github/workflows/**"
       - ".github/actions/**"
       - ".sam-control-plane/**"
-      - "tools/samctl.py"
+      - "tools/samctl.rpr"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
               - '.github/workflows/**'
               - '.github/actions/**'
               - '.sam-control-plane/**'
-              - 'tools/samctl.py'
+              - 'tools/samctl.rpr'
 
   workflow-contract:
     needs: changed_files

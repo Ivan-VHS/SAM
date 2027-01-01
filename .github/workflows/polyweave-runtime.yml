@@ -28,9 +28,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -39,6 +38,6 @@ jobs:
       - name: Test scheduler and dependency contracts
         run: python -m unittest discover -s polyweave/tests -v
       - name: Validate the mixed-language source container
-        run: python polyweave/runtime.py validate polyweave/examples/mixed.pwx
+        run: reaper-c polyweave/runtime.rpr validate polyweave/examples/mixed.pwx
       - name: Execute the polyglot graph concurrently
-        run: python polyweave/runtime.py run polyweave/examples/mixed.pwx --jobs 4
+        run: reaper-c polyweave/runtime.rpr run polyweave/examples/mixed.pwx --jobs 4

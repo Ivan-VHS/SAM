@@ -27,9 +27,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate repository workstream and task evidence
-        run: python .omni-repo/validate.py --event "$GITHUB_EVENT_PATH"
+        run: reaper-c .omni-repo/validate.rpr --event "$GITHUB_EVENT_PATH"

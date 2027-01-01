@@ -23,14 +23,13 @@ jobs:
       has_lanes: ${{ steps.scan.outputs.has_lanes }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - id: scan
         name: Scan first-party source files
         shell: bash
         run: |
-          python .github/ivhs_polyglot_fabric.py discover > "$RUNNER_TEMP/polyglot-discovery.json"
+          reaper-c .github/ivhs_polyglot_fabric.rpr discover > "$RUNNER_TEMP/polyglot-discovery.json"
           python - "$RUNNER_TEMP/polyglot-discovery.json" <<'PY'
           import json
           import os
@@ -84,7 +83,8 @@ jobs:
           path: _deps/Reaper
           persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
         if: matrix.language == 'python' || matrix.language == 'reaper'
         with:
           python-version: "3.12"
@@ -124,4 +124,4 @@ jobs:
           php-version: "8.4"
 
       - name: Compile and execute isolated runtime canary
-        run: python3 .github/ivhs_polyglot_fabric.py smoke "${{ matrix.language }}"
+        run: reaper-c .github/ivhs_polyglot_fabric.rpr smoke "${{ matrix.language }}"

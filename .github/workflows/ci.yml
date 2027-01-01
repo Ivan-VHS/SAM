@@ -27,16 +27,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Compile Python application and test modules
-        run: python -m compileall -q sam_app.py tools tests
+        run: python -m compileall -q sam_app.rpr tools tests
 
       - name: Verify SAM repository control plane
-        run: python tools/samctl.py verify --repo .
+        run: reaper-c tools/samctl.rpr verify --repo .
 
       - name: Run SAM Python tests
         run: python -m unittest discover -s tests -v
@@ -47,7 +45,7 @@ jobs:
           PYTHONPATH: ecosystem-foundation
 
       - name: Validate neuro contracts
-        run: python scripts/validate_neuro_contracts.py
+        run: reaper-c scripts/validate_neuro_contracts.rpr
 
       - name: Run neuro native smoke tests
         run: bash scripts/test_neuro_native.sh

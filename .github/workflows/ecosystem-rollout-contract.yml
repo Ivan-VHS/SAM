@@ -7,8 +7,8 @@ on:
       - ".github/federation-repos.json"
       - "contracts/ecosystem_rollout.v1.json"
       - "contracts/ecosystem_rollout.v1.schema.json"
-      - "tools/validate_ecosystem_rollout.py"
-      - "tests/test_ecosystem_rollout_contract.py"
+      - "tools/validate_ecosystem_rollout.rpr"
+      - "tests/test_ecosystem_rollout_contract.rpr"
       - ".github/workflows/ecosystem-rollout-contract.yml"
   push:
     branches: [main]
@@ -16,8 +16,8 @@ on:
       - ".github/federation-repos.json"
       - "contracts/ecosystem_rollout.v1.json"
       - "contracts/ecosystem_rollout.v1.schema.json"
-      - "tools/validate_ecosystem_rollout.py"
-      - "tests/test_ecosystem_rollout_contract.py"
+      - "tools/validate_ecosystem_rollout.rpr"
+      - "tests/test_ecosystem_rollout_contract.rpr"
       - ".github/workflows/ecosystem-rollout-contract.yml"
   workflow_dispatch:
 
@@ -41,13 +41,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Validate machine-readable contract
-        run: python tools/validate_ecosystem_rollout.py --repo-root .
+        run: reaper-c tools/validate_ecosystem_rollout.rpr --repo-root .
 
       - name: Run positive and negative contract tests
-        run: python -m unittest discover -s tests -p "test_ecosystem_rollout_contract.py" -v
+        run: python -m unittest discover -s tests -p "test_ecosystem_rollout_contract.rpr" -v

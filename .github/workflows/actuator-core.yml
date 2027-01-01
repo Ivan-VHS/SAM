@@ -4,22 +4,22 @@ on:
   pull_request:
     paths:
       - "sam/actuator/**"
-      - "tools/sam-actuator.py"
+      - "tools/sam-actuator.rpr"
       - ".actuator/**"
       - "control-center/actuator.*"
       - "control-center/index.html"
-      - "sam_app.py"
+      - "sam_app.rpr"
       - "tests/test_actuator_*.py"
       - ".github/workflows/actuator-core.yml"
   push:
     branches: [main]
     paths:
       - "sam/actuator/**"
-      - "tools/sam-actuator.py"
+      - "tools/sam-actuator.rpr"
       - ".actuator/**"
       - "control-center/actuator.*"
       - "control-center/index.html"
-      - "sam_app.py"
+      - "sam_app.rpr"
       - "tests/test_actuator_*.py"
       - ".github/workflows/actuator-core.yml"
   workflow_dispatch:
@@ -40,12 +40,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Compile Actuator modules
-        run: python -m compileall -q sam tools/sam-actuator.py
+        run: python -m compileall -q sam tools/sam-actuator.rpr
       - name: Exercise Actuator contracts
         run: python -m unittest discover -s tests -p 'test_actuator_*.py' -v
       - name: Verify architecture boundaries

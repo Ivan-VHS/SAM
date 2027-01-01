@@ -35,11 +35,9 @@ jobs:
             echo "::error::Checked out $actual, expected $EXPECTED_SHA"
             exit 1
           }
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Run Fabric parser and dependency-graph self-tests
-        run: python .polyglot/fabric.py self-test
+        run: reaper-c .polyglot/fabric.rpr self-test
       - name: Inspect language and adapter readiness
-        run: python .polyglot/fabric.py doctor
+        run: reaper-c .polyglot/fabric.rpr doctor

@@ -36,13 +36,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install JSON Schema validator
         run: python -m pip install "jsonschema==4.23.0"
       - name: Validate neural catalogs, contracts, profiles and provenance
-        run: python scripts/validate_neuro_contracts.py
+        run: reaper-c scripts/validate_neuro_contracts.rpr
 
   kontexa-cognition:
     timeout-minutes: 35
@@ -52,9 +51,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Run deterministic cognitive conformance tests
         env:
           PYTHONPATH: neuro
@@ -279,9 +277,8 @@ jobs:
           fetch-depth: 0
           path: external/Reaper
           persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install the Reaper reference package
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
       - name: Validate canonical SAM policy
@@ -342,11 +339,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Compile audit and CLI
-        run: python -m py_compile tools/ecosystem_audit.py tools/samctl.py
+        run: python -m py_compile tools/ecosystem_audit.reaper-c tools/samctl.rpr
       - name: Test read-only fleet audit
         run: make test-ecosystem-audit

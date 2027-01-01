@@ -30,10 +30,8 @@ jobs:
           ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
           path: _deps/Reaper
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate and execute the domain contract
         env:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper

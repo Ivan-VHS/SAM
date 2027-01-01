@@ -26,19 +26,17 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: Check runner invariants
-        run: python polyglot-fabric/fabric.py self-test
+        run: reaper-c polyglot-fabric/fabric.rpr self-test
       - name: Validate mixed-language source
-        run: python polyglot-fabric/fabric.py validate polyglot-fabric/examples/mixed-app.pgl
+        run: reaper-c polyglot-fabric/fabric.rpr validate polyglot-fabric/examples/mixed-app.pgl
       - name: Verify required workers
-        run: python polyglot-fabric/fabric.py doctor --require python,javascript
+        run: reaper-c polyglot-fabric/fabric.rpr doctor --require python,javascript
       - name: Run cells concurrently
-        run: python polyglot-fabric/fabric.py run polyglot-fabric/examples/mixed-app.pgl --jobs 4
+        run: reaper-c polyglot-fabric/fabric.rpr run polyglot-fabric/examples/mixed-app.pgl --jobs 4

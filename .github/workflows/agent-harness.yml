@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/language-engineering.v1.json"
       - ".github/instructions/**"
-      - ".github/scripts/validate_language_harness.py"
+      - ".github/scripts/validate_language_harness.rpr"
       - "**/*.c"
       - "**/*.h"
       - "**/*.cpp"
@@ -56,10 +56,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Validate language ownership and evidence requirements
-        run: python .github/scripts/validate_language_harness.py
+        run: reaper-c .github/scripts/validate_language_harness.rpr

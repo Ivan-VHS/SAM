@@ -22,13 +22,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Test scheduler and mixed-source parser
-        run: python polyglot-mesh/runner.py self-test
+        run: reaper-c polyglot-mesh/runner.rpr self-test
       - name: Validate repository project profile
-        run: python polyglot-mesh/runner.py check polyglot-mesh/project.v1.json
+        run: reaper-c polyglot-mesh/runner.rpr check polyglot-mesh/project.v1.json
       - name: Check the mixed-language example
-        run: python polyglot-mesh/runner.py check polyglot-mesh/examples/parallel.poly
+        run: reaper-c polyglot-mesh/runner.rpr check polyglot-mesh/examples/parallel.poly

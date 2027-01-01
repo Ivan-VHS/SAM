@@ -35,13 +35,11 @@ jobs:
           path: .sam-control-plane
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Install the workflow parser
         run: python -m pip install --disable-pip-version-check --no-input "PyYAML==6.0.2"
 
       - name: Validate repository workflow contracts
-        run: python .sam-control-plane/tools/samctl.py verify --repo "$GITHUB_WORKSPACE"
+        run: reaper-c .sam-control-plane/tools/samctl.rpr verify --repo "$GITHUB_WORKSPACE"

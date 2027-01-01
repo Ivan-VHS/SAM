@@ -7,8 +7,8 @@ on:
     branches: [main, "feat/**", "feature/**", "fix/**"]
     paths:
       - "tools/sam_workbench/**"
-      - "tools/sam-workbench.py"
-      - "tests/test_sam_workbench.py"
+      - "tools/sam-workbench.rpr"
+      - "tests/test_sam_workbench.rpr"
       - ".github/workflows/github-workbench.yml"
       - "docs/GITHUB_WORKBENCH.md"
   workflow_dispatch:
@@ -31,16 +31,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Compile Workbench modules
-        run: python -m py_compile tools/sam_workbench/*.py tools/sam-workbench.py
+        run: python -m py_compile tools/sam_workbench/*.reaper-c tools/sam-workbench.rpr
 
       - name: Run Workbench unit and integration tests
-        run: python -m unittest discover -s tests -p "test_sam_workbench.py" -v
+        run: python -m unittest discover -s tests -p "test_sam_workbench.rpr" -v
 
       - name: Verify CLI surface
-        run: python tools/sam-workbench.py --help
+        run: reaper-c tools/sam-workbench.rpr --help

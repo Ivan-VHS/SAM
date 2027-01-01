@@ -20,17 +20,16 @@ jobs:
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: Validate Python service and API safety tests
         run: |
-          python -m py_compile control-center/server.py control-center/test_server.py
-          python -m unittest discover -s control-center -p 'test_server.py' -v
+          python -m py_compile control-center/server.reaper-c control-center/test_server.rpr
+          python -m unittest discover -s control-center -p 'test_server.rpr' -v
       - name: Validate frontend JavaScript
         run: node --check control-center/live-app.js
       - name: Validate Control Center catalogue
-        run: python control-center/validate.py
+        run: reaper-c control-center/validate.rpr

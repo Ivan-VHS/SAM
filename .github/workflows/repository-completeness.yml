@@ -20,11 +20,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Verify graph, curriculum, glossary and local documentation search
-        run: python tools/repository_knowledge.py verify
+        run: reaper-c tools/repository_knowledge.rpr verify
       - name: Validate repository completeness profile
-        run: python tools/verify_repository_completeness.py
+        run: reaper-c tools/verify_repository_completeness.rpr

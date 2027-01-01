@@ -20,9 +20,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate modular-monolith binding and local module graph
         uses: Ivan-VHS/DAK/.github/actions/validate-monolith-binding@69c885e7c147b69f5301794f02a90c1fe09bcf6b

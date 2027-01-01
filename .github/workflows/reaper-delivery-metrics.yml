@@ -27,9 +27,8 @@ jobs:
           ref: 18b8842ba64c38d5d6dc529ddf3ca9b9a297a76f
           path: _deps/Reaper
           persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Check and execute delivery policies on both Reaper engines
         env:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper

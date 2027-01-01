@@ -27,4 +27,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate orchestration and auto-merge contracts
-        run: python3 .github/scripts/validate_orchestration_contract.py
+        run: reaper-c .github/scripts/validate_orchestration_contract.rpr
