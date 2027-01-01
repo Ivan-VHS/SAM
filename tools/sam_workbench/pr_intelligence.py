@@ -57,7 +57,7 @@ def classify_pr_risk(files: list[dict[str, Any]], additions: int, deletions: int
         score += 9
         signals.append({"level": "medium", "code": "non-trivial-diff", "detail": f"{total_lines} changed lines"})
     score = min(100, score)
-    level = "critical" if score >= 80 else "high" if score >= 45 else "medium" if score >= 25 else "low"
+    level = "critical" if score >= 80 else "high" if score >= 40 else "medium" if score >= 25 else "low"
     return {
         "score": score,
         "level": level,
