@@ -1,0 +1,7 @@
+import "provider_adapter_v1.rpr" as adapter
+assert(adapter["provider_call"]("release.merge-gate-decision", [true, true, true, true, true, true, true]) == "eligible-for-automerge-request-through-sam-go-worker")
+make policy := adapter["provider_call"]("release.actuator-policy", [])
+assert(policy["immediate_merge"] == false)
+assert(policy["protection_bypass"] == false)
+assert(adapter["provider_call"]("unknown.operation", []) == ["ERR", "SAM_PROVIDER_UNKNOWN_OPERATION"])
+emit "SAM Reaper provider adapter tests: PASS"
