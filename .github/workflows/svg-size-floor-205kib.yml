@@ -1,33 +1,21 @@
-name: SVG size floor
+name: SVG size floor (read-only)
 on:
   push:
-    branches: [main]
+    branches: [main, "governance/**"]
+    paths: ["**/*.svg", ".github/scripts/**", ".github/workflows/svg-size-floor-205kib.yml"]
   pull_request:
+    paths: ["**/*.svg", ".github/scripts/**", ".github/workflows/svg-size-floor-205kib.yml"]
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   svg-size-floor:
-    name: SVG size and XML integrity
+    name: SVG size and XML integrity (no mutation)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Enforce on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: python3 .github/scripts/svg_floor.py --fix
-      - name: Enforce in pull request workspace
-        if: github.event_name == 'pull_request'
-        run: python3 .github/scripts/svg_floor.py --fix
-      - name: Validate enforced result
-        run: python3 .github/scripts/svg_floor.py --check
-      - name: Commit enforced SVG assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u
-          if git diff --cached --quiet; then
-            echo "All SVG assets already comply."
-          else
-            git commit -m "Enforce 205 KiB minimum for every SVG"
-            git push origin HEAD:main
-          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate tracked SVG files
+        run: python3 .github/scripts/check_svg_size_floor.py --check
