@@ -9,6 +9,7 @@ from typing import Any
 from . import __version__
 from .common import WorkbenchError, json_text
 from .dependency_lab import analyze_dependencies
+from .git_blob_manager import compare_blobs, create_blob, export_blob, inspect_blob, list_blobs, verify_blob
 from .github_file_manager import list_files, search_files, show_file
 from .pr_intelligence import analyze_pull_request
 from .release_train import build_release_plan
@@ -39,7 +40,7 @@ def _print(value: Any, output_format: str) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sam-workbench",
-        description="SAM's read-only PR, dependency, architecture, security, release and file intelligence tools.",
+        description="SAM's PR, dependency, architecture, security, release, file and Git-object tools.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -85,12 +86,57 @@ def build_parser() -> argparse.ArgumentParser:
     searching.add_argument("--include-sensitive", action="store_true")
     searching.add_argument("--format", choices=("text", "json"), default="text")
 
-    showing = actions.add_parser("show", help="preview one tracked file")
+    showing = actions.add_parser("show", help="preview one tracked text file")
     showing.add_argument("--repo", default=".")
     showing.add_argument("--path", required=True)
     showing.add_argument("--include-sensitive", action="store_true")
     showing.add_argument("--raw", action="store_true", help="disable display redaction")
     showing.add_argument("--format", choices=("text", "json"), default="text")
+
+    blob_commands = commands.add_parser(
+        "blob", help="inspect and manage binary-safe Git blob objects in a local clone"
+    )
+    blob_actions = blob_commands.add_subparsers(dest="blob_command", required=True)
+
+    blob_listing = blob_actions.add_parser("list", help="list blob objects reachable from a Git tree")
+    blob_listing.add_argument("--repo", default=".")
+    blob_listing.add_argument("--revision", default="HEAD")
+    blob_listing.add_argument("--prefix", default="")
+    blob_listing.add_argument("--limit", type=int, default=200)
+    blob_listing.add_argument("--include-sensitive", action="store_true")
+    blob_listing.add_argument("--format", choices=("text", "json"), default="text")
+
+    blob_info = blob_actions.add_parser("info", help="inspect an existing blob by full object ID")
+    blob_info.add_argument("--repo", default=".")
+    blob_info.add_argument("--sha", required=True)
+    blob_info.add_argument("--format", choices=("text", "json"), default="text")
+
+    blob_create = blob_actions.add_parser("create", help="write raw file bytes as a local Git blob object")
+    blob_create.add_argument("--repo", default=".")
+    blob_create.add_argument("--file", required=True)
+    blob_create.add_argument("--include-sensitive", action="store_true")
+    blob_create.add_argument("--format", choices=("text", "json"), default="text")
+
+    blob_export = blob_actions.add_parser("export", help="export a blob's exact bytes to a file")
+    blob_export.add_argument("--repo", default=".")
+    blob_export.add_argument("--sha", required=True)
+    blob_export.add_argument("--output", required=True)
+    blob_export.add_argument("--force", action="store_true", help="replace an existing destination")
+    blob_export.add_argument("--format", choices=("text", "json"), default="text")
+
+    blob_verify = blob_actions.add_parser("verify", help="verify a file against a blob object ID")
+    blob_verify.add_argument("--repo", default=".")
+    blob_verify.add_argument("--sha", required=True)
+    blob_verify.add_argument("--file", required=True)
+    blob_verify.add_argument("--include-sensitive", action="store_true")
+    blob_verify.add_argument("--format", choices=("text", "json"), default="text")
+
+    blob_compare = blob_actions.add_parser("compare", help="compare two blobs byte-for-byte")
+    blob_compare.add_argument("--repo", default=".")
+    blob_compare.add_argument("--left", required=True)
+    blob_compare.add_argument("--right", required=True)
+    blob_compare.add_argument("--format", choices=("text", "json"), default="text")
+
     return parser
 
 
@@ -126,6 +172,34 @@ def main(argv: list[str] | None = None) -> int:
                     args.repo, args.path,
                     allow_sensitive=args.include_sensitive, raw=args.raw,
                 )
+        elif args.command == "blob":
+            exit_code = 0
+            if args.blob_command == "list":
+                report = list_blobs(
+                    args.repo, revision=args.revision, prefix=args.prefix,
+                    limit=args.limit, include_sensitive=args.include_sensitive,
+                )
+            elif args.blob_command == "info":
+                report = inspect_blob(args.repo, args.sha)
+            elif args.blob_command == "create":
+                report = create_blob(
+                    args.repo, args.file, include_sensitive=args.include_sensitive,
+                )
+            elif args.blob_command == "export":
+                report = export_blob(args.repo, args.sha, args.output, overwrite=args.force)
+            elif args.blob_command == "verify":
+                report = verify_blob(
+                    args.repo, args.sha, args.file,
+                    include_sensitive=args.include_sensitive,
+                )
+                if not report["matches"]:
+                    exit_code = 1
+            else:
+                report = compare_blobs(args.repo, args.left, args.right)
+                if not report["same_content"]:
+                    exit_code = 1
+            _print(report, args.format)
+            return exit_code
         else:
             raise WorkbenchError("unknown Workbench command")
         _print(report, args.format)
