@@ -72,6 +72,12 @@ class OmniRepoDispatchTests(unittest.TestCase):
         self.assertTrue(any("task dispatch is not enabled" in error
                             for error in validate_plan(self.plan, self.portfolio, fleet)))
 
+    def test_exclusion_outcomes_are_forbidden(self) -> None:
+        plan = copy.deepcopy(self.plan)
+        plan["exclusion_outcomes_forbidden"] = ["skip"]
+        self.assertTrue(any("must forbid not_applicable" in error
+                            for error in validate_plan(plan, self.portfolio, self.fleet)))
+
     def test_auto_merge_deferral_does_not_block_task_dispatch(self) -> None:
         fleet = copy.deepcopy(self.fleet)
         for item in fleet["repositories"]:
