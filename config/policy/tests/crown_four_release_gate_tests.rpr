@@ -1,0 +1,24 @@
+import "../config/policy/crown_four_release_gate.rpr" as gate
+
+make fully_verified := [true, true, true, true, true, true, true, true]
+make missing_tests := [true, true, false, true, true, true, true, true]
+make pending_support := [true, true, true, true, true, true, false, true]
+
+assert(gate["crown_four_release_evidence_valid"](fully_verified),
+       "all eight independent release evidence checks pass")
+assert(not gate["crown_four_release_evidence_valid"](missing_tests),
+       "missing native test evidence blocks release")
+assert(not gate["crown_four_release_evidence_valid"](pending_support),
+       "supporting repository evidence blocks final release")
+assert(not gate["crown_four_merge_request_allowed"](fully_verified, false),
+       "branch protection may not be bypassed")
+assert(gate["crown_four_merge_request_allowed"](fully_verified, true),
+       "merge can be considered only with complete evidence and branch protection")
+assert(gate["crown_four_release_status"](true, false, false, false, false, false)
+       == "checks_pending", "pending checks are not reported as complete")
+assert(gate["crown_four_release_status"](true, true, true, true, true, false)
+       == "merged_unreconciled", "remote merge must be reconciled by SHA")
+assert(gate["crown_four_release_status"](true, true, true, true, true, true)
+       == "reconciled", "verified remote SHA is the final state")
+
+emit "sam-crown-four-delivery-gate:PASS"

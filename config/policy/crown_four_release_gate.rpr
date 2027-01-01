@@ -1,0 +1,47 @@
+export make CROWN_FOUR_DELIVERY_SCHEMA := "sam.crown-four-delivery-evidence/v1"
+
+export craft crown_four_release_evidence_valid(evidence) {
+    when kind(evidence) != "list" or size(evidence) != 8 {
+        yield false
+    }
+    each item in evidence {
+        when kind(item) != "boolean" {
+            yield false
+        }
+        when not item {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft crown_four_merge_request_allowed(evidence, branch_protection_enabled) {
+    when kind(branch_protection_enabled) != "boolean" or
+         not branch_protection_enabled {
+        yield false
+    }
+    yield crown_four_release_evidence_valid(evidence)
+}
+
+export craft crown_four_release_status(pr_open, checks_complete, review_approved,
+                                        support_prs_reconciled, merged, remote_sha_verified) {
+    when merged and remote_sha_verified {
+        yield "reconciled"
+    }
+    when merged and not remote_sha_verified {
+        yield "merged_unreconciled"
+    }
+    when pr_open and not checks_complete {
+        yield "checks_pending"
+    }
+    when pr_open and not review_approved {
+        yield "awaiting_review"
+    }
+    when pr_open and checks_complete and review_approved and not support_prs_reconciled {
+        yield "supporting_changes_pending"
+    }
+    when pr_open and checks_complete and review_approved and support_prs_reconciled {
+        yield "approved_for_merge_review"
+    }
+    yield "planned"
+}

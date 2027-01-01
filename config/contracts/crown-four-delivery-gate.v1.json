@@ -1,0 +1,109 @@
+{
+  "schema": "sam.crown-four-delivery-gate.v1",
+  "release_id": "dak-crown-four",
+  "primary_repository": "Ivan-VHS/DAK",
+  "primary_branch": "feat/illidia-crown-four-2027-01",
+  "primary_pr": 1300,
+  "required_checks": {
+    "cmake_build": true,
+    "ctest": [
+      "native-crown-four-mate-in-four",
+      "native-game-catalog-contract"
+    ],
+    "privacy_policy": true,
+    "offline_bundle_validation": true
+  },
+  "supporting_repositories": [
+    {
+      "repository": "Potreby",
+      "pull_request": 215,
+      "required": true,
+      "contribution": "independent visual profile and roster boundary"
+    },
+    {
+      "repository": "HopeYouRise",
+      "pull_request": 45,
+      "required": true,
+      "contribution": "generic grid-turn ABI and tests"
+    },
+    {
+      "repository": "VentuSample",
+      "pull_request": 816,
+      "required": true,
+      "contribution": "procedural 8-bit PCM theme and bounded renderer"
+    },
+    {
+      "repository": "Reaper",
+      "pull_request": 1531,
+      "required": true,
+      "contribution": "puzzle-line and event contracts"
+    },
+    {
+      "repository": "Pytyliki",
+      "pull_request": 954,
+      "required": true,
+      "contribution": "offline content bundle verifier"
+    },
+    {
+      "repository": "OPlague",
+      "pull_request": 789,
+      "required": true,
+      "contribution": "content privacy policy and tests"
+    },
+    {
+      "repository": "Kaskad",
+      "pull_request": 675,
+      "required": true,
+      "contribution": "finite-board evidence certificate"
+    },
+    {
+      "repository": "Kungen",
+      "pull_request": 370,
+      "required": true,
+      "contribution": "three-minute micro-lesson"
+    },
+    {
+      "repository": "DIND",
+      "pull_request": null,
+      "required": true,
+      "contribution": "sprite-sheet brief and asset contract"
+    },
+    {
+      "repository": "Noi",
+      "pull_request": null,
+      "required": true,
+      "contribution": "nearest-neighbour pixel presentation profile"
+    },
+    {
+      "repository": "Builder-UPT",
+      "pull_request": null,
+      "required": true,
+      "contribution": "reproducible native build plan"
+    },
+    {
+      "repository": "SAM",
+      "pull_request": null,
+      "required": true,
+      "contribution": "release gate and evidence reconciliation"
+    }
+  ],
+  "merge_policy": {
+    "bypass_branch_protection": false,
+    "require_approved_review": true,
+    "require_current_successful_checks": true,
+    "require_all_supporting_prs_reconciled": true,
+    "auto_merge_allowed_only_after_gate": true,
+    "distinguish_requested_from_merged": true,
+    "verify_remote_merge_sha": true
+  },
+  "status_vocabulary": [
+    "planned",
+    "open",
+    "checks_pending",
+    "checks_failed",
+    "approved",
+    "merged",
+    "reconciled"
+  ],
+  "final_release_requires": "All required pull requests are merged, all required checks are successful on the current heads, and remote merge state has been reconciled."
+}

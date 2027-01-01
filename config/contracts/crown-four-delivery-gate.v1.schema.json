@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sam.crown-four-delivery-gate.v1.schema",
+  "title": "SAM CROWN FOUR release gate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "release_id",
+    "primary_repository",
+    "primary_branch",
+    "primary_pr",
+    "required_checks",
+    "supporting_repositories",
+    "merge_policy",
+    "status_vocabulary",
+    "final_release_requires"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sam.crown-four-delivery-gate.v1"
+    },
+    "release_id": {
+      "const": "dak-crown-four"
+    },
+    "primary_repository": {
+      "const": "Ivan-VHS/DAK"
+    },
+    "primary_branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "primary_pr": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "required_checks": {
+      "type": "object",
+      "required": [
+        "cmake_build",
+        "ctest",
+        "privacy_policy",
+        "offline_bundle_validation"
+      ],
+      "properties": {
+        "cmake_build": {
+          "const": true
+        },
+        "ctest": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "privacy_policy": {
+          "const": true
+        },
+        "offline_bundle_validation": {
+          "const": true
+        }
+      }
+    },
+    "supporting_repositories": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "repository",
+          "required",
+          "contribution"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "pull_request": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "required": {
+            "const": true
+          },
+          "contribution": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "merge_policy": {
+      "type": "object",
+      "required": [
+        "bypass_branch_protection",
+        "require_approved_review",
+        "require_current_successful_checks",
+        "require_all_supporting_prs_reconciled",
+        "auto_merge_allowed_only_after_gate",
+        "distinguish_requested_from_merged",
+        "verify_remote_merge_sha"
+      ],
+      "properties": {
+        "bypass_branch_protection": {
+          "const": false
+        },
+        "require_approved_review": {
+          "const": true
+        },
+        "require_current_successful_checks": {
+          "const": true
+        },
+        "require_all_supporting_prs_reconciled": {
+          "const": true
+        },
+        "auto_merge_allowed_only_after_gate": {
+          "const": true
+        },
+        "distinguish_requested_from_merged": {
+          "const": true
+        },
+        "verify_remote_merge_sha": {
+          "const": true
+        }
+      }
+    },
+    "status_vocabulary": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "final_release_requires": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
