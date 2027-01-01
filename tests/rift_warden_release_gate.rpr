@@ -1,0 +1,23 @@
+import "../policy/rift_warden/release_gate.rpr" as release
+
+make hash := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+make pending := [
+    "dak.rift-warden.release-receipt.v1", hash,
+    "pending", "pending", "pending", "pending", "pending", "pending", "pending", false
+]
+assert(release["rift_release_receipt_valid"](pending), "pending evidence receipt is structurally valid")
+assert(not release["rift_release_ready"](pending), "pending evidence is not release-ready")
+assert(release["rift_release_decision"](pending) == "hold-release-evidence-incomplete",
+    "release remains held while qualification is pending")
+
+make complete_fixture := [
+    "dak.rift-warden.release-receipt.v1", hash,
+    "pass", "pass", "pass", "pass", "pass", "pass", "pass", false
+]
+assert(release["rift_release_ready"](complete_fixture),
+    "complete synthetic fixture satisfies the release evidence predicate")
+assert(not release["rift_release_receipt_valid"]([
+    "dak.rift-warden.release-receipt.v1", hash,
+    "pending", "pending", "pending", "pending", "pending", "pending", "pending", true
+]), "launchable cannot be asserted before every gate passes")
+emit "RIFT_WARDEN_SAM_RELEASE_GATE:PASS"

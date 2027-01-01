@@ -1,13 +1,14 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-rift-warden-reaper-dak",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Specify a guarded DAK Anthem release gate and receipt binding source revision, exact device profile, signed image, SBOM, required test receipts and update/recovery evidence.",
+  "contribution": "Add a fail-closed Rift Warden release receipt validator requiring Reaper execution, native host integration, asset/package integrity, capture review, exact-device qualification and rollback evidence before human release review.",
   "deliverables": [
-    "docs/DAK_ANTHEM_RELEASE_GATE_V1.md",
-    "docs/DAK_ANTHEM_RELEASE_RECEIPT_V1.schema.json",
+    "policy/rift_warden/release_gate.rpr",
+    "tests/rift_warden_release_gate.rpr",
+    "docs/RIFT_WARDEN_RELEASE_GATE_V1.md",
     ".portfolio/task.json"
   ],
-  "evidence": "Release gate and receipt schema committed to main: document a8882f9627b4e998f0f8a7a736f131e1d4d0a893e265066286526d29dcbaaf8b and schema 189abffd25c9acee2e4b2cdb6cf72e2c8ffc609008a64438405ff81a6d014c15. No mobile release was approved.",
+  "evidence": "Reaper release gate, pending/complete receipt fixtures and documentation are committed on feat/rift-warden-reaper-2027-01-01. The complete receipt is synthetic policy-test data only. No release was authorized; native host, assets, device qualification and rollback remain pending. Reaper VM execution is pending.",
   "status": "implemented"
 }

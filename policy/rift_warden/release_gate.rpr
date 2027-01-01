@@ -1,0 +1,45 @@
+# Release evidence gate for the Rift Warden application.
+# A policy result is not a signed release or a launch authorization.
+
+export craft rift_release_text(value, maximum) {
+    yield kind(value) == "text" and size(value) > 0 and size(value) <= maximum
+}
+
+export craft rift_release_sha256_valid(value) {
+    yield rift_release_text(value, 64) and size(value) == 64
+}
+
+export craft rift_release_receipt_valid(receipt) {
+    # [schema, source_sha, rules_tests, reaper_runner, host_integration,
+    #  asset_pack, capture_review, device_qualification, rollback, launchable]
+    when kind(receipt) != "list" or size(receipt) != 10 { yield false }
+    when receipt[0] != "dak.rift-warden.release-receipt.v1" or
+         not rift_release_sha256_valid(receipt[1]) or
+         not contains(["pass", "pending", "fail"], receipt[2]) or
+         not contains(["pass", "pending", "fail"], receipt[3]) or
+         not contains(["pass", "pending", "fail"], receipt[4]) or
+         not contains(["pass", "pending", "fail"], receipt[5]) or
+         not contains(["pass", "pending", "fail"], receipt[6]) or
+         not contains(["pass", "pending", "fail"], receipt[7]) or
+         not contains(["pass", "pending", "fail"], receipt[8]) or
+         kind(receipt[9]) != "boolean" { yield false }
+    when receipt[9] and (receipt[2] != "pass" or receipt[3] != "pass" or
+        receipt[4] != "pass" or receipt[5] != "pass" or receipt[6] != "pass" or
+        receipt[7] != "pass" or receipt[8] != "pass") { yield false }
+    yield true
+}
+
+export craft rift_release_ready(receipt) {
+    when kind(receipt) != "list" or size(receipt) != 10 { yield false }
+    yield rift_release_sha256_valid(receipt[1]) and
+        receipt[2] == "pass" and receipt[3] == "pass" and
+        receipt[4] == "pass" and receipt[5] == "pass" and
+        receipt[6] == "pass" and receipt[7] == "pass" and
+        receipt[8] == "pass"
+}
+
+export craft rift_release_decision(receipt) {
+    when not rift_release_receipt_valid(receipt) { yield "deny-invalid-receipt" }
+    when not rift_release_ready(receipt) { yield "hold-release-evidence-incomplete" }
+    yield "eligible-for-human-release-review"
+}
