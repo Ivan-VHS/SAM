@@ -1,17 +1,24 @@
 name: Embed unified 15-language typography
+
 on:
   push:
     branches: [main]
-    paths: ["typography/integration.v1.json", ".github/workflows/embed-unified-typography.yml"]
+    paths:
+      - "typography/integration.v1.json"
+      - ".github/workflows/embed-unified-typography.yml"
   workflow_dispatch:
+
 permissions:
   contents: write
+  pull-requests: write
+
 jobs:
-  embed:
+  propose-font-assets:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download canonical DAK typography release
+
+      - name: Download the canonical DAK typography release
         id: package
         shell: bash
         run: |
@@ -22,31 +29,44 @@ jobs:
             echo "::notice::The canonical DAK typography release is not published yet. Re-run after vhs-typography-1.0.0 is available."
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
+
       - name: Stop cleanly before the canonical release exists
         if: steps.package.outputs.available != 'true'
-        run: echo "No font binaries were copied. Waiting for the verified DAK release."
-      - name: Extract and verify
+        run: echo "No font files changed. Waiting for the verified DAK release."
+
+      - name: Extract and verify the release payload
         if: steps.package.outputs.available == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/unified-font-package"
           unzip -q "$RUNNER_TEMP/unified-15-language-foundry.zip" -d "$RUNNER_TEMP/unified-font-package"
           python3 "$RUNNER_TEMP/unified-font-package/unified-15-language-foundry/tools/install_fonts.py" --package-dir "$RUNNER_TEMP/unified-font-package/unified-15-language-foundry"
-      - name: Embed native and web assets
+
+      - name: Stage verified native and web assets
         if: steps.package.outputs.available == 'true'
         run: |
           mkdir -p assets/fonts
           rm -rf assets/fonts/unified-15
           cp -a "$RUNNER_TEMP/unified-font-package/unified-15-language-foundry" assets/fonts/unified-15
           python3 assets/fonts/unified-15/tools/install_fonts.py --package-dir assets/fonts/unified-15
-      - name: Commit verified font assets
+
+      - name: Open a reviewable font asset pull request
         if: steps.package.outputs.available == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/fonts/unified-15
-          if ! git diff --cached --quiet; then
-            git commit -m "build(typography): embed verified 15-language font package"
-            git push origin HEAD:main
-          else
-            echo "Typography assets are already current."
-          fi
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: chore/embed-unified-typography
+          delete-branch: false
+          title: "build(typography): embed verified 15-language font package"
+          commit-message: "build(typography): embed verified 15-language font package"
+          body: |
+            ## Summary
+            - Vendor the verified 15-language DAK font package under `assets/fonts/unified-15`.
+            - Include 15 locale families, 50 face/region records, 46 native font files and 44 WOFF2 files.
+            - Retain the two Noto CJK regional TTC collections and their exact regional face mappings.
+            - Preserve all 11 upstream license/copyright notices.
+
+            ## Validation
+            - Package verifier checks locale coverage, face records, SHA-256 values and license files.
+            - Native screenshot, shaping and accessibility checks remain repository-specific release gates.
+          add-paths: |
+            assets/fonts/unified-15
