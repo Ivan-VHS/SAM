@@ -1,0 +1,83 @@
+# Reaper-owned task entrypoint for SAM.
+# Domain handlers are Reaper craft functions. Native mechanisms remain behind
+# the repository's explicit ABI and host-capability boundaries.
+
+make REPOSITORY_ID := "Ivan-VHS/SAM"
+make REPOSITORY_ROLE := "merge admission, queues, delivery policy and audit"
+make REPOSITORY_NATIVE_BOUNDARY := "C#/.NET host adapters and authenticated GitHub transport"
+make REPOSITORY_MAX_BUDGET_MS := 120000
+make REPOSITORY_MAX_MEMORY_BYTES := 16777216
+make REPOSITORY_MAX_ARGUMENTS := 256
+
+export craft repository_execution_profile_v1() {
+    yield {
+        "schema": "reaper.repository-execution-profile.v1",
+        "repository": REPOSITORY_ID,
+        "canonical_language": "Reaper",
+        "execution_owner": "Reaper",
+        "domain_role": REPOSITORY_ROLE,
+        "entrypoint": "src/reaper/portfolio_execution_v1.rpr",
+        "runtime_engine": "reaper-reference-runtime",
+        "native_boundary": REPOSITORY_NATIVE_BOUNDARY,
+        "migration_status": "IN_PROGRESS"
+    }
+}
+
+craft _repository_task_validate_v1(task) {
+    when kind(task) != "list" or size(task) != 7 {
+        yield ["ERR", "RPR-E7220 task must contain exactly seven fields"]
+    }
+    when task[0] != "reaper.portfolio-task.v1" {
+        yield ["ERR", "RPR-E7221 unsupported task schema"]
+    }
+    when task[1] != REPOSITORY_ID {
+        yield ["ERR", "RPR-E7222 task repository does not match this adapter"]
+    }
+    when kind(task[2]) != "text" or size(task[2]) == 0 or size(task[2]) > 128 {
+        yield ["ERR", "RPR-E7223 task_id must be 1..128 characters"]
+    }
+    when not is_integer(task[3]) or task[3] < 1 or task[3] > REPOSITORY_MAX_BUDGET_MS {
+        yield ["ERR", "RPR-E7224 budget_ms is outside the 1..120000 range"]
+    }
+    when not is_integer(task[4]) or task[4] < 1 or task[4] > REPOSITORY_MAX_MEMORY_BYTES {
+        yield ["ERR", "RPR-E7225 memory_bytes is outside the 1..16777216 range"]
+    }
+    when kind(task[5]) != "list" or size(task[5]) > REPOSITORY_MAX_ARGUMENTS {
+        yield ["ERR", "RPR-E7226 arguments must be a list of at most 256 values"]
+    }
+    yield ["OK", task]
+}
+
+# Shape: [schema, repository, task_id, budget_ms, memory_bytes, arguments, state].
+# This budgets a Reaper callback; it does not create an OS process or grant host effects.
+export craft execute_repository_task_v1(task, handler) {
+    make validation := _repository_task_validate_v1(task)
+    when validation[0] != "OK" {
+        yield {
+            "schema": "reaper.portfolio-result.v1",
+            "repository": REPOSITORY_ID,
+            "status": "rejected",
+            "task_id": nothing,
+            "code": validation[1],
+            "engine": "reaper-reference-runtime"
+        }
+    }
+
+    make outcome := system_worker_budget(
+        task[3], task[4], handler, task[5], task[6]
+    )
+    yield {
+        "schema": "reaper.portfolio-result.v1",
+        "repository": REPOSITORY_ID,
+        "task_id": task[2],
+        "status": outcome["status"],
+        "value": outcome["value"],
+        "reason": outcome["reason"],
+        "elapsed_ms": outcome["elapsed_ms"],
+        "steps": outcome["steps"],
+        "memory_budget_bytes": outcome["memory_budget_bytes"],
+        "state_dump": outcome["state_dump"],
+        "isolation": outcome["isolation"],
+        "engine": "reaper-reference-runtime"
+    }
+}
