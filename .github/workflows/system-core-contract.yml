@@ -1,0 +1,33 @@
+name: System Core Contract
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".architecture/system-core.v1.json"
+      - ".architecture/system-core.v1.schema.json"
+      - "tools/validate_system_core.py"
+      - ".github/workflows/system-core-contract.yml"
+  pull_request:
+    paths:
+      - ".architecture/system-core.v1.json"
+      - ".architecture/system-core.v1.schema.json"
+      - "tools/validate_system_core.py"
+      - ".github/workflows/system-core-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-system-core:
+    name: Validate system-core graph
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate module graph and evidence paths
+        run: python tools/validate_system_core.py
