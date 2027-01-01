@@ -26,8 +26,8 @@
   ],
   "repository_role": "Analytics and automation surfaces; use humanist UI faces, monospace identifiers and tabular metric columns.",
   "integration_guidance": "Use UI stacks for dashboards, monospace for identifiers and tabular numerals for metrics.",
-  "status": "BUILD_TIME_EMBEDDING_READY_CANONICAL_RELEASE_PENDING",
-  "font_binary_delivery": "workflow_downloads_and_commits_verified_release_after_publication",
+  "status": "PULL_REQUEST_EMBEDDING_READY_CANONICAL_RELEASE_PENDING",
+  "font_binary_delivery": "workflow_downloads_verifies_and_opens_reviewable_pr_after_canonical_release",
   "policy": [
     "Do not fabricate or rename font binaries.",
     "Do not claim a custom family is installed until its real binary and SHA-256 have been verified.",
