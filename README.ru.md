@@ -4,6 +4,9 @@
 
 [English (US)](README.md) · [Українська](README.uk.md) · **Русский** · [简体中文](README.zh-CN.md)
 
+<p align="center"><img src="docs/uiux/hero.svg" alt="SAM GitHub delivery control center visual preview" width="100%"></p>
+<p align="center"><sub>Visual identity preview — not a live operational dashboard.</sub></p>
+
 SAM объединяет локальный Control Center и CLI вокруг общего ядра политик, планирования очередей, аудита и сверки состояния. Система проверяет, есть ли у pull request необходимые свидетельства, записывает решение и проверяет удалённое состояние GitHub после действия. Цель — предсказуемая доставка с аудиторским следом, а не обход правил репозитория.
 
 ## Возможности доставки
