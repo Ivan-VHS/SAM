@@ -1,0 +1,41 @@
+{
+  "schema": "hope-you-rise.ecosystem-adapter.v1",
+  "version": 1,
+  "product": "HopeYouRise",
+  "repository": "Ivan-VHS/SAM",
+  "role": "author-time-agent-task-and-release-orchestration",
+  "status": "contract-only",
+  "capabilities": [
+    "agent-task-ledger",
+    "bounded-tool-scheduling",
+    "idempotent-execution-receipts",
+    "ci-and-release-gating"
+  ],
+  "consumes": [
+    "HYR engineering task proposals and test matrix",
+    "Build and test receipts",
+    "Versioned model-policy evaluation results"
+  ],
+  "produces": [
+    "Author-time task schedule",
+    "Reviewable execution receipts",
+    "Release gate decision"
+  ],
+  "authority_boundary": {
+    "world_authority": "none",
+    "can_mutate_hyr_world": false,
+    "can_execute_model_output": false,
+    "device_access": "none",
+    "network_access": false
+  },
+  "implementation": [
+    "cmd/mq-orchestrator/agent_task_ledger.go",
+    "cmd/mq-orchestrator/agent_tool_scheduler.go",
+    "cmd/mq-orchestrator/agent_tool_scheduler_test.go",
+    "docs/AI_RUNTIME_EXECUTION_V2.md"
+  ],
+  "verification": [
+    "go test ./...",
+    "Keep gameplay tool execution outside the fixed-step HYR runtime"
+  ]
+}
