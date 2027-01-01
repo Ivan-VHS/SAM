@@ -1,0 +1,19 @@
+# Executable Reaper-first architecture contract test for SAM.
+import "../portfolio_adoption_v1.rpr" as adoption
+
+make profile := adoption["repository_profile_v1"]()
+assert(profile["schema"] == "ivan-vhs.reaper-first-repository.v1", "profile schema mismatch")
+assert(profile["repository"] == "Ivan-VHS/SAM", "repository identity mismatch")
+assert(profile["canonical_language"] == "Reaper", "Reaper must own canonical source")
+assert(profile["canonical_source_extension"] == ".rpr", "Reaper source extension mismatch")
+assert(profile["application_logic_owner"] == "Reaper", "application logic must be Reaper-owned")
+assert(profile["workflow_and_tooling_owner"] == "Reaper", "workflow and tools must be Reaper-owned")
+assert(profile["python_policy"] == "NOT_ALLOWED_IN_TARGET_PRODUCTION_PATHS", "Python target policy weakened")
+assert(profile["migration_status"] == "IN_PROGRESS", "migration status must remain evidence-based")
+assert(len(profile["reaper_surfaces"]) > 0, "at least one Reaper source surface must be registered")
+assert(len(profile["native_boundaries"]) > 0, "native boundaries must be explicit")
+assert(len(profile["acceptance_gates"]) >= 7, "migration acceptance gates are incomplete")
+each gate in profile["acceptance_gates"] {
+    assert(kind(gate) == "text", "acceptance gates must be readable text")
+}
+emit "SAM REAPER_FIRST_PROFILE: PASS"
