@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-hyr-cinematic-render-graph-v1",
   "repository": "Ivan-VHS/SAM",
-  "contribution": "Specify a guarded DAK Anthem release gate and receipt binding source revision, exact device profile, signed image, SBOM, required test receipts and update/recovery evidence.",
+  "contribution": "Define a guarded render-backend delivery receipt binding exact source revision, backend/API/device/driver/compiler, shader artifact digests, test results and required approvals; no release based on unsupported feature claims.",
   "deliverables": [
-    "docs/DAK_ANTHEM_RELEASE_GATE_V1.md",
-    "docs/DAK_ANTHEM_RELEASE_RECEIPT_V1.schema.json",
+    "config/schemas/hyr-render-delivery-receipt.v1.schema.json",
+    "docs/HYR_RENDER_DELIVERY_GATE_V1.md",
     ".portfolio/task.json"
   ],
-  "evidence": "Release gate and receipt schema committed to main: document a8882f9627b4e998f0f8a7a736f131e1d4d0a893e265066286526d29dcbaaf8b and schema 189abffd25c9acee2e4b2cdb6cf72e2c8ffc609008a64438405ff81a6d014c15. No mobile release was approved.",
-  "status": "implemented"
+  "status": "implemented",
+  "evidence": "Added the versioned delivery receipt schema and merge/release gate protocol. No release or auto-merge approval was issued; CI, exact-head receipt validation and portfolio gate remain pending."
 }
