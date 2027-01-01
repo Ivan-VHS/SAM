@@ -1,0 +1,33 @@
+name: SAM Reaper Native Provider
+
+on:
+  pull_request:
+    paths:
+      - "src/cpp/**"
+      - ".github/workflows/sam-reaper-native-provider.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/cpp/**"
+      - ".github/workflows/sam-reaper-native-provider.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider:
+    name: C++20 provider ABI
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure native provider
+        run: cmake -S src/cpp -B build/sam-provider -DCMAKE_BUILD_TYPE=Release
+      - name: Build provider and tests
+        run: cmake --build build/sam-provider --config Release --parallel 2
+      - name: Run ABI and policy tests
+        run: ctest --test-dir build/sam-provider --build-config Release --output-on-failure
