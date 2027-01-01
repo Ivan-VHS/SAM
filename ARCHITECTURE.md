@@ -54,3 +54,45 @@ SAM is one policy-first merge control plane with one authoritative eligibility d
 - Remove duplicate implementations only after cross-language conformance vectors, fail-closed tests, idempotent retry tests and host-reconciliation receipts pass.
 
 A monolithization change is complete only when every adapter yields the same decision for the same snapshot and every external side effect is auditable, idempotent and reconciled with GitHub.
+
+
+## Implementation map and verification evidence
+
+**Document status:** architecture reference for the merge-control product. The C++ policy gate and Go orchestration tests are implementation slices; the remote GitHub host remains authoritative for the final merge state.
+
+| Concern | Implementation or contract | Test or validation source |
+|---|---|---|
+| Pure merge admission gate | [src/cpp/MergeQueueGate.hpp](src/cpp/MergeQueueGate.hpp), [src/cpp/MergeQueueGate.cpp](src/cpp/MergeQueueGate.cpp) | [src/cpp/MergeQueueGateTests.cpp](src/cpp/MergeQueueGateTests.cpp) |
+| Go merge-gate service | [cmd/mq-orchestrator/internal/mergegate](cmd/mq-orchestrator/internal/mergegate/) | [gate_test.go](cmd/mq-orchestrator/internal/mergegate/gate_test.go) |
+| Canonical policy contract | [contracts/merge_gate.v1.json](contracts/merge_gate.v1.json) | Cross-language conformance sources under [neuro/reaper/tests](neuro/reaper/tests/) |
+| Build and developer entry points | [Makefile](Makefile), [README.md](README.md) | The repository-specific test targets and CI workflows define the executable gate. |
+
+The source and test paths were confirmed in the repository tree on 2026-12-30. This edit did not run C++, Go or Reaper conformance suites. A local gate test proves only its test inputs; it does not establish that a GitHub-side merge request was accepted or completed.
+
+## Queue and host-reconciliation state
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> OpenReview: PR opened for review
+    OpenReview --> Rejected: checks, approval or policy missing
+    OpenReview --> QueuedLocked: all admission gates satisfied
+    QueuedLocked --> Rejected: lease expires or evidence becomes stale
+    QueuedLocked --> AutoMergeRequested: actuator requests host auto-merge
+    AutoMergeRequested --> Pending: host has not completed the merge
+    AutoMergeRequested --> Cancelled: host or policy cancels request
+    Pending --> Merged: host reports merged
+    Merged --> Released: release evidence is recorded
+    Rejected --> [*]
+    Cancelled --> [*]
+    Released --> [*]
+```
+
+- **Missing or stale evidence:** fail closed. Do not treat absent checks, stale reviews or unknown ruleset state as approval.
+- **Approval floor:** an unset or zero required-approval value must not remove the configured minimum review requirement.
+- **Unresolved review threads or blocking labels:** reject queue admission until the condition is explicitly cleared.
+- **Concurrent workers:** leases and idempotency keys must prevent duplicate side effects; retrying a timed-out request must first reconcile its host state.
+- **Host timeout:** retain an unknown/pending result. A request acknowledgement is not a merge.
+- **Permission mismatch:** reject the operation when repository auto-merge is disabled or the selected merge method is not allowed.
+
+SAM may request GitHub auto-merge through its guarded actuator. It must not merge immediately, bypass required reviews/checks, alter branch protection or claim a release before host evidence confirms the resulting state.
