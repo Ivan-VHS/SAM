@@ -12,11 +12,25 @@ add_library(sam_policy STATIC
     MergeQueueGate.hpp
 )
 target_include_directories(sam_policy PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+set_target_properties(sam_policy PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(MSVC)
     target_compile_options(sam_policy PRIVATE /W4 /WX /permissive-)
 else()
     target_compile_options(sam_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+endif()
+
+
+# Reaper native provider: the bridge translates the scalar C ABI into the
+# existing SAM policy types and delegates all decisions to sam::policy.
+add_library(sam_reaper_provider SHARED ReaperProvider.cpp ReaperProvider.hpp)
+target_link_libraries(sam_reaper_provider PRIVATE sam_policy)
+target_include_directories(sam_reaper_provider PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../sdk/reaper/include)
+target_compile_definitions(sam_reaper_provider PRIVATE SAM_REAPER_PROVIDER_BUILD=1)
+if(MSVC)
+    target_compile_options(sam_reaper_provider PRIVATE /W4 /WX /permissive-)
+else()
+    target_compile_options(sam_reaper_provider PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
 endif()
 
 if(BUILD_TESTING)
@@ -28,4 +42,13 @@ if(BUILD_TESTING)
         target_compile_options(sam_policy_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
     endif()
     add_test(NAME sam-cpp-policy-contracts COMMAND sam_policy_tests)
+
+    add_executable(sam_reaper_provider_tests ReaperProviderTests.cpp)
+    target_link_libraries(sam_reaper_provider_tests PRIVATE sam_reaper_provider)
+    if(MSVC)
+        target_compile_options(sam_reaper_provider_tests PRIVATE /W4 /WX /permissive-)
+    else()
+        target_compile_options(sam_reaper_provider_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+    endif()
+    add_test(NAME sam-reaper-provider-abi-v1 COMMAND sam_reaper_provider_tests)
 endif()
