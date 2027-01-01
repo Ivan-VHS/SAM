@@ -1,0 +1,51 @@
+{
+  "schema": "reaper.repository-source-admission.v1",
+  "repository": "Ivan-VHS/SAM",
+  "contract_version": "1.0.0",
+  "required": true,
+  "gate_mode": "mandatory-before-domain-adapter-selection",
+  "source_of_truth": {
+    "repository": "Ivan-VHS/Reaper",
+    "contract": "language/source-admission.v1.json",
+    "schema": "schemas/source-admission.v1.schema.json",
+    "action": "Ivan-VHS/Reaper/.github/actions/source-admission@412f6f0f8850588224076d010b1919328b8e53b6"
+  },
+  "repository_role": "Native systems, runtime and ABI integration consumer. Reaper is the required admission point for source files entering system-tooling and portfolio pipelines; SAM retains runtime and hardware semantics.",
+  "scanned_extensions": [
+    ".ptl",
+    ".opl",
+    ".ka",
+    ".gdr",
+    ".most",
+    ".most-uk"
+  ],
+  "extension_owners": {
+    ".ptl": "Pytyliki",
+    ".opl": "OPlague",
+    ".ka": "Reaper",
+    ".gdr": "Reaper/GodRa",
+    ".most": "Reaper",
+    ".most-uk": "Reaper"
+  },
+  "current_primary_extensions": [],
+  "current_source_evidence": [
+    "neuro/reaper/stdlib/portfolio_gateway.rpr",
+    "policy/reaper_mergegate.rpr",
+    "policy/tests/reaper_mergegate_tests.rpr"
+  ],
+  "local_validation_ownership": [
+    "existing SAM runtime, policy and Reaper integration tests"
+  ],
+  "failure_policy": {
+    "unknown_extension": "reject",
+    "missing_reaper_gate": "fail",
+    "wrong_domain_adapter": "reject",
+    "parser_fallback": "forbidden",
+    "extension_as_content_proof": false
+  },
+  "effects": {
+    "admission": "metadata-only bounded path lookup",
+    "domain_execution": "only through the owning repository adapter and its own capability policy"
+  },
+  "$schema": "https://raw.githubusercontent.com/Ivan-VHS/Reaper/412f6f0f8850588224076d010b1919328b8e53b6/schemas/repository-source-admission.v1.schema.json"
+}
