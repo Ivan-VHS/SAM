@@ -8,10 +8,14 @@ but a public release must not silently redistribute user-supplied MP3 files.
 1. Six normalized files are present in the local import layout.
 2. Every file matches the byte size and SHA-256 recorded in the soundtrack manifest.
 3. The duplicate Terminal Knockout 2 upload is represented exactly once.
-4. Music director tests cover all nine arenas, Training mode, the Arcade finale and Result continuity.
-5. Process tests cover launch, pause/resume, volume bounds, stop/reap, missing assets and user mute.
+4. Music director tests prove that all non-gameplay screens (title, selection, planning, results and gallery) are silent; all nine active-match arenas and Training gameplay are routed; and all six tracks are reachable.
+5. Process tests cover launch, pause/resume, volume bounds, stop/reap on leaving gameplay, missing assets and user mute.
 6. Combat/replay tests remain independent of external audio availability.
 7. Redistribution rights have an explicit review outcome before any public release archive includes the MP3 payload.
+
+## Playback scope
+
+The soundtrack is active only while the Fight screen is running an actual match. It stops on match exit and does not play on any menu, transition or result screen. The Training lobby is silent; the training match uses the SAMBO theme.
 
 ## Release decisions
 
