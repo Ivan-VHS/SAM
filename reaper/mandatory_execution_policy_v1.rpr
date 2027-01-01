@@ -1,0 +1,34 @@
+# Reaper-mandated execution authority v1.
+export craft mandatory_execution_profile_v1() {
+    yield {
+        "schema": "ivan-vhs.reaper-mandatory-execution.v1",
+        "repository": "Ivan-VHS/SAM",
+        "canonical_language": "Reaper",
+        "reaper_owned_role": "merge eligibility, evidence policy, queue planning, audit receipts and GitHub action admission",
+        "foreign_execution_authority": "REAPER_DISPATCH_ONLY",
+        "direct_foreign_launch": "DENY",
+        "foreign_adapters_enabled_by_default": false,
+        "unqualified_dispatch": "DENY",
+        "native_boundary_policy": "C#/.NET contract host and authenticated GitHub transport",
+        "native_boundary_admission": "REAPER_POLICY_PLUS_VERSIONED_ABI",
+        "data_and_interchange_formats": "PRESERVE_AS_DATA; VALIDATE_AND_TRANSFORM_THROUGH_REAPER",
+        "migration_status": "IN_PROGRESS",
+        "runtime_dispatch_status": "NOT_QUALIFIED; KEEP_FOREIGN_EXECUTION_BLOCKED",
+        "acceptance_gates": [
+            "Reaper alone admits and dispatches foreign-language execution.",
+            "Direct interpreter, shell, foreign CLI or child launch outside Reaper is denied.",
+            "A versioned Reaper dispatcher and language adapter must be qualified before enablement.",
+            "Frontend, semantic bridge, typed IR verifier, backend and source maps must pass.",
+            "Positive, negative, malformed-input, boundary and differential tests must pass.",
+            "Explicit Reaper capability, operator approval and bounded resource budget are mandatory.",
+            "Native mechanisms remain behind the declared versioned ABI and Reaper admission.",
+            "Unknown or unsupported languages fail closed; legacy code remains until parity."
+        ]
+    }
+}
+export craft foreign_source_dispatch_is_allowed_v1(reaper_dispatch, frontend, semantic_bridge, typed_ir, backend, source_maps, conformance, capability, budget, operator_approved) {
+    yield (reaper_dispatch and frontend and semantic_bridge and typed_ir and backend and source_maps and conformance and capability and budget and operator_approved)
+}
+export craft native_boundary_dispatch_is_allowed_v1(reaper_admission, versioned_abi, adapter, conformance, capability, budget) {
+    yield (reaper_admission and versioned_abi and adapter and conformance and capability and budget)
+}
