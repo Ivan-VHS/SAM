@@ -175,7 +175,13 @@ class WorkbenchTests(unittest.TestCase):
             700,
             400,
         )
+        medium = classify_pr_risk(
+            [{"path": f"config/module-{index}.yaml"} for index in range(6)],
+            200,
+            100,
+        )
         self.assertEqual(low["level"], "low")
+        self.assertEqual(medium["level"], "medium")
         self.assertIn(high["level"], {"high", "critical"})
         self.assertGreater(high["score"], low["score"])
 
