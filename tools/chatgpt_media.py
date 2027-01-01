@@ -353,7 +353,7 @@ def run_self_tests(profile: dict[str, Any]) -> None:
     assert "continuity" in gif_prompt.lower()
     video_prompt = build_prompt(profile, "video", "Explain the project workflow.")
     assert "shot list" in video_prompt.lower()
-    assert "Do not claim" in video_prompt
+    assert "only when" in video_prompt.lower()
     valid = {
         "schema_version": 1,
         "project": profile["project"],
