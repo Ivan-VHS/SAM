@@ -1,0 +1,405 @@
+# Converted from Go: cmd/mq-orchestrator/local_hybrid_rag_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "os"
+    # go: "path/filepath"
+    # go: "strings"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+# go: type fixtureTextEmbedder struct{}
+
+craft Embed(_, text) {
+    # go: lower := strings.ToLower(text)
+    # go: switch {
+    # go: case strings.Contains(lower, "music") || strings.Contains(lower, "sample") || strings.Contains(lower, "beat"):
+        yield []float64{1, 0, 0}, nothing
+    # go: case strings.Contains(lower, "kernel") || strings.Contains(lower, "memory") || strings.Contains(lower, "scheduler"):
+        yield []float64{0, 1, 0}, nothing
+    # go: default:
+        yield []float64{0, 0, 1}, nothing
+    }
+}
+
+# go: type ragConsentVerifier struct{}
+
+craft VerifyMemoryConsent(record) {
+    # go: if record.ConsentRef != "consent:rag-test-approved" {
+        yield errors.New("consent receipt not recognized")
+    }
+    yield nothing
+}
+
+craft newRAGFixture(t) {
+    # go: t.Helper()
+    # go: root := t.TempDir()
+    # go: key := []byte("0123456789abcdef0123456789abcdef")
+    # go: payloads, err := NewEncryptedMemoryStore(filepath.Join(root, "memory"), key, defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: ledger := NewMemoryLedger()
+    # go: rag, err := NewHybridRAG(ledger, payloads, fixtureTextEmbedder{}, ragConsentVerifier{})
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    yield rag, filepath.Join(root, "memory"), key
+}
+
+craft ragFixtureDocument(id, content, source) {
+    # go: now := time.Now().UTC()
+    yield RAGDocumentInput{
+        # go: ID: id, Scope: MemoryScopeProject, Content: content,
+        # go: SourceRef: source, SourceSHA256: strings.Repeat("a", 64),
+        # go: ConsentRef: "consent:rag-test-approved",
+        # go: Purpose: "index approved project knowledge",
+        # go: RightsReference: "rights:project-documents-approved",
+        # go: License: "MIT",
+        # go: CreatedAt: now, ExpiresAt: now.Add(30 * 24 * time.Hour),
+    }
+}
+
+craft TestEncryptedMemoryStoreEncryptsAuthenticatesAndVerifiesDigest(t) {
+    # go: root := filepath.Join(t.TempDir(), "memory")
+    # go: key := []byte("0123456789abcdef0123456789abcdef")
+    # go: store, err := NewEncryptedMemoryStore(root, key, defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: payload := []byte("private local memory must never be stored as plaintext")
+    # go: digest, err := store.Write("memory-one", payload, false)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: raw, err := os.ReadFile(filepath.Join(root, "memory-one.mem"))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if strings.Contains(string(raw), string(payload)) {
+        # go: t.Fatal("memory payload was stored in plaintext")
+    }
+    # go: loaded, loadedDigest, err := store.Load("memory-one", digest)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if string(loaded) != string(payload) || loadedDigest != digest {
+        # go: t.Fatal("encrypted memory round-trip did not preserve bytes and digest")
+    }
+    # go: if _, _, err := store.Load("memory-one", strings.Repeat("0", 64)); err == nil {
+        # go: t.Fatal("incorrect expected digest was accepted")
+    }
+    # go: if _, err := store.Write("memory-one", []byte("overwrite"), false); err == nil {
+        # go: t.Fatal("memory object was overwritten without explicit replacement")
+    }
+}
+
+craft TestEncryptedMemoryStoreRejectsWrongKeyAndTampering(t) {
+    # go: root := filepath.Join(t.TempDir(), "memory")
+    # go: key := []byte("0123456789abcdef0123456789abcdef")
+    # go: store, err := NewEncryptedMemoryStore(root, key, defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := store.Write("record", []byte("authenticated payload"), false); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: wrongKey, err := NewEncryptedMemoryStore(root, []byte("abcdef0123456789abcdef0123456789"), defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, _, err := wrongKey.Load("record", ""); err == nil {
+        # go: t.Fatal("memory ciphertext was decrypted with a different key")
+    }
+    # go: path := filepath.Join(root, "record.mem")
+    # go: envelope, err := os.ReadFile(path)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: envelope[len(envelope)-1] ^= 0x40
+    # go: if err := os.WriteFile(path, envelope, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, _, err := store.Load("record", ""); err == nil {
+        # go: t.Fatal("tampered memory ciphertext passed authentication")
+    }
+}
+
+craft TestEncryptedMemoryStoreRejectsSymlinkObject(t) {
+    # go: if os.PathSeparator == '\\' {
+        # go: t.Skip("symlink behavior differs on Windows")
+    }
+    # go: root := filepath.Join(t.TempDir(), "memory")
+    # go: store, err := NewEncryptedMemoryStore(root, []byte("0123456789abcdef0123456789abcdef"), defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: outside := filepath.Join(t.TempDir(), "outside.mem")
+    # go: if err := os.WriteFile(outside, []byte("not a memory object"), 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := os.Symlink(outside, filepath.Join(root, "linked.mem")); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, _, err := store.Load("linked", ""); err == nil {
+        # go: t.Fatal("encrypted store followed a symlink")
+    }
+    # go: if err := store.Delete("linked"); err == nil {
+        # go: t.Fatal("encrypted store deleted a linked path")
+    }
+}
+
+craft TestMemoryLedgerSnapshotRestoresConsentAndTombstones(t) {
+    # go: ledger := NewMemoryLedger()
+    # go: record := validMemoryRecord()
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: request, err := ledger.Revoke(record.ID, "operator", "explicit deletion", record.CreatedAt.Add(time.Hour))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := ledger.RecordPhysicalDeletion(request.MemoryID, true, record.CreatedAt.Add(2*time.Hour)); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: snapshot, err := ledger.Snapshot()
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: restored := NewMemoryLedger()
+    # go: if err := restored.Restore(snapshot, consentVerifierFunc(allowFixtureConsent)); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, ok := restored.Tombstone(record.ID); !ok || restored.ActiveCount() != 0 {
+        # go: t.Fatal("snapshot restore lost the terminal memory tombstone")
+    }
+    # go: if err := restored.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
+        # go: t.Fatal("restored tombstone did not prevent memory ID reuse")
+    }
+}
+
+craft TestHybridRAGSearchesWithVectorAndBM25AndReturnsCitations(t) {
+    # go: rag, _, _ := newRAGFixture(t)
+    # go: if err := rag.AddDocument(context.Background(), ragFixtureDocument(
+        # go: "music-guide", "Music samples, drum breaks and beat arrangement techniques.",
+        # go: "repo:Ivan-VHS/VentuSample/docs/music-guide.md",
+    # go: )); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := rag.AddDocument(context.Background(), ragFixtureDocument(
+        # go: "kernel-guide", "Kernel memory management and scheduler architecture.",
+        # go: "repo:Ivan-VHS/DAK/docs/kernel-guide.md",
+    # go: )); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: results, err := rag.Search(context.Background(), "music drum samples", 5)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if len(results) != 1 || results[0].MemoryID != "music-guide" {
+        # go: t.Fatalf("hybrid retrieval selected the wrong document: %+v", results)
+    }
+    # go: if results[0].Citation.SourceRef != "repo:Ivan-VHS/VentuSample/docs/music-guide.md" ||
+        # go: results[0].Citation.SourceSHA256 != strings.Repeat("a", 64) ||
+        # go: results[0].Citation.ContentSHA256 == "" {
+        # go: t.Fatalf("retrieval result did not preserve source provenance: %+v", results[0].Citation)
+    }
+    # go: if !strings.Contains(strings.ToLower(results[0].Snippet), "music") {
+        # go: t.Fatalf("retrieval snippet does not support its query: %q", results[0].Snippet)
+    }
+}
+
+craft TestHybridRAGPersistsEncryptedIndexAndRestoresAfterRestart(t) {
+    # go: rag, memoryRoot, key := newRAGFixture(t)
+    # go: document := ragFixtureDocument(
+        # go: "project-memory", "The Reaper runtime coordinates model execution and local inference.",
+        # go: "repo:Ivan-VHS/Reaper/docs/AI_UPGRADE_V2.md",
+    # go: )
+    # go: if err := rag.AddDocument(context.Background(), document); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: rawIndex, err := os.ReadFile(filepath.Join(memoryRoot, "rag-index.mem"))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if strings.Contains(string(rawIndex), document.Content) {
+        # go: t.Fatal("RAG index contains plaintext source content")
+    }
+
+    # go: restartedStore, err := NewEncryptedMemoryStore(memoryRoot, key, defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: restarted, err := NewHybridRAG(NewMemoryLedger(), restartedStore, fixtureTextEmbedder{}, ragConsentVerifier{})
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := restarted.Restore(); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if restarted.DocumentCount() != 1 {
+        # go: t.Fatalf("restored RAG index has %d documents, want 1", restarted.DocumentCount())
+    }
+    # go: results, err := restarted.Search(context.Background(), "Reaper runtime local inference", 3)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if len(results) != 1 || results[0].MemoryID != "project-memory" {
+        # go: t.Fatalf("restored index did not return the expected evidence: %+v", results)
+    }
+}
+
+craft TestHybridRAGRequiresConsentAndSupportsTerminalDeletion(t) {
+    # go: rag, memoryRoot, _ := newRAGFixture(t)
+    # go: document := ragFixtureDocument(
+        # go: "deletable", "Local memory content about a private project.",
+        # go: "repo:Ivan-VHS/SAM/docs/private-project.md",
+    # go: )
+    # go: document.ConsentRef = "consent:missing"
+    # go: if err := rag.AddDocument(context.Background(), document); err == nil {
+        # go: t.Fatal("document without a trusted consent receipt was indexed")
+    }
+    # go: if _, err := os.Stat(filepath.Join(memoryRoot, "doc-deletable.mem")); !os.IsNotExist(err) {
+        # go: t.Fatal("rejected memory left an encrypted payload behind")
+    }
+
+    # go: document = ragFixtureDocument(
+        # go: "deletable", "Local memory content about a private project.",
+        # go: "repo:Ivan-VHS/SAM/docs/private-project.md",
+    # go: )
+    # go: if err := rag.AddDocument(context.Background(), document); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: now := time.Now().UTC()
+    # go: if err := rag.Delete(document.ID, "user", "user requested deletion", now); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if rag.DocumentCount() != 0 || rag.ledger.ActiveCount() != 0 {
+        # go: t.Fatal("deleted memory remained in the live index")
+    }
+    # go: tombstone, ok := rag.ledger.Tombstone(document.ID)
+    # go: if !ok || tombstone.PhysicalDeleteState != "confirmed" {
+        # go: t.Fatalf("physical deletion receipt is not confirmed: %+v", tombstone)
+    }
+    # go: if _, err := os.Stat(filepath.Join(memoryRoot, "doc-deletable.mem")); !os.IsNotExist(err) {
+        # go: t.Fatal("deleted memory payload remains on disk")
+    }
+
+    # go: restartedStore, err := NewEncryptedMemoryStore(memoryRoot, []byte("0123456789abcdef0123456789abcdef"), defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: restarted, err := NewHybridRAG(NewMemoryLedger(), restartedStore, fixtureTextEmbedder{}, ragConsentVerifier{})
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := restarted.Restore(); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := restarted.ledger.Get(document.ID, time.Now().UTC()); err == nil {
+        # go: t.Fatal("restored tombstone allowed deleted memory to reappear")
+    }
+}
+
+
+craft TestHybridRAGExpiresDocumentsAndPersistsTerminalTombstones(t) {
+    # go: rag, memoryRoot, key := newRAGFixture(t)
+    # go: document := ragFixtureDocument(
+        # go: "expiring-memory", "This approved memory has a short retention period.",
+        # go: "repo:Ivan-VHS/SAM/docs/retention-fixture.md",
+    # go: )
+    # go: document.CreatedAt = time.Now().UTC().Add(-2 * time.Hour)
+    # go: document.ExpiresAt = time.Now().UTC().Add(-time.Minute)
+    # go: if err := rag.AddDocument(context.Background(), document); err == nil {
+        # go: t.Fatal("expired document was admitted into the RAG index")
+    }
+    # go: document.ExpiresAt = time.Now().UTC().Add(time.Minute)
+    # go: if err := rag.AddDocument(context.Background(), document); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: expired, err := rag.Expire(time.Now().UTC().Add(2 * time.Minute))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if len(expired) != 1 || expired[0] != document.ID || rag.DocumentCount() != 0 {
+        # go: t.Fatalf("retention worker did not expire the memory: %v", expired)
+    }
+    # go: restartedStore, err := NewEncryptedMemoryStore(memoryRoot, key, defaultMemoryPayloadBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: restarted, err := NewHybridRAG(NewMemoryLedger(), restartedStore, fixtureTextEmbedder{}, ragConsentVerifier{})
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := restarted.Restore(); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := restarted.ledger.Get(document.ID, time.Now().UTC()); err == nil {
+        # go: t.Fatal("expired memory reappeared after the RAG process restarted")
+    }
+}
+
+
+craft TestModelTextEmbedderUsesPinnedLocalEmbeddingRuntimeDeterministically(t) {
+    # go: registry, model := loadFixtureModel(t)
+    # go: runtime := &LocalInferenceRuntime{Registry: registry}
+    # go: embedder := &ModelTextEmbedder{
+        # go: Registry: registry, Runtime: runtime,
+        # go: ModelID: model.Manifest.ModelID, Version: model.Manifest.Version,
+        # go: Deadline: time.Second,
+    }
+    # go: first, err := embedder.Embed(context.Background(), "music samples and drum breaks")
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: second, err := embedder.Embed(context.Background(), "music samples and drum breaks")
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if len(first) != 2 || len(second) != 2 || first[0] != second[0] || first[1] != second[1] {
+        # go: t.Fatalf("local embedding adapter was not deterministic: first=%v second=%v", first, second)
+    }
+    # go: if _, ok := normalizeEmbedding(first); !ok {
+        # go: t.Fatal("local model embedder returned a non-normalized or invalid vector")
+    }
+}
+
+craft TestModelTextEmbedderRejectsNonEmbeddingModelsAndInvalidText(t) {
+    # go: root := t.TempDir()
+    # go: writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
+    # go: manifestBytes, err := os.ReadFile(filepath.Join(root, "demo", "model.json"))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: var manifest LocalModelManifest
+    # go: if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: manifest.Task = "classification"
+    # go: encoded, err := json.Marshal(manifest)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: registry := pinnedRegistry(t, root)
+    # go: model, err := registry.Load("demo/model.json")
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: embedder := &ModelTextEmbedder{
+        # go: Registry: registry, Runtime: &LocalInferenceRuntime{Registry: registry},
+        # go: ModelID: model.Manifest.ModelID, Version: model.Manifest.Version,
+    }
+    # go: if _, err := embedder.Embed(context.Background(), "music"); err == nil {
+        # go: t.Fatal("classification model was accepted as an embedding model")
+    }
+}

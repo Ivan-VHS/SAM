@@ -1,0 +1,214 @@
+# Converted from Go: cmd/mq-orchestrator/project_task_router_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "errors"
+    # go: "strings"
+    # go: "sync"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+# go: type fixtureProjectPayloadVerifier struct {
+    # go: err error
+    # go: calls int
+}
+craft VerifyLocalPayload(_, ref, digest, size) {
+    # go: verifier.calls++
+    # go: if !strings.HasPrefix(ref, "local://") || len(digest) != 64 || size < 1 {
+        yield errors.New("invalid local payload fixture")
+    }
+    yield verifier.err
+}
+
+# go: type fixtureHandoffApprovalVerifier struct { err error; calls int }
+craft VerifyProjectHandoff(_, envelope) {
+    # go: verifier.calls++
+    # go: if envelope.ApprovalRef != "approval:handoff" {
+        yield errors.New("approval receipt is invalid")
+    }
+    yield verifier.err
+}
+
+# go: type fixtureProjectAdapter struct {
+    # go: mu sync.Mutex
+    # go: calls int
+    # go: result ProjectTaskResult
+    # go: err error
+}
+craft ExecuteProjectTask(_, _) {
+    # go: adapter.mu.Lock()
+    # go: defer adapter.mu.Unlock()
+    # go: adapter.calls++
+    yield adapter.result, adapter.err
+}
+
+craft newProjectRouterFixture(t, dataClass, privateAllowed) {
+    # go: t.Helper()
+    # go: now := time.Now().UTC()
+    # go: envelope := ProjectTaskEnvelope{
+        # go: Contract: projectHandoffContract, Version: 1,
+        # go: TaskID: "task-001", RequestID: "request-001",
+        # go: SourceProject: "sam", TargetProject: "ventusample",
+        # go: Capability: "music.analysis", Task: "analyze_audio", Modality: "audio",
+        # go: DataClass: dataClass, PayloadRef: "local://assets/audio/source.wav",
+        # go: PayloadSHA256: strings.Repeat("a", 64), PayloadBytes: 1024,
+        # go: RightsReference: "rights:music:approved",
+        # go: Deadline: now.Add(time.Minute), MaximumOutputBytes: 4096, MaximumMemoryBytes: 8 << 20,
+    }
+    # go: adapter := &fixtureProjectAdapter{result: ProjectTaskResult{
+        # go: Contract: projectHandoffContract, Version: 1, TaskID: envelope.TaskID,
+        # go: TargetProject: envelope.TargetProject, Status: "completed",
+        # go: InputSHA256: envelope.PayloadSHA256,
+        # go: OutputRef: "local://artifacts/audio/features.json",
+        # go: OutputSHA256: strings.Repeat("b", 64), OutputBytes: 512,
+        # go: EvidenceRefs: []string{"repo:Ivan-VHS/VentuSample/docs/AUDIO_ARCHIVE_EVIDENCE_V1.md"},
+        # go: CompletedAt: now.Add(time.Second),
+    # go: }}
+    # go: payloads := &fixtureProjectPayloadVerifier{}
+    # go: approval := &fixtureHandoffApprovalVerifier{}
+    # go: router, err := NewProjectTaskRouter([]ProjectHandoffPolicy{{
+        # go: SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis", Tasks: []string{"analyze_audio"},
+        # go: Modalities: []string{"audio", "document"}, MaximumInputBytes: 1 << 20,
+        # go: MaximumOutputBytes: 8192, MaximumMemoryBytes: 16 << 20,
+        # go: MaximumDuration: 5 * time.Minute, AllowPrivate: privateAllowed,
+    # go: }}, map[string]ProjectTaskAdapter{"ventusample": adapter}, payloads, approval, 2)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    yield router, payloads, approval, adapter, envelope
+}
+
+craft TestProjectTaskRouterRequiresRegisteredRouteAndLocalPayload(t) {
+    # go: router, payloads, _, adapter, envelope := newProjectRouterFixture(t, "public", false)
+    # go: bad := envelope
+    # go: bad.TargetProject = "unknown"
+    # go: if _, err := router.Dispatch(context.Background(), bad); err == nil {
+        # go: t.Fatal("unregistered target project was accepted")
+    }
+    # go: bad = envelope
+    # go: bad.PayloadRef = "https://remote.example/audio.wav"
+    # go: if _, err := router.Dispatch(context.Background(), bad); err == nil {
+        # go: t.Fatal("remote payload URL was accepted")
+    }
+    # go: bad = envelope
+    # go: bad.PayloadRef = "local://assets/../secrets/token"
+    # go: if _, err := router.Dispatch(context.Background(), bad); err == nil {
+        # go: t.Fatal("traversal reference was accepted")
+    }
+    # go: if payloads.calls != 0 || adapter.calls != 0 {
+        # go: t.Fatal("invalid handoff reached payload store or target adapter")
+    }
+}
+
+craft TestProjectTaskRouterRequiresApprovalForPrivateData(t) {
+    # go: _, err := NewProjectTaskRouter([]ProjectHandoffPolicy{{
+        # go: SourceProject: "sam", TargetProject: "ventusample", Capability: "music.analysis", Tasks: []string{"analyze_audio"},
+        # go: Modalities: []string{"audio"}, MaximumInputBytes: 1024, MaximumOutputBytes: 1024,
+        # go: MaximumMemoryBytes: 1 << 20, MaximumDuration: time.Minute, AllowPrivate: true,
+    # go: }}, map[string]ProjectTaskAdapter{"ventusample": &fixtureProjectAdapter{}},
+        # go: &fixtureProjectPayloadVerifier{}, nil, 1)
+    # go: if err == nil {
+        # go: t.Fatal("private route was registered without an approval verifier")
+    }
+    # go: router, _, approval, adapter, envelope := newProjectRouterFixture(t, "private", true)
+    # go: if _, err := router.Dispatch(context.Background(), envelope); err == nil {
+        # go: t.Fatal("private handoff without an approval receipt was accepted")
+    }
+    # go: envelope.ApprovalRef = "approval:handoff"
+    # go: result, err := router.Dispatch(context.Background(), envelope)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if result.Status != "completed" || approval.calls != 1 || adapter.calls != 1 {
+        # go: t.Fatalf("private handoff did not pass the approval gate: result=%+v", result)
+    }
+}
+
+craft TestProjectTaskRouterEnforcesPairAndBudgetPolicy(t) {
+    # go: router, _, _, adapter, envelope := newProjectRouterFixture(t, "public", false)
+    # go: bad := envelope
+    # go: bad.Capability = "firmware.write"
+    # go: if _, err := router.Dispatch(context.Background(), bad); err == nil {
+        # go: t.Fatal("unregistered capability was accepted")
+    }
+    # go: bad = envelope
+    # go: bad.PayloadBytes = 1 << 22
+    # go: if _, err := router.Dispatch(context.Background(), bad); err == nil {
+        # go: t.Fatal("payload above the route budget was accepted")
+    }
+    # go: bad = envelope
+    # go: bad.Modality = "video"
+    # go: if _, err := router.Dispatch(context.Background(), bad); err == nil {
+        # go: t.Fatal("unregistered modality was accepted")
+    }
+    # go: if adapter.calls != 0 {
+        # go: t.Fatal("policy-invalid handoff reached target adapter")
+    }
+}
+
+craft TestProjectTaskRouterValidatesResultAndCachesCompletedTask(t) {
+    # go: router, _, _, adapter, envelope := newProjectRouterFixture(t, "public", false)
+    # go: first, err := router.Dispatch(context.Background(), envelope)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: second, err := router.Dispatch(context.Background(), envelope)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if first.OutputSHA256 != second.OutputSHA256 || adapter.calls != 1 {
+        # go: t.Fatal("completed handoff was executed more than once")
+    }
+    # go: changedEnvelope := envelope
+    # go: changedEnvelope.PayloadSHA256 = strings.Repeat("c", 64)
+    # go: if _, err := router.Dispatch(context.Background(), changedEnvelope); err == nil {
+        # go: t.Fatal("same task ID was replayed with a different payload digest")
+    }
+
+    # go: other, _, _, badAdapter, badEnvelope := newProjectRouterFixture(t, "public", false)
+    # go: badAdapter.result.InputSHA256 = strings.Repeat("c", 64)
+    # go: if _, err := other.Dispatch(context.Background(), badEnvelope); err == nil {
+        # go: t.Fatal("target result with a mismatched input digest was accepted")
+    }
+}
+
+craft TestProjectTaskRouterRejectsUntrustedResultReferences(t) {
+    # go: router, _, _, adapter, envelope := newProjectRouterFixture(t, "public", false)
+    # go: adapter.result.OutputRef = "https://remote.example/result.json"
+    # go: if _, err := router.Dispatch(context.Background(), envelope); err == nil {
+        # go: t.Fatal("remote result reference was accepted")
+    }
+}
+
+
+craft TestDefaultEcosystemHandoffCatalogCoversSpecialistsWithoutGrantingPrivateData(t) {
+    # go: policies := DefaultEcosystemHandoffPolicies()
+    # go: if len(policies) < 10 {
+        # go: t.Fatalf("specialist route catalog is incomplete: got %d routes", len(policies))
+    }
+    # go: seen := make(map[string]struct{}, len(policies))
+    # go: targets := make(map[string]struct{})
+    # go: for _, policy := range policies {
+        # go: key := handoffPolicyKey(policy.SourceProject, policy.TargetProject, policy.Capability)
+        # go: if _, exists := seen[key]; exists {
+            # go: t.Fatalf("duplicate specialist route %q", key)
+        }
+        # go: seen[key] = struct{}{}
+        # go: targets[policy.TargetProject] = struct{}{}
+        # go: if policy.AllowPrivate {
+            # go: t.Fatalf("default route %q unexpectedly grants private data", key)
+        }
+        # go: if len(policy.Tasks) == 0 || len(policy.Modalities) == 0 {
+            # go: t.Fatalf("route %q is missing task or modality constraints", key)
+        }
+    }
+    # go: for _, target := range []string{"dak", "reaper", "pytyliki", "ventusample", "dind", "oplague", "kaskad", "kungen", "potreby"} {
+        # go: if _, ok := targets[target]; !ok {
+            # go: t.Fatalf("specialist %q is missing from the handoff catalog", target)
+        }
+    }
+}

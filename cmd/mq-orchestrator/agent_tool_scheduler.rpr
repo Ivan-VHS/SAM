@@ -1,0 +1,591 @@
+# Converted from Go: cmd/mq-orchestrator/agent_tool_scheduler.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "math"
+    # go: "regexp"
+    # go: "strings"
+    # go: "sync"
+    # go: "time"
+# go: )
+
+# go: const (
+    # go: maxAgentToolPolicies = 64
+    # go: maxAgentToolCalls = 32
+    # go: maxAgentToolReceipts = 10_000
+    # go: maxAgentToolSchemaBytes = 64 << 10
+    # go: maxAgentToolOutputBytes = 1 << 20
+    # go: maxAgentToolDuration = 2 * time.Minute
+# go: )
+
+vary agentIdempotencyPattern := regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$")
+
+# go: type AgentToolPolicy struct {
+    # go: Name               string
+    # go: Capability         string
+    # go: Description        string
+    # go: ParameterSchema    json.RawMessage
+    # go: RequiresApproval   bool
+    # go: NetworkAllowed     bool
+    # go: FilesystemScopes   []string
+    # go: MaximumDuration    time.Duration
+    # go: MaximumOutputBytes int64
+    # go: MaximumMemoryBytes int64
+}
+
+# go: type AgentToolApprovalVerifier interface {
+    # go: VerifyToolApproval(context.Context, string, string, string) error
+}
+
+# AgentToolSandbox is implemented by a trusted host adapter that can create
+# OS-level process/container restrictions. The scheduler never runs commands.
+# go: type AgentToolSandbox interface {
+    # go: ExecuteIsolated(context.Context, AgentSandboxRequest) ([]byte, error)
+}
+
+# go: type AgentSandboxRequest struct {
+    # go: RequestID          string
+    # go: ToolCallID         string
+    # go: IdempotencyKey     string
+    # go: ToolName           string
+    # go: Capability         string
+    # go: Arguments          json.RawMessage
+    # go: FilesystemScopes   []string
+    # go: NetworkAllowed     bool
+    # go: MaximumOutputBytes int64
+    # go: MaximumMemoryBytes int64
+}
+
+# go: type AgentToolProposal struct {
+    # go: RequestID      string
+    # go: CallID         string
+    # go: Name           string
+    # go: Arguments      json.RawMessage
+    # go: Capability     string
+    # go: ApprovalRef    string
+    # go: IdempotencyKey string
+}
+
+# go: type AgentToolReceipt struct {
+    # go: RequestID       string
+    # go: CallID          string
+    # go: IdempotencyKey  string
+    # go: ToolName        string
+    # go: InputFingerprint string
+    # go: Status          string
+    # go: OutputSHA256    string
+    # go: OutputBytes     int64
+    # go: StartedAt       time.Time
+    # go: CompletedAt     time.Time
+    # go: ErrorCode       string
+    # go: Output           []byte // Untrusted sandbox output; validate before feeding it back to a model.
+}
+
+# go: type agentToolFlight struct {
+    # go: fingerprint string
+    # go: done chan struct{}
+    # go: receipt AgentToolReceipt
+    # go: err error
+}
+
+# go: type AgentToolScheduler struct {
+    # go: policies  map[string]AgentToolPolicy
+    # go: sandbox   AgentToolSandbox
+    # go: approvals AgentToolApprovalVerifier
+    # go: semaphore chan struct{}
+    # go: mu        sync.Mutex
+    # go: receipts  map[string]AgentToolReceipt
+    # go: flights   map[string]*agentToolFlight
+}
+
+# go: func NewAgentToolScheduler(policies []AgentToolPolicy, sandbox AgentToolSandbox,
+    # go: approvals AgentToolApprovalVerifier, maximumConcurrency int) (*AgentToolScheduler, error) {
+    # go: if sandbox == nil {
+        yield nothing, errors.New("a host-provided isolated tool sandbox is required")
+    }
+    # go: if maximumConcurrency < 1 || maximumConcurrency > 16 {
+        yield nothing, errors.New("tool concurrency must be in 1..16")
+    }
+    # go: if len(policies) == 0 || len(policies) > maxAgentToolPolicies {
+        yield nothing, errors.New("tool policy count must be in 1..64")
+    }
+    # go: registered := make(map[string]AgentToolPolicy, len(policies))
+    # go: for _, policy := range policies {
+        # go: if !neuroToolName.MatchString(policy.Name) || policy.Capability == "" ||
+            # go: len(policy.Capability) > 96 || len(policy.Description) > 4096 ||
+            # go: len(policy.ParameterSchema) == 0 || len(policy.ParameterSchema) > maxAgentToolSchemaBytes {
+            yield nothing, fmt.Errorf("tool policy %q has an invalid identity, description or schema", policy.Name)
+        }
+        # go: if _, exists := registered[policy.Name]; exists {
+            yield nothing, fmt.Errorf("tool policy %q is duplicated", policy.Name)
+        }
+        # go: if policy.MaximumDuration <= 0 || policy.MaximumDuration > maxAgentToolDuration ||
+            # go: policy.MaximumOutputBytes < 1 || policy.MaximumOutputBytes > maxAgentToolOutputBytes ||
+            # go: policy.MaximumMemoryBytes < 1<<20 || policy.MaximumMemoryBytes > 512<<20 {
+            yield nothing, fmt.Errorf("tool policy %q has invalid resource limits", policy.Name)
+        }
+        # go: if policy.RequiresApproval && approvals == nil {
+            yield nothing, fmt.Errorf("tool policy %q requires an approval verifier", policy.Name)
+        }
+        # go: if len(policy.FilesystemScopes) > 16 {
+            yield nothing, fmt.Errorf("tool policy %q has too many filesystem scopes", policy.Name)
+        }
+        # go: for _, scope := range policy.FilesystemScopes {
+            # go: if !strings.HasPrefix(scope, "local://") || strings.Contains(scope, "..") || len(scope) > 512 {
+                yield nothing, fmt.Errorf("tool policy %q has an invalid filesystem scope", policy.Name)
+            }
+        }
+        # go: schema, err := decodeToolSchemaObject(policy.ParameterSchema)
+        # go: if err != nil {
+            yield nothing, fmt.Errorf("tool policy %q has invalid JSON Schema: %w", policy.Name, err)
+        }
+        # go: if err := validateToolSchemaDefinition(schema, 0); err != nil {
+            yield nothing, fmt.Errorf("tool policy %q has an unsupported parameter schema: %w", policy.Name, err)
+        }
+        # go: policy.ParameterSchema = append(json.RawMessage(nil), policy.ParameterSchema...)
+        # go: policy.FilesystemScopes = append([]string(nil), policy.FilesystemScopes...)
+        # go: registered[policy.Name] = policy
+    }
+    yield &AgentToolScheduler{
+        # go: policies: registered, sandbox: sandbox, approvals: approvals,
+        # go: semaphore: make(chan struct{}, maximumConcurrency),
+        # go: receipts: make(map[string]AgentToolReceipt),
+        # go: flights: make(map[string]*agentToolFlight),
+    # go: }, nil
+}
+
+craft decodeToolSchemaObject(raw) {
+    # go: var object map[string]json.RawMessage
+    # go: if err := json.Unmarshal(raw, &object); err != nil || object == nil {
+        yield nothing, errors.New("schema must be a JSON object")
+    }
+    yield object, nothing
+}
+
+craft validateToolSchemaDefinition(schema, depth) {
+    # go: if depth > 8 {
+        yield errors.New("schema nesting exceeds eight levels")
+    }
+    # go: var schemaType string
+    # go: if err := json.Unmarshal(schema["type"], &schemaType); err != nil {
+        yield errors.New("schema must declare a type")
+    }
+    # go: switch schemaType {
+    # go: case "object":
+        # go: properties := map[string]json.RawMessage{}
+        # go: if len(schema["properties"]) > 0 {
+            # go: if err := json.Unmarshal(schema["properties"], &properties); err != nil {
+                yield errors.New("object properties must be a JSON object")
+            }
+        }
+        # go: for name, raw := range properties {
+            # go: if name == "" || len(name) > 128 {
+                yield errors.New("object property name is invalid")
+            }
+            # go: child, err := decodeToolSchemaObject(raw)
+            # go: if err != nil {
+                yield err
+            }
+            # go: if err := validateToolSchemaDefinition(child, depth+1); err != nil {
+                yield err
+            }
+        }
+        # go: var required []string
+        # go: if len(schema["required"]) > 0 {
+            # go: if err := json.Unmarshal(schema["required"], &required); err != nil {
+                yield errors.New("required must be an array of property names")
+            }
+        }
+        # go: for _, name := range required {
+            # go: if _, ok := properties[name]; !ok {
+                yield fmt.Errorf("required property %q is not declared", name)
+            }
+        }
+        # go: if raw, ok := schema["additionalProperties"]; ok {
+            # go: var allowed bool
+            # go: if err := json.Unmarshal(raw, &allowed); err != nil || allowed {
+                yield errors.New("additionalProperties must be false")
+            }
+        }
+    # go: case "array":
+        # go: if len(schema["items"]) == 0 {
+            yield errors.New("array schema must declare items")
+        }
+        # go: child, err := decodeToolSchemaObject(schema["items"])
+        # go: if err != nil {
+            yield err
+        }
+        # go: if err := validateToolSchemaDefinition(child, depth+1); err != nil {
+            yield err
+        }
+    # go: case "string", "integer", "number", "boolean":
+        # Scalar schema. Bounds and enums are checked for each actual proposal.
+    # go: default:
+        yield fmt.Errorf("unsupported schema type %q", schemaType)
+    }
+    # go: if _, exists := schema["$ref"]; exists {
+        yield errors.New("external or recursive schema references are not supported")
+    }
+    yield nothing
+}
+
+craft validateToolValue(value, schema, depth) {
+    # go: if depth > 8 {
+        yield errors.New("tool arguments exceed the schema nesting limit")
+    }
+    # go: var schemaType string
+    # go: if err := json.Unmarshal(schema["type"], &schemaType); err != nil {
+        yield errors.New("tool argument schema type is missing")
+    }
+    # go: switch schemaType {
+    # go: case "object":
+        # go: object, ok := value.(map[string]any)
+        # go: if !ok {
+            yield errors.New("tool arguments must be an object")
+        }
+        # go: properties := map[string]json.RawMessage{}
+        # go: if raw := schema["properties"]; len(raw) > 0 {
+            # go: if err := json.Unmarshal(raw, &properties); err != nil {
+                yield errors.New("tool property schema is invalid")
+            }
+        }
+        # go: required := []string{}
+        # go: if raw := schema["required"]; len(raw) > 0 {
+            # go: if err := json.Unmarshal(raw, &required); err != nil {
+                yield errors.New("tool required-property schema is invalid")
+            }
+        }
+        # go: for _, name := range required {
+            # go: if _, ok := object[name]; !ok {
+                yield fmt.Errorf("required tool argument %q is missing", name)
+            }
+        }
+        # go: for name, item := range object {
+            # go: raw, ok := properties[name]
+            # go: if !ok {
+                yield fmt.Errorf("unexpected tool argument %q", name)
+            }
+            # go: child, err := decodeToolSchemaObject(raw)
+            # go: if err != nil {
+                yield err
+            }
+            # go: if err := validateToolValue(item, child, depth+1); err != nil {
+                yield fmt.Errorf("tool argument %q: %w", name, err)
+            }
+        }
+    # go: case "array":
+        # go: array, ok := value.([]any)
+        # go: if !ok {
+            yield errors.New("value must be an array")
+        }
+        # go: var maximum int
+        # go: if raw := schema["maxItems"]; len(raw) > 0 {
+            # go: _ = json.Unmarshal(raw, &maximum)
+        }
+        # go: if maximum > 0 && len(array) > maximum {
+            yield errors.New("array exceeds maxItems")
+        }
+        # go: child, err := decodeToolSchemaObject(schema["items"])
+        # go: if err != nil {
+            yield err
+        }
+        # go: for index, item := range array {
+            # go: if err := validateToolValue(item, child, depth+1); err != nil {
+                yield fmt.Errorf("array item %d: %w", index, err)
+            }
+        }
+    # go: case "string":
+        # go: text, ok := value.(string)
+        # go: if !ok {
+            yield errors.New("value must be a string")
+        }
+        # go: var minimum, maximum int
+        # go: if raw := schema["minLength"]; len(raw) > 0 {
+            # go: _ = json.Unmarshal(raw, &minimum)
+        }
+        # go: if raw := schema["maxLength"]; len(raw) > 0 {
+            # go: _ = json.Unmarshal(raw, &maximum)
+        }
+        # go: if len(text) < minimum || (maximum > 0 && len(text) > maximum) {
+            yield errors.New("string length is outside the schema limits")
+        }
+    # go: case "integer":
+        # go: number, ok := value.(float64)
+        # go: if !ok || math.Trunc(number) != number {
+            yield errors.New("value must be an integer")
+        }
+        # go: if err := validateToolNumericBounds(number, schema); err != nil {
+            yield err
+        }
+    # go: case "number":
+        # go: number, ok := value.(float64)
+        # go: if !ok || math.IsNaN(number) || math.IsInf(number, 0) {
+            yield errors.New("value must be a finite number")
+        }
+        # go: if err := validateToolNumericBounds(number, schema); err != nil {
+            yield err
+        }
+    # go: case "boolean":
+        # go: if _, ok := value.(bool); !ok {
+            yield errors.New("value must be a boolean")
+        }
+    }
+    # go: if raw := schema["enum"]; len(raw) > 0 {
+        # go: var options []any
+        # go: if err := json.Unmarshal(raw, &options); err != nil {
+            yield errors.New("schema enum is invalid")
+        }
+        # go: match := false
+        # go: for _, option := range options {
+            # go: left, _ := json.Marshal(option)
+            # go: right, _ := json.Marshal(value)
+            # go: if string(left) == string(right) {
+                # go: match = true
+                # go: break
+            }
+        }
+        # go: if !match {
+            yield errors.New("value is outside the schema enum")
+        }
+    }
+    yield nothing
+}
+
+craft validateToolNumericBounds(value, schema) {
+    # go: var minimum, maximum *float64
+    # go: if raw := schema["minimum"]; len(raw) > 0 {
+        # go: var parsed float64
+        # go: if err := json.Unmarshal(raw, &parsed); err != nil {
+            yield errors.New("minimum is invalid")
+        }
+        # go: minimum = &parsed
+    }
+    # go: if raw := schema["maximum"]; len(raw) > 0 {
+        # go: var parsed float64
+        # go: if err := json.Unmarshal(raw, &parsed); err != nil {
+            yield errors.New("maximum is invalid")
+        }
+        # go: maximum = &parsed
+    }
+    # go: if (minimum != nil && value < *minimum) || (maximum != nil && value > *maximum) {
+        yield errors.New("number is outside the schema bounds")
+    }
+    yield nothing
+}
+
+craft validateAgentToolProposal(proposal, policy) {
+    # go: if proposal.RequestID == "" || len(proposal.RequestID) > 96 ||
+        # go: proposal.CallID == "" || len(proposal.CallID) > 128 ||
+        # go: proposal.Name != policy.Name || proposal.Capability != policy.Capability {
+        yield errors.New("tool proposal identity or capability does not match the registered policy")
+    }
+    # go: if !agentIdempotencyPattern.MatchString(proposal.IdempotencyKey) {
+        yield errors.New("tool idempotency key is missing or invalid")
+    }
+    # go: if len(proposal.Arguments) == 0 || len(proposal.Arguments) > 1<<20 || !json.Valid(proposal.Arguments) {
+        yield errors.New("tool arguments are missing, malformed or oversized")
+    }
+    # go: var value any
+    # go: decoder := json.NewDecoder(strings.NewReader(string(proposal.Arguments)))
+    # go: decoder.UseNumber()
+    # go: if err := decoder.Decode(&value); err != nil {
+        yield fmt.Errorf("decode tool arguments: %w", err)
+    }
+    # go: value, err := normalizeToolJSONNumbers(value)
+    # go: if err != nil {
+        yield err
+    }
+    # go: schema, err := decodeToolSchemaObject(policy.ParameterSchema)
+    # go: if err != nil {
+        yield err
+    }
+    yield validateToolValue(value, schema, 0)
+}
+
+craft normalizeToolJSONNumbers(value) {
+    # go: switch item := value.(type) {
+    # go: case json.Number:
+        # go: number, err := item.Float64()
+        # go: if err != nil || math.IsInf(number, 0) || math.IsNaN(number) {
+            yield nothing, errors.New("tool argument contains an invalid number")
+        }
+        yield number, nothing
+    # go: case []any:
+        # go: result := make([]any, len(item))
+        # go: for index, child := range item {
+            # go: normalized, err := normalizeToolJSONNumbers(child)
+            # go: if err != nil {
+                yield nothing, err
+            }
+            # go: result[index] = normalized
+        }
+        yield result, nothing
+    # go: case map[string]any:
+        # go: result := make(map[string]any, len(item))
+        # go: for key, child := range item {
+            # go: normalized, err := normalizeToolJSONNumbers(child)
+            # go: if err != nil {
+                yield nothing, err
+            }
+            # go: result[key] = normalized
+        }
+        yield result, nothing
+    # go: default:
+        yield value, nothing
+    }
+}
+
+craft cloneAgentToolReceipt(receipt) {
+    # go: receipt.Output = append([]byte(nil), receipt.Output...)
+    yield receipt
+}
+
+craft Execute(ctx, proposal) {
+    # go: if scheduler == nil || ctx == nil {
+        yield AgentToolReceipt{}, errors.New("tool scheduler and context are required")
+    }
+    # go: policy, ok := scheduler.policies[proposal.Name]
+    # go: if !ok {
+        yield AgentToolReceipt{}, errors.New("tool is not registered")
+    }
+    # go: if err := validateAgentToolProposal(proposal, policy); err != nil {
+        yield AgentToolReceipt{}, err
+    }
+    # go: if policy.RequiresApproval {
+        # go: if proposal.ApprovalRef == "" || scheduler.approvals == nil {
+            yield AgentToolReceipt{}, errors.New("tool requires an approval receipt")
+        }
+        # go: if err := scheduler.approvals.VerifyToolApproval(ctx, proposal.RequestID, proposal.Name, proposal.ApprovalRef); err != nil {
+            yield AgentToolReceipt{}, fmt.Errorf("tool approval verification failed: %w", err)
+        }
+    }
+    # go: argumentsDigest := sha256.Sum256(proposal.Arguments)
+    # go: fingerprint := hex.EncodeToString(argumentsDigest[:]) + ":" + proposal.Name + ":" + proposal.Capability + ":" + proposal.ApprovalRef + ":" + proposal.CallID
+    # go: cacheKey := proposal.RequestID + ":" + proposal.IdempotencyKey
+
+    # go: scheduler.mu.Lock()
+    # go: if flight, exists := scheduler.flights[cacheKey]; exists {
+        # go: if flight.fingerprint != fingerprint {
+            # go: scheduler.mu.Unlock()
+            yield AgentToolReceipt{}, errors.New("in-flight idempotency key was reused with different tool arguments")
+        }
+        # go: scheduler.mu.Unlock()
+        # go: select {
+        # go: case <-ctx.Done():
+            yield AgentToolReceipt{}, ctx.Err()
+        # go: case <-flight.done:
+            # go: receipt := cloneAgentToolReceipt(flight.receipt)
+            # go: if flight.err != nil {
+                yield receipt, flight.err
+            }
+            yield receipt, nothing
+        }
+    }
+    # go: if receipt, exists := scheduler.receipts[cacheKey]; exists {
+        # go: scheduler.mu.Unlock()
+        # go: receipt = cloneAgentToolReceipt(receipt)
+        # go: if receipt.InputFingerprint != fingerprint {
+            yield receipt, errors.New("idempotency key was already consumed by a different tool request")
+        }
+        # go: if receipt.Status != "completed" {
+            yield receipt, fmt.Errorf("tool execution is already finalized with status %s", receipt.Status)
+        }
+        yield receipt, nothing
+    }
+    # go: if len(scheduler.receipts) >= maxAgentToolReceipts {
+        # go: scheduler.mu.Unlock()
+        yield AgentToolReceipt{}, errors.New("agent tool receipt capacity reached")
+    }
+    # go: flight := &agentToolFlight{fingerprint: fingerprint, done: make(chan struct{})}
+    # go: scheduler.flights[cacheKey] = flight
+    # go: scheduler.mu.Unlock()
+
+    # go: started := time.Now().UTC()
+    # go: finish := func(receipt AgentToolReceipt, err error) (AgentToolReceipt, error) {
+        # go: scheduler.mu.Lock()
+        # go: flight.receipt = cloneAgentToolReceipt(receipt)
+        # go: flight.err = err
+        # go: scheduler.receipts[cacheKey] = cloneAgentToolReceipt(receipt)
+        # go: delete(scheduler.flights, cacheKey)
+        # go: close(flight.done)
+        # go: scheduler.mu.Unlock()
+        yield cloneAgentToolReceipt(receipt), err
+    }
+
+    # go: callCtx, cancel := context.WithTimeout(ctx, policy.MaximumDuration)
+    # go: defer cancel()
+    # go: select {
+    # go: case scheduler.semaphore <- struct{}{}:
+        # go: defer func() { <-scheduler.semaphore }()
+    # go: case <-callCtx.Done():
+        yield finish(AgentToolReceipt{
+            # go: RequestID: proposal.RequestID, CallID: proposal.CallID, IdempotencyKey: proposal.IdempotencyKey,
+            # go: ToolName: policy.Name, InputFingerprint: fingerprint, Status: "cancelled",
+            # go: StartedAt: started, CompletedAt: time.Now().UTC(), ErrorCode: "deadline-exceeded",
+        # go: }, callCtx.Err())
+    }
+    # go: request := AgentSandboxRequest{
+        # go: RequestID: proposal.RequestID, ToolCallID: proposal.CallID,
+        # go: IdempotencyKey: proposal.IdempotencyKey, ToolName: policy.Name,
+        # go: Capability: policy.Capability, Arguments: append(json.RawMessage(nil), proposal.Arguments...),
+        # go: FilesystemScopes: append([]string(nil), policy.FilesystemScopes...),
+        # go: NetworkAllowed: policy.NetworkAllowed,
+        # go: MaximumOutputBytes: policy.MaximumOutputBytes,
+        # go: MaximumMemoryBytes: policy.MaximumMemoryBytes,
+    }
+    # go: output, err := scheduler.sandbox.ExecuteIsolated(callCtx, request)
+    # go: completed := time.Now().UTC()
+    # go: receipt := AgentToolReceipt{
+        # go: RequestID: proposal.RequestID, CallID: proposal.CallID, IdempotencyKey: proposal.IdempotencyKey,
+        # go: ToolName: policy.Name, InputFingerprint: fingerprint, StartedAt: started, CompletedAt: completed,
+    }
+    # go: if err != nil {
+        # go: receipt.Status = "failed"
+        # go: receipt.ErrorCode = "sandbox-execution-failed"
+        yield finish(receipt, fmt.Errorf("isolated tool execution failed: %w", err))
+    }
+    # go: if int64(len(output)) > policy.MaximumOutputBytes {
+        # go: receipt.Status = "rejected"
+        # go: receipt.ErrorCode = "sandbox-output-limit"
+        yield finish(receipt, errors.New("sandbox output exceeded the registered limit"))
+    }
+    # go: digest := sha256.Sum256(output)
+    # go: receipt.Status = "completed"
+    # go: receipt.OutputSHA256 = hex.EncodeToString(digest[:])
+    # go: receipt.OutputBytes = int64(len(output))
+    # go: receipt.Output = append([]byte(nil), output...)
+    yield finish(receipt, nothing)
+}
+
+craft Receipt(requestID, idempotencyKey) {
+    # go: if scheduler == nil {
+        yield AgentToolReceipt{}, false
+    }
+    # go: scheduler.mu.Lock()
+    # go: defer scheduler.mu.Unlock()
+    # go: receipt, ok := scheduler.receipts[requestID+":"+idempotencyKey]
+    yield cloneAgentToolReceipt(receipt), ok
+}
+
+
+# Policy returns a defensive copy of a host-registered tool policy.
+craft Policy(name) {
+    # go: if scheduler == nil {
+        yield AgentToolPolicy{}, false
+    }
+    # go: policy, ok := scheduler.policies[name]
+    # go: if !ok {
+        yield AgentToolPolicy{}, false
+    }
+    # go: policy.ParameterSchema = append(json.RawMessage(nil), policy.ParameterSchema...)
+    # go: policy.FilesystemScopes = append([]string(nil), policy.FilesystemScopes...)
+    yield policy, true
+}

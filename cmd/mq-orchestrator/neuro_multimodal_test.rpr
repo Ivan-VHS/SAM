@@ -1,0 +1,240 @@
+# Converted from Go: cmd/mq-orchestrator/neuro_multimodal_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/base64"
+    # go: "encoding/hex"
+    # go: "errors"
+    # go: "os"
+    # go: "strings"
+    # go: "testing"
+# go: )
+
+# go: type fixtureNeuroArtifactResolver struct {
+    # go: assets map[string][]byte
+    # go: mimeTypes map[string]string
+    # go: calls int
+    # go: err error
+}
+
+craft ReadLocalImage(_, ref, maximum) {
+    # go: resolver.calls++
+    # go: if resolver.err != nil {
+        yield nothing, "", resolver.err
+    }
+    # go: data, ok := resolver.assets[ref]
+    # go: if !ok {
+        yield nothing, "", errors.New("asset not found")
+    }
+    # go: if int64(len(data)) > maximum {
+        yield nothing, "", errors.New("asset exceeds resolver budget")
+    }
+    yield append([]byte(nothing), data...), resolver.mimeTypes[ref], nothing
+}
+
+# go: type fixtureNeuroRemoteApproval struct {
+    # go: approved bool
+    # go: calls int
+}
+
+craft VerifyRemoteMediaTransfer(_, requestID, providerID, approvalRef) {
+    # go: approval.calls++
+    # go: if !approval.approved || requestID == "" || providerID == "" || approvalRef != "media:approved" {
+        yield errors.New("remote media transfer was not approved")
+    }
+    yield nothing
+}
+
+craft fixturePNG() {
+    # go: encoded := "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5L8AAAAASUVORK5CYII="
+    # go: data, err := base64.StdEncoding.DecodeString(encoded)
+    # go: if err != nil {
+        # go: panic(err)
+    }
+    yield data
+}
+
+craft fixtureImageRequest(data) {
+    # go: digest := sha256.Sum256(data)
+    # go: request := runtimeRequest()
+    # go: request.Route.Task = "vision"
+    # go: request.Route.Modalities = []string{"text", "image"}
+    # go: request.Route.RequestedTools = nil
+    # go: request.Route.ArtifactRefs = []string{"local://assets/fixture.png"}
+    # go: request.Route.RemoteTransferApproval = "media:approved"
+    # go: request.Tools = nil
+    # go: request.Messages[0].Content = "Describe this image."
+    # go: request.Messages[0].Images = []NeuroImageReference{{
+        # go: AssetRef: "local://assets/fixture.png",
+        # go: SHA256: hex.EncodeToString(digest[:]),
+        # go: MIMEType: "image/png",
+    # go: }}
+    yield request
+}
+
+craft fixtureRemoteVisionProvider() {
+    # go: provider := runtimeProvider("openai_responses", "remote")
+    # go: provider.Modalities = []string{"text", "image", "code"}
+    # go: provider.Capabilities = append(provider.Capabilities, "vision")
+    yield provider
+}
+
+craft fixtureLocalVisionProvider() {
+    # go: provider := runtimeProvider("ollama", "local")
+    # go: provider.Modalities = []string{"text", "image", "code"}
+    # go: provider.Capabilities = append(provider.Capabilities, "vision")
+    yield provider
+}
+
+craft TestNeuroImageResolverVerifiesLocalReferenceDigestMIMEAndSignature(t) {
+    # go: data := fixturePNG()
+    # go: digest := sha256.Sum256(data)
+    # go: request := fixtureImageRequest(data)
+    # go: resolver := &fixtureNeuroArtifactResolver{
+        # go: assets: map[string][]byte{"local://assets/fixture.png": data},
+        # go: mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
+    }
+    # go: resolved, err := resolveNeuroImageReferences(context.Background(), request, resolver)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: image := resolved.Messages[0].resolvedImages[0]
+    # go: if image.MIMEType != "image/png" || !strings.HasPrefix(image.DataURL, "data:image/png;base64,") ||
+        # go: image.Base64Data != base64.StdEncoding.EncodeToString(data) {
+        # go: t.Fatalf("resolved image has invalid wire representation: %+v", image)
+    }
+    # go: if resolved.Messages[0].Images[0].SHA256 != hex.EncodeToString(digest[:]) {
+        # go: t.Fatal("original image provenance was not retained")
+    }
+}
+
+craft TestNeuroImageResolverRejectsRemotePathsBadDigestsAndMIMEConfusion(t) {
+    # go: data := fixturePNG()
+    # go: resolver := &fixtureNeuroArtifactResolver{
+        # go: assets: map[string][]byte{"local://assets/fixture.png": data},
+        # go: mimeTypes: map[string]string{"local://assets/fixture.png": "image/png"},
+    }
+    # go: request := fixtureImageRequest(data)
+    # go: request.Messages[0].Images[0].AssetRef = "https://example.com/image.png"
+    # go: if _, err := resolveNeuroImageReferences(context.Background(), request, resolver); err == nil {
+        # go: t.Fatal("remote URL was accepted as a local image asset")
+    }
+
+    # go: request = fixtureImageRequest(data)
+    # go: request.Messages[0].Images[0].SHA256 = strings.Repeat("0", 64)
+    # go: if _, err := resolveNeuroImageReferences(context.Background(), request, resolver); err == nil {
+        # go: t.Fatal("image digest mismatch was accepted")
+    }
+
+    # go: request = fixtureImageRequest(data)
+    # go: request.Messages[0].Images[0].MIMEType = "image/jpeg"
+    # go: if _, err := resolveNeuroImageReferences(context.Background(), request, resolver); err == nil {
+        # go: t.Fatal("MIME mismatch or file signature confusion was accepted")
+    }
+}
+
+craft TestNeuroRemoteVisionIsDisabledByStrictOfflineProfile(t) {
+    # go: data := fixturePNG()
+    # go: provider := fixtureRemoteVisionProvider()
+    # go: runtime := &NeuroRuntime{Providers: []NeuroProvider{provider}}
+    # go: _, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
+    # go: if err == nil || !strings.Contains(err.Error(), "image inference is disabled until a qualified local vision adapter is installed") {
+        # go: t.Fatalf("remote vision was not explicitly disabled: %v", err)
+    }
+}
+craft TestNeuroVisionPayloadAdaptersEncodeImageBlocks(t) {
+    # go: image := NeuroResolvedImage{
+        # go: MIMEType: "image/png", Base64Data: "cG5n",
+        # go: DataURL: "data:image/png;base64,cG5n",
+    }
+    # go: message := NeuroChatMessage{Role: "user", Content: "Describe.", resolvedImages: []NeuroResolvedImage{image}}
+    # go: responses, ok := neuroResponsesContent(message).([]map[string]any)
+    # go: if !ok || len(responses) != 2 || responses[1]["type"] != "input_image" {
+        # go: t.Fatalf("Responses image adapter encoding failed: %#v", neuroResponsesContent(message))
+    }
+    # go: openAI, ok := neuroOpenAIChatContent(message).([]map[string]any)
+    # go: if !ok || len(openAI) != 2 || openAI[1]["type"] != "image_url" {
+        # go: t.Fatalf("OpenAI-compatible image adapter encoding failed: %#v", neuroOpenAIChatContent(message))
+    }
+    # go: anthropic, ok := neuroAnthropicContent(message).([]map[string]any)
+    # go: if !ok || len(anthropic) != 2 || anthropic[1]["type"] != "image" {
+        # go: t.Fatalf("Anthropic image adapter encoding failed: %#v", neuroAnthropicContent(message))
+    }
+    # go: gemini := neuroGeminiContent(message)
+    # go: if len(gemini) != 2 || gemini[1]["type"] != "image" || gemini[1]["data"] != "cG5n" {
+        # go: t.Fatalf("Gemini image adapter encoding failed: %#v", gemini)
+    }
+}
+
+
+craft TestDirectoryNeuroArtifactResolverReadsOnlyBoundedLocalImages(t) {
+    # go: root := t.TempDir()
+    # go: assetDirectory := root + "/assets"
+    # go: if err := os.Mkdir(assetDirectory, 0o700); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: data := fixturePNG()
+    # go: if err := os.WriteFile(assetDirectory+"/fixture.png", data, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: resolver, err := NewDirectoryNeuroArtifactResolver(root)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: loaded, mediaType, err := resolver.ReadLocalImage(context.Background(), "local://assets/fixture.png", maxNeuroImageBytes)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if mediaType != "image/png" || string(loaded) != string(data) {
+        # go: t.Fatalf("local image resolver returned unexpected content: %s", mediaType)
+    }
+    # go: if _, _, err := resolver.ReadLocalImage(context.Background(), "https://example.com/image.png", maxNeuroImageBytes); err == nil {
+        # go: t.Fatal("resolver accepted a remote URL")
+    }
+    # go: if _, _, err := resolver.ReadLocalImage(context.Background(), "local://../fixture.png", maxNeuroImageBytes); err == nil {
+        # go: t.Fatal("resolver accepted parent-directory traversal")
+    }
+    # go: if _, _, err := resolver.ReadLocalImage(context.Background(), "local://assets/fixture.png", int64(len(data)-1)); err == nil {
+        # go: t.Fatal("resolver ignored the caller's byte budget")
+    }
+}
+
+craft TestDirectoryNeuroArtifactResolverRejectsSymlinkedAssets(t) {
+    # go: if os.PathSeparator == 92 {
+        # go: t.Skip("symlink behavior may require elevated Windows privileges")
+    }
+    # go: root := t.TempDir()
+    # go: assetDirectory := root + "/assets"
+    # go: if err := os.Mkdir(assetDirectory, 0o700); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: outside := t.TempDir() + "/outside.png"
+    # go: if err := os.WriteFile(outside, fixturePNG(), 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := os.Symlink(outside, assetDirectory+"/linked.png"); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: resolver, err := NewDirectoryNeuroArtifactResolver(root)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, _, err := resolver.ReadLocalImage(context.Background(), "local://assets/linked.png", maxNeuroImageBytes); err == nil {
+        # go: t.Fatal("resolver followed a linked image asset")
+    }
+}
+
+
+craft TestNeuroLocalVisionIsUnavailableUntilAQualifiedLocalAdapterExists(t) {
+    # go: data := fixturePNG()
+    # go: provider := fixtureLocalVisionProvider()
+    # go: runtime := &NeuroRuntime{Providers: []NeuroProvider{provider}}
+    # go: _, err := runtime.Complete(context.Background(), fixtureImageRequest(data))
+    # go: if err == nil || !strings.Contains(err.Error(), "image inference is disabled until a qualified local vision adapter is installed") {
+        # go: t.Fatalf("unqualified local vision path was not rejected explicitly: %v", err)
+    }
+}

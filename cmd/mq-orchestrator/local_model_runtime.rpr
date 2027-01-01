@@ -1,0 +1,549 @@
+# Converted from Go: cmd/mq-orchestrator/local_model_runtime.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/binary"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "io"
+    # go: "math"
+    # go: "os"
+    # go: "path/filepath"
+    # go: "regexp"
+    # go: "strings"
+    # go: "sync"
+    # go: "time"
+# go: )
+
+# go: const (
+    # go: localModelSchema       = "sam.local-model.v1"
+    # go: localModelFormat       = "sam.dense.f64.v1"
+    # go: maxLocalModelLayers    = 32
+    # go: maxLocalModelWidth     = 4096
+    # go: maxLocalModelParameters = 4_194_304
+    # go: defaultModelArtifactBytes int64 = 64 << 20
+# go: )
+
+# go: var (
+    # go: localModelIDPattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{0,127}$`)
+    # go: localModelVersionPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$`)
+    # go: localModelDigestPattern = regexp.MustCompile(`^[a-fA-F0-9]{64}$`)
+# go: )
+
+# go: type LocalDenseLayerManifest struct {
+    # go: Input      int    `json:"input"`
+    # go: Output     int    `json:"output"`
+    # go: Activation string `json:"activation"`
+}
+
+# go: type LocalModelManifest struct {
+    # go: Schema             string                     `json:"schema"`
+    # go: ModelID            string                     `json:"model_id"`
+    # go: Version            string                     `json:"version"`
+    # go: Task               string                     `json:"task"`
+    # go: Format             string                     `json:"format"`
+    # go: WeightsFile        string                     `json:"weights_file"`
+    # go: WeightsSHA256      string                     `json:"weights_sha256"`
+    # go: Layers             []LocalDenseLayerManifest  `json:"layers"`
+    # go: MaximumMemoryBytes int64                      `json:"maximum_memory_bytes"`
+    # go: License            string                     `json:"license"`
+    # go: DatasetProvenance  string                     `json:"dataset_provenance"`
+    # go: RightsReference    string                     `json:"rights_reference"`
+}
+
+# go: type localDenseLayer struct {
+    # go: input      int
+    # go: output     int
+    # go: activation string
+    # go: weights    []float64
+    # go: biases     []float64
+}
+
+# go: type LocalModel struct {
+    # go: Manifest LocalModelManifest
+    # go: ManifestSHA256 string
+    # go: Digest   string
+    # go: layers   []localDenseLayer
+}
+
+# go: type ModelRegistry struct {
+    # go: root                 string
+    # go: maximumArtifactBytes int64
+    # go: trustedManifestDigests map[string]struct{}
+    # go: mu                   sync.RWMutex
+    # go: models               map[string]*LocalModel
+}
+
+craft NewModelRegistry(root, maximumArtifactBytes, trustedManifestDigests) {
+    # go: if strings.TrimSpace(root) == "" {
+        yield nothing, errors.New("model registry root is required")
+    }
+    # go: if maximumArtifactBytes <= 0 || maximumArtifactBytes > defaultModelArtifactBytes {
+        # go: maximumArtifactBytes = defaultModelArtifactBytes
+    }
+    # go: if len(trustedManifestDigests) == 0 || len(trustedManifestDigests) > 256 {
+        yield nothing, errors.New("model registry requires 1..256 out-of-band manifest SHA-256 pins")
+    }
+    # go: trusted := make(map[string]struct{}, len(trustedManifestDigests))
+    # go: for _, digest := range trustedManifestDigests {
+        # go: if !localModelDigestPattern.MatchString(digest) {
+            yield nothing, errors.New("trusted manifest pin is not a SHA-256 digest")
+        }
+        # go: trusted[strings.ToLower(digest)] = struct{}{}
+    }
+    # go: absolute, err := filepath.Abs(root)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("resolve model registry root: %w", err)
+    }
+    # go: info, err := os.Lstat(absolute)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("inspect model registry root: %w", err)
+    }
+    # go: if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+        yield nothing, errors.New("model registry root must be a real directory, not a symlink")
+    }
+    # go: resolved, err := filepath.EvalSymlinks(absolute)
+    # go: if err != nil || filepath.Clean(resolved) != filepath.Clean(absolute) {
+        yield nothing, errors.New("model registry root must not resolve through a symlink")
+    }
+    yield &ModelRegistry{
+        # go: root: absolute, maximumArtifactBytes: maximumArtifactBytes,
+        # go: trustedManifestDigests: trusted, models: make(map[string]*LocalModel),
+    # go: }, nil
+}
+
+craft safeRegularFile(relative) {
+    # go: if registry == nil || relative == "" || filepath.IsAbs(relative) ||
+        # go: strings.Contains(relative, "\\") || strings.ContainsRune(relative, 0) {
+        yield "", nothing, errors.New("model artifact path must be a non-empty relative path")
+    }
+    # go: clean := filepath.Clean(relative)
+    # go: if clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(os.PathSeparator)) {
+        yield "", nothing, errors.New("model artifact path escapes the registry")
+    }
+    # go: current := registry.root
+    # go: parts := strings.Split(clean, string(os.PathSeparator))
+    # go: for index, part := range parts {
+        # go: if part == "" || part == "." || part == ".." {
+            yield "", nothing, errors.New("model artifact path contains an invalid component")
+        }
+        # go: current = filepath.Join(current, part)
+        # go: info, err := os.Lstat(current)
+        # go: if err != nil {
+            yield "", nothing, fmt.Errorf("inspect model path component: %w", err)
+        }
+        # go: if info.Mode()&os.ModeSymlink != 0 {
+            yield "", nothing, errors.New("model artifact path must not traverse symlinks or reparse points")
+        }
+        # go: if index < len(parts)-1 && !info.IsDir() {
+            yield "", nothing, errors.New("model artifact parent component is not a directory")
+        }
+        # go: if index == len(parts)-1 && !info.Mode().IsRegular() {
+            yield "", nothing, errors.New("model artifact must be a regular file")
+        }
+    }
+    # go: relativeToRoot, err := filepath.Rel(registry.root, current)
+    # go: if err != nil || relativeToRoot == ".." || strings.HasPrefix(relativeToRoot, ".."+string(os.PathSeparator)) {
+        yield "", nothing, errors.New("model artifact resolves outside the registry")
+    }
+    # go: info, err := os.Stat(current)
+    # go: if err != nil {
+        yield "", nothing, err
+    }
+    yield current, info, nothing
+}
+
+craft validateLocalManifest(manifest, artifactSize, maximumArtifactBytes) {
+    # go: if manifest.Schema != localModelSchema || manifest.Format != localModelFormat {
+        yield 0, errors.New("unsupported local model schema or artifact format")
+    }
+    # go: if !localModelIDPattern.MatchString(manifest.ModelID) ||
+        # go: !localModelVersionPattern.MatchString(manifest.Version) {
+        yield 0, errors.New("model identity or version is invalid")
+    }
+    # go: switch manifest.Task {
+    # go: case "dense_inference", "embedding", "reranking", "classification":
+    # go: default:
+        yield 0, errors.New("unsupported local model task")
+    }
+    # go: if !localModelDigestPattern.MatchString(manifest.WeightsSHA256) {
+        yield 0, errors.New("model weights SHA-256 digest is required")
+    }
+    # go: if strings.TrimSpace(manifest.License) == "" || len(manifest.License) > 256 ||
+        # go: strings.TrimSpace(manifest.DatasetProvenance) == "" || len(manifest.DatasetProvenance) > 2048 ||
+        # go: strings.TrimSpace(manifest.RightsReference) == "" || len(manifest.RightsReference) > 512 {
+        yield 0, errors.New("model license, dataset provenance and rights reference are mandatory")
+    }
+    # go: if manifest.MaximumMemoryBytes < 1 || manifest.MaximumMemoryBytes > 512<<20 ||
+        # go: manifest.MaximumMemoryBytes > maximumArtifactBytes*4 {
+        yield 0, errors.New("model memory budget is outside the supported registry limits")
+    }
+    # go: if len(manifest.Layers) == 0 || len(manifest.Layers) > maxLocalModelLayers {
+        yield 0, errors.New("model layer count is outside 1..32")
+    }
+    # go: parameters := 0
+    # go: previous := 0
+    # go: for index, layer := range manifest.Layers {
+        # go: if layer.Input < 1 || layer.Input > maxLocalModelWidth ||
+            # go: layer.Output < 1 || layer.Output > maxLocalModelWidth {
+            yield 0, fmt.Errorf("layer %d dimensions are outside the supported range", index)
+        }
+        # go: if index > 0 && layer.Input != previous {
+            yield 0, fmt.Errorf("layer %d input does not match the previous layer output", index)
+        }
+        # go: switch layer.Activation {
+        # go: case "linear", "relu", "tanh", "sigmoid":
+        # go: default:
+            yield 0, fmt.Errorf("layer %d activation is unsupported", index)
+        }
+        # go: if layer.Input > (maxLocalModelParameters-parameters-layer.Output)/layer.Output {
+            yield 0, errors.New("model parameter count overflows its hard limit")
+        }
+        # go: parameters += layer.Input*layer.Output + layer.Output
+        # go: previous = layer.Output
+    }
+    # go: expectedBytes := int64(parameters) * 8
+    # go: if expectedBytes != artifactSize || expectedBytes > maximumArtifactBytes {
+        yield 0, fmt.Errorf("weights artifact size mismatch: got %d bytes, expected %d", artifactSize, expectedBytes)
+    }
+    # go: if manifest.MaximumMemoryBytes < expectedBytes {
+        yield 0, errors.New("model memory budget is smaller than its verified weights")
+    }
+    yield parameters, nothing
+}
+
+# Load validates the manifest, rejects linked paths, verifies the artifact
+# digest, checks dimensions and finite weights, then publishes an immutable model.
+craft Load(manifestPath) {
+    # go: if registry == nil {
+        yield nothing, errors.New("model registry is nothing")
+    }
+    # go: fullManifest, manifestInfo, err := registry.safeRegularFile(manifestPath)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("model manifest: %w", err)
+    }
+    # go: if manifestInfo.Size() <= 0 || manifestInfo.Size() > 1<<20 {
+        yield nothing, errors.New("model manifest size is outside the 1 MiB limit")
+    }
+    # go: rawManifest, err := os.ReadFile(fullManifest)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("read model manifest: %w", err)
+    }
+    # go: manifestDigestBytes := sha256.Sum256(rawManifest)
+    # go: manifestDigest := hex.EncodeToString(manifestDigestBytes[:])
+    # go: if _, trusted := registry.trustedManifestDigests[manifestDigest]; !trusted {
+        yield nothing, errors.New("model manifest SHA-256 is not pinned by the trusted registry configuration")
+    }
+    # go: decoder := json.NewDecoder(strings.NewReader(string(rawManifest)))
+    # go: decoder.DisallowUnknownFields()
+    # go: var manifest LocalModelManifest
+    # go: if err := decoder.Decode(&manifest); err != nil {
+        yield nothing, fmt.Errorf("decode model manifest: %w", err)
+    }
+    # go: if err := decoder.Decode(&struct{}{}); err != io.EOF {
+        yield nothing, errors.New("model manifest contains trailing JSON data")
+    }
+
+    # go: weightsPath, weightsInfo, err := registry.safeRegularFile(manifest.WeightsFile)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("model weights: %w", err)
+    }
+    # go: if weightsInfo.Size() <= 0 || weightsInfo.Size() > registry.maximumArtifactBytes {
+        yield nothing, errors.New("model weights exceed the configured artifact limit")
+    }
+    # go: if _, err := validateLocalManifest(manifest, weightsInfo.Size(), registry.maximumArtifactBytes); err != nil {
+        yield nothing, err
+    }
+    # go: weightsFile, err := os.Open(weightsPath)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("open model weights: %w", err)
+    }
+    # go: defer weightsFile.Close()
+    # go: hash := sha256.New()
+    # go: rawWeights, err := io.ReadAll(io.TeeReader(io.LimitReader(weightsFile, registry.maximumArtifactBytes+1), hash))
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("read model weights: %w", err)
+    }
+    # go: if int64(len(rawWeights)) != weightsInfo.Size() {
+        yield nothing, errors.New("model weights changed while being read")
+    }
+    # go: digest := hex.EncodeToString(hash.Sum(nil))
+    # go: if !strings.EqualFold(digest, manifest.WeightsSHA256) {
+        yield nothing, errors.New("model weights SHA-256 does not match the manifest")
+    }
+
+    # go: model := &LocalModel{Manifest: manifest, ManifestSHA256: manifestDigest, Digest: digest}
+    # go: cursor := 0
+    # go: model.layers = make([]localDenseLayer, 0, len(manifest.Layers))
+    # go: for index, layer := range manifest.Layers {
+        # go: weightCount := layer.Input * layer.Output
+        # go: weights := make([]float64, weightCount)
+        # go: biases := make([]float64, layer.Output)
+        # go: for item := range weights {
+            # go: value := math.Float64frombits(binary.LittleEndian.Uint64(rawWeights[cursor : cursor+8]))
+            # go: cursor += 8
+            # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+                yield nothing, fmt.Errorf("layer %d contains a non-finite weight", index)
+            }
+            # go: weights[item] = value
+        }
+        # go: for item := range biases {
+            # go: value := math.Float64frombits(binary.LittleEndian.Uint64(rawWeights[cursor : cursor+8]))
+            # go: cursor += 8
+            # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+                yield nothing, fmt.Errorf("layer %d contains a non-finite bias", index)
+            }
+            # go: biases[item] = value
+        }
+        # go: model.layers = append(model.layers, localDenseLayer{
+            # go: input: layer.Input, output: layer.Output, activation: layer.Activation,
+            # go: weights: weights, biases: biases,
+        # go: })
+    }
+    # go: if cursor != len(rawWeights) {
+        yield nothing, errors.New("model weights contain unclaimed trailing values")
+    }
+
+    # go: registry.mu.Lock()
+    # go: key := manifest.ModelID + "@" + manifest.Version
+    # go: if previous, exists := registry.models[key]; exists {
+        # go: registry.mu.Unlock()
+        # go: if previous.Digest != model.Digest {
+            yield nothing, errors.New("an immutable model ID/version is already registered with a different artifact digest")
+        }
+        yield previous, nothing
+    }
+    # go: registry.models[key] = model
+    # go: registry.mu.Unlock()
+    yield model, nothing
+}
+
+craft Get(modelID, version) {
+    # go: if registry == nil {
+        yield nothing, false
+    }
+    # go: registry.mu.RLock()
+    # go: defer registry.mu.RUnlock()
+    # go: model, ok := registry.models[modelID+"@"+version]
+    yield model, ok
+}
+
+craft List() {
+    # go: if registry == nil {
+        yield nothing
+    }
+    # go: registry.mu.RLock()
+    # go: defer registry.mu.RUnlock()
+    # go: items := make([]LocalModelManifest, 0, len(registry.models))
+    # go: for _, model := range registry.models {
+        # go: items = append(items, model.Manifest)
+    }
+    yield items
+}
+
+# go: type InferenceBackend interface {
+    # go: Name() string
+    # go: Ready(context.Context, *LocalModel) (bool, string)
+    # go: Infer(context.Context, *LocalModel, []float64) ([]float64, error)
+}
+
+# go: type CPUInferenceBackend struct{}
+
+craft Name() {
+
+craft Ready(ctx, _) {
+    # go: if ctx == nil {
+        yield false, "context is required"
+    }
+    yield ctx.Err() == nothing, "CPU backend is available"
+}
+
+craft activateLocal(value, activation) {
+    # go: switch activation {
+    # go: case "linear":
+        yield value
+    # go: case "relu":
+        # go: if value > 0 {
+            yield value
+        }
+        yield 0
+    # go: case "tanh":
+        yield math.Tanh(value)
+    # go: case "sigmoid":
+        # go: if value >= 0 {
+            # go: e := math.Exp(-value)
+            yield 1 / (1 + e)
+        }
+        # go: e := math.Exp(value)
+        yield e / (1 + e)
+    # go: default:
+        yield math.NaN()
+    }
+}
+
+craft Infer(ctx, model, input) {
+    # go: if ctx == nil || model == nil || len(model.layers) == 0 {
+        yield nothing, errors.New("CPU inference requires a context and a loaded model")
+    }
+    # go: if err := ctx.Err(); err != nil {
+        yield nothing, err
+    }
+    # go: first := model.layers[0]
+    # go: if len(input) != first.input {
+        yield nothing, fmt.Errorf("model input width mismatch: got %d, want %d", len(input), first.input)
+    }
+    # go: for _, value := range input {
+        # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+            yield nothing, errors.New("model input contains a non-finite value")
+        }
+    }
+    # go: source := append([]float64(nil), input...)
+    # go: for layerIndex, layer := range model.layers {
+        # go: if err := ctx.Err(); err != nil {
+            yield nothing, err
+        }
+        # go: destination := make([]float64, layer.output)
+        # go: for neuron := 0; neuron < layer.output; neuron++ {
+            # go: if neuron&31 == 0 {
+                # go: if err := ctx.Err(); err != nil {
+                    yield nothing, err
+                }
+            }
+            # go: sum := layer.biases[neuron]
+            # go: offset := neuron * layer.input
+            # go: for item := 0; item < layer.input; item++ {
+                # go: sum += layer.weights[offset+item] * source[item]
+            }
+            # go: if math.IsNaN(sum) || math.IsInf(sum, 0) {
+                yield nothing, fmt.Errorf("layer %d produced a non-finite accumulation", layerIndex)
+            }
+            # go: value := activateLocal(sum, layer.activation)
+            # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+                yield nothing, fmt.Errorf("layer %d produced a non-finite activation", layerIndex)
+            }
+            # go: destination[neuron] = value
+        }
+        # go: source = destination
+    }
+    yield append([]float64(nothing), source...), nothing
+}
+
+# GPUInferenceBackend is the accelerator adapter boundary. A backend may be
+# installed only by a host that verified the driver, device and compute ABI.
+# The runtime falls back to CPU when the adapter reports unavailable.
+# go: type GPUInferenceBackend interface {
+    # go: InferenceBackend
+    # go: DeviceID() string
+}
+
+# go: type LocalInferenceResult struct {
+    # go: ModelID      string
+    # go: ModelVersion string
+    # go: ManifestSHA256 string
+    # go: ArtifactSHA256 string
+    # go: Backend      string
+    # go: DeviceReason string
+    # go: Output       []float64
+    # go: Duration     time.Duration
+}
+
+# go: type LocalInferenceRuntime struct {
+    # go: Registry   *ModelRegistry
+    # go: CPU        InferenceBackend
+    # go: GPU        GPUInferenceBackend
+    # go: AllowCPUFallback bool
+}
+
+craft Infer(ctx, modelID, version, input, deadline) {
+    # go: if runtime == nil || runtime.Registry == nil {
+        yield LocalInferenceResult{}, errors.New("local inference runtime is not configured")
+    }
+    # go: if ctx == nil {
+        yield LocalInferenceResult{}, errors.New("inference context is required")
+    }
+    # go: if deadline <= 0 || deadline > 10*time.Minute {
+        yield LocalInferenceResult{}, errors.New("inference deadline must be in 1ns..10m")
+    }
+    # go: model, ok := runtime.Registry.Get(modelID, version)
+    # go: if !ok {
+        yield LocalInferenceResult{}, errors.New("model version is not present in the verified registry")
+    }
+    # go: callCtx, cancel := context.WithTimeout(ctx, deadline)
+    # go: defer cancel()
+    # go: started := time.Now()
+
+    # go: validateOutput := func(output []float64) error {
+        # go: if len(model.layers) == 0 || len(output) != model.layers[len(model.layers)-1].output {
+            yield errors.New("inference backend returned an output with the wrong shape")
+        }
+        # go: for _, value := range output {
+            # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+                yield errors.New("inference backend returned a non-finite output")
+            }
+        }
+        yield nothing
+    }
+    # go: if runtime.GPU != nil {
+        # go: ready, reason := runtime.GPU.Ready(callCtx, model)
+        # go: if ready {
+            # go: output, err := runtime.GPU.Infer(callCtx, model, input)
+            # go: if err == nil {
+                # go: err = validateOutput(output)
+            }
+            # go: if err == nil {
+                yield LocalInferenceResult{
+                    # go: ModelID: modelID, ModelVersion: version, ManifestSHA256: model.ManifestSHA256, ArtifactSHA256: model.Digest,
+                    # go: Backend: runtime.GPU.Name(), DeviceReason: runtime.GPU.DeviceID(),
+                    # go: Output: append([]float64(nil), output...), Duration: time.Since(started),
+                # go: }, nil
+            }
+            # go: if !runtime.AllowCPUFallback {
+                yield LocalInferenceResult{}, fmt.Errorf("GPU inference failed validation or execution: %w", err)
+            }
+            # go: reason = "GPU inference failed; CPU fallback selected: " + err.Error()
+        }
+        # go: if reason == "" {
+            # go: reason = "GPU adapter is not available"
+        }
+        # go: if !runtime.AllowCPUFallback {
+            yield LocalInferenceResult{}, fmt.Errorf("GPU backend unavailable and CPU fallback is disabled: %s", reason)
+        }
+        # go: cpu := runtime.CPU
+        # go: if cpu == nil {
+            # go: cpu = CPUInferenceBackend{}
+        }
+        # go: output, err := cpu.Infer(callCtx, model, input)
+        # go: if err != nil {
+            yield LocalInferenceResult{}, fmt.Errorf("CPU fallback failed: %w", err)
+        }
+        # go: if err := validateOutput(output); err != nil {
+            yield LocalInferenceResult{}, fmt.Errorf("CPU fallback returned invalid output: %w", err)
+        }
+        yield LocalInferenceResult{
+            # go: ModelID: modelID, ModelVersion: version, ManifestSHA256: model.ManifestSHA256, ArtifactSHA256: model.Digest,
+            # go: Backend: cpu.Name(), DeviceReason: reason + "; CPU fallback selected",
+            # go: Output: append([]float64(nil), output...), Duration: time.Since(started),
+        # go: }, nil
+    }
+
+    # go: cpu := runtime.CPU
+    # go: if cpu == nil {
+        # go: cpu = CPUInferenceBackend{}
+    }
+    # go: output, err := cpu.Infer(callCtx, model, input)
+    # go: if err != nil {
+        yield LocalInferenceResult{}, err
+    }
+    yield LocalInferenceResult{
+        # go: ModelID: modelID, ModelVersion: version, ManifestSHA256: model.ManifestSHA256, ArtifactSHA256: model.Digest,
+        # go: Backend: cpu.Name(), DeviceReason: "CPU backend selected", Output: output,
+        # go: Duration: time.Since(started),
+    # go: }, nil
+}
+}

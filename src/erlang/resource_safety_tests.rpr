@@ -1,0 +1,54 @@
+# Converted from Erlang: src/erlang/resource_safety_tests.erl
+# Target language: Reaper (.rpr)
+
+# erl: -module(resource_safety_tests).
+# erl: -include_lib("eunit/include/eunit.hrl").
+
+# erl: linear_move_invalidates_old_token_test() ->
+    # erl: {ok, Owner} = resource_safety:new_owner(memory, 41, [read, write, move, release]),
+    # erl: {ok, Moved} = resource_safety:move_owner(Owner),
+    # erl: ?assertEqual({error, stale_owner}, resource_safety:read_owner(Owner)),
+    # erl: ?assertEqual({ok, 41}, resource_safety:read_owner(Moved)).
+
+# erl: shared_and_exclusive_borrow_conflicts_test() ->
+    # erl: {ok, Owner} = resource_safety:new_owner(memory, 3, [read, write, move, release]),
+    # erl: {ok, A} = resource_safety:borrow(Owner, shared),
+    # erl: {ok, B} = resource_safety:borrow(Owner, shared),
+    # erl: ?assertEqual({error, borrow_conflict}, resource_safety:move_owner(Owner)),
+    # erl: ?assertEqual({error, borrow_conflict}, resource_safety:release_owner(Owner)),
+    # erl: ok = resource_safety:close_borrow(A),
+    # erl: ok = resource_safety:close_borrow(B),
+    # erl: {ok, Exclusive} = resource_safety:borrow(Owner, exclusive),
+    # erl: ?assertEqual({error, borrow_conflict}, resource_safety:read_owner(Owner)),
+    # erl: ok = resource_safety:write_borrow(Exclusive, 9),
+    # erl: ?assertEqual({ok, 9}, resource_safety:read_borrow(Exclusive)),
+    # erl: ok = resource_safety:close_borrow(Exclusive),
+    # erl: ?assertEqual({error, stale_lease}, resource_safety:read_borrow(Exclusive)).
+
+# erl: declared_effect_without_grant_is_rejected_test() ->
+    # erl: Authority = resource_safety:new_authority(),
+    # erl: Registry0 = resource_safety:new_registry(),
+    # erl: Impl = fun([Value]) -> Value + 1 end,
+    # erl: {ok, Registry} = resource_safety:register_dynamic(Registry0, "math.increment",
+        # erl: "v1(int)->int", [#{ownership => value, validate => fun erlang:is_integer/1}],
+        # erl: [filesystem_read], fun is_integer/1, Impl),
+    # erl: Context = #{principal => "sam", resource => "storage/log", object_id => "file-1",
+                # erl: generation => 3, range_start => 0, range_end => 64},
+    # erl: ?assertEqual({error, missing_grant},
+        # erl: resource_safety:dispatch(Registry, Authority, "math.increment",
+            # erl: "v1(int)->int", [4], #{}, Context, 10)).
+
+# erl: capability_scope_and_quota_are_enforced_test() ->
+    # erl: Authority0 = resource_safety:new_authority(),
+    # erl: Request = #{principal => "sam", resource => "storage/log", object_id => "file-1",
+                # erl: generation => 3, operation => filesystem_read,
+                # erl: range_start => 0, range_end => 64},
+    # erl: {ok, Token, Authority} = resource_safety:issue_capability(Authority0, Request, 100, 1),
+    # erl: ?assertMatch({ok, _}, resource_safety:authorize_batch(Authority,
+        # erl: [{Token, Request}], 10)),
+    # erl: {ok, Authority1} = resource_safety:authorize_batch(Authority, [{Token, Request}], 10),
+    # erl: ?assertEqual({error, expired_or_invalid_grant},
+        # erl: resource_safety:authorize_batch(Authority1, [{Token, Request}], 10)),
+    # erl: Wrong = Request#{generation => 4},
+    # erl: ?assertEqual({error, capability_mismatch},
+        # erl: resource_safety:authorize_batch(Authority, [{Token, Wrong}], 10)).

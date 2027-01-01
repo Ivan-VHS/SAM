@@ -1,0 +1,131 @@
+# Converted from Go: cmd/mq-orchestrator/agent_turn_orchestrator_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+# go: type fixturePlanningRuntime struct {
+    # go: result NeuroCompletionResult
+    # go: err error
+}
+craft Complete(context_Context, NeuroCompletionRequest) {
+    yield runtime.result, runtime.err
+}
+
+# go: type fixtureToolApprovalResolver struct { reference string; err error }
+craft ResolveToolApproval(context_Context, string, string, string) {
+    yield resolver.reference, resolver.err
+}
+
+craft TestAgentTurnOrchestratorExecutesOnlyGrantedRegisteredTools(t) {
+    # go: sandbox := &fixtureAgentSandbox{output: []byte("tool result is untrusted")}
+    # go: schema := json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`)
+    # go: scheduler, err := NewAgentToolScheduler([]AgentToolPolicy{{
+        # go: Name: "read_project", Capability: "filesystem.read",
+        # go: ParameterSchema: schema, MaximumDuration: time.Second,
+        # go: MaximumOutputBytes: 1024, MaximumMemoryBytes: 1 << 20,
+    # go: }}, sandbox, nil, 1)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: planner := fixturePlanningRuntime{result: NeuroCompletionResult{
+        # go: RequestID: "agent-request", ProviderID: "local", ModelID: "fixture",
+        # go: Text: "I will inspect the approved project file.",
+        # go: ToolCalls: []NeuroToolProposal{{
+            # go: ID: "call-1", Name: "read_project",
+            # go: Arguments: json.RawMessage(`{"path":"README.md"}`),
+        # go: }},
+    # go: }}
+    # go: orchestrator := &AgentTurnOrchestrator{Runtime: planner, Scheduler: scheduler}
+    # go: request := NeuroCompletionRequest{
+        # go: Route: NeuroRequest{ID: "agent-request", RequestedTools: []string{"read_project"}},
+        # go: Tools: []NeuroToolDefinition{{Name: "read_project", Parameters: schema}},
+    }
+    # go: result, err := orchestrator.Run(context.Background(), request)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if result.Text == "" || len(result.ToolResults) != 1 ||
+        # go: result.ToolResults[0].Status != "completed" ||
+        # go: !result.ToolResults[0].UntrustedOutput ||
+        # go: !result.AwaitingModelContinuation || sandbox.calls != 1 {
+        # go: t.Fatalf("tool call was not safely orchestrated: %+v", result)
+    }
+}
+
+craft TestAgentTurnOrchestratorRejectsUngrantableModelToolCalls(t) {
+    # go: sandbox := &fixtureAgentSandbox{output: []byte("should not run")}
+    # go: schema := json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`)
+    # go: scheduler, err := NewAgentToolScheduler([]AgentToolPolicy{{
+        # go: Name: "read_project", Capability: "filesystem.read", ParameterSchema: schema,
+        # go: MaximumDuration: time.Second, MaximumOutputBytes: 1024, MaximumMemoryBytes: 1 << 20,
+    # go: }}, sandbox, nil, 1)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: planner := fixturePlanningRuntime{result: NeuroCompletionResult{
+        # go: RequestID: "agent-request",
+        # go: ToolCalls: []NeuroToolProposal{{ID: "call-1", Name: "write_project", Arguments: json.RawMessage(`{}`)}},
+    # go: }}
+    # go: orchestrator := &AgentTurnOrchestrator{Runtime: planner, Scheduler: scheduler}
+    # go: request := NeuroCompletionRequest{
+        # go: Route: NeuroRequest{ID: "agent-request", RequestedTools: []string{"read_project"}},
+        # go: Tools: []NeuroToolDefinition{{Name: "read_project", Parameters: schema}},
+    }
+    # go: if _, err := orchestrator.Run(context.Background(), request); err == nil {
+        # go: t.Fatal("model-selected tool outside the granted list was executed")
+    }
+    # go: if sandbox.calls != 0 {
+        # go: t.Fatal("ungranted model tool call reached the sandbox")
+    }
+}
+
+craft TestAgentTurnOrchestratorRequiresHostApprovalForSideEffects(t) {
+    # go: sandbox := &fixtureAgentSandbox{output: []byte("done")}
+    # go: approval := &fixtureApprovalVerifier{}
+    # go: schema := json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`)
+    # go: scheduler, err := NewAgentToolScheduler([]AgentToolPolicy{{
+        # go: Name: "write_project", Capability: "filesystem.write",
+        # go: ParameterSchema: schema, RequiresApproval: true,
+        # go: MaximumDuration: time.Second, MaximumOutputBytes: 1024, MaximumMemoryBytes: 1 << 20,
+    # go: }}, sandbox, approval, 1)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: planner := fixturePlanningRuntime{result: NeuroCompletionResult{
+        # go: RequestID: "agent-request", ToolCalls: []NeuroToolProposal{{
+            # go: ID: "call-1", Name: "write_project", Arguments: json.RawMessage(`{"path":"README.md"}`),
+        # go: }},
+    # go: }}
+    # go: orchestrator := &AgentTurnOrchestrator{Runtime: planner, Scheduler: scheduler}
+    # go: request := NeuroCompletionRequest{
+        # go: Route: NeuroRequest{ID: "agent-request", RequestedTools: []string{"write_project"}},
+        # go: Tools: []NeuroToolDefinition{{Name: "write_project", Parameters: schema}},
+    }
+    # go: if _, err := orchestrator.Run(context.Background(), request); err == nil {
+        # go: t.Fatal("write tool executed without a human approval resolver")
+    }
+    # go: orchestrator.Approvals = fixtureToolApprovalResolver{reference: "approval:approved"}
+    # go: result, err := orchestrator.Run(context.Background(), request)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if len(result.ToolResults) != 1 || approval.calls != 1 || sandbox.calls != 1 {
+        # go: t.Fatalf("approved write did not pass through the approval and sandbox gates: %+v", result)
+    }
+}
+
+craft TestAgentTurnOrchestratorSurfacesPlannerErrors(t) {
+    # go: planner := fixturePlanningRuntime{err: errors.New("provider unavailable")}
+    # go: orchestrator := &AgentTurnOrchestrator{Runtime: planner, Scheduler: &AgentToolScheduler{}}
+    # go: if _, err := orchestrator.Run(context.Background(), NeuroCompletionRequest{}); err == nil {
+        # go: t.Fatal("planner error was not returned")
+    }
+}

@@ -1,0 +1,142 @@
+# Converted from SQL: sql/resource_safety_schema.sql
+# Target language: Reaper (.rpr)
+
+# Persistent fail-closed capability gate for host operations.
+# This is a database admission boundary; kernel/device operations still require DAK grants.
+# sql: CREATE TABLE IF NOT EXISTS sam_capability_grants (
+    # sql: grant_id uuid PRIMARY KEY,
+    # sql: principal_id text NOT NULL,
+    # sql: resource_id text NOT NULL,
+    # sql: object_id text NOT NULL,
+    # sql: object_generation bigint NOT NULL CHECK (object_generation > 0),
+    # sql: operation text NOT NULL,
+    # sql: range_start bigint NOT NULL CHECK (range_start >= 0),
+    # sql: range_end bigint NOT NULL CHECK (range_end > range_start),
+    # sql: expires_at timestamptz NOT NULL,
+    # sql: operation_quota bigint NOT NULL CHECK (operation_quota > 0),
+    # sql: byte_quota bigint NOT NULL CHECK (byte_quota >= 0),
+    # sql: operation_count bigint NOT NULL DEFAULT 0 CHECK (operation_count >= 0),
+    # sql: bytes_used bigint NOT NULL DEFAULT 0 CHECK (bytes_used >= 0),
+    # sql: revoked_at timestamptz,
+    # sql: created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    # sql: CHECK (operation_count <= operation_quota),
+    # sql: CHECK (bytes_used <= byte_quota)
+# sql: );
+
+# sql: CREATE TABLE IF NOT EXISTS sam_capability_sequences (
+    # sql: principal_id text NOT NULL,
+    # sql: resource_id text NOT NULL,
+    # sql: object_id text NOT NULL,
+    # sql: operation text NOT NULL,
+    # sql: last_sequence bigint NOT NULL CHECK (last_sequence >= 0),
+    # sql: PRIMARY KEY (principal_id, resource_id, object_id, operation)
+# sql: );
+
+# sql: CREATE TABLE IF NOT EXISTS sam_effect_reservations (
+    # sql: reservation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    # sql: grant_id uuid NOT NULL REFERENCES sam_capability_grants(grant_id),
+    # sql: principal_id text NOT NULL,
+    # sql: resource_id text NOT NULL,
+    # sql: object_id text NOT NULL,
+    # sql: object_generation bigint NOT NULL,
+    # sql: operation text NOT NULL,
+    # sql: range_start bigint NOT NULL,
+    # sql: range_end bigint NOT NULL,
+    # sql: sequence_number bigint NOT NULL,
+    # sql: requested_bytes bigint NOT NULL,
+    # sql: admitted_at timestamptz NOT NULL DEFAULT clock_timestamp()
+# sql: );
+
+# sql: CREATE OR REPLACE FUNCTION sam_reserve_effect(
+    # sql: p_grant_id uuid,
+    # sql: p_principal_id text,
+    # sql: p_resource_id text,
+    # sql: p_object_id text,
+    # sql: p_object_generation bigint,
+    # sql: p_operation text,
+    # sql: p_range_start bigint,
+    # sql: p_range_end bigint,
+    # sql: p_sequence bigint,
+    # sql: p_requested_bytes bigint,
+    # sql: p_now timestamptz DEFAULT clock_timestamp()
+# sql: ) RETURNS bigint
+# sql: LANGUAGE plpgsql
+# sql: SET search_path = pg_catalog, public
+# sql: AS $$
+# sql: DECLARE
+    # sql: g sam_capability_grants%ROWTYPE;
+    # sql: admitted_sequence bigint;
+    # sql: reservation bigint;
+# sql: BEGIN
+    # sql: IF p_principal_id IS NULL OR p_principal_id = '' OR
+       # sql: p_resource_id IS NULL OR p_resource_id = '' OR
+       # sql: p_object_id IS NULL OR p_object_id = '' OR
+       # sql: p_operation IS NULL OR p_operation = '' OR
+       # sql: p_object_generation <= 0 OR p_range_start < 0 OR
+       # sql: p_range_end <= p_range_start OR p_sequence <= 0 OR
+       # sql: p_requested_bytes < 0 OR p_requested_bytes > (p_range_end - p_range_start) THEN
+        # sql: RAISE EXCEPTION 'invalid effect request' USING ERRCODE = '22023';
+    # sql: END IF;
+
+    # sql: SELECT * INTO g
+      # sql: FROM public.sam_capability_grants
+     # sql: WHERE grant_id = p_grant_id
+     # sql: FOR UPDATE;
+
+    # sql: IF NOT FOUND THEN
+        # sql: RAISE EXCEPTION 'missing host capability' USING ERRCODE = '42501';
+    # sql: END IF;
+    # sql: IF g.revoked_at IS NOT NULL OR g.expires_at <= p_now THEN
+        # sql: RAISE EXCEPTION 'expired or revoked host capability' USING ERRCODE = '42501';
+    # sql: END IF;
+    # sql: IF g.principal_id <> p_principal_id OR g.resource_id <> p_resource_id OR
+       # sql: g.object_id <> p_object_id OR g.object_generation <> p_object_generation THEN
+        # sql: RAISE EXCEPTION 'capability principal/resource/object generation mismatch' USING ERRCODE = '42501';
+    # sql: END IF;
+    # sql: IF g.operation <> p_operation THEN
+        # sql: RAISE EXCEPTION 'capability operation mismatch' USING ERRCODE = '42501';
+    # sql: END IF;
+    # sql: IF p_range_start < g.range_start OR p_range_end > g.range_end THEN
+        # sql: RAISE EXCEPTION 'requested range exceeds capability scope' USING ERRCODE = '42501';
+    # sql: END IF;
+    # sql: IF g.operation_count >= g.operation_quota OR
+       # sql: p_requested_bytes > (g.byte_quota - g.bytes_used) THEN
+        # sql: RAISE EXCEPTION 'capability quota exhausted' USING ERRCODE = '42501';
+    # sql: END IF;
+
+    # sql: INSERT INTO public.sam_capability_sequences(
+        # sql: principal_id, resource_id, object_id, operation, last_sequence
+    # sql: ) VALUES (
+        # sql: p_principal_id, p_resource_id, p_object_id, p_operation, p_sequence
+    # sql: )
+    # sql: ON CONFLICT (principal_id, resource_id, object_id, operation)
+    # sql: DO UPDATE SET last_sequence = EXCLUDED.last_sequence
+      # sql: WHERE public.sam_capability_sequences.last_sequence < EXCLUDED.last_sequence
+    # sql: RETURNING last_sequence INTO admitted_sequence;
+
+    # sql: IF NOT FOUND THEN
+        # sql: RAISE EXCEPTION 'replayed or out-of-order operation sequence' USING ERRCODE = '42501';
+    # sql: END IF;
+
+    # sql: UPDATE public.sam_capability_grants
+       # sql: SET operation_count = operation_count + 1,
+           # sql: bytes_used = bytes_used + p_requested_bytes
+     # sql: WHERE grant_id = p_grant_id;
+
+    # sql: INSERT INTO public.sam_effect_reservations(
+        # sql: grant_id, principal_id, resource_id, object_id, object_generation,
+        # sql: operation, range_start, range_end, sequence_number, requested_bytes
+    # sql: ) VALUES (
+        # sql: p_grant_id, p_principal_id, p_resource_id, p_object_id, p_object_generation,
+        # sql: p_operation, p_range_start, p_range_end, p_sequence, p_requested_bytes
+    # sql: ) RETURNING reservation_id INTO reservation;
+
+    # sql: RETURN reservation;
+# sql: END;
+# sql: $$;
+
+# sql: REVOKE ALL ON FUNCTION sam_reserve_effect(
+    # sql: uuid, text, text, text, bigint, text, bigint, bigint, bigint, bigint, timestamptz
+# sql: ) FROM PUBLIC;
+# sql: REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON
+    # sql: sam_capability_grants, sam_capability_sequences, sam_effect_reservations FROM PUBLIC;

@@ -1,0 +1,78 @@
+# Converted from PowerShell: scripts/install-vhs-agent-bridge.ps1
+# Target language: Reaper (.rpr)
+
+# ps1: [CmdletBinding()]
+# ps1: param(
+    # ps1: [string]$WorkspaceRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+    # ps1: [string]$CodexConfigPath = (Join-Path $HOME '.codex\config.toml')
+# ps1: )
+# ps1: $ErrorActionPreference = 'Stop'
+# ps1: $SamRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+# ps1: $WorkspaceRoot = (Resolve-Path $WorkspaceRoot).Path
+# ps1: foreach ($tool in @('python', 'git', 'gh', 'docker')) {
+    # ps1: if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Required command not found: $tool" }
+}
+# ps1: $pythonVersionText = (& python -c "import sys; print('.'.join(map(str, sys.version_info[:3])))").Trim()
+# ps1: if ($LASTEXITCODE -ne 0 -or [version]$pythonVersionText -lt [version]'3.11') { throw 'Python 3.11 or newer is required.' }
+# ps1: & gh auth status --hostname github.com | Out-Null
+# ps1: if ($LASTEXITCODE -ne 0) { throw 'Authenticate GitHub CLI first: gh auth login --hostname github.com --git-protocol https --web' }
+# ps1: & docker info | Out-Null
+# ps1: if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop is installed but its engine is not running.' }
+# ps1: $builderRoot = Get-ChildItem -LiteralPath $WorkspaceRoot -Directory -ErrorAction SilentlyContinue |
+    # ps1: Where-Object { Test-Path (Join-Path $_.FullName 'builder_upt\mcp_server.py') } |
+    # ps1: Select-Object -First 1
+# ps1: if (-not $builderRoot) { Write-Warning 'Builder-UPT checkout was not found directly under WorkspaceRoot. Install it there to enable builder_upt.' }
+# ps1: $githubRunner = Join-Path $SamRoot 'scripts\run-github-mcp.ps1'
+# ps1: $localServer = Join-Path $SamRoot 'sam\bridge\mcp_server.py'
+# ps1: $quote = { param([string]$Value) ConvertTo-Json -InputObject $Value -Compress }
+# ps1: $lines = [System.Collections.Generic.List[string]]::new()
+# ps1: $lines.Add('# BEGIN SAM GITHUB BRIDGE — managed by SAM installer')
+# ps1: $lines.Add('[mcp_servers.github]')
+# ps1: $lines.Add('command = "powershell.exe"')
+# ps1: $lines.Add('args = [' + (& $quote '-NoProfile') + ', ' + (& $quote '-ExecutionPolicy') + ', ' + (& $quote 'Bypass') + ', ' + (& $quote '-File') + ', ' + (& $quote $githubRunner) + ']')
+# ps1: $lines.Add('startup_timeout_sec = 60')
+# ps1: $lines.Add('tool_timeout_sec = 3600')
+# ps1: $lines.Add('')
+# ps1: $lines.Add('[mcp_servers.sam_local]')
+# ps1: $lines.Add('command = "python"')
+# ps1: $lines.Add('args = [' + (& $quote $localServer) + ']')
+# ps1: $lines.Add('startup_timeout_sec = 30')
+# ps1: $lines.Add('tool_timeout_sec = 3600')
+# ps1: $lines.Add('')
+# ps1: $lines.Add('[mcp_servers.sam_local.env]')
+# ps1: $lines.Add('SAM_WORKSPACE_ROOTS = ' + (& $quote $WorkspaceRoot))
+# ps1: if ($builderRoot) {
+    # ps1: $lines.Add('')
+    # ps1: $lines.Add('[mcp_servers.builder_upt]')
+    # ps1: $lines.Add('command = "python"')
+    # ps1: $lines.Add('args = ["-m", "builder_upt.mcp_server"]')
+    # ps1: $lines.Add('startup_timeout_sec = 30')
+    # ps1: $lines.Add('tool_timeout_sec = 3600')
+    # ps1: $lines.Add('')
+    # ps1: $lines.Add('[mcp_servers.builder_upt.env]')
+    # ps1: $lines.Add('BUILDER_UPT_ALLOWED_ROOTS = ' + (& $quote $WorkspaceRoot))
+    # ps1: $lines.Add('PYTHONPATH = ' + (& $quote $builderRoot.FullName))
+}
+# ps1: $lines.Add('# END SAM GITHUB BRIDGE')
+# ps1: $block = $lines -join [Environment]::NewLine
+# ps1: $configDirectory = Split-Path -Parent $CodexConfigPath
+# ps1: New-Item -ItemType Directory -Force -Path $configDirectory | Out-Null
+# ps1: $existing = if (Test-Path $CodexConfigPath) { [System.IO.File]::ReadAllText($CodexConfigPath) } else { '' }
+# ps1: $begin = '# BEGIN SAM GITHUB BRIDGE — managed by SAM installer'
+# ps1: $end = '# END SAM GITHUB BRIDGE'
+# ps1: $pattern = '(?s)\r?\n?' + [regex]::Escape($begin) + '.*?' + [regex]::Escape($end) + '\r?\n?'
+# ps1: if ($existing -match [regex]::Escape($begin)) {
+    # ps1: if ($existing -notmatch [regex]::Escape($end)) { throw 'Found an incomplete SAM-managed MCP block in config.toml; repair it manually before reinstalling.' }
+    # ps1: $updated = [regex]::Replace($existing, $pattern, [Environment]::NewLine)
+    # ps1: $updated = $updated.TrimEnd() + [Environment]::NewLine + [Environment]::NewLine + $block + [Environment]::NewLine
+# ps1: } else {
+    # ps1: $updated = $existing.TrimEnd()
+    # ps1: if ($updated) { $updated += [Environment]::NewLine + [Environment]::NewLine }
+    # ps1: $updated += $block + [Environment]::NewLine
+}
+# ps1: [System.IO.File]::WriteAllText($CodexConfigPath, $updated, [System.Text.UTF8Encoding]::new($false))
+emit 'SAM GitHub bridge installed.' -ForegroundColor Green
+emit "Workspace roots: $WorkspaceRoot"
+emit "Codex MCP config: $CodexConfigPath"
+emit 'Servers: github (all GitHub MCP toolsets), sam_local (local Git/worktree), builder_upt (local builds, when installed).'
+emit 'Restart the configured VHS Agent-compatible MCP host or Codex, then inspect the MCP server list.'

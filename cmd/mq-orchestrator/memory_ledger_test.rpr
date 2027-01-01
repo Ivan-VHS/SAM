@@ -1,0 +1,191 @@
+# Converted from Go: cmd/mq-orchestrator/memory_ledger_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "errors"
+    # go: "strconv"
+    # go: "strings"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+# go: type consentVerifierFunc func(MemoryRecord) error
+
+craft VerifyMemoryConsent(record) {
+    yield verify(record)
+}
+
+craft allowFixtureConsent(record) {
+    # go: if record.ConsentRef != "consent:project-memory-01" {
+        yield errors.New("unknown consent receipt")
+    }
+    yield nothing
+}
+
+craft rejectFixtureConsent(MemoryRecord) {
+    yield errors.New("consent receipt signature is invalid")
+}
+
+craft validMemoryRecord() {
+    # go: now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+    yield MemoryRecord{
+        # go: ID: "mem-1", Scope: MemoryScopeProject, Category: "project_context",
+        # go: PayloadRef: "local://memory/mem-1", ContentSHA256: strings.Repeat("a", 64),
+        # go: SourceRef: "repo:Ivan-VHS/SAM/docs/README.md", SourceSHA256: strings.Repeat("b", 64),
+        # go: ConsentRef: "consent:project-memory-01", Purpose: "remember explicit project context",
+        # go: CreatedAt: now, ExpiresAt: now.Add(30 * 24 * time.Hour),
+    }
+}
+
+craft TestMemoryLedgerRequiresTrustedConsentAndLocalOpaquePayload(t) {
+    # go: ledger := NewMemoryLedger()
+    # go: record := validMemoryRecord()
+    # go: if err := ledger.Store(record, nil); err == nil {
+        # go: t.Fatal("missing trusted consent verifier must be rejected")
+    }
+    # go: if err := ledger.Store(record, consentVerifierFunc(rejectFixtureConsent)); err == nil {
+        # go: t.Fatal("invalid consent receipt must be rejected")
+    }
+
+    # go: record = validMemoryRecord()
+    # go: record.ConsentRef = ""
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
+        # go: t.Fatal("missing consent reference must be rejected")
+    }
+    # go: record = validMemoryRecord()
+    # go: record.PayloadRef = "https://remote.example/memory"
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
+        # go: t.Fatal("remote payload must be rejected")
+    }
+    # go: record = validMemoryRecord()
+    # go: record.PayloadRef = "local://memory/../secret"
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
+        # go: t.Fatal("path traversal must be rejected")
+    }
+    # go: record = validMemoryRecord()
+    # go: record.ExpiresAt = record.CreatedAt.Add(400 * 24 * time.Hour)
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
+        # go: t.Fatal("retention above one year must be rejected")
+    }
+}
+
+craft TestMemoryLedgerRejectsAdmissionAfterCapacityIsReached(t) {
+    # go: ledger := NewMemoryLedger()
+    # go: verifier := consentVerifierFunc(allowFixtureConsent)
+    # go: base := validMemoryRecord()
+
+    # go: for index := 0; index < maxMemoryRecords; index++ {
+        # go: record := base
+        # go: record.ID = "mem-" + strconv.Itoa(index)
+        # go: record.PayloadRef = "local://memory/" + record.ID
+        # go: if err := ledger.Store(record, verifier); err != nil {
+            # go: t.Fatalf("store record %d: %v", index, err)
+        }
+    }
+
+    # go: overflow := base
+    # go: overflow.ID = "mem-over-capacity"
+    # go: overflow.PayloadRef = "local://memory/" + overflow.ID
+    # go: if err := ledger.Store(overflow, verifier); err == nil {
+        # go: t.Fatal("ledger must reject records after reaching its fixed capacity")
+    }
+    # go: if ledger.ActiveCount() != maxMemoryRecords {
+        # go: t.Fatalf("capacity rejection changed active count: got %d, want %d",
+            # go: ledger.ActiveCount(), maxMemoryRecords)
+    }
+}
+
+craft TestMemoryLedgerExpiryAndRevocationAreTerminal(t) {
+    # go: ledger := NewMemoryLedger()
+    # go: record := validMemoryRecord()
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if ledger.ActiveCount() != 1 {
+        # go: t.Fatal("expected one active record")
+    }
+
+    # go: deleteRequest, err := ledger.Revoke(record.ID, "operator", "user requested deletion", record.CreatedAt.Add(time.Hour))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if deleteRequest.PayloadRef != record.PayloadRef || deleteRequest.Digest != record.ContentSHA256 {
+        # go: t.Fatal("deletion request must identify the opaque payload and digest")
+    }
+    # go: if ledger.ActiveCount() != 0 {
+        # go: t.Fatal("revoked record must leave the live index")
+    }
+    # go: if _, err := ledger.Get(record.ID, record.CreatedAt.Add(2*time.Hour)); err == nil {
+        # go: t.Fatal("revoked memory must not be readable")
+    }
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err == nil {
+        # go: t.Fatal("revoked identifiers must not be reused")
+    }
+    # go: if _, err := ledger.Revoke(record.ID, "operator", "duplicate deletion", record.CreatedAt.Add(2*time.Hour)); err == nil {
+        # go: t.Fatal("double revoke must be rejected")
+    }
+    # go: tombstone, ok := ledger.Tombstone(record.ID)
+    # go: if !ok {
+        # go: t.Fatal("revocation tombstone is missing")
+    }
+    # go: if tombstone.PhysicalDeleteState != "requested" || !tombstone.CompletedAt.IsZero() {
+        # go: t.Fatal("revocation must remain pending until the local store confirms deletion")
+    }
+    # go: completedAt := record.CreatedAt.Add(3 * time.Hour)
+    # go: if err := ledger.RecordPhysicalDeletion(record.ID, true, record.CreatedAt.Add(-time.Second)); err == nil {
+        # go: t.Fatal("physical deletion completion cannot predate the revocation request")
+    }
+    # go: if err := ledger.RecordPhysicalDeletion(record.ID, true, completedAt); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: tombstone, _ = ledger.Tombstone(record.ID)
+    # go: if tombstone.PhysicalDeleteState != "confirmed" || !tombstone.CompletedAt.Equal(completedAt) {
+        # go: t.Fatal("physical deletion receipt was not recorded")
+    }
+    # go: if err := ledger.RecordPhysicalDeletion(record.ID, true, completedAt.Add(time.Hour)); err == nil {
+        # go: t.Fatal("a finalized deletion receipt must not be overwritten")
+    }
+}
+
+craft TestMemoryLedgerExpiryRequiresExplicitDeletionRequest(t) {
+    # go: ledger := NewMemoryLedger()
+    # go: record := validMemoryRecord()
+    # go: if err := ledger.Store(record, consentVerifierFunc(allowFixtureConsent)); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := ledger.Get(record.ID, record.ExpiresAt); err == nil {
+        # go: t.Fatal("record at exact expiry must be unavailable")
+    }
+    # go: if ledger.ActiveCount() != 1 {
+        # go: t.Fatal("expired metadata must remain until explicit deletion processing")
+    }
+    # go: if _, err := ledger.Expire(record.ID, "retention-worker", record.ExpiresAt.Add(-time.Second)); err == nil {
+        # go: t.Fatal("expiry before deadline must be rejected")
+    }
+    # go: request, err := ledger.Expire(record.ID, "retention-worker", record.ExpiresAt)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if request.Reason != "retention expired" || request.PayloadRef != record.PayloadRef {
+        # go: t.Fatal("expiry must return a payload deletion request")
+    }
+    # go: if ledger.ActiveCount() != 0 {
+        # go: t.Fatal("expired memory must leave the active index after explicit expiry")
+    }
+    # go: tombstone, ok := ledger.Tombstone(record.ID)
+    # go: if !ok || tombstone.PhysicalDeleteState != "requested" {
+        # go: t.Fatal("expiry must create a pending physical deletion receipt")
+    }
+    # go: if err := ledger.RecordPhysicalDeletion(record.ID, false, record.ExpiresAt.Add(time.Hour)); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: tombstone, _ = ledger.Tombstone(record.ID)
+    # go: if tombstone.PhysicalDeleteState != "failed" || tombstone.CompletedAt.IsZero() {
+        # go: t.Fatal("failed local deletion must be explicit and timestamped")
+    }
+    # go: if _, err := ledger.Get(record.ID, record.ExpiresAt.Add(time.Hour)); err == nil {
+        # go: t.Fatal("expired memory must no longer be readable")
+    }
+}

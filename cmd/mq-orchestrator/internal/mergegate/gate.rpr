@@ -1,0 +1,110 @@
+# Converted from Go: cmd/mq-orchestrator/internal/mergegate/gate.go
+# Target language: Reaper (.rpr)
+
+# go: package mergegate
+
+# go: import (
+    # go: "strings"
+    # go: "unicode"
+# go: )
+
+# PullRequest is the immutable eligibility snapshot consumed by the pure gate.
+# go: type PullRequest struct {
+    # go: Repo              string
+    # go: ID                string
+    # go: Title             string
+    # go: Draft             bool
+    # go: Open              bool
+    # go: CIGreen           bool
+    # go: ChecksPresent     bool
+    # go: Approvals         int
+    # go: RequiredApprovals int
+    # go: ThreadsResolved   bool
+    # go: AutoMergeIntent   bool
+    # go: Labels            []string
+}
+
+# go: type GateDecision struct {
+    # go: Allowed bool
+    # go: Reason  string
+}
+
+vary blockingLabels := map[string]struct{}{
+    # go: "do-not-merge": {}, "wip": {}, "hold": {}, "security-review-pending": {},
+}
+
+# EvaluateCanQueue is deliberately pure: missing evidence always denies queueing.
+craft EvaluateCanQueue(pr) {
+    # go: switch {
+    # go: case !pr.Open:
+        yield GateDecision{Reason: "pull request is not open"}
+    # go: case pr.Draft:
+        yield GateDecision{Reason: "draft pull request"}
+    # go: case !pr.ChecksPresent:
+        yield GateDecision{Reason: "required checks are missing"}
+    # go: case !pr.CIGreen:
+        yield GateDecision{Reason: "required checks are not green"}
+    # go: case !pr.ThreadsResolved:
+        yield GateDecision{Reason: "review threads are unresolved"}
+    # go: case pr.Approvals < max(1, pr.RequiredApprovals):
+        yield GateDecision{Reason: "human approval threshold not met"}
+    # go: case !pr.AutoMergeIntent:
+        yield GateDecision{Reason: "auto-merge intent is missing"}
+    }
+    # go: for _, label := range pr.Labels {
+        # go: if _, blocked := blockingLabels[strings.ToLower(label)]; blocked {
+            yield GateDecision{Reason: "blocked by label: " + label}
+        }
+    }
+    # go: if !isConventionalTitle(pr.Title) {
+        yield GateDecision{Reason: "title does not follow Conventional Commits"}
+    }
+    yield GateDecision{Allowed: true, Reason: "all queue gates passed"}
+}
+
+craft isConventionalTitle(title) {
+    # go: if title == "" || strings.TrimSpace(title) != title || strings.ContainsAny(title, "\r\n") {
+        yield false
+    }
+    # go: separator := strings.Index(title, ": ")
+    # go: if separator < 1 || separator+2 >= len(title) {
+        yield false
+    }
+
+    # go: header := title[:separator]
+    # go: subject := title[separator+2:]
+    # go: if subject == "" || strings.TrimSpace(subject) != subject {
+        yield false
+    }
+
+    # Conventional Commit scopes are optional but, when present, must be a
+    # single balanced pair with a non-empty, whitespace-free value.
+    # go: if strings.HasSuffix(header, "!") {
+        # go: header = strings.TrimSuffix(header, "!")
+    }
+    # go: typeName := header
+    # go: if open := strings.IndexByte(header, '('); open >= 0 {
+        # go: if !strings.HasSuffix(header, ")") || open == 0 {
+            yield false
+        }
+        # go: scope := header[open+1 : len(header)-1]
+        # go: if scope == "" || strings.ContainsAny(scope, "()!:") {
+            yield false
+        }
+        # go: for _, character := range scope {
+            # go: if unicode.IsSpace(character) || unicode.IsControl(character) {
+                yield false
+            }
+        }
+        # go: typeName = header[:open]
+    # go: } else if strings.ContainsAny(header, ")!:") {
+        yield false
+    }
+
+    # go: switch typeName {
+    # go: case "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert":
+        yield true
+    # go: default:
+        yield false
+    }
+}

@@ -1,0 +1,498 @@
+# Converted from Zig: src/zig/linear_resource.zig
+# Target language: Reaper (.rpr)
+
+make std := @import("std")
+
+# zig: pub const ResourceKind = enum(u8) { file, memory, device, dma, library, process };
+# zig: pub const BorrowMode = enum(u8) { shared, exclusive };
+# zig: pub const EffectOperation = enum(u8) {
+    # zig: console_read, console_write, filesystem_read, filesystem_write,
+    # zig: network_receive, network_send, process_spawn, native_invoke,
+    # zig: device_read, device_write, memory_allocate, memory_release,
+# zig: };
+# zig: pub const OwnershipMode = enum(u8) { value, borrow_shared, borrow_exclusive, move };
+
+# zig: pub const Rights = struct {
+    # zig: pub const read: u32 = 1 << 0;
+    # zig: pub const write: u32 = 1 << 1;
+    # zig: pub const move: u32 = 1 << 2;
+    # zig: pub const release: u32 = 1 << 3;
+    # zig: pub const execute: u32 = 1 << 4;
+    # zig: pub const manage: u32 = 1 << 5;
+# zig: };
+
+make MaxSlots := 128
+make MaxSharedBorrows := 32
+make MaxGrants := 128
+make MaxDynamicCalls := 64
+
+make Slot := struct {
+    # zig: generation: u32 = 1,
+    # zig: owner_id: u64 = 0,
+    # zig: kind: ResourceKind = .memory,
+    # zig: rights: u32 = 0,
+    # zig: payload: u64 = 0,
+    # zig: active: bool = false,
+    # zig: retired: bool = false,
+    # zig: exclusive_lease: u64 = 0,
+    # zig: shared_count: u32 = 0,
+    # zig: shared_leases: [MaxSharedBorrows]u64 = [_]u64{0} ** MaxSharedBorrows,
+# zig: };
+
+# zig: pub const ResourceRegistry = struct {
+    # zig: mutex: std.Thread.Mutex = .{},
+    # zig: slots: [MaxSlots]Slot = [_]Slot{Slot{}} ** MaxSlots,
+    # zig: capacity: usize = 0,
+    # zig: next_owner: u64 = 1,
+    # zig: next_lease: u64 = 1,
+
+    craft init(self, capacity) {
+        # zig: if (capacity == 0 or capacity > MaxSlots) return error.InvalidCapacity;
+        # zig: self.* = .{};
+        # zig: self.capacity = capacity;
+    }
+
+    craft acquire(self, kind, rights, payload) {
+        # zig: if (rights == 0) return error.PermissionDenied;
+        # zig: self.mutex.lock();
+        # zig: defer self.mutex.unlock();
+        # zig: if (self.next_owner == std.math.maxInt(u64)) return error.IdentityExhausted;
+        # zig: for (self.slots[0..self.capacity], 0..) |*slot, index| {
+            # zig: if (slot.active or slot.retired) continue;
+            # zig: if (slot.generation == 0) slot.generation = 1;
+            # zig: slot.owner_id = self.next_owner;
+            # zig: self.next_owner += 1;
+            # zig: slot.kind = kind;
+            # zig: slot.rights = rights;
+            # zig: slot.payload = payload;
+            # zig: slot.active = true;
+            # zig: slot.exclusive_lease = 0;
+            # zig: slot.shared_count = 0;
+            # zig: slot.shared_leases = [_]u64{0} ** MaxSharedBorrows;
+            yield Owner{
+                # zig: .registry = self, .slot = @intCast(index), .generation = slot.generation,
+                # zig: .owner_id = slot.owner_id, .kind = kind, .rights = rights, .valid = true,
+            # zig: };
+        }
+        yield error.RegistryFull
+    }
+
+    craft validateLocked(self, owner, required) {
+        # zig: if (!owner.valid or owner.slot >= self.capacity) return error.StaleOwner;
+        make slot := &self.slots[owner.slot]
+        # zig: if (!slot.active or slot.generation != owner.generation or slot.owner_id != owner.owner_id)
+            yield error.StaleOwner
+        # zig: if (slot.kind != owner.kind) return error.WrongResourceKind;
+        # zig: if ((slot.rights & required) != required) return error.PermissionDenied;
+        yield slot
+    }
+
+    craft anyBorrow(slot) {
+        yield slot.exclusive_lease != 0 or slot.shared_count != 0
+    }
+# zig: };
+
+# zig: pub const Owner = struct {
+    # zig: registry: *ResourceRegistry,
+    # zig: slot: u32,
+    # zig: generation: u32,
+    # zig: owner_id: u64,
+    # zig: kind: ResourceKind,
+    # zig: rights: u32,
+    # zig: valid: bool,
+
+    craft read(self) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make slot := try registry.validateLocked(self, Rights.read)
+        # zig: if (slot.exclusive_lease != 0) return error.BorrowConflict;
+        yield slot.payload
+    }
+
+    craft write(self, payload) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make slot := try registry.validateLocked(self, Rights.write)
+        # zig: if (ResourceRegistry.anyBorrow(slot)) return error.BorrowConflict;
+        # zig: slot.payload = payload;
+    }
+
+    craft canMove(self) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make slot := registry.validateLocked(self, Rights.move) catch return false
+        yield !ResourceRegistry.anyBorrow(slot)
+    }
+
+    craft canBorrow(self, mode) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make required := if (mode == .shared) Rights.read else Rights.write
+        make slot := registry.validateLocked(self, required) catch return false
+        # zig: if (mode == .exclusive) return !ResourceRegistry.anyBorrow(slot);
+        yield slot.exclusive_lease == 0
+    }
+
+    craft move(self) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make slot := try registry.validateLocked(self, Rights.move)
+        # zig: if (ResourceRegistry.anyBorrow(slot)) return error.BorrowConflict;
+        # zig: if (registry.next_owner == std.math.maxInt(u64)) return error.IdentityExhausted;
+        # zig: slot.owner_id = registry.next_owner;
+        # zig: registry.next_owner += 1;
+        # zig: self.valid = false;
+        yield Owner{
+            # zig: .registry = registry, .slot = self.slot, .generation = self.generation,
+            # zig: .owner_id = slot.owner_id, .kind = self.kind, .rights = self.rights, .valid = true,
+        # zig: };
+    }
+
+    craft release(self) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make slot := try registry.validateLocked(self, Rights.release)
+        # zig: if (ResourceRegistry.anyBorrow(slot)) return error.BorrowConflict;
+        # zig: slot.active = false;
+        # zig: slot.owner_id = 0;
+        # zig: slot.payload = 0;
+        # zig: if (slot.generation == std.math.maxInt(u32)) {
+            # zig: slot.retired = true;
+        # zig: } else {
+            # zig: slot.generation += 1;
+        }
+        # zig: self.valid = false;
+    }
+
+    craft borrow(self, mode) {
+        make registry := self.registry
+        # zig: registry.mutex.lock();
+        # zig: defer registry.mutex.unlock();
+        make required := if (mode == .shared) Rights.read else Rights.write
+        make slot := try registry.validateLocked(self, required)
+        # zig: if (mode == .exclusive and ResourceRegistry.anyBorrow(slot)) return error.BorrowConflict;
+        # zig: if (mode == .shared and slot.exclusive_lease != 0) return error.BorrowConflict;
+        # zig: if (registry.next_lease == std.math.maxInt(u64)) return error.IdentityExhausted;
+        make lease_id := registry.next_lease
+        # zig: registry.next_lease += 1;
+        # zig: if (mode == .exclusive) {
+            # zig: slot.exclusive_lease = lease_id;
+        # zig: } else {
+            # zig: for (&slot.shared_leases) |*entry| {
+                # zig: if (entry.* == 0) {
+                    # zig: entry.* = lease_id;
+                    # zig: slot.shared_count += 1;
+                    yield BorrowLease{
+                        # zig: .registry = registry, .slot = self.slot, .generation = self.generation,
+                        # zig: .lease_id = lease_id, .mode = mode, .active = true,
+                    # zig: };
+                }
+            }
+            yield error.BorrowLimit
+        }
+        yield BorrowLease{
+            # zig: .registry = registry, .slot = self.slot, .generation = self.generation,
+            # zig: .lease_id = lease_id, .mode = mode, .active = true,
+        # zig: };
+    }
+# zig: };
+
+# zig: pub const BorrowLease = struct {
+    # zig: registry: *ResourceRegistry,
+    # zig: slot: u32,
+    # zig: generation: u32,
+    # zig: lease_id: u64,
+    # zig: mode: BorrowMode,
+    # zig: active: bool,
+
+    craft validateLocked(self) {
+        # zig: if (!self.active or @as(usize, self.slot) >= self.registry.capacity) return error.StaleLease;
+        make slot := &self.registry.slots[self.slot]
+        # zig: if (!slot.active or slot.generation != self.generation) return error.StaleLease;
+        # zig: if (self.mode == .exclusive) {
+            # zig: if (slot.exclusive_lease != self.lease_id) return error.StaleLease;
+        # zig: } else {
+            vary found := false
+            # zig: for (slot.shared_leases) |id| {
+                # zig: if (id == self.lease_id) found = true;
+            }
+            # zig: if (!found) return error.StaleLease;
+        }
+        yield slot
+    }
+
+    craft read(self) {
+        # zig: self.registry.mutex.lock();
+        # zig: defer self.registry.mutex.unlock();
+        make slot := try self.validateLocked()
+        yield slot.payload
+    }
+
+    craft write(self, payload) {
+        # zig: self.registry.mutex.lock();
+        # zig: defer self.registry.mutex.unlock();
+        make slot := try self.validateLocked()
+        # zig: if (self.mode != .exclusive) return error.PermissionDenied;
+        # zig: slot.payload = payload;
+    }
+
+    craft close(self) {
+        # zig: self.registry.mutex.lock();
+        # zig: defer self.registry.mutex.unlock();
+        make slot := try self.validateLocked()
+        # zig: if (self.mode == .exclusive) {
+            # zig: slot.exclusive_lease = 0;
+        # zig: } else {
+            # zig: for (&slot.shared_leases) |*id| {
+                # zig: if (id.* == self.lease_id) {
+                    # zig: id.* = 0;
+                    # zig: slot.shared_count -= 1;
+                    # zig: break;
+                }
+            }
+        }
+        # zig: self.active = false;
+    }
+# zig: };
+
+# zig: pub const CapabilityRequest = struct {
+    # zig: principal: u64,
+    # zig: resource: u64,
+    # zig: object_id: u64,
+    # zig: generation: u32,
+    # zig: operation: EffectOperation,
+    # zig: range_start: u64,
+    # zig: range_end: u64,
+# zig: };
+
+# zig: pub const CapabilityToken = struct { id: u64 };
+
+make Grant := struct {
+    # zig: token_id: u64,
+    # zig: request: CapabilityRequest,
+    # zig: expires_at: u64,
+    # zig: remaining: u32,
+    # zig: active: bool = true,
+# zig: };
+
+# zig: pub const HostAuthority = struct {
+    # zig: mutex: std.Thread.Mutex = .{},
+    # zig: grants: [MaxGrants]Grant = [_]Grant{Grant{
+        # zig: .token_id = 0, .request = undefined, .expires_at = 0, .remaining = 0, .active = false,
+    # zig: }} ** MaxGrants,
+    # zig: next_id: u64 = 1,
+
+    craft issue(self, request, expires_at, quota) {
+        # zig: if (request.generation == 0 or request.range_end <= request.range_start or expires_at == 0 or quota == 0)
+            yield error.InvalidGrant
+        # zig: self.mutex.lock();
+        # zig: defer self.mutex.unlock();
+        # zig: for (&self.grants) |*grant| {
+            # zig: if (grant.active) continue;
+            # zig: if (self.next_id == std.math.maxInt(u64)) return error.IdentityExhausted;
+            make id := self.next_id
+            # zig: self.next_id += 1;
+            # zig: grant.* = .{ .token_id = id, .request = request, .expires_at = expires_at, .remaining = quota, .active = true };
+            yield .{ .id = id }
+        }
+        yield error.GrantTableFull
+    }
+
+    craft authorizeBatch(self, tokens, requests, now) {
+        # zig: if (tokens.len != requests.len) return error.MissingGrant;
+        # zig: self.mutex.lock();
+        # zig: defer self.mutex.unlock();
+
+        vary selected := undefined
+        # zig: if (tokens.len > MaxGrants) return error.GrantTableFull;
+        # zig: for (tokens, requests, 0..) |token, request, index| {
+            vary found := nothing
+            # zig: for (&self.grants) |*grant| {
+                # zig: if (!grant.active) continue;
+                # zig: if (grant.token_id == token.id) { found = grant; break; }
+            }
+            make grant := found orelse return error.MissingGrant
+            # zig: if (grant.expires_at <= now) return error.ExpiredGrant;
+            # zig: if (grant.request.principal != request.principal or grant.request.resource != request.resource or
+                # zig: grant.request.object_id != request.object_id or grant.request.generation != request.generation)
+                yield error.WrongScope
+            # zig: if (grant.request.operation != request.operation) return error.WrongOperation;
+            # zig: if (request.range_start < grant.request.range_start or request.range_end > grant.request.range_end or
+                # zig: request.range_end <= request.range_start) return error.OutOfRange;
+            # zig: if (grant.remaining == 0) return error.QuotaExhausted;
+            # zig: selected[index] = grant;
+        }
+        # zig: for (selected[0..tokens.len]) |grant| grant.remaining -= 1;
+    }
+# zig: };
+
+# zig: pub const DynamicValue = union(enum) {
+    # zig: invalid: void,
+    # zig: integer: i64,
+    # zig: owner: Owner,
+    # zig: lease: BorrowLease,
+# zig: };
+
+# zig: pub const DynamicParameter = struct {
+    # zig: value_kind: std.meta.Tag(DynamicValue),
+    # zig: ownership: OwnershipMode,
+# zig: };
+
+# zig: pub const DynamicContext = struct {
+    # zig: principal: u64,
+    # zig: resource: u64,
+    # zig: object_id: u64,
+    # zig: generation: u32,
+    # zig: range_start: u64,
+    # zig: range_end: u64,
+    # zig: now: u64,
+# zig: };
+
+# zig: pub const DynamicImplementation = *const fn (*anyopaque, []const DynamicValue) anyerror!DynamicValue;
+
+# zig: pub const DynamicContract = struct {
+    # zig: symbol: u64,
+    # zig: signature: u64,
+    # zig: parameters: []const DynamicParameter,
+    # zig: effects: []const EffectOperation,
+    # zig: implementation: DynamicImplementation,
+    # zig: context: *anyopaque,
+# zig: };
+
+# zig: pub const DynamicCallRegistry = struct {
+    # zig: calls: [MaxDynamicCalls]?DynamicContract = [_]?DynamicContract{null} ** MaxDynamicCalls,
+
+    craft register(self, contract) {
+        # zig: if (contract.symbol == 0 or contract.signature == 0)
+            yield error.InvalidContract
+        # zig: for (&self.calls) |*entry| {
+            # zig: if (entry.* != null and entry.*.?.symbol == contract.symbol) return error.DuplicateSymbol;
+            # zig: if (entry.* == null) { entry.* = contract; return; }
+        }
+        yield error.RegistryFull
+    }
+
+    # zig: pub fn dispatch(
+        # zig: self: *DynamicCallRegistry,
+        # zig: authority: *HostAuthority,
+        # zig: symbol: u64,
+        # zig: signature: u64,
+        # zig: arguments: []DynamicValue,
+        # zig: tokens: []const CapabilityToken,
+        # zig: requests: []const CapabilityRequest,
+        # zig: now: u64,
+    # zig: ) !DynamicValue {
+        vary found := nothing
+        # zig: for (self.calls) |entry| if (entry) |contract| {
+            # zig: if (contract.symbol == symbol) { found = contract; break; }
+        # zig: };
+        make contract := found orelse return error.UnknownSymbol
+        # zig: if (contract.signature != signature or arguments.len != contract.parameters.len)
+            yield error.SignatureMismatch
+        vary linear_count := 0
+        # zig: if (arguments.len > 16) return error.ArityLimit;
+        # zig: for (arguments, contract.parameters) |value, parameter| {
+            # zig: switch (parameter.ownership) {
+                # zig: .value => if (std.meta.activeTag(value) != .integer) return error.TypeMismatch,
+                # zig: .move, .borrow_shared, .borrow_exclusive => {
+                    # zig: linear_count += 1;
+                    # zig: if (linear_count > 1) return error.LinearArity;
+                    # zig: switch (value) {
+                        # zig: .owner => |owner| {
+                            # zig: if (parameter.ownership == .move and !owner.canMove()) return error.MoveUnavailable;
+                            # zig: if (parameter.ownership == .borrow_shared and !owner.canBorrow(.shared)) return error.BorrowUnavailable;
+                            # zig: if (parameter.ownership == .borrow_exclusive and !owner.canBorrow(.exclusive)) return error.BorrowUnavailable;
+                        # zig: },
+                        # zig: else => return error.OwnershipMismatch,
+                    }
+                # zig: },
+            }
+        }
+        # A reused token cannot consume quota twice in one operation batch.
+        # zig: for (tokens, 0..) |token, index| {
+            # zig: for (tokens[0..index]) |prior| {
+                # zig: if (prior.id == token.id) return error.DuplicateGrant;
+            }
+        }
+        # zig: try authority.authorizeBatch(tokens, requests, now);
+
+        vary prepared := undefined
+        vary lease := nothing
+        # zig: defer {
+            # zig: if (lease) |*active| active.close() catch {};
+        }
+        # zig: for (contract.parameters, 0..) |parameter, index| {
+            # zig: switch (parameter.ownership) {
+                # zig: .value => prepared[index] = arguments[index],
+                # zig: .move => switch (&arguments[index]) {
+                    # zig: .owner => |owner| {
+                        # zig: prepared[index] = .{ .owner = try owner.move() };
+                        # zig: arguments[index] = .{ .invalid = {} };
+                    # zig: },
+                    # zig: else => return error.OwnershipMismatch,
+                # zig: },
+                # zig: .borrow_shared, .borrow_exclusive => {
+                    make mode := if (parameter.ownership == .borrow_shared) .shared else .exclusive
+                    # zig: switch (&arguments[index]) {
+                        # zig: .owner => |owner| {
+                            # zig: lease = try owner.borrow(mode);
+                            # zig: prepared[index] = .{ .lease = lease.? };
+                        # zig: },
+                        # zig: else => return error.OwnershipMismatch,
+                    }
+                # zig: },
+            }
+        }
+        make result := try contract.implementation(contract.context, prepared[0..arguments.len])
+        yield result
+    }
+# zig: };
+
+# zig: test "owner move invalidates prior identity and preserves resource" {
+    vary registry := .{}
+    # zig: try registry.init(4);
+    vary owner := try registry.acquire(.memory, Rights.read | Rights.write | Rights.move | Rights.release, 41)
+    vary moved := try owner.move()
+    # zig: try std.testing.expectError(error.StaleOwner, owner.read());
+    # zig: try std.testing.expectEqual(@as(u64, 41), try moved.read());
+}
+
+# zig: test "shared and exclusive borrow leases obey owner access rules" {
+    vary registry := .{}
+    # zig: try registry.init(2);
+    vary owner := try registry.acquire(.memory, Rights.read | Rights.write | Rights.move | Rights.release, 5)
+    vary a := try owner.borrow(.shared)
+    vary b := try owner.borrow(.shared)
+    # zig: try std.testing.expectError(error.BorrowConflict, owner.move());
+    # zig: try a.close();
+    # zig: try b.close();
+    vary exclusive := try owner.borrow(.exclusive)
+    # zig: try std.testing.expectError(error.BorrowConflict, owner.read());
+    # zig: try exclusive.write(9);
+    # zig: try exclusive.close();
+    # zig: try std.testing.expectEqual(@as(u64, 9), try owner.read());
+}
+
+# zig: test "effect capability is required before dynamic move" {
+    vary registry := .{}
+    # zig: try registry.init(1);
+    vary owner := try registry.acquire(.memory, Rights.read | Rights.move | Rights.release, 77)
+    # zig: try std.testing.expectEqual(@as(u64, 77), try owner.read());
+    vary authority := .{}
+    make request := CapabilityRequest{
+        # zig: .principal = 1, .resource = 2, .object_id = 3, .generation = 1,
+        # zig: .operation = .filesystem_read, .range_start = 0, .range_end = 64,
+    # zig: };
+    make token := try authority.issue(request, 100, 1)
+    make tokens := [_]CapabilityToken{token}
+    make requests := [_]CapabilityRequest{request}
+    # zig: try authority.authorizeBatch(&tokens, &requests, 10);
+    # zig: try std.testing.expectError(error.QuotaExhausted, authority.authorizeBatch(&tokens, &requests, 10));
+    # zig: _ = &owner;
+}

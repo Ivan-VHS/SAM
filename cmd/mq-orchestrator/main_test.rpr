@@ -1,0 +1,89 @@
+# Converted from Go: cmd/mq-orchestrator/main_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "bytes"
+    # go: "encoding/json"
+    # go: "strings"
+    # go: "testing"
+# go: )
+
+craft TestBisectBatchFindsFirstFailingPrefixBoundary(t) {
+    # go: batch := []PR{{ID: "1"}, {ID: "2"}, {ID: "3"}, {ID: "4"}}
+    # go: got, _, err := BisectBatch(batch, func(items []PR) bool {
+        # go: for _, item := range items {
+            # go: if item.ID == "3" { return false }
+        }
+        yield true
+    # go: })
+    # go: if err != nil || got == nil || got.ID != "3" {
+        # go: t.Fatalf("expected PR 3, got %+v, err=%v", got, err)
+    }
+}
+
+craft TestBisectBatchReturnsNilWhenBatchPasses(t) {
+    # go: batch := []PR{{ID: "1"}, {ID: "2"}}
+    # go: got, steps, err := BisectBatch(batch, func([]PR) bool { return true })
+    # go: if err != nil || got != nil || steps != 1 {
+        # go: t.Fatalf("expected clean batch, got %+v, steps=%d, err=%v", got, steps, err)
+    }
+}
+
+craft TestBisectBatchRejectsNilOracle(t) {
+    # go: if _, _, err := BisectBatch(nil, nil); err == nil {
+        # go: t.Fatal("expected nil oracle error")
+    }
+}
+
+craft TestEvaluateCommandEmitsVersionedDecision(t) {
+    # go: input := `{"repo":"Ivan-VHS/SAM","id":"42","title":"feat(queue): add canonical gate","draft":false,"open":true,"ci_green":true,"checks_present":true,"approvals":1,"required_approvals":1,"threads_resolved":true,"auto_merge_intent":true,"labels":[]}`
+    # go: var output bytes.Buffer
+    # go: if code := evaluateCommand(strings.NewReader(input), &output); code != 0 {
+        # go: t.Fatalf("expected eligible request, exit=%d, output=%s", code, output.String())
+    }
+    # go: var result commandResult
+    # go: if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+        # go: t.Fatalf("invalid JSON result: %v", err)
+    }
+    # go: if result.Schema != "sam.merge-decision.v1" || !result.OK || result.Decision == nil || !result.Decision.Allowed {
+        # go: t.Fatalf("unexpected result: %+v", result)
+    }
+}
+
+craft TestEvaluateCommandUsesCanonicalGateForMissingIntent(t) {
+    # go: input := `{"repo":"Ivan-VHS/SAM","id":"43","title":"feat(queue): missing opt-in","draft":false,"open":true,"ci_green":true,"checks_present":true,"approvals":1,"required_approvals":1,"threads_resolved":true,"auto_merge_intent":false,"labels":[]}`
+    # go: var output bytes.Buffer
+    # go: if code := evaluateCommand(strings.NewReader(input), &output); code != 2 {
+        # go: t.Fatalf("expected blocked request exit 2, got %d", code)
+    }
+    # go: var result commandResult
+    # go: if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+        # go: t.Fatalf("invalid JSON result: %v", err)
+    }
+    # go: if !result.OK || result.Decision == nil || result.Decision.Allowed ||
+        # go: result.Decision.Reason != "auto-merge intent is missing" {
+        # go: t.Fatalf("unexpected policy result: %+v", result)
+    }
+}
+
+craft TestEvaluateCommandRejectsUnknownAndMalformedFields(t) {
+    # go: for _, input := range []string{
+        # go: `{"repo":"x","id":"1","title":"feat: x","unknown":true}`,
+        # go: `{"repo":"","id":"1","title":"feat: x"}`,
+            # go: `{"repo":"x","id":"1","title":"feat: x"} {}`,
+    # go: } {
+        # go: var output bytes.Buffer
+        # go: if code := evaluateCommand(strings.NewReader(input), &output); code != 2 {
+            # go: t.Fatalf("expected invalid request exit 2, got %d for %s", code, input)
+        }
+        # go: var result commandResult
+        # go: if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+            # go: t.Fatalf("invalid error JSON: %v", err)
+        }
+        # go: if result.OK || result.Error == nil || result.Schema != "sam.merge-decision.v1" {
+            # go: t.Fatalf("unexpected error result: %+v", result)
+        }
+    }
+}

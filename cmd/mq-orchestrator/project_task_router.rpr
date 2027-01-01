@@ -1,0 +1,396 @@
+# Converted from Go: cmd/mq-orchestrator/project_task_router.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "regexp"
+    # go: "strings"
+    # go: "sync"
+    # go: "time"
+# go: )
+
+# go: const (
+    # go: projectHandoffContract = "ivan-vhs.project-handoff.v1"
+    # go: maxProjectIDLength = 64
+    # go: maxHandoffBudgetBytes int64 = 1 << 30
+    # go: maxHandoffDuration = 30 * time.Minute
+# go: )
+
+vary projectIDPattern := regexp.MustCompile("^[a-z][a-z0-9-]{0,63}$")
+vary projectDigestPattern := regexp.MustCompile("^[a-fA-F0-9]{64}$")
+
+# go: type ProjectTaskEnvelope struct {
+    # go: Contract        string
+    # go: Version         int
+    # go: TaskID          string
+    # go: RequestID       string
+    # go: SourceProject   string
+    # go: TargetProject   string
+    # go: Capability      string
+    # go: Task            string
+    # go: Modality        string
+    # go: DataClass       string
+    # go: PayloadRef      string
+    # go: PayloadSHA256   string
+    # go: PayloadBytes    int64
+    # go: RightsReference string
+    # go: ApprovalRef     string
+    # go: Deadline        time.Time
+    # go: MaximumOutputBytes int64
+    # go: MaximumMemoryBytes int64
+}
+
+# go: type ProjectTaskResult struct {
+    # go: Contract       string
+    # go: Version        int
+    # go: TaskID         string
+    # go: TargetProject  string
+    # go: Status         string
+    # go: InputSHA256    string
+    # go: OutputRef      string
+    # go: OutputSHA256   string
+    # go: OutputBytes    int64
+    # go: EvidenceRefs   []string
+    # go: CompletedAt    time.Time
+    # go: ErrorCode      string
+}
+
+# go: type ProjectHandoffPolicy struct {
+    # go: SourceProject string
+    # go: TargetProject string
+    # go: Capability    string
+    # go: Tasks         []string
+    # go: Modalities    []string
+    # go: MaximumInputBytes int64
+    # go: MaximumOutputBytes int64
+    # go: MaximumMemoryBytes int64
+    # go: MaximumDuration time.Duration
+    # go: AllowPrivate bool
+}
+
+# go: type ProjectPayloadVerifier interface {
+    # go: VerifyLocalPayload(context.Context, string, string, int64) error
+}
+
+# go: type ProjectHandoffApprovalVerifier interface {
+    # go: VerifyProjectHandoff(context.Context, ProjectTaskEnvelope) error
+}
+
+# go: type ProjectTaskAdapter interface {
+    # go: ExecuteProjectTask(context.Context, ProjectTaskEnvelope) (ProjectTaskResult, error)
+}
+
+# go: type projectTaskCompletion struct {
+    # go: Fingerprint string
+    # go: Result ProjectTaskResult
+    # go: Failure string
+}
+
+# go: type projectTaskFlight struct {
+    # go: Fingerprint string
+    # go: Done chan struct{}
+    # go: Result ProjectTaskResult
+    # go: Failure string
+}
+
+# go: type ProjectTaskRouter struct {
+    # go: policies map[string]ProjectHandoffPolicy
+    # go: adapters map[string]ProjectTaskAdapter
+    # go: payloads ProjectPayloadVerifier
+    # go: approvals ProjectHandoffApprovalVerifier
+    # go: semaphore chan struct{}
+    # go: mu sync.Mutex
+    # go: completed map[string]projectTaskCompletion
+    # go: inFlight map[string]*projectTaskFlight
+}
+
+craft handoffPolicyKey(source, target, capability) {
+    yield source + "|" + target + "|" + capability
+}
+
+# go: func NewProjectTaskRouter(policies []ProjectHandoffPolicy, adapters map[string]ProjectTaskAdapter,
+    # go: payloads ProjectPayloadVerifier, approvals ProjectHandoffApprovalVerifier,
+    # go: maximumConcurrency int) (*ProjectTaskRouter, error) {
+    # go: if len(policies) == 0 || len(policies) > 128 || payloads == nil {
+        yield nothing, errors.New("project handoff requires policies and a local payload verifier")
+    }
+    # go: if maximumConcurrency < 1 || maximumConcurrency > 32 {
+        yield nothing, errors.New("handoff concurrency must be in 1..32")
+    }
+    # go: registered := make(map[string]ProjectHandoffPolicy, len(policies))
+    # go: for _, policy := range policies {
+        # go: if !projectIDPattern.MatchString(policy.SourceProject) ||
+            # go: !projectIDPattern.MatchString(policy.TargetProject) ||
+            # go: policy.SourceProject == policy.TargetProject ||
+            # go: policy.Capability == "" || len(policy.Capability) > 96 {
+            yield nothing, errors.New("handoff policy contains an invalid project identity or capability")
+        }
+        # go: if policy.MaximumInputBytes < 1 || policy.MaximumInputBytes > maxHandoffBudgetBytes ||
+            # go: policy.MaximumOutputBytes < 1 || policy.MaximumOutputBytes > maxHandoffBudgetBytes ||
+            # go: policy.MaximumMemoryBytes < 1<<20 || policy.MaximumMemoryBytes > 512<<20 ||
+            # go: policy.MaximumDuration <= 0 || policy.MaximumDuration > maxHandoffDuration {
+            yield nothing, fmt.Errorf("handoff policy %s -> %s has invalid budgets", policy.SourceProject, policy.TargetProject)
+        }
+        # go: if len(policy.Tasks) == 0 || len(policy.Tasks) > 16 {
+            yield nothing, errors.New("handoff policy must declare one to sixteen tasks")
+        }
+        # go: seenTasks := make(map[string]struct{}, len(policy.Tasks))
+        # go: for _, task := range policy.Tasks {
+            # go: if task == "" || len(task) > 96 {
+                yield nothing, errors.New("handoff task name is invalid")
+            }
+            # go: if _, duplicate := seenTasks[task]; duplicate {
+                yield nothing, errors.New("handoff task names must be unique")
+            }
+            # go: seenTasks[task] = struct{}{}
+        }
+        # go: if len(policy.Modalities) == 0 || len(policy.Modalities) > 6 {
+            yield nothing, errors.New("handoff policy must declare one to six modalities")
+        }
+        # go: seen := make(map[string]struct{}, len(policy.Modalities))
+        # go: for _, modality := range policy.Modalities {
+            # go: switch modality {
+            # go: case "text", "code", "document", "image", "audio", "video", "tensor":
+            # go: default:
+                yield nothing, fmt.Errorf("handoff modality %q is unsupported", modality)
+            }
+            # go: if _, duplicate := seen[modality]; duplicate {
+                yield nothing, errors.New("handoff modalities must be unique")
+            }
+            # go: seen[modality] = struct{}{}
+        }
+        # go: key := handoffPolicyKey(policy.SourceProject, policy.TargetProject, policy.Capability)
+        # go: if _, exists := registered[key]; exists {
+            yield nothing, errors.New("duplicate project handoff route")
+        }
+        # go: if adapters[policy.TargetProject] == nil {
+            yield nothing, fmt.Errorf("target project %q has no registered adapter", policy.TargetProject)
+        }
+        # go: if policy.AllowPrivate && approvals == nil {
+            yield nothing, errors.New("routes that allow private data require an approval verifier")
+        }
+        # go: policy.Tasks = append([]string(nil), policy.Tasks...)
+        # go: policy.Modalities = append([]string(nil), policy.Modalities...)
+        # go: registered[key] = policy
+    }
+    # go: adapterCopy := make(map[string]ProjectTaskAdapter, len(adapters))
+    # go: for project, adapter := range adapters {
+        # go: if !projectIDPattern.MatchString(project) || adapter == nil {
+            yield nothing, errors.New("project adapter registry contains an invalid entry")
+        }
+        # go: adapterCopy[project] = adapter
+    }
+    yield &ProjectTaskRouter{
+        # go: policies: registered, adapters: adapterCopy, payloads: payloads,
+        # go: approvals: approvals, semaphore: make(chan struct{}, maximumConcurrency),
+        # go: completed: make(map[string]projectTaskCompletion), inFlight: make(map[string]*projectTaskFlight),
+    # go: }, nil
+}
+
+craft validateProjectTaskEnvelope(envelope, policy, now) {
+    # go: if envelope.Contract != projectHandoffContract || envelope.Version != 1 {
+        yield errors.New("unsupported project handoff contract")
+    }
+    # go: if envelope.TaskID == "" || len(envelope.TaskID) > 128 ||
+        # go: envelope.RequestID == "" || len(envelope.RequestID) > 96 {
+        yield errors.New("handoff task and request identifiers are required")
+    }
+    # go: if envelope.SourceProject != policy.SourceProject || envelope.TargetProject != policy.TargetProject ||
+        # go: envelope.Capability != policy.Capability {
+        yield errors.New("handoff identity does not match the registered route")
+    }
+    # go: if envelope.PayloadRef == "" || !strings.HasPrefix(envelope.PayloadRef, "local://") ||
+        # go: len(envelope.PayloadRef) > 512 || strings.Contains(envelope.PayloadRef, "..") ||
+        # go: strings.ContainsAny(envelope.PayloadRef, " \t\r\n") {
+        yield errors.New("handoff payload must be an opaque local reference")
+    }
+    # go: if !projectDigestPattern.MatchString(envelope.PayloadSHA256) {
+        yield errors.New("handoff payload SHA-256 is invalid")
+    }
+    # go: if envelope.PayloadBytes < 1 || envelope.PayloadBytes > policy.MaximumInputBytes {
+        yield errors.New("handoff payload exceeds the route input budget")
+    }
+    # go: if strings.TrimSpace(envelope.RightsReference) == "" || len(envelope.RightsReference) > 512 {
+        yield errors.New("handoff rights reference is required")
+    }
+    # go: if envelope.DataClass != "public" && envelope.DataClass != "internal" &&
+        # go: envelope.DataClass != "private" && envelope.DataClass != "restricted" {
+        yield errors.New("handoff data classification is invalid")
+    }
+    # go: if (envelope.DataClass == "private" || envelope.DataClass == "restricted") &&
+        # go: (!policy.AllowPrivate || strings.TrimSpace(envelope.ApprovalRef) == "") {
+        yield errors.New("private or restricted handoff requires an explicitly approved route")
+    }
+    # go: if envelope.DataClass == "restricted" && envelope.TargetProject != "dak" && envelope.TargetProject != "sam" {
+        yield errors.New("restricted payloads may only enter the DAK or SAM local host boundary")
+    }
+    # go: if !containsString(policy.Modalities, envelope.Modality) {
+        yield errors.New("handoff modality is not supported by the target route")
+    }
+    # go: if !containsString(policy.Tasks, envelope.Task) {
+        yield errors.New("handoff task is not registered for the target capability")
+    }
+    # go: if envelope.Deadline.IsZero() || !envelope.Deadline.After(now) ||
+        # go: envelope.Deadline.Sub(now) > policy.MaximumDuration {
+        yield errors.New("handoff deadline is outside the route duration budget")
+    }
+    # go: if envelope.MaximumOutputBytes < 1 || envelope.MaximumOutputBytes > policy.MaximumOutputBytes ||
+        # go: envelope.MaximumMemoryBytes < 1<<20 || envelope.MaximumMemoryBytes > policy.MaximumMemoryBytes {
+        yield errors.New("handoff output or memory budget exceeds the route policy")
+    }
+    yield nothing
+}
+
+craft validateProjectTaskResult(envelope, result) {
+    # go: if result.Contract != projectHandoffContract || result.Version != 1 ||
+        # go: result.TaskID != envelope.TaskID || result.TargetProject != envelope.TargetProject {
+        yield errors.New("handoff result identity does not match the request")
+    }
+    # go: if result.Status != "completed" {
+        yield fmt.Errorf("target project did not complete the task: %s", result.Status)
+    }
+    # go: if !strings.EqualFold(result.InputSHA256, envelope.PayloadSHA256) {
+        yield errors.New("handoff result input digest does not match the request")
+    }
+    # go: if !strings.HasPrefix(result.OutputRef, "local://") || strings.Contains(result.OutputRef, "..") ||
+        # go: len(result.OutputRef) > 512 || !projectDigestPattern.MatchString(result.OutputSHA256) {
+        yield errors.New("handoff result output reference or digest is invalid")
+    }
+    # go: if result.OutputBytes < 0 || result.OutputBytes > envelope.MaximumOutputBytes ||
+        # go: result.CompletedAt.IsZero() || result.CompletedAt.After(envelope.Deadline) {
+        yield errors.New("handoff result exceeds its output or deadline budget")
+    }
+    # go: if len(result.EvidenceRefs) > 64 {
+        yield errors.New("handoff result contains too many evidence references")
+    }
+    # go: for _, reference := range result.EvidenceRefs {
+        # go: if !strings.HasPrefix(reference, "local://") && !strings.HasPrefix(reference, "repo:") {
+            yield errors.New("handoff evidence reference is not a local or repository reference")
+        }
+    }
+    yield nothing
+}
+
+# Dispatch transfers only an opaque local payload reference. The host verifies
+# its bytes and rights; the target adapter returns a digest-bound result.
+craft Dispatch(ctx, envelope) {
+    # go: if router == nil || ctx == nil {
+        yield ProjectTaskResult{}, errors.New("project task router and context are required")
+    }
+    # go: key := handoffPolicyKey(envelope.SourceProject, envelope.TargetProject, envelope.Capability)
+    # go: policy, ok := router.policies[key]
+    # go: if !ok {
+        yield ProjectTaskResult{}, errors.New("project handoff route is not registered")
+    }
+    # go: if err := validateProjectTaskEnvelope(envelope, policy, time.Now().UTC()); err != nil {
+        yield ProjectTaskResult{}, err
+    }
+    # go: if envelope.DataClass == "private" || envelope.DataClass == "restricted" {
+        # go: if router.approvals == nil {
+            yield ProjectTaskResult{}, errors.New("handoff approval verifier is not configured")
+        }
+        # go: if err := router.approvals.VerifyProjectHandoff(ctx, envelope); err != nil {
+            yield ProjectTaskResult{}, fmt.Errorf("handoff approval verification failed: %w", err)
+        }
+    }
+    # go: if err := router.payloads.VerifyLocalPayload(ctx, envelope.PayloadRef, envelope.PayloadSHA256, envelope.PayloadBytes); err != nil {
+        yield ProjectTaskResult{}, fmt.Errorf("handoff payload verification failed: %w", err)
+    }
+    # go: encoded, err := json.Marshal(envelope)
+    # go: if err != nil {
+        yield ProjectTaskResult{}, fmt.Errorf("encode handoff identity: %w", err)
+    }
+    # go: fingerprintBytes := sha256.Sum256(encoded)
+    # go: fingerprint := hex.EncodeToString(fingerprintBytes[:])
+    # go: cacheKey := envelope.SourceProject + ":" + envelope.TaskID
+
+    # go: router.mu.Lock()
+    # go: if previous, exists := router.completed[cacheKey]; exists {
+        # go: router.mu.Unlock()
+        # go: if previous.Fingerprint != fingerprint {
+            yield ProjectTaskResult{}, errors.New("task ID was already used with a different handoff envelope")
+        }
+        # go: if previous.Failure != "" {
+            yield previous.Result, fmt.Errorf("handoff was already finalized: %s", previous.Failure)
+        }
+        yield previous.Result, nothing
+    }
+    # go: if flight, exists := router.inFlight[cacheKey]; exists {
+        # go: if flight.Fingerprint != fingerprint {
+            # go: router.mu.Unlock()
+            yield ProjectTaskResult{}, errors.New("in-flight task ID was reused with a different handoff envelope")
+        }
+        # go: router.mu.Unlock()
+        # go: select {
+        # go: case <-ctx.Done():
+            yield ProjectTaskResult{}, ctx.Err()
+        # go: case <-flight.Done:
+            # go: if flight.Failure != "" {
+                yield flight.Result, fmt.Errorf("concurrent handoff was finalized: %s", flight.Failure)
+            }
+            yield flight.Result, nothing
+        }
+    }
+    # go: if len(router.completed) >= 10_000 {
+        # go: router.mu.Unlock()
+        yield ProjectTaskResult{}, errors.New("project handoff receipt capacity reached")
+    }
+    # go: flight := &projectTaskFlight{Fingerprint: fingerprint, Done: make(chan struct{})}
+    # go: router.inFlight[cacheKey] = flight
+    # go: router.mu.Unlock()
+
+    # go: finish := func(result ProjectTaskResult, failure string) (ProjectTaskResult, error) {
+        # go: if result.TaskID == "" {
+            # go: result = ProjectTaskResult{
+                # go: Contract: projectHandoffContract, Version: 1,
+                # go: TaskID: envelope.TaskID, TargetProject: envelope.TargetProject,
+                # go: Status: "failed", InputSHA256: envelope.PayloadSHA256,
+                # go: CompletedAt: time.Now().UTC(), ErrorCode: "handoff-failed",
+            }
+        }
+        # go: router.mu.Lock()
+        # go: flight.Result = result
+        # go: flight.Failure = failure
+        # go: router.completed[cacheKey] = projectTaskCompletion{
+            # go: Fingerprint: fingerprint, Result: result, Failure: failure,
+        }
+        # go: delete(router.inFlight, cacheKey)
+        # go: close(flight.Done)
+        # go: router.mu.Unlock()
+        # go: if failure != "" {
+            yield result, errors.New(failure)
+        }
+        yield result, nothing
+    }
+
+    # go: deadline := time.Until(envelope.Deadline)
+    # go: callCtx, cancel := context.WithTimeout(ctx, deadline)
+    # go: defer cancel()
+    # go: select {
+    # go: case router.semaphore <- struct{}{}:
+        # go: defer func() { <-router.semaphore }()
+    # go: case <-callCtx.Done():
+        yield finish(ProjectTaskResult{}, "handoff deadline or caller context expired: "+callCtx.Err().Error())
+    }
+    # go: adapter := router.adapters[envelope.TargetProject]
+    # go: result, err := adapter.ExecuteProjectTask(callCtx, envelope)
+    # go: if err != nil {
+        yield finish(ProjectTaskResult{}, fmt.Sprintf("target project %s failed: %v", envelope.TargetProject, err))
+    }
+    # go: if err := validateProjectTaskResult(envelope, result); err != nil {
+        yield finish(ProjectTaskResult{}, "target result validation failed: "+err.Error())
+    }
+    yield finish(result, "")
+}
+
+craft projectPayloadDigest(value) {
+    # go: digest := sha256.Sum256(value)
+    yield hex.EncodeToString(digest[:])
+}

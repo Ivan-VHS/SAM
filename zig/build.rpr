@@ -1,0 +1,40 @@
+# Converted from Zig: zig/build.zig
+# Target language: Reaper (.rpr)
+
+make std := @import("std")
+
+craft build(b) {
+    make target := b.standardTargetOptions(.{})
+    make optimize := b.standardOptimizeOption(.{})
+    make library := b.addLibrary(.{
+        # zig: .name = "ivhs_sam_zig",
+        # zig: .linkage = .static,
+        # zig: .root_module = b.createModule(.{
+            # zig: .root_source_file = b.path("src/root.zig"),
+            # zig: .target = target,
+            # zig: .optimize = optimize,
+        # zig: }),
+    # zig: });
+    # zig: b.installArtifact(library);
+
+    make shared_library := b.addLibrary(.{
+        # zig: .name = "ivhs_sam_zig",
+        # zig: .linkage = .dynamic,
+        # zig: .root_module = b.createModule(.{
+            # zig: .root_source_file = b.path("src/root.zig"),
+            # zig: .target = target,
+            # zig: .optimize = optimize,
+        # zig: }),
+    # zig: });
+    # zig: b.installArtifact(shared_library);
+    make tests := b.addTest(.{
+        # zig: .root_module = b.createModule(.{
+            # zig: .root_source_file = b.path("src/root.zig"),
+            # zig: .target = target,
+            # zig: .optimize = optimize,
+        # zig: }),
+    # zig: });
+    make run_tests := b.addRunArtifact(tests)
+    make test_step := b.step("test", "Run SAM Zig ABI tests")
+    # zig: test_step.dependOn(&run_tests.step);
+}

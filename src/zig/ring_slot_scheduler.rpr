@@ -1,0 +1,74 @@
+# Converted from Zig: src/zig/ring_slot_scheduler.zig
+# Target language: Reaper (.rpr)
+
+make std := @import("std")
+
+# zig: pub const SlotState = enum(u8) { idle, pending, running, passed, failed, cancelled };
+
+craft RingSlotScheduler(comptime) {
+    yield struct {
+        make Self := @This()
+
+        # zig: states: [N]SlotState = [_]SlotState{.idle} ** N,
+        # zig: count: usize = 0,
+
+        craft enqueue(self) {
+            # zig: if (self.count >= N) return error.QueueFull;
+            make index := self.count
+            # zig: self.states[index] = .pending;
+            # zig: self.count += 1;
+            yield index
+        }
+
+        craft markRunning(self, index) {
+            # zig: if (index >= self.count) return error.InvalidSlot;
+            # zig: if (self.states[index] != .pending) return error.InvalidTransition;
+            # zig: self.states[index] = .running;
+        }
+
+        craft markPassed(self, index) {
+            # zig: if (index >= self.count) return error.InvalidSlot;
+            # zig: if (self.states[index] != .running) return error.InvalidTransition;
+            # zig: self.states[index] = .passed;
+        }
+
+        craft cancelDownstream(self, failed_idx) {
+            # zig: if (failed_idx >= self.count) return error.InvalidSlot;
+            # zig: self.states[failed_idx] = .failed;
+            vary cancelled := 0
+            vary i := failed_idx + 1
+            # zig: while (i < self.count) : (i += 1) {
+                # zig: if (self.states[i] == .pending or self.states[i] == .running) {
+                    # zig: self.states[i] = .cancelled;
+                    # zig: cancelled += 1;
+                }
+            }
+            yield cancelled
+        }
+    # zig: };
+}
+
+# zig: test "queue rejects capacity overflow" {
+    vary scheduler := RingSlotScheduler(2){}
+    # zig: _ = try scheduler.enqueue();
+    # zig: _ = try scheduler.enqueue();
+    # zig: try std.testing.expectError(error.QueueFull, scheduler.enqueue());
+}
+
+# zig: test "failed prefix cancels only downstream work" {
+    vary scheduler := RingSlotScheduler(4){}
+    # zig: _ = try scheduler.enqueue();
+    # zig: _ = try scheduler.enqueue();
+    # zig: _ = try scheduler.enqueue();
+    # zig: _ = try scheduler.enqueue();
+
+    # zig: try scheduler.markRunning(0);
+    # zig: try scheduler.markPassed(0);
+    # zig: try scheduler.markRunning(1);
+    make cancelled := try scheduler.cancelDownstream(1)
+
+    # zig: try std.testing.expectEqual(@as(usize, 2), cancelled);
+    # zig: try std.testing.expectEqual(SlotState.passed, scheduler.states[0]);
+    # zig: try std.testing.expectEqual(SlotState.failed, scheduler.states[1]);
+    # zig: try std.testing.expectEqual(SlotState.cancelled, scheduler.states[2]);
+}

@@ -1,0 +1,105 @@
+# Converted from PHP: src/php/contract_test.php
+# Target language: Reaper (.rpr)
+
+# <?php
+# php: declare(strict_types=1);
+
+# php: require_once __DIR__ . '/WebhookArbiter.php';
+# php: require_once __DIR__ . '/ResourceSafety.php';
+
+# php: use Sam\Policy\WebhookArbiter;
+# php: use Sam\Safety\BorrowMode;
+# php: use Sam\Safety\CapabilityRequest;
+# php: use Sam\Safety\DynamicCallRegistry;
+# php: use Sam\Safety\DynamicParameter;
+# php: use Sam\Safety\EffectOperation;
+# php: use Sam\Safety\HostCapabilityAuthority;
+# php: use Sam\Safety\OwnershipMode;
+# php: use Sam\Safety\ResourceKind;
+# php: use Sam\Safety\ResourceOwner;
+# php: use Sam\Safety\ResourceSafetyException;
+
+# php: $gate = new WebhookArbiter();
+# php: $eligible = [
+    # php: 'state' => 'OPEN', 'isDraft' => false, 'checksPresent' => true,
+    # php: 'checksGreen' => true, 'approvals' => 1, 'requiredApprovals' => 1,
+    # php: 'threadsResolved' => true, 'autoMergeIntent' => true,
+    # php: 'labels' => [], 'title' => 'feat(queue): safe auto merge',
+# php: ];
+# php: if (!$gate->shouldAutoMergeFleetPr($eligible)) {
+    # php: throw new RuntimeException('eligible PR was rejected');
+}
+# php: $eligible['checksGreen'] = false;
+# php: if ($gate->shouldAutoMergeFleetPr($eligible)) {
+    # php: throw new RuntimeException('red checks must reject the PR');
+}
+emit "SAM_PHP_CONTRACT:PASS\n"
+
+
+# Linear ownership and scoped borrow conformance.
+# php: $owner = ResourceOwner::create(41, ResourceKind::Memory, ['read', 'write', 'move', 'release']);
+# php: $sharedA = $owner->borrow(BorrowMode::Shared);
+# php: $sharedB = $owner->borrow(BorrowMode::Shared);
+# php: if ($sharedA->read() !== 41) throw new RuntimeException('shared borrow failed');
+# php: try {
+    # php: $owner->move();
+    # php: throw new RuntimeException('move while borrowed was accepted');
+# php: } catch (ResourceSafetyException $error) {
+    # php: if ($error->codeName !== 'borrow-conflict') throw $error;
+}
+# php: $sharedA->close();
+# php: $sharedB->close();
+# php: $exclusive = $owner->borrow(BorrowMode::Exclusive);
+# php: try {
+    # php: $owner->read();
+    # php: throw new RuntimeException('owner read during exclusive borrow was accepted');
+# php: } catch (ResourceSafetyException $error) {
+    # php: if ($error->codeName !== 'borrow-conflict') throw $error;
+}
+# php: $exclusive->write(42);
+# php: $exclusive->close();
+# php: if ($owner->read() !== 42) throw new RuntimeException('exclusive borrow write was lost');
+
+# php: $dynamic = new DynamicCallRegistry();
+# php: $dynamic->register(
+    # php: 'storage.consume',
+    # php: 'v1(move:Memory)->int',
+    # php: [[
+        # php: 'ownership' => OwnershipMode::Move,
+        # php: 'validate' => static fn(mixed $value): bool => $value instanceof ResourceOwner,
+    # php: ]],
+    # php: [EffectOperation::FilesystemRead],
+    # php: static fn(mixed $value): bool => is_int($value),
+    # php: static fn(array $values): int => $values[0]->read(),
+# php: );
+# php: $target = ResourceOwner::create(77, ResourceKind::Memory, ['read', 'move', 'release']);
+# php: $authority = new HostCapabilityAuthority();
+# php: try {
+    # php: $dynamic->dispatch(
+        # php: 'storage.consume', 'v1(move:Memory)->int', [$target], $authority, [],
+        # php: 'sam-host', 'storage/log', 'file-1', 3, 0, 64, 10
+    # php: );
+    # php: throw new RuntimeException('declared effect granted a call without host authority');
+# php: } catch (ResourceSafetyException $error) {
+    # php: if ($error->codeName !== 'missing-grant') throw $error;
+}
+# php: if ($target->read() !== 77) throw new RuntimeException('failed capability admission consumed owner');
+# php: $request = new CapabilityRequest(
+    # php: 'sam-host', 'storage/log', 'file-1', 3,
+    # php: EffectOperation::FilesystemRead, 0, 64
+# php: );
+# php: $token = $authority->issue($request, 100, 1);
+# php: $result = $dynamic->dispatch(
+    # php: 'storage.consume', 'v1(move:Memory)->int', [$target], $authority,
+    # php: [EffectOperation::FilesystemRead->value => $token],
+    # php: 'sam-host', 'storage/log', 'file-1', 3, 0, 64, 10
+# php: );
+# php: if ($result !== 77) throw new RuntimeException('authorized dynamic call failed');
+# php: try {
+    # php: $target->read();
+    # php: throw new RuntimeException('moved-from owner remained valid');
+# php: } catch (ResourceSafetyException $error) {
+    # php: if ($error->codeName !== 'stale-owner') throw $error;
+}
+
+emit "SAM_PHP_RESOURCE_SAFETY:PASS\\n"

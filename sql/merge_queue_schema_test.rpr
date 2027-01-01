@@ -1,0 +1,33 @@
+# Converted from SQL: sql/merge_queue_schema_test.sql
+# Target language: Reaper (.rpr)
+
+# sql: BEGIN;
+
+# sql: INSERT INTO fleet_automerge_targets (repo_full_name, enabled, merge_method, base_branches)
+# sql: VALUES ('Ivan-VHS/SAM', TRUE, 'squash', ARRAY['main'])
+# sql: ON CONFLICT (repo_full_name) DO UPDATE
+# sql: SET enabled = EXCLUDED.enabled,
+    # sql: merge_method = EXCLUDED.merge_method,
+    # sql: base_branches = EXCLUDED.base_branches;
+
+# sql: INSERT INTO merge_attempts (
+    # sql: repo_full_name, pull_request_number, head_sha, base_branch, merge_method
+# sql: )
+# sql: VALUES (
+    # sql: 'Ivan-VHS/SAM', 1, repeat('a', 40), 'main', 'squash'
+# sql: )
+# sql: ON CONFLICT (repo_full_name, pull_request_number, head_sha) DO NOTHING;
+
+# sql: DO $$
+# sql: BEGIN
+    # sql: IF NOT EXISTS (
+        # sql: SELECT 1 FROM merge_attempts
+        # sql: WHERE repo_full_name = 'Ivan-VHS/SAM'
+          # sql: AND pull_request_number = 1
+          # sql: AND head_sha = repeat('a', 40)
+    # sql: ) THEN
+        # sql: RAISE EXCEPTION 'merge receipt idempotency smoke test failed';
+    # sql: END IF;
+# sql: END $$;
+
+# sql: ROLLBACK;

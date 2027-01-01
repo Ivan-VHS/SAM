@@ -1,0 +1,88 @@
+# Converted from Go: cmd/mq-orchestrator/facade.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "bytes"
+    # go: "errors"
+    # go: "strings"
+    # go: "time"
+
+    # go: "github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
+# go: )
+
+# FacadeOperation selects one operation from the unified orchestration surface.
+# go: type FacadeOperation string
+
+# go: const (
+    # go: FacadeEvaluatePR  FacadeOperation = "evaluate_pr"
+    # go: FacadeEvaluateJSON FacadeOperation = "evaluate_json"
+    # go: FacadeBisectBatch FacadeOperation = "bisect_batch"
+    # go: FacadePlanRetry   FacadeOperation = "plan_retry"
+# go: )
+
+# FacadeRequest contains the typed inputs for one orchestration command.
+# go: type FacadeRequest struct {
+    # go: Operation       FacadeOperation
+    # go: Snapshot        mergegate.PullRequest
+    # go: JSONInput       string
+    # go: PullRequests    []PR
+    # go: TestBatch       func(batch []PR) bool
+    # go: RetryPolicy     RetryPolicy
+    # go: Attempt         int
+    # go: ServerRetryAfter time.Duration
+}
+
+# FacadeResponse returns the result belonging to the selected command.
+# go: type FacadeResponse struct {
+    # go: Decision       *mergegate.GateDecision
+    # go: JSONOutput     string
+    # go: ExitCode       int
+    # go: FailingPR      *PR
+    # go: BisectionSteps int
+    # go: Retry          *RetryDecision
+}
+
+# ExecuteFacade is the one public command boundary for merge-gate,
+# JSON validation, failure isolation and bounded retry planning.
+craft ExecuteFacade(request) {
+    # go: switch request.Operation {
+    # go: case FacadeEvaluatePR:
+        # go: decision := mergegate.EvaluateCanQueue(request.Snapshot)
+        yield FacadeResponse{Decision: &decision}, nothing
+
+    # go: case FacadeEvaluateJSON:
+        # go: var output bytes.Buffer
+        # go: code := evaluateCommand(strings.NewReader(request.JSONInput), &output)
+        yield FacadeResponse{
+            # go: JSONOutput: output.String(),
+            # go: ExitCode:   code,
+        # go: }, nil
+
+    # go: case FacadeBisectBatch:
+        # go: if request.TestBatch == nil {
+            yield FacadeResponse{}, errors.New("bisect_batch requires a test callback")
+        }
+        # go: failing, steps, err := BisectBatch(request.PullRequests, request.TestBatch)
+        # go: if err != nil {
+            yield FacadeResponse{BisectionSteps: steps}, err
+        }
+        yield FacadeResponse{
+            # go: FailingPR:      failing,
+            # go: BisectionSteps: steps,
+        # go: }, nil
+
+    # go: case FacadePlanRetry:
+        # go: decision, err := request.RetryPolicy.Decide(
+            # go: request.Attempt, request.ServerRetryAfter,
+        # go: )
+        # go: if err != nil {
+            yield FacadeResponse{}, err
+        }
+        yield FacadeResponse{Retry: &decision}, nothing
+
+    # go: default:
+        yield FacadeResponse{}, errors.New("unsupported SAM facade operation")
+    }
+}

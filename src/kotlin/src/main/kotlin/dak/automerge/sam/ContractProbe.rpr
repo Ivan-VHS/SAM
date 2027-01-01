@@ -1,0 +1,15 @@
+# Converted from Kotlin: src/kotlin/src/main/kotlin/dak/automerge/sam/ContractProbe.kt
+# Target language: Reaper (.rpr)
+
+# kt: package dak.automerge.sam
+
+craft main() {
+    make eligible := QueueContext(
+        # kt: LifecycleState.OPEN_REVIEW, true, true, 1, 1, true, true, false
+    # kt: )
+    # kt: check(PrStateMachine.evaluate(eligible).allowed)
+    # kt: check(!PrStateMachine.evaluate(eligible.copy(ciGreen = false)).allowed)
+    # kt: check(!PrStateMachine.evaluate(eligible.copy(approvals = 0)).allowed)
+    # kt: check(PrStateMachine.forcePushPermitted(repositorySetting = true))
+    emit ln("SAM_KOTLIN_CONTRACT:PASS"
+}

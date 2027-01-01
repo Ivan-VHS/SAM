@@ -1,0 +1,376 @@
+# Converted from Go: cmd/mq-orchestrator/linear_resource.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "errors"
+    # go: "fmt"
+    # go: "sync"
+# go: )
+
+# go: type ResourceKind string
+# go: type BorrowMode string
+# go: type EffectOperation string
+# go: type OwnershipMode string
+
+# go: const (
+    # go: KindFile ResourceKind = "file"
+    # go: KindMemory ResourceKind = "memory"
+    # go: KindDevice ResourceKind = "device"
+    # go: KindDMA ResourceKind = "dma"
+    # go: KindLibrary ResourceKind = "library"
+    # go: KindProcess ResourceKind = "process"
+
+    # go: BorrowShared BorrowMode = "shared"
+    # go: BorrowExclusive BorrowMode = "exclusive"
+
+    # go: OwnValue OwnershipMode = "value"
+    # go: OwnBorrowShared OwnershipMode = "borrow_shared"
+    # go: OwnBorrowExclusive OwnershipMode = "borrow_exclusive"
+    # go: OwnMove OwnershipMode = "move"
+
+    # go: EffectFilesystemRead EffectOperation = "filesystem.read"
+    # go: EffectFilesystemWrite EffectOperation = "filesystem.write"
+    # go: EffectNetworkReceive EffectOperation = "network.receive"
+    # go: EffectNetworkSend EffectOperation = "network.send"
+    # go: EffectProcessSpawn EffectOperation = "process.spawn"
+    # go: EffectNativeInvoke EffectOperation = "native.invoke"
+    # go: EffectDeviceRead EffectOperation = "device.read"
+    # go: EffectDeviceWrite EffectOperation = "device.write"
+    # go: EffectMemoryAllocate EffectOperation = "memory.allocate"
+    # go: EffectMemoryRelease EffectOperation = "memory.release"
+# go: )
+
+# go: var (
+    # go: ErrStaleOwner = errors.New("stale or moved resource owner")
+    # go: ErrWrongKind = errors.New("resource kind mismatch")
+    # go: ErrPermission = errors.New("resource right denied")
+    # go: ErrBorrowConflict = errors.New("borrow conflict")
+    # go: ErrStaleLease = errors.New("borrow lease is stale")
+    # go: ErrMissingGrant = errors.New("host capability grant is missing")
+    # go: ErrQuota = errors.New("host capability quota exhausted")
+    # go: ErrDynamicCall = errors.New("dynamic call contract rejected")
+# go: )
+
+# go: type resourceSlot struct {
+    # go: generation uint64
+    # go: ownerID uint64
+    # go: kind ResourceKind
+    # go: rights map[string]bool
+    # go: value any
+    # go: active bool
+    # go: leases map[uint64]BorrowMode
+}
+
+# go: type ResourceRegistry struct {
+    # go: mu sync.Mutex
+    # go: slots map[uint32]*resourceSlot
+    # go: nextSlot uint32
+    # go: nextOwner uint64
+    # go: nextLease uint64
+}
+
+craft NewResourceRegistry() {
+    yield &ResourceRegistry{slots: make(map[uint32]*resourceSlot), nextOwner: 1, nextLease: 1}
+}
+
+# go: type ResourceOwner struct {
+    # go: registry *ResourceRegistry
+    # go: slot uint32
+    # go: generation uint64
+    # go: ownerID uint64
+    # go: kind ResourceKind
+    # go: valid bool
+}
+
+craft NewOwner(kind, value, rights) {
+    # go: if kind == "" || len(rights) == 0 { return nil, ErrPermission }
+    # go: allowed := map[string]bool{"read":true,"write":true,"move":true,"release":true,"execute":true,"manage":true}
+    # go: set := make(map[string]bool, len(rights))
+    # go: for _, right := range rights {
+        # go: if !allowed[right] { return nil, ErrPermission }
+        # go: set[right] = true
+    }
+    # go: r.mu.Lock()
+    # go: defer r.mu.Unlock()
+    # go: if r.nextOwner == ^uint64(0) { return nil, errors.New("owner identity exhausted") }
+    # go: slotID := r.nextSlot
+    # go: r.nextSlot++
+    # go: slot := &resourceSlot{generation:1,ownerID:r.nextOwner,kind:kind,rights:set,value:value,active:true,leases:make(map[uint64]BorrowMode)}
+    # go: r.nextOwner++
+    # go: r.slots[slotID] = slot
+    yield &ResourceOwner{registry:r,slot:slotID,generation:slot.generation,ownerID:slot.ownerID,kind:kind,valid:true},nothing
+}
+
+craft slotLocked() {
+    # go: if o == nil || !o.valid || o.registry == nil { return nil,ErrStaleOwner }
+    # go: slot := o.registry.slots[o.slot]
+    # go: if slot == nil || !slot.active || slot.generation != o.generation || slot.ownerID != o.ownerID {
+        yield nothing,ErrStaleOwner
+    }
+    # go: if slot.kind != o.kind { return nil,ErrWrongKind }
+    yield slot,nothing
+}
+
+craft Read() {
+    # go: r:=o.registry; if r==nil{return nil,ErrStaleOwner};r.mu.Lock();defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked();if err!=nil{return nil,err}
+    # go: if !slot.rights["read"] {return nil,ErrPermission}
+    # go: for _,mode:=range slot.leases {if mode==BorrowExclusive{return nil,ErrBorrowConflict}}
+    yield slot.value,nothing
+}
+
+craft Write(value) {
+    # go: r:=o.registry;if r==nil{return ErrStaleOwner};r.mu.Lock();defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked();if err!=nil{return err}
+    # go: if !slot.rights["write"] {return ErrPermission}
+    # go: if len(slot.leases)!=0{return ErrBorrowConflict}
+    # go: slot.value=value;return nil
+}
+
+craft CanMove() {
+    # go: r:=o.registry;if r==nil{return false};r.mu.Lock();defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked();return err==nil&&slot.rights["move"]&&len(slot.leases)==0
+}
+
+craft CanBorrow(mode) {
+    # go: r:=o.registry
+    # go: if r==nil { return false }
+    # go: r.mu.Lock()
+    # go: defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked()
+    # go: if err!=nil { return false }
+    # go: if mode==BorrowShared && !slot.rights["read"] { return false }
+    # go: if mode==BorrowExclusive && !slot.rights["write"] { return false }
+    # go: if mode!=BorrowShared && mode!=BorrowExclusive { return false }
+    # go: for _,active:=range slot.leases {
+        # go: if mode==BorrowExclusive || active==BorrowExclusive { return false }
+    }
+    yield true
+}
+
+craft Move() {
+    # go: r:=o.registry;if r==nil{return nil,ErrStaleOwner};r.mu.Lock();defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked();if err!=nil{return nil,err}
+    # go: if !slot.rights["move"] {return nil,ErrPermission}
+    # go: if len(slot.leases)!=0 {return nil,ErrBorrowConflict}
+    # go: if r.nextOwner==^uint64(0){return nil,errors.New("owner identity exhausted")}
+    # go: slot.ownerID=r.nextOwner;r.nextOwner++;o.valid=false
+    yield &ResourceOwner{registry:r,slot:o.slot,generation:o.generation,ownerID:slot.ownerID,kind:o.kind,valid:true},nothing
+}
+
+craft Release() {
+    # go: r:=o.registry;if r==nil{return ErrStaleOwner};r.mu.Lock();defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked();if err!=nil{return err}
+    # go: if !slot.rights["release"] {return ErrPermission}
+    # go: if len(slot.leases)!=0{return ErrBorrowConflict}
+    # go: slot.active=false;slot.ownerID=0;slot.value=nil;slot.generation++;o.valid=false
+    yield nothing
+}
+
+craft Borrow(mode) {
+    # go: r:=o.registry;if r==nil{return nil,ErrStaleOwner};r.mu.Lock();defer r.mu.Unlock()
+    # go: slot,err:=o.slotLocked();if err!=nil{return nil,err}
+    # go: if mode==BorrowShared&&!slot.rights["read"] {return nil,ErrPermission}
+    # go: if mode==BorrowExclusive&&!slot.rights["write"] {return nil,ErrPermission}
+    # go: if mode!=BorrowShared&&mode!=BorrowExclusive {return nil,ErrPermission}
+    # go: for _,active:=range slot.leases {
+        # go: if mode==BorrowExclusive||active==BorrowExclusive {return nil,ErrBorrowConflict}
+    }
+    # go: if r.nextLease==^uint64(0){return nil,errors.New("borrow lease identity exhausted")}
+    # go: id:=r.nextLease;r.nextLease++;slot.leases[id]=mode
+    yield &BorrowLease{owner:o,id:id,mode:mode,active:true},nothing
+}
+
+# go: type BorrowLease struct { owner *ResourceOwner; id uint64; mode BorrowMode; active bool }
+
+craft Read() {
+    # go: if l==nil||l.owner==nil||l.owner.registry==nil{return nil,ErrStaleLease}
+    # go: r:=l.owner.registry;r.mu.Lock();defer r.mu.Unlock()
+    # go: if !l.active{return nil,ErrStaleLease}
+    # go: slot:=r.slots[l.owner.slot]
+    # go: if slot==nil||!slot.active||slot.generation!=l.owner.generation||slot.leases[l.id]!=l.mode{return nil,ErrStaleLease}
+    # go: if l.mode==BorrowExclusive || l.mode==BorrowShared { return slot.value,nil }
+    yield nothing,ErrStaleLease
+}
+
+craft Write(value) {
+    # go: if l==nil||l.owner==nil||l.owner.registry==nil{return ErrStaleLease}
+    # go: r:=l.owner.registry;r.mu.Lock();defer r.mu.Unlock()
+    # go: if !l.active{return ErrStaleLease}
+    # go: if l.mode!=BorrowExclusive{return ErrPermission}
+    # go: slot:=r.slots[l.owner.slot]
+    # go: if slot==nil||!slot.active||slot.generation!=l.owner.generation||slot.leases[l.id]!=l.mode{return ErrStaleLease}
+    # go: slot.value=value;return nil
+}
+
+craft Close() {
+    # go: if l==nil||l.owner==nil||l.owner.registry==nil{return ErrStaleLease}
+    # go: r:=l.owner.registry;r.mu.Lock();defer r.mu.Unlock()
+    # go: if !l.active{return ErrStaleLease}
+    # go: slot:=r.slots[l.owner.slot]
+    # go: if slot==nil||!slot.active||slot.generation!=l.owner.generation{return ErrStaleLease}
+    # go: if _,ok:=slot.leases[l.id];!ok{return ErrStaleLease}
+    # go: delete(slot.leases,l.id);l.active=false;return nil
+}
+
+# go: type CapabilityRequest struct {
+    # go: Principal string
+    # go: Resource string
+    # go: ObjectID string
+    # go: Generation uint64
+    # go: Operation EffectOperation
+    # go: RangeStart uint64
+    # go: RangeEnd uint64
+    # go: ExpiresAt uint64
+    # go: Quota uint64
+}
+# go: type CapabilityToken struct { id uint64 }
+# go: type capabilityGrant struct { CapabilityRequest; remaining uint64 }
+# go: type HostCapabilityAuthority struct { mu sync.Mutex; next uint64; grants map[uint64]*capabilityGrant }
+
+craft NewHostCapabilityAuthority() {
+    yield &HostCapabilityAuthority{next:1,grants:make(map[uint64]*capabilityGrant)}
+}
+craft Issue(request) {
+    # go: if request.Principal==""||request.Resource==""||request.ObjectID==""||request.Generation==0||
+        # go: request.RangeEnd<=request.RangeStart||request.Quota==0||request.ExpiresAt==0{return CapabilityToken{},ErrMissingGrant}
+    # go: a.mu.Lock();defer a.mu.Unlock()
+    # go: id:=a.next;a.next++;a.grants[id]=&capabilityGrant{CapabilityRequest:request,remaining:request.Quota}
+    yield CapabilityToken{id:id},nothing
+}
+craft Authorize(token, request, now) {
+    yield a.AuthorizeBatch([]CapabilityRequest{request}, map[EffectOperation]CapabilityToken{request.Operation:token}, now)
+}
+
+craft AuthorizeBatch(requests, tokens, now) {
+    # go: if a==nil { return ErrMissingGrant }
+    # go: a.mu.Lock();defer a.mu.Unlock()
+    # go: used:=make(map[uint64]bool,len(requests))
+    # Validate the whole effect set before decrementing any quota.
+    # go: for _,request:=range requests {
+        # go: token,ok:=tokens[request.Operation];if !ok{return ErrMissingGrant}
+        # go: grant:=a.grants[token.id];if grant==nil{return ErrMissingGrant}
+        # go: if used[token.id] { return ErrPermission }
+        # go: used[token.id]=true
+        # go: if grant.ExpiresAt<=now{return errors.New("capability expired")}
+        # go: if grant.Principal!=request.Principal||grant.Resource!=request.Resource{return ErrPermission}
+        # go: if grant.ObjectID!=request.ObjectID||grant.Generation!=request.Generation{return ErrStaleOwner}
+        # go: if grant.Operation!=request.Operation{return ErrPermission}
+        # go: if request.RangeStart<grant.RangeStart||request.RangeEnd>grant.RangeEnd||request.RangeEnd<=request.RangeStart{return ErrPermission}
+        # go: if grant.remaining==0{return ErrQuota}
+    }
+    # go: for _,request:=range requests {
+        # go: grant:=a.grants[tokens[request.Operation].id]
+        # go: grant.remaining--
+    }
+    yield nothing
+}
+
+# go: type DynamicOwnership string
+# go: const (
+    # go: DynamicValue DynamicOwnership = "value"
+    # go: DynamicBorrowShared DynamicOwnership = "borrow_shared"
+    # go: DynamicBorrowExclusive DynamicOwnership = "borrow_exclusive"
+    # go: DynamicMove DynamicOwnership = "move"
+# go: )
+# go: type DynamicParameter struct { Ownership DynamicOwnership; Validate func(any)bool }
+# go: type DynamicContext struct { Principal,Resource,ObjectID string; Generation,RangeStart,RangeEnd,Now uint64 }
+# go: type DynamicImplementation func([]any)(any,error)
+# go: type DynamicCallContract struct {
+    # go: Signature string
+    # go: Parameters []DynamicParameter
+    # go: Effects []EffectOperation
+    # go: ValidateResult func(any)bool
+    # go: Implementation DynamicImplementation
+}
+# go: type DynamicCallRegistry struct { mu sync.RWMutex; entries map[string]DynamicCallContract }
+
+craft NewDynamicCallRegistry() {
+craft Register(name, contract) {
+    # go: if name==""||contract.Signature==""||contract.Implementation==nil||contract.ValidateResult==nil{return ErrDynamicCall}
+    # go: r.mu.Lock();defer r.mu.Unlock();if _,ok:=r.entries[name];ok{return ErrDynamicCall};r.entries[name]=contract;return nil
+}
+# go: func (r *DynamicCallRegistry) Dispatch(name, signature string, args []any,
+    # go: authority *HostCapabilityAuthority, grants map[EffectOperation]CapabilityToken,
+    # go: context DynamicContext) (any, error) {
+    # go: r.mu.RLock()
+    # go: contract, ok := r.entries[name]
+    # go: r.mu.RUnlock()
+    # go: if !ok || contract.Signature != signature || len(args) != len(contract.Parameters) {
+        yield nothing, ErrDynamicCall
+    }
+    # go: linearCount := 0
+    # go: for i, param := range contract.Parameters {
+        # go: if param.Validate != nil && !param.Validate(args[i]) { return nil, ErrDynamicCall }
+        # go: if param.Ownership == DynamicValue { continue }
+        # go: owner, ok := args[i].(*ResourceOwner)
+        # go: if !ok || owner == nil { return nil, ErrDynamicCall }
+        # go: linearCount++
+        # go: if linearCount > 1 { return nil, ErrDynamicCall }
+        # go: switch param.Ownership {
+        # go: case DynamicMove:
+            # go: if !owner.CanMove() { return nil, ErrBorrowConflict }
+        # go: case DynamicBorrowShared:
+            # go: if !owner.CanBorrow(BorrowShared) { return nil, ErrBorrowConflict }
+        # go: case DynamicBorrowExclusive:
+            # go: if !owner.CanBorrow(BorrowExclusive) { return nil, ErrBorrowConflict }
+        # go: default:
+            yield nothing, ErrDynamicCall
+        }
+    }
+
+    # go: requests := make([]CapabilityRequest, 0, len(contract.Effects))
+    # go: for _, effect := range contract.Effects {
+        # go: requests = append(requests, CapabilityRequest{
+            # go: Principal: context.Principal, Resource: context.Resource,
+            # go: ObjectID: context.ObjectID, Generation: context.Generation,
+            # go: Operation: effect, RangeStart: context.RangeStart,
+            # go: RangeEnd: context.RangeEnd,
+        # go: })
+    }
+    # go: if len(requests) != 0 {
+        # go: if authority == nil { return nil, ErrMissingGrant }
+        # go: if err := authority.AuthorizeBatch(requests, grants, context.Now); err != nil { return nil, err }
+    }
+
+    # go: prepared := append([]any(nil), args...)
+    # go: leases := make([]*BorrowLease, 0, 1)
+    # The first pass creates a single borrow lease (if requested) and cannot
+    # transfer ownership. A borrow conflict therefore never follows a move.
+    # go: for i, param := range contract.Parameters {
+        # go: if param.Ownership == DynamicBorrowShared || param.Ownership == DynamicBorrowExclusive {
+            # go: owner := args[i].(*ResourceOwner)
+            # go: mode := BorrowShared
+            # go: if param.Ownership == DynamicBorrowExclusive { mode = BorrowExclusive }
+            # go: lease, err := owner.Borrow(mode)
+            # go: if err != nil { return nil, err }
+            # go: leases = append(leases, lease)
+            # go: prepared[i] = lease
+        }
+    }
+    # At most one linear argument is admitted, so the ownership transfer is
+    # atomic with respect to other arguments in this call.
+    # go: for i, param := range contract.Parameters {
+        # go: if param.Ownership == DynamicMove {
+            # go: moved, err := args[i].(*ResourceOwner).Move()
+            # go: if err != nil {
+                # go: for j := len(leases)-1; j >= 0; j-- { _ = leases[j].Close() }
+                yield nothing, err
+            }
+            # go: prepared[i] = moved
+        }
+    }
+    # go: result, err := contract.Implementation(prepared)
+    # go: for i := len(leases)-1; i >= 0; i-- { _ = leases[i].Close() }
+    # go: if err != nil { return nil, err }
+    # go: if !contract.ValidateResult(result) { return nil, ErrDynamicCall }
+    yield result, nothing
+}
+
+craft IsStaleOwner(err) {
+craft ResourceIdentity(owner) {
+    # go: if owner==nil{return "<nil>"};return fmt.Sprintf("%d:%d:%d",owner.slot,owner.generation,owner.ownerID)
+}
+}}

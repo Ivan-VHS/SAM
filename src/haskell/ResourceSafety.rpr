@@ -1,0 +1,290 @@
+# Converted from Haskell: src/haskell/ResourceSafety.hs
+# Target language: Reaper (.rpr)
+
+# hs: {-# LANGUAGE DataKinds #-}
+# hs: {-# LANGUAGE GADTs #-}
+# hs: {-# LANGUAGE KindSignatures #-}
+# hs: {-# LANGUAGE LinearTypes #-}
+# hs: {-# LANGUAGE RankNTypes #-}
+# hs: {-# LANGUAGE ScopedTypeVariables #-}
+
+# hs: module ResourceSafety
+  # hs: ( Owner
+  # hs: , Borrow
+  # hs: , Ur(..)
+  # hs: , newOwner
+  # hs: , readOwner
+  # hs: , writeOwner
+  # hs: , moveOwner
+  # hs: , releaseOwner
+  # hs: , withBorrow
+  # hs: , readBorrow
+  # hs: , writeBorrow
+  # hs: , EffectOperation(..)
+  # hs: , CapabilityRequest(..)
+  # hs: , CapabilityToken
+  # hs: , HostCapabilityAuthority
+  # hs: , newHostAuthority
+  # hs: , issueCapability
+  # hs: , authorizeBatch
+  # hs: , DynamicRegistry
+  # hs: , newDynamicRegistry
+  # hs: , registerDynamic
+  # hs: , callDynamic
+  # hs: , SafetyError(..)
+  # hs: , runResourceSafetyProbe
+  # hs: , Nat(..)
+  # hs: , Fin
+  # hs: , Vec(..)
+  # hs: , index
+  # hs: , firstIndex
+  # hs: ) where
+
+# hs: import Control.Concurrent.MVar
+# hs: import Data.Dynamic
+# hs: import Data.IORef
+# hs: import Data.List (sort)
+# hs: import qualified Data.Map.Strict as Map
+# hs: import Data.Map.Strict (Map)
+# hs: import Data.Typeable
+# hs: import Data.Word
+
+# Indexed vectors give a bounded-index guarantee at compile time.
+# A Fin n cannot represent an index outside the vector's Peano length.
+# hs: data Nat = Zero | Succ Nat
+
+# hs: data Fin (n :: Nat) where
+  # hs: FZ :: Fin ('Succ n)
+  # hs: FS :: Fin n -> Fin ('Succ n)
+
+# hs: data Vec (n :: Nat) a where
+  # hs: VNil :: Vec 'Zero a
+  # hs: VCons :: a -> Vec n a -> Vec ('Succ n) a
+
+# hs: index :: Fin n -> Vec n a -> a
+# hs: index FZ (VCons value _) = value
+# hs: index (FS position) (VCons _ rest) = index position rest
+
+# hs: firstIndex :: Fin ('Succ n)
+# hs: firstIndex = FZ
+
+# Ur marks a value that may be copied even when the outer owner is linear.
+# hs: data Ur a where
+  # hs: Ur :: a -> Ur a
+
+# hs: data Owner a where
+  # hs: Owner :: Ur (IORef a) %1 -> Ur Word64 %1 -> Owner a
+
+# hs: data Borrow scope a where
+  # hs: Borrow :: Ur (IORef a) %1 -> Borrow scope a
+
+# hs: newOwner :: a -> IO (Owner a)
+# hs: newOwner value = do
+  # hs: ref <- newIORef value
+  # hs: pure (Owner (Ur ref) (Ur 1))
+
+# hs: readOwner :: Owner a %1 -> IO (Ur a, Owner a)
+# hs: readOwner (Owner (Ur ref) (Ur generation)) = do
+  # hs: value <- readIORef ref
+  # hs: pure (Ur value, Owner (Ur ref) (Ur generation))
+
+# hs: writeOwner :: Owner a %1 -> a -> IO (Owner a)
+# hs: writeOwner (Owner (Ur ref) (Ur generation)) value = do
+  # hs: writeIORef ref value
+  # hs: pure (Owner (Ur ref) (Ur generation))
+
+# hs: moveOwner :: Owner a %1 -> IO (Owner a)
+# hs: moveOwner (Owner (Ur ref) (Ur generation)) =
+  # hs: pure (Owner (Ur ref) (Ur (generation + 1)))
+
+# hs: releaseOwner :: Owner a %1 -> IO ()
+# hs: releaseOwner (Owner (Ur _ref) (Ur _generation)) = pure ()
+
+# The region variable is universally quantified and absent from result b:
+# a borrow cannot be returned by the callback or retained in its result type.
+# hs: withBorrow :: Owner a %1 -> (forall scope. Borrow scope a %1 -> IO b) -> IO (Owner a, b)
+# hs: withBorrow (Owner (Ur ref) (Ur generation)) use = do
+  # hs: result <- use (Borrow (Ur ref))
+  # hs: pure (Owner (Ur ref) (Ur generation), result)
+
+# hs: readBorrow :: Borrow scope a %1 -> IO (Ur a)
+# hs: readBorrow (Borrow (Ur ref)) = Ur <$> readIORef ref
+
+# hs: writeBorrow :: Borrow scope a %1 -> a -> IO ()
+# hs: writeBorrow (Borrow (Ur ref)) value = writeIORef ref value
+
+# hs: data EffectOperation
+  # hs: = ConsoleRead | ConsoleWrite
+  # hs: | FilesystemRead | FilesystemWrite
+  # hs: | NetworkReceive | NetworkSend
+  # hs: | ProcessSpawn | NativeInvoke
+  # hs: | DeviceRead | DeviceWrite
+  # hs: | MemoryAllocate | MemoryRelease
+  # hs: deriving (Eq, Ord, Show)
+
+# hs: data CapabilityRequest = CapabilityRequest
+  # hs: { requestPrincipal :: String
+  # hs: , requestResource :: String
+  # hs: , requestObject :: String
+  # hs: , requestGeneration :: Word64
+  # hs: , requestOperation :: EffectOperation
+  # hs: , requestRangeStart :: Word64
+  # hs: , requestRangeEnd :: Word64
+  # hs: } deriving (Eq, Show)
+
+# hs: newtype CapabilityToken = CapabilityToken Word64
+  # hs: deriving (Eq, Ord, Show)
+
+# hs: data Grant = Grant
+  # hs: { grantRequest :: CapabilityRequest
+  # hs: , grantExpires :: Word64
+  # hs: , grantRemaining :: Word64
+  }
+
+# hs: newtype HostCapabilityAuthority = HostCapabilityAuthority (MVar (Word64, Map Word64 Grant))
+
+# hs: data SafetyError
+  # hs: = MissingGrant | ExpiredGrant | WrongPrincipal | WrongObjectGeneration
+  # hs: | WrongOperation | OutOfRange | QuotaExhausted
+  # hs: | UnknownDynamicSymbol | SignatureMismatch | ArgumentMismatch
+  # hs: | DuplicateDynamicRegistration
+  # hs: deriving (Eq, Show)
+
+# hs: newHostAuthority :: IO HostCapabilityAuthority
+# hs: newHostAuthority = HostCapabilityAuthority <$> newMVar (1, Map.empty)
+
+# hs: issueCapability
+  # HostCapabilityAuthority
+  # hs: -> CapabilityRequest
+  # hs: -> Word64
+  # hs: -> Word64
+  # hs: -> IO CapabilityToken
+# hs: issueCapability (HostCapabilityAuthority lock) request expires quota =
+  # hs: modifyMVar lock $ \(next, grants) -> do
+    vary grant := Grant request expires quota
+    # hs: pure ((next + 1, Map.insert next grant grants), CapabilityToken next)
+
+# hs: authorizeBatch
+  # HostCapabilityAuthority
+  # hs: -> [(CapabilityToken, CapabilityRequest)]
+  # hs: -> Word64
+  # hs: -> IO (Either SafetyError ())
+# hs: authorizeBatch (HostCapabilityAuthority lock) requests now =
+  # hs: modifyMVar lock $ \(next, grants) ->
+    # hs: let validateOne (CapabilityToken token, request) =
+          # hs: case Map.lookup token grants of
+            # hs: Nothing -> Left MissingGrant
+            # hs: Just grant
+              # hs: | grantExpires grant <= now -> Left ExpiredGrant
+              # hs: | requestPrincipal (grantRequest grant) /= requestPrincipal request -> Left WrongPrincipal
+              # hs: | requestResource (grantRequest grant) /= requestResource request -> Left WrongPrincipal
+              # hs: | requestObject (grantRequest grant) /= requestObject request -> Left WrongObjectGeneration
+              # hs: | requestGeneration (grantRequest grant) /= requestGeneration request -> Left WrongObjectGeneration
+              # hs: | requestOperation (grantRequest grant) /= requestOperation request -> Left WrongOperation
+              # hs: | requestRangeStart request < requestRangeStart (grantRequest grant) -> Left OutOfRange
+              # hs: | requestRangeEnd request > requestRangeEnd (grantRequest grant) -> Left OutOfRange
+              # hs: | requestRangeStart request >= requestRangeEnd request -> Left OutOfRange
+              # hs: | grantRemaining grant == 0 -> Left QuotaExhausted
+              # hs: | otherwise -> Right ()
+        # hs: validation = if null requests then Right () else foldl combine (Right ()) requests
+        # hs: combine (Left err) _ = Left err
+        # hs: combine (Right ()) item = validateOne item
+    # hs: in case validation of
+      # hs: Left err -> pure ((next, grants), Left err)
+      # hs: Right () ->
+        # hs: let decrement table (CapabilityToken token, _) =
+              # hs: Map.adjust (\grant -> grant { grantRemaining = grantRemaining grant - 1 }) token table
+            # hs: updated = foldl decrement grants requests
+        # hs: in pure ((next, updated), Right ())
+
+# hs: data DynamicEntry = DynamicEntry
+  # hs: { dynamicSignature :: String
+  # hs: , dynamicArguments :: [String]
+  # hs: , dynamicEffects :: [EffectOperation]
+  # hs: , dynamicImplementation :: [Dynamic] -> IO Dynamic
+  }
+
+# hs: newtype DynamicRegistry = DynamicRegistry (MVar (Map String DynamicEntry))
+
+# hs: newDynamicRegistry :: IO DynamicRegistry
+# hs: newDynamicRegistry = DynamicRegistry <$> newMVar Map.empty
+
+# hs: registerDynamic
+  # DynamicRegistry -> String -> String -> [String]
+  # hs: -> [EffectOperation] -> ([Dynamic] -> IO Dynamic)
+  # hs: -> IO (Either SafetyError ())
+# hs: registerDynamic (DynamicRegistry lock) name signature arguments effects implementation =
+  # hs: modifyMVar lock $ \entries ->
+    # hs: if Map.member name entries
+      # hs: then pure (entries, Left DuplicateDynamicRegistration)
+      # hs: else
+        vary entry := DynamicEntry signature arguments effects implementation
+        # hs: in pure (Map.insert name entry entries, Right ())
+
+# hs: callDynamic
+  # DynamicRegistry
+  # hs: -> HostCapabilityAuthority
+  # hs: -> String
+  # hs: -> String
+  # hs: -> [Dynamic]
+  # hs: -> [(CapabilityToken, CapabilityRequest)]
+  # hs: -> Word64
+  # hs: -> IO (Either SafetyError Dynamic)
+# hs: callDynamic (DynamicRegistry lock) authority name signature arguments grants now = do
+  # hs: entries <- readMVar lock
+  # hs: case Map.lookup name entries of
+    # hs: Nothing -> pure (Left UnknownDynamicSymbol)
+    # hs: Just entry
+      # hs: | dynamicSignature entry /= signature -> pure (Left SignatureMismatch)
+      # hs: | length arguments /= length (dynamicArguments entry) -> pure (Left ArgumentMismatch)
+      # hs: | zipWith (\expected value -> expected == show (dynTypeRep value))
+          # hs: (dynamicArguments entry) arguments /= replicate (length arguments) True ->
+          # hs: pure (Left ArgumentMismatch)
+      # hs: | sort (map (requestOperation . snd) grants) /= sort (dynamicEffects entry)
+          # hs: && any (\effect -> effect `notElem` map (requestOperation . snd) grants) (dynamicEffects entry) ->
+          # hs: pure (Left MissingGrant)
+      # hs: | sort (map (requestOperation . snd) grants) /= sort (dynamicEffects entry) ->
+          # hs: pure (Left WrongOperation)
+      # hs: | otherwise -> do
+          # hs: authorized <- authorizeBatch authority grants now
+          # hs: case authorized of
+            # hs: Left err -> pure (Left err)
+            # hs: Right () -> Right <$> dynamicImplementation entry arguments
+
+# hs: runResourceSafetyProbe :: IO ()
+# hs: runResourceSafetyProbe = do
+  vary bounded := VCons 17 (VCons 23 VNil)
+  # hs: if index firstIndex bounded /= 17 then fail "indexed vector lookup failed" else pure ()
+  # hs: owner <- newOwner (41 :: Int)
+  # hs: (Ur firstValue, owner1) <- readOwner owner
+  # hs: if firstValue /= 41 then fail "linear owner read failed" else pure ()
+  # hs: (owner2, Ur borrowedValue) <- withBorrow owner1 readBorrow
+  # hs: if borrowedValue /= 41 then fail "rank-2 borrow read failed" else pure ()
+  # hs: owner3 <- writeOwner owner2 42
+  # hs: (Ur updated, owner4) <- readOwner owner3
+  # hs: if updated /= 42 then fail "linear owner write failed" else pure ()
+  # hs: owner5 <- moveOwner owner4
+  # hs: releaseOwner owner5
+
+  # hs: authority <- newHostAuthority
+  # hs: registry <- newDynamicRegistry
+  vary request := CapabilityRequest "sam-host" "storage/log" "file-1" 3 FilesystemRead 0 64
+  # hs: token <- issueCapability authority request 100 1
+  # hs: let implementation values = pure (toDyn ((fromDyn (head values) (0 :: Int)) + 1))
+  # hs: registered <- registerDynamic registry "math.increment" "v1(int)->int"
+    # hs: ["Int"] [FilesystemRead] implementation
+  # hs: case registered of
+    # hs: Left err -> fail (show err)
+    # hs: Right () -> pure ()
+  vary missingCall := callDynamic registry authority "math.increment" "v1(int)->int"
+        # hs: [toDyn (4 :: Int)] [] 10
+  # hs: missing <- missingCall
+  # hs: if missing /= Left MissingGrant then fail "dynamic effect bypass accepted" else pure ()
+  vary allowedCall := callDynamic registry authority "math.increment" "v1(int)->int"
+        # hs: [toDyn (4 :: Int)] [(token, request)] 10
+  # hs: result <- allowedCall
+  # hs: case result of
+    # hs: Left err -> fail (show err)
+    # hs: Right value ->
+      # hs: if fromDynamic value /= Just (5 :: Int) then fail "dynamic result mismatch" else pure ()
+  # hs: putStrLn "SAM_HASKELL_RESOURCE_SAFETY:PASS"

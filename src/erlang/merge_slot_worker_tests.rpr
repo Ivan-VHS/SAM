@@ -1,0 +1,23 @@
+# Converted from Erlang: src/erlang/merge_slot_worker_tests.erl
+# Target language: Reaper (.rpr)
+
+# erl: -module(merge_slot_worker_tests).
+# erl: -include_lib("eunit/include/eunit.hrl").
+
+# erl: eligible_pr() ->
+    #{state => open, draft => false, checks_present => true, ci_green => true,
+      # erl: approvals => 1, required_approvals => 1, threads_resolved => true,
+      # erl: auto_merge_intent => true, blocking_label => false, conventional_title => true}.
+
+# erl: queue_gate_accepts_complete_evidence_test() ->
+    # erl: ?assertEqual({ok, eligible}, merge_slot_worker:evaluate(eligible_pr())).
+
+# erl: queue_gate_fails_closed_test() ->
+    # erl: ?assertEqual({error, checks_not_green},
+        # erl: merge_slot_worker:evaluate((eligible_pr())#{ci_green => false})),
+    # erl: ?assertEqual({error, approval_required},
+        # erl: merge_slot_worker:evaluate((eligible_pr())#{approvals => 0})),
+    # erl: ?assertEqual({error, blocking_label},
+        # erl: merge_slot_worker:evaluate((eligible_pr())#{blocking_label => true})),
+    # erl: ?assertEqual({error, draft},
+        # erl: merge_slot_worker:evaluate((eligible_pr())#{draft => true})).

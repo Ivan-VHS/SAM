@@ -1,0 +1,57 @@
+# Converted from SQL: sql/merge_queue_schema.sql
+# Target language: Reaper (.rpr)
+
+# PostgreSQL 14+ schema. Apply with psql; all writes are idempotent.
+# sql: CREATE TABLE IF NOT EXISTS fleet_automerge_targets (
+    # sql: repo_full_name VARCHAR(255) PRIMARY KEY,
+    # sql: enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    # sql: merge_method VARCHAR(16) NOT NULL DEFAULT 'squash'
+        # sql: CHECK (merge_method IN ('squash', 'merge', 'rebase')),
+    # sql: base_branches TEXT[] NOT NULL DEFAULT ARRAY['main']::TEXT[],
+    # sql: last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    # sql: created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    # sql: CHECK (repo_full_name ~ '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'),
+    # sql: CHECK (cardinality(base_branches) > 0)
+# sql: );
+
+# Upgrade the original v10 table without dropping existing repository records.
+# sql: ALTER TABLE fleet_automerge_targets
+    # sql: ADD COLUMN IF NOT EXISTS base_branches TEXT[] NOT NULL DEFAULT ARRAY['main']::TEXT[];
+# sql: ALTER TABLE fleet_automerge_targets
+    # sql: ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+# sql: CREATE TABLE IF NOT EXISTS merge_attempts (
+    # sql: id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    # sql: repo_full_name VARCHAR(255) NOT NULL
+        # sql: REFERENCES fleet_automerge_targets(repo_full_name),
+    # sql: pull_request_number INTEGER NOT NULL CHECK (pull_request_number > 0),
+    # sql: head_sha CHAR(40) NOT NULL CHECK (head_sha ~ '^[0-9a-f]{40}$'),
+    # sql: base_branch VARCHAR(255) NOT NULL,
+    # sql: merge_method VARCHAR(16) NOT NULL
+        # sql: CHECK (merge_method IN ('squash', 'merge', 'rebase')),
+    # sql: state VARCHAR(16) NOT NULL DEFAULT 'requested'
+        # sql: CHECK (state IN ('requested', 'queued', 'merged', 'rejected', 'failed')),
+    # sql: policy_version VARCHAR(32) NOT NULL DEFAULT 'sam-v11',
+    # sql: requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    # sql: completed_at TIMESTAMPTZ,
+    # sql: result_message TEXT,
+    # sql: UNIQUE (repo_full_name, pull_request_number, head_sha),
+    # sql: CHECK ((state IN ('merged', 'rejected', 'failed')) = (completed_at IS NOT NULL))
+# sql: );
+
+# sql: CREATE INDEX IF NOT EXISTS merge_attempts_pending_idx
+    # sql: ON merge_attempts (requested_at)
+    # sql: WHERE state IN ('requested', 'queued');
+
+# sql: CREATE TABLE IF NOT EXISTS merge_policy_audit (
+    # sql: id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    # sql: repo_full_name VARCHAR(255) NOT NULL,
+    # sql: actor VARCHAR(255) NOT NULL,
+    # sql: event_type VARCHAR(64) NOT NULL,
+    # sql: policy_version VARCHAR(32) NOT NULL,
+    # sql: details JSONB NOT NULL DEFAULT '{}'::JSONB,
+    # sql: created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+# sql: );
+
+# sql: CREATE INDEX IF NOT EXISTS merge_policy_audit_repo_time_idx
+    # sql: ON merge_policy_audit (repo_full_name, created_at DESC);

@@ -1,0 +1,660 @@
+# Converted from Go: cmd/mq-orchestrator/neuro_runtime.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "bytes"
+    # go: "context"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "io"
+    # go: "net"
+    # go: "net/http"
+    # go: "net/url"
+    # go: "regexp"
+    # go: "strconv"
+    # go: "strings"
+    # go: "time"
+# go: )
+
+# go: const (
+    # go: defaultNeuroMaxResponseBytes int64 = 8 << 20
+    # go: maxNeuroPromptBytes                  = 4 << 20
+    # go: maxNeuroMessageCount                 = 256
+    # go: maxNeuroToolArgumentBytes            = 1 << 20
+# go: )
+
+vary neuroToolName := regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
+# NeuroEndpointConfig retains legacy fields for source compatibility. Strict offline
+# mode rejects every credential, authentication and remote-host setting.
+# go: type NeuroEndpointConfig struct {
+    # go: BaseURL        string
+    # go: AllowedHosts   []string
+    # go: CredentialEnv  string
+    # go: AuthHeader     string
+    # go: AuthScheme     string
+    # go: APIVersion     string
+}
+
+# NeuroChatMessage is the provider-independent conversation representation.
+# go: type NeuroChatMessage struct {
+    # go: Role    string `json:"role"`
+    # go: Content string `json:"content"`
+    # go: Images  []NeuroImageReference `json:"-"`
+    # go: resolvedImages []NeuroResolvedImage
+}
+
+# NeuroToolDefinition is a host-approved tool schema. Model-produced calls
+# remain proposals and are never executed by NeuroRuntime.
+# go: type NeuroToolDefinition struct {
+    # go: Name        string
+    # go: Description string
+    # go: Parameters  json.RawMessage
+}
+
+# go: type NeuroCompletionRequest struct {
+    # go: Route             NeuroRequest
+    # go: SystemInstruction string
+    # go: Messages          []NeuroChatMessage
+    # go: Tools             []NeuroToolDefinition
+}
+
+# go: type NeuroToolProposal struct {
+    # go: ID        string
+    # go: Name      string
+    # go: Arguments json.RawMessage
+}
+
+# go: type NeuroCompletionResult struct {
+    # go: RequestID    string
+    # go: ProviderID   string
+    # go: ModelID      string
+    # go: Text         string
+    # go: FinishReason string
+    # go: InputTokens  int
+    # go: OutputTokens int
+    # go: ToolCalls    []NeuroToolProposal
+}
+
+# NeuroRuntime routes a request and executes exactly one configured provider.
+# It never downloads model files, runs tools or writes conversation memory.
+# go: type NeuroRuntime struct {
+    # go: Providers        []NeuroProvider
+    # go: Endpoints        map[string]NeuroEndpointConfig
+    # go: Client           *http.Client
+    # SecretResolver is retained only to fail closed for legacy configurations.
+    # Strict offline mode rejects a non-nil resolver and never calls it.
+    # go: SecretResolver   func(context.Context, string) (string, error)
+    # go: MaxResponseBytes int64
+}
+
+# go: type neuroWireResponse struct {
+    # go: result NeuroCompletionResult
+}
+
+# Complete performs route admission, a bounded provider call and response
+# validation. The host retains ownership of persistence and tool execution.
+craft Complete(ctx, request) {
+    # go: if runtime == nil {
+        yield NeuroCompletionResult{}, errors.New("neuro runtime is nothing")
+    }
+    # go: if ctx == nil {
+        yield NeuroCompletionResult{}, errors.New("request context is required")
+    }
+    # go: if err := validateNeuroCompletionRequest(request); err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+
+    # go: plan := NeuroRouteRequest(runtime.Providers, request.Route)
+    # go: if plan.Decision != "admit" {
+        yield NeuroCompletionResult{}, fmt.Errorf("neuro request denied: %s", plan.Reason)
+    }
+    # go: provider, ok := neuroProviderByID(runtime.Providers, plan.ProviderID)
+    # go: if !ok {
+        yield NeuroCompletionResult{}, errors.New("admitted provider disappeared from registry")
+    }
+
+    # go: endpointConfig := runtime.Endpoints[provider.ID]
+    # go: endpoint, err := neuroEndpointURL(provider, endpointConfig)
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+    # go: credential, err := runtime.resolveCredential(ctx, provider, endpointConfig)
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+
+    # go: deadline := time.Duration(request.Route.DeadlineMS) * time.Millisecond
+    # go: callCtx, cancel := context.WithTimeout(ctx, deadline)
+    # go: defer cancel()
+
+    # go: payload, headers, err := buildNeuroProviderRequest(provider, request, endpointConfig, credential)
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+    # go: body, err := json.Marshal(payload)
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("encode provider request: %w", err)
+    }
+    # go: httpRequest, err := http.NewRequestWithContext(callCtx, http.MethodPost, endpoint.String(), bytes.NewReader(body))
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("build provider request: %w", err)
+    }
+    # go: httpRequest.Header.Set("Content-Type", "application/json")
+    # go: httpRequest.Header.Set("Accept", "application/json")
+    # go: for name, value := range headers {
+        # go: httpRequest.Header.Set(name, value)
+    }
+
+    # go: client, err := runtime.httpClient()
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+    # go: response, err := client.Do(httpRequest)
+    # go: if err != nil {
+        # go: if callCtx.Err() != nil {
+            yield NeuroCompletionResult{}, fmt.Errorf("provider request ended: %w", callCtx.Err())
+        }
+        yield NeuroCompletionResult{}, fmt.Errorf("provider request failed: %w", err)
+    }
+    # go: defer response.Body.Close()
+
+    # go: if response.StatusCode >= 300 && response.StatusCode < 400 {
+        yield NeuroCompletionResult{}, fmt.Errorf("provider redirects are disabled (HTTP %d)", response.StatusCode)
+    }
+    # go: if response.StatusCode < 200 || response.StatusCode >= 300 {
+        yield NeuroCompletionResult{}, fmt.Errorf("provider returned HTTP %d", response.StatusCode)
+    }
+    # go: maxBytes := runtime.MaxResponseBytes
+    # go: if maxBytes <= 0 || maxBytes > defaultNeuroMaxResponseBytes {
+        # go: maxBytes = defaultNeuroMaxResponseBytes
+    }
+    # go: raw, err := io.ReadAll(io.LimitReader(response.Body, maxBytes+1))
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("read provider response: %w", err)
+    }
+    # go: if int64(len(raw)) > maxBytes {
+        yield NeuroCompletionResult{}, fmt.Errorf("provider response exceeded %d bytes", maxBytes)
+    }
+
+    # go: completion, err := parseNeuroProviderResponse(provider.Adapter, raw)
+    # go: if err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+    # go: completion.RequestID = request.Route.ID
+    # go: completion.ProviderID = provider.ID
+    # go: if completion.ModelID == "" {
+        # go: completion.ModelID = plan.ModelID
+    }
+    # go: if err := validateNeuroCompletionResult(request, plan, completion); err != nil {
+        yield NeuroCompletionResult{}, err
+    }
+    yield completion, nothing
+}
+
+craft httpClient() {
+    # go: base := runtime.Client
+    # go: if base == nil {
+        # go: base = &http.Client{Timeout: 0}
+    }
+    # go: if base.Transport != nil {
+        yield nothing, errors.New("custom HTTP transports are disabled by strict offline policy")
+    }
+    # go: clone := *base
+    # go: clone.Transport = &http.Transport{Proxy: nil}
+    # go: clone.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+        yield http.ErrUseLastResponse
+    }
+    yield &clone, nothing
+}
+
+craft resolveCredential(_, provider, config) {
+    # go: if provider.Family != "local" {
+        yield "", errors.New("remote provider credentials are disabled in strict offline mode")
+    }
+    # go: if strings.TrimSpace(config.CredentialEnv) != "" || strings.TrimSpace(config.AuthHeader) != "" ||
+        # go: strings.TrimSpace(config.AuthScheme) != "" || strings.TrimSpace(config.APIVersion) != "" ||
+        # go: len(config.AllowedHosts) != 0 || runtime.SecretResolver != nil {
+        yield "", errors.New("credential resolvers, authentication headers and remote host allowlists are disabled in strict offline mode")
+    }
+    yield "", nothing
+}
+
+craft validateNeuroCompletionRequest(request) {
+    # go: if hasNeuroImages(request) || containsString(request.Route.Modalities, "image") {
+        yield errors.New("image inference is disabled until a qualified local vision adapter is installed")
+    }
+    # go: switch request.Route.Task {
+    # go: case "chat", "reasoning", "coding", "summarization":
+    # go: default:
+        yield errors.New("runtime v1 executes text chat, reasoning, coding and summarization only")
+    }
+    # go: if request.Route.Stream {
+        yield errors.New("streaming execution is not implemented in runtime v1")
+    }
+    # go: for _, modality := range request.Route.Modalities {
+        # go: if modality != "text" && modality != "code" {
+            yield fmt.Errorf("runtime v1 does not execute %q input; multimodal execution is a separate adapter milestone", modality)
+        }
+    }
+    # go: if len(request.Messages) == 0 || len(request.Messages) > maxNeuroMessageCount {
+        yield errors.New("conversation must contain between 1 and 256 messages")
+    }
+    # go: if len(request.SystemInstruction) > 64_000 {
+        yield errors.New("system instruction exceeds 64000 characters")
+    }
+    # go: total := len(request.SystemInstruction)
+    # go: lastConversationRole := ""
+    # go: for _, message := range request.Messages {
+        # go: if message.Role != "user" && message.Role != "assistant" && message.Role != "system" && message.Role != "developer" {
+            yield fmt.Errorf("unsupported message role %q", message.Role)
+        }
+        # go: if len(message.Content) > maxNeuroPromptBytes {
+            yield errors.New("one conversation message exceeds the 4 MiB limit")
+        }
+        # go: total += len(message.Content)
+        # go: if total > maxNeuroPromptBytes {
+            yield errors.New("assembled prompt exceeds the 4 MiB limit")
+        }
+        # go: if message.Role == "user" || message.Role == "assistant" {
+            # go: lastConversationRole = message.Role
+        }
+    }
+    # go: if lastConversationRole != "user" {
+        yield errors.New("the latest conversation message must be from the user")
+    }
+
+    # go: if len(request.Tools) > maxNeuroTools || len(request.Tools) != len(request.Route.RequestedTools) {
+        yield errors.New("tool definitions must exactly match the granted tool list")
+    }
+    # go: granted := make(map[string]struct{}, len(request.Route.RequestedTools))
+    # go: for _, name := range request.Route.RequestedTools {
+        # go: granted[name] = struct{}{}
+    }
+    # go: seen := make(map[string]struct{}, len(request.Tools))
+    # go: for _, tool := range request.Tools {
+        # go: if !neuroToolName.MatchString(tool.Name) || len(tool.Description) > 4096 || len(tool.Parameters) == 0 || len(tool.Parameters) > 64_000 {
+            yield errors.New("tool definition has an invalid name, description or parameter schema")
+        }
+        # go: if _, ok := granted[tool.Name]; !ok {
+            yield fmt.Errorf("tool %q is not granted by the route request", tool.Name)
+        }
+        # go: if _, duplicate := seen[tool.Name]; duplicate {
+            yield fmt.Errorf("tool %q is defined more than once", tool.Name)
+        }
+        # go: seen[tool.Name] = struct{}{}
+        # go: var schema map[string]json.RawMessage
+        # go: if err := json.Unmarshal(tool.Parameters, &schema); err != nil {
+            yield fmt.Errorf("tool %q parameter schema is invalid JSON", tool.Name)
+        }
+        # go: var schemaType string
+        # go: if err := json.Unmarshal(schema["type"], &schemaType); err != nil || schemaType != "object" {
+            yield fmt.Errorf("tool %q parameter schema must declare type object", tool.Name)
+        }
+    }
+    # go: for name := range granted {
+        # go: if _, ok := seen[name]; !ok {
+            yield fmt.Errorf("granted tool %q has no schema definition", name)
+        }
+    }
+    yield nothing
+}
+
+craft validateNeuroCompletionResult(request, plan, result) {
+    # go: if result.RequestID != request.Route.ID || result.ModelID == "" || result.ProviderID != plan.ProviderID {
+        yield errors.New("provider response identity does not match the admitted request")
+    }
+    # go: if result.InputTokens < 0 || result.InputTokens > request.Route.InputTokens || result.OutputTokens < 0 || result.OutputTokens > request.Route.OutputTokens {
+        yield errors.New("provider response token usage is invalid or exceeds the requested output budget")
+    }
+    # go: if len(result.Text) > 8<<20 || len(result.ToolCalls) > maxNeuroTools {
+        yield errors.New("provider response exceeds the supported output envelope")
+    }
+    # go: if strings.TrimSpace(result.Text) == "" && len(result.ToolCalls) == 0 {
+        yield errors.New("provider returned neither text nor tool proposals")
+    }
+    # go: granted := make(map[string]struct{}, len(request.Route.RequestedTools))
+    # go: for _, name := range request.Route.RequestedTools {
+        # go: granted[name] = struct{}{}
+    }
+    # go: seen := make(map[string]struct{}, len(result.ToolCalls))
+    # go: for _, call := range result.ToolCalls {
+        # go: if _, ok := granted[call.Name]; !ok {
+            yield fmt.Errorf("provider proposed ungranted tool %q", call.Name)
+        }
+        # go: if call.ID == "" || len(call.ID) > 128 || len(call.Arguments) == 0 || len(call.Arguments) > maxNeuroToolArgumentBytes || !json.Valid(call.Arguments) {
+            yield fmt.Errorf("provider returned invalid arguments for tool %q", call.Name)
+        }
+        # go: var arguments map[string]json.RawMessage
+        # go: if err := json.Unmarshal(call.Arguments, &arguments); err != nil || arguments == nil {
+            yield fmt.Errorf("provider arguments for tool %q must be a JSON object", call.Name)
+        }
+        # go: if _, duplicate := seen[call.ID]; duplicate {
+            yield errors.New("provider returned duplicate tool call identifiers")
+        }
+        # go: seen[call.ID] = struct{}{}
+    }
+    yield nothing
+}
+
+craft neuroProviderByID(providers, id) {
+    # go: for _, provider := range providers {
+        # go: if provider.ID == id {
+            yield provider, true
+        }
+    }
+    yield NeuroProvider{}, false
+}
+
+craft neuroEndpointURL(provider, config) {
+    # go: if provider.Family != "local" || (provider.Adapter != "ollama" && provider.Adapter != "llama_cpp") {
+        yield nothing, errors.New("strict offline runtime accepts local llama.cpp-compatible providers only")
+    }
+    # go: if strings.TrimSpace(config.CredentialEnv) != "" || strings.TrimSpace(config.AuthHeader) != "" ||
+        # go: strings.TrimSpace(config.AuthScheme) != "" || strings.TrimSpace(config.APIVersion) != "" || len(config.AllowedHosts) != 0 {
+        yield nothing, errors.New("remote authentication and host allowlist settings are disabled")
+    }
+    # go: base := strings.TrimSpace(config.BaseURL)
+    # go: if base == "" {
+        # go: base = "http://127.0.0.1:8765/v1/chat/completions"
+    }
+    # go: parsed, err := url.Parse(base)
+    # go: if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+        yield nothing, errors.New("local model URL must contain only a numeric loopback host and path")
+    }
+    # go: if parsed.Scheme != "http" {
+        yield nothing, errors.New("local model endpoint must use plain HTTP on numeric loopback only")
+    }
+    # go: path := strings.TrimRight(parsed.Path, "/")
+    # go: if path == "" || path == "/v1" {
+        # go: parsed.Path = "/v1/chat/completions"
+    # go: } else if path != "/v1/chat/completions" {
+        yield nothing, errors.New("local model endpoint path must be /v1 or /v1/chat/completions")
+    }
+    # go: host := strings.ToLower(parsed.Hostname())
+    # go: ip := net.ParseIP(host)
+    # go: if ip == nil || !ip.IsLoopback() || (host != "127.0.0.1" && host != "::1") {
+        yield nothing, errors.New("local model endpoint must use numeric 127.0.0.1 or ::1; DNS is disabled")
+    }
+    # go: if port := parsed.Port(); port != "" {
+        # go: number, err := strconv.Atoi(port)
+        # go: if err != nil || number < 1 || number > 65535 {
+            yield nothing, errors.New("local model endpoint port is outside 1..65535")
+        }
+    }
+    yield parsed, nothing
+}
+craft buildNeuroProviderRequest(provider, request, config, credential) {
+    # go: if provider.Family != "local" || (provider.Adapter != "ollama" && provider.Adapter != "llama_cpp") {
+        yield nothing, nothing, errors.New("remote provider request encoding is disabled in strict offline mode")
+    }
+    # go: if credential != "" || strings.TrimSpace(config.CredentialEnv) != "" || strings.TrimSpace(config.AuthHeader) != "" ||
+        # go: strings.TrimSpace(config.AuthScheme) != "" || strings.TrimSpace(config.APIVersion) != "" || len(config.AllowedHosts) != 0 {
+        yield nothing, nothing, errors.New("credentials and remote provider settings are disabled in strict offline mode")
+    }
+    # go: instructions := strings.TrimSpace(request.SystemInstruction)
+    # go: messages := make([]map[string]string, 0, len(request.Messages))
+    # go: for _, message := range request.Messages {
+        # go: switch message.Role {
+        # go: case "system", "developer":
+            # go: if instructions != "" { instructions += "\n\n" }
+            # go: instructions += message.Content
+        # go: default:
+            # go: messages = append(messages, map[string]string{"role": message.Role, "content": message.Content})
+        }
+    }
+    # go: if len(instructions) > 64_000 {
+        yield nothing, nothing, errors.New("combined system instructions exceed 64000 characters")
+    }
+    # go: if instructions != "" {
+        # go: messages = append([]map[string]string{{"role": "system", "content": instructions}}, messages...)
+    }
+    yield map[string]any{
+        # go: "model": provider.ModelID,
+        # go: "messages": messages,
+        # go: "max_tokens": request.Route.OutputTokens,
+        # go: "stream": false,
+    # go: }, map[string]string{}, nil
+}
+craft parseNeuroProviderResponse(adapter, raw) {
+    # go: switch adapter {
+    # go: case "openai_responses", "qwen_api":
+        yield parseNeuroResponsesAPI(raw)
+    # go: case "openai_compatible", "ollama", "llama_cpp":
+        yield parseNeuroChatCompletions(raw)
+    # go: case "anthropic_api":
+        yield parseNeuroAnthropicMessages(raw)
+    # go: case "gemini_api":
+        yield parseNeuroGeminiInteractions(raw)
+    # go: default:
+        yield NeuroCompletionResult{}, fmt.Errorf("provider adapter %q has no response decoder", adapter)
+    }
+}
+
+craft parseNeuroResponsesAPI(raw) {
+    # go: var document struct {
+        # go: Model   string            `json:"model"`
+        # go: Status  string            `json:"status"`
+        # go: Output  []json.RawMessage `json:"output"`
+        # go: OutputText string `json:"output_text"`
+        # go: Usage   struct {
+            # go: InputTokens  int `json:"input_tokens"`
+            # go: OutputTokens int `json:"output_tokens"`
+        # go: } `json:"usage"`
+        # go: IncompleteDetails struct {
+            # go: Reason string `json:"reason"`
+        # go: } `json:"incomplete_details"`
+    }
+    # go: if err := json.Unmarshal(raw, &document); err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("decode Responses API response: %w", err)
+    }
+    # go: result := NeuroCompletionResult{
+        # go: ModelID: document.Model, InputTokens: document.Usage.InputTokens,
+        # go: OutputTokens: document.Usage.OutputTokens, FinishReason: document.Status, Text: document.OutputText,
+    }
+    # go: if document.IncompleteDetails.Reason != "" {
+        # go: result.FinishReason = "incomplete:" + document.IncompleteDetails.Reason
+    }
+    # go: for _, itemRaw := range document.Output {
+        # go: var item struct {
+            # go: Type      string            `json:"type"`
+            # go: CallID    string            `json:"call_id"`
+            # go: Name      string            `json:"name"`
+            # go: Arguments json.RawMessage   `json:"arguments"`
+            # go: Content   []struct {
+                # go: Type string `json:"type"`
+                # go: Text string `json:"text"`
+            # go: } `json:"content"`
+        }
+        # go: if err := json.Unmarshal(itemRaw, &item); err != nil {
+            yield NeuroCompletionResult{}, errors.New("Responses API returned an invalid output item")
+        }
+        # go: switch item.Type {
+        # go: case "message":
+            # go: for _, block := range item.Content {
+                # go: if block.Type == "output_text" || block.Type == "text" {
+                    # go: result.Text += block.Text
+                }
+            }
+        # go: case "function_call":
+            # go: arguments, err := normalizeNeuroToolArguments(item.Arguments)
+            # go: if err != nil {
+                yield NeuroCompletionResult{}, err
+            }
+            # go: result.ToolCalls = append(result.ToolCalls, NeuroToolProposal{
+                # go: ID: item.CallID, Name: item.Name, Arguments: arguments,
+            # go: })
+        }
+    }
+    # go: if result.FinishReason == "" {
+        # go: result.FinishReason = "completed"
+    }
+    yield result, nothing
+}
+
+craft parseNeuroChatCompletions(raw) {
+    # go: var document struct {
+        # go: Model   string `json:"model"`
+        # go: Choices []struct {
+            # go: FinishReason string `json:"finish_reason"`
+            # go: Message struct {
+                # go: Content any `json:"content"`
+                # go: ToolCalls []struct {
+                    # go: ID       string `json:"id"`
+                    # go: Type     string `json:"type"`
+                    # go: Function struct {
+                        # go: Name      string `json:"name"`
+                        # go: Arguments string `json:"arguments"`
+                    # go: } `json:"function"`
+                # go: } `json:"tool_calls"`
+            # go: } `json:"message"`
+        # go: } `json:"choices"`
+        # go: Usage struct {
+            # go: InputTokens  int `json:"prompt_tokens"`
+            # go: OutputTokens int `json:"completion_tokens"`
+        # go: } `json:"usage"`
+    }
+    # go: if err := json.Unmarshal(raw, &document); err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("decode Chat Completions response: %w", err)
+    }
+    # go: if len(document.Choices) == 0 {
+        yield NeuroCompletionResult{}, errors.New("Chat Completions response contains no choices")
+    }
+    # go: result := NeuroCompletionResult{
+        # go: ModelID: document.Model, InputTokens: document.Usage.InputTokens,
+        # go: OutputTokens: document.Usage.OutputTokens, FinishReason: document.Choices[0].FinishReason,
+    }
+    # go: switch content := document.Choices[0].Message.Content.(type) {
+    # go: case string:
+        # go: result.Text = content
+    # go: case []any:
+        # go: for _, part := range content {
+            # go: if item, ok := part.(map[string]any); ok {
+                # go: if text, ok := item["text"].(string); ok {
+                    # go: result.Text += text
+                }
+            }
+        }
+    # go: case nil:
+    # go: default:
+        yield NeuroCompletionResult{}, errors.New("Chat Completions content has an unsupported shape")
+    }
+    # go: for _, call := range document.Choices[0].Message.ToolCalls {
+        # go: arguments, err := normalizeNeuroToolArguments(json.RawMessage(call.Function.Arguments))
+        # go: if err != nil {
+            yield NeuroCompletionResult{}, err
+        }
+        # go: result.ToolCalls = append(result.ToolCalls, NeuroToolProposal{
+            # go: ID: call.ID, Name: call.Function.Name, Arguments: arguments,
+        # go: })
+    }
+    yield result, nothing
+}
+
+craft parseNeuroAnthropicMessages(raw) {
+    # go: var document struct {
+        # go: Model      string `json:"model"`
+        # go: StopReason string `json:"stop_reason"`
+        # go: Content    []struct {
+            # go: Type  string          `json:"type"`
+            # go: Text  string          `json:"text"`
+            # go: ID    string          `json:"id"`
+            # go: Name  string          `json:"name"`
+            # go: Input json.RawMessage `json:"input"`
+        # go: } `json:"content"`
+        # go: Usage struct {
+            # go: InputTokens  int `json:"input_tokens"`
+            # go: OutputTokens int `json:"output_tokens"`
+        # go: } `json:"usage"`
+    }
+    # go: if err := json.Unmarshal(raw, &document); err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("decode Anthropic Messages response: %w", err)
+    }
+    # go: result := NeuroCompletionResult{
+        # go: ModelID: document.Model, InputTokens: document.Usage.InputTokens,
+        # go: OutputTokens: document.Usage.OutputTokens, FinishReason: document.StopReason,
+    }
+    # go: for _, block := range document.Content {
+        # go: switch block.Type {
+        # go: case "text":
+            # go: result.Text += block.Text
+        # go: case "tool_use":
+            # go: arguments, err := normalizeNeuroToolArguments(block.Input)
+            # go: if err != nil {
+                yield NeuroCompletionResult{}, err
+            }
+            # go: result.ToolCalls = append(result.ToolCalls, NeuroToolProposal{
+                # go: ID: block.ID, Name: block.Name, Arguments: arguments,
+            # go: })
+        }
+    }
+    yield result, nothing
+}
+
+craft parseNeuroGeminiInteractions(raw) {
+    # go: var document struct {
+        # go: Model  string `json:"model"`
+        # go: Status string `json:"status"`
+        # go: Steps  []struct {
+            # go: Type      string          `json:"type"`
+            # go: ID        string          `json:"id"`
+            # go: Name      string          `json:"name"`
+            # go: Arguments json.RawMessage `json:"arguments"`
+            # go: Content   []struct {
+                # go: Type string `json:"type"`
+                # go: Text string `json:"text"`
+            # go: } `json:"content"`
+        # go: } `json:"steps"`
+        # go: Usage struct {
+            # go: InputTokens  int `json:"total_input_tokens"`
+            # go: OutputTokens int `json:"total_output_tokens"`
+        # go: } `json:"usage"`
+    }
+    # go: if err := json.Unmarshal(raw, &document); err != nil {
+        yield NeuroCompletionResult{}, fmt.Errorf("decode Gemini Interactions response: %w", err)
+    }
+    # go: result := NeuroCompletionResult{
+        # go: ModelID: document.Model, InputTokens: document.Usage.InputTokens,
+        # go: OutputTokens: document.Usage.OutputTokens, FinishReason: document.Status,
+    }
+    # go: for _, step := range document.Steps {
+        # go: switch step.Type {
+        # go: case "model_output":
+            # go: for _, block := range step.Content {
+                # go: if block.Type == "text" {
+                    # go: result.Text += block.Text
+                }
+            }
+        # go: case "function_call":
+            # go: arguments, err := normalizeNeuroToolArguments(step.Arguments)
+            # go: if err != nil {
+                yield NeuroCompletionResult{}, err
+            }
+            # go: result.ToolCalls = append(result.ToolCalls, NeuroToolProposal{
+                # go: ID: step.ID, Name: step.Name, Arguments: arguments,
+            # go: })
+        }
+    }
+    yield result, nothing
+}
+
+craft normalizeNeuroToolArguments(raw) {
+    # go: if len(raw) == 0 || string(raw) == "null" {
+        yield nothing, errors.New("provider returned empty tool arguments")
+    }
+    # go: var encoded string
+    # go: if err := json.Unmarshal(raw, &encoded); err == nil {
+        # go: raw = json.RawMessage(encoded)
+    }
+    # go: if !json.Valid(raw) {
+        yield nothing, errors.New("provider returned malformed tool arguments")
+    }
+    # go: var object map[string]json.RawMessage
+    # go: if err := json.Unmarshal(raw, &object); err != nil || object == nil {
+        yield nothing, errors.New("provider tool arguments must be a JSON object")
+    }
+    yield append(json.RawMessage(nothing), raw...), nothing
+}

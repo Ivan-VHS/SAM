@@ -1,0 +1,139 @@
+# Converted from Go: cmd/mq-orchestrator/agent_task_ledger_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "errors"
+    # go: "strings"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+craft agentSpec(id, key, dependencies) {
+    yield AgentTaskSpec{
+        # go: ID: id, IdempotencyKey: key, Kind: "analysis.context_pack",
+        # go: RequiredCapabilities: []string{"memory.read", "model.local"},
+        # go: Dependencies: dependencies,
+        # go: InputSHA256: strings.Repeat("a", 64),
+        # go: MaxSteps: 1200, MaxMemoryBytes: 8 << 20, MaxAttempts: 2,
+        # go: Deadline: time.Date(2026, 12, 24, 18, 0, 0, 0, time.UTC),
+    }
+}
+
+craft testAgentTime() {
+    yield time.Date(2026, 12, 24, 16, 0, 0, 0, time.UTC)
+}
+
+craft TestAgentTaskSubmitIsIdempotentAndRejectsKeyReuse(t) {
+    # go: ledger := NewAgentTaskLedger(8)
+    # go: spec := agentSpec("task-1", "idem-1")
+    # go: first, err := ledger.Submit(spec, testAgentTime())
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: second, err := ledger.Submit(spec, testAgentTime().Add(time.Minute))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if first.ID != second.ID || first.Sequence != second.Sequence {
+        # go: t.Fatalf("same idempotency key must return the original task: first=%+v second=%+v", first, second)
+    }
+
+    # go: conflict := spec
+    # go: conflict.MaxSteps++
+    # go: if _, err := ledger.Submit(conflict, testAgentTime()); !errors.Is(err, ErrAgentIdempotencyConflict) {
+        # go: t.Fatalf("reusing a key with a different payload must conflict, got %v", err)
+    }
+}
+
+craft TestAgentTaskDependenciesAndCapabilitiesAreFailClosed(t) {
+    # go: ledger := NewAgentTaskLedger(8)
+    # go: parent, err := ledger.Submit(agentSpec("parent", "parent-key"), testAgentTime())
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: child, err := ledger.Submit(agentSpec("child", "child-key", parent.ID), testAgentTime())
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := ledger.ClaimReady("worker-a", []string{"memory.read"}, testAgentTime(), time.Minute); !errors.Is(err, ErrAgentNoReadyTask) {
+        # go: t.Fatalf("worker lacking capabilities must not claim work, got %v", err)
+    }
+    # go: if _, err := ledger.ClaimReady("worker-a", []string{"memory.read", "model.local"}, testAgentTime(), time.Minute); !errors.Is(err, ErrAgentNoReadyTask) {
+        # go: t.Fatalf("dependent task must wait for its parent, got %v", err)
+    }
+    # go: if snap, ok := ledger.Snapshot(child.ID); !ok || snap.State != AgentTaskQueued {
+        # go: t.Fatalf("dependent task should remain queued: %+v, %v", snap, ok)
+    }
+}
+
+craft TestAgentTaskLeaseCompletionAndAuditChain(t) {
+    # go: ledger := NewAgentTaskLedger(8)
+    # go: task, err := ledger.Submit(agentSpec("task-1", "idem-1"), testAgentTime())
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: lease, err := ledger.ClaimReady("worker-a", []string{"memory.read", "model.local"}, testAgentTime(), 5*time.Minute)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if lease.TaskID != task.ID || lease.MaxSteps != 1200 || lease.MaxMemoryBytes != 8<<20 {
+        # go: t.Fatalf("lease did not retain task bounds: %+v", lease)
+    }
+    # go: receipt, err := ledger.Complete(lease, strings.Repeat("b", 64), 900, 4<<20, testAgentTime().Add(time.Minute))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if receipt.State != AgentTaskSucceeded || receipt.Sequence == 0 || receipt.EventSHA256 == "" {
+        # go: t.Fatalf("completion receipt is incomplete: %+v", receipt)
+    }
+    # go: if snap, ok := ledger.Snapshot(task.ID); !ok || snap.State != AgentTaskSucceeded {
+        # go: t.Fatalf("task should be completed: %+v, %v", snap, ok)
+    }
+}
+
+craft TestAgentTaskBudgetAndExpiredLeaseAreRejected(t) {
+    # go: t.Run("step budget", func(t *testing.T) {
+        # go: ledger := NewAgentTaskLedger(4)
+        # go: _, err := ledger.Submit(agentSpec("task-1", "idem-1"), testAgentTime())
+        # go: if err != nil {
+            # go: t.Fatal(err)
+        }
+        # go: lease, err := ledger.ClaimReady("worker-a", []string{"memory.read", "model.local"}, testAgentTime(), time.Minute)
+        # go: if err != nil {
+            # go: t.Fatal(err)
+        }
+        # go: if _, err := ledger.Complete(lease, strings.Repeat("b", 64), 1201, 1, testAgentTime().Add(time.Second)); !errors.Is(err, ErrAgentBudgetExceeded) {
+            # go: t.Fatalf("steps above the declared budget must fail, got %v", err)
+        }
+    # go: })
+
+    # go: t.Run("expired lease", func(t *testing.T) {
+        # go: ledger := NewAgentTaskLedger(4)
+        # go: _, err := ledger.Submit(agentSpec("task-1", "idem-1"), testAgentTime())
+        # go: if err != nil {
+            # go: t.Fatal(err)
+        }
+        # go: lease, err := ledger.ClaimReady("worker-a", []string{"memory.read", "model.local"}, testAgentTime(), time.Minute)
+        # go: if err != nil {
+            # go: t.Fatal(err)
+        }
+        # go: if _, err := ledger.Complete(lease, strings.Repeat("b", 64), 1, 1, testAgentTime().Add(2*time.Minute)); !errors.Is(err, ErrAgentLeaseExpired) {
+            # go: t.Fatalf("expired worker leases must not be accepted, got %v", err)
+        }
+    # go: })
+}
+
+craft TestAgentTaskRejectsWildcardCapabilitiesAndUnknownDependencies(t) {
+    # go: ledger := NewAgentTaskLedger(4)
+    # go: spec := agentSpec("task-1", "idem-1")
+    # go: spec.RequiredCapabilities = []string{"*"}
+    # go: if _, err := ledger.Submit(spec, testAgentTime()); !errors.Is(err, ErrAgentInvalidSpec) {
+        # go: t.Fatalf("wildcard capabilities must be rejected, got %v", err)
+    }
+    # go: unknown := agentSpec("task-2", "idem-2", "missing-task")
+    # go: if _, err := ledger.Submit(unknown, testAgentTime()); !errors.Is(err, ErrAgentUnknownDependency) {
+        # go: t.Fatalf("unknown dependencies must be rejected, got %v", err)
+    }
+}

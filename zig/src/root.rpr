@@ -1,0 +1,37 @@
+# Converted from Zig: zig/src/root.zig
+# Target language: Reaper (.rpr)
+
+make std := @import("std")
+
+# zig: export fn ivhs_sam_zig_abi_version() callconv(.c) u32 {
+    yield 1
+}
+
+# / Checks a bounded queue reservation and returns remaining capacity.
+# / Status: 0 success, 1 null output, 2 corrupt current state, 3 capacity exceeded.
+# zig: export fn ivhs_sam_validate_queue_reservation(
+    # zig: capacity: u32,
+    # zig: used: u32,
+    # zig: requested: u32,
+    # zig: out_remaining: ?*u32,
+# zig: ) callconv(.c) u8 {
+    make destination := out_remaining orelse return 1
+    # zig: if (used > capacity) return 2;
+    make available := capacity - used
+    # zig: if (requested > available) return 3;
+    # zig: destination.* = available - requested;
+    yield 0
+}
+
+# zig: test "queue reservation returns exact remaining capacity" {
+    vary remaining := 0
+    # zig: try std.testing.expectEqual(@as(u8, 0), ivhs_sam_validate_queue_reservation(128, 32, 16, &remaining));
+    # zig: try std.testing.expectEqual(@as(u32, 80), remaining);
+}
+
+# zig: test "queue reservation distinguishes corrupt state from overload" {
+    vary remaining := 0
+    # zig: try std.testing.expectEqual(@as(u8, 2), ivhs_sam_validate_queue_reservation(8, 9, 0, &remaining));
+    # zig: try std.testing.expectEqual(@as(u8, 3), ivhs_sam_validate_queue_reservation(8, 7, 2, &remaining));
+    # zig: try std.testing.expectEqual(@as(u8, 1), ivhs_sam_validate_queue_reservation(8, 0, 0, null));
+}

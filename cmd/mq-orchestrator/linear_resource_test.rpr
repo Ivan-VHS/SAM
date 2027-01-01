@@ -1,0 +1,130 @@
+# Converted from Go: cmd/mq-orchestrator/linear_resource_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "errors"
+    # go: "testing"
+# go: )
+
+craft TestResourceOwnerMoveInvalidatesPreviousOwner(t) {
+    # go: registry := NewResourceRegistry()
+    # go: owner, err := registry.NewOwner(KindMemory, 41, "read", "write", "move", "release")
+    # go: if err != nil { t.Fatal(err) }
+    # go: moved, err := owner.Move()
+    # go: if err != nil { t.Fatal(err) }
+    # go: if _, err := owner.Read(); !errors.Is(err, ErrStaleOwner) { t.Fatalf("old owner should be stale, got %v", err) }
+    # go: value, err := moved.Read()
+    # go: if err != nil || value != 41 { t.Fatalf("moved value = %v, err = %v", value, err) }
+}
+
+craft TestResourceBorrowRulesAndLifetime(t) {
+    # go: registry := NewResourceRegistry()
+    # go: owner, err := registry.NewOwner(KindMemory, 3, "read", "write", "move", "release")
+    # go: if err != nil { t.Fatal(err) }
+    # go: first, err := owner.Borrow(BorrowShared)
+    # go: if err != nil { t.Fatal(err) }
+    # go: second, err := owner.Borrow(BorrowShared)
+    # go: if err != nil { t.Fatal(err) }
+    # go: if _, err := owner.Move(); !errors.Is(err, ErrBorrowConflict) { t.Fatalf("move should conflict: %v", err) }
+    # go: if err := owner.Release(); !errors.Is(err, ErrBorrowConflict) { t.Fatalf("release should conflict: %v", err) }
+    # go: if _, err := owner.Borrow(BorrowExclusive); !errors.Is(err, ErrBorrowConflict) { t.Fatalf("exclusive borrow should conflict: %v", err) }
+    # go: if err := first.Close(); err != nil { t.Fatal(err) }
+    # go: if err := second.Close(); err != nil { t.Fatal(err) }
+    # go: exclusive, err := owner.Borrow(BorrowExclusive)
+    # go: if err != nil { t.Fatal(err) }
+    # go: if _, err := owner.Read(); !errors.Is(err, ErrBorrowConflict) { t.Fatalf("owner read should conflict: %v", err) }
+    # go: if err := exclusive.Write(8); err != nil { t.Fatal(err) }
+    # go: value, err := exclusive.Read()
+    # go: if err != nil || value != 8 { t.Fatalf("lease read = %v, err = %v", value, err) }
+    # go: if err := exclusive.Close(); err != nil { t.Fatal(err) }
+    # go: if _, err := exclusive.Read(); !errors.Is(err, ErrStaleLease) { t.Fatalf("closed lease should be stale: %v", err) }
+}
+
+craft TestHostCapabilityBatchDoesNotConsumePartialQuota(t) {
+    # go: authority := NewHostCapabilityAuthority()
+    # go: context := CapabilityRequest{
+        # go: Principal: "sam", Resource: "storage/log", ObjectID: "log-1",
+        # go: Generation: 4, RangeStart: 0, RangeEnd: 256, ExpiresAt: 100, Quota: 1,
+    }
+    # go: read := context
+    # go: read.Operation = EffectFilesystemRead
+    # go: readToken, err := authority.Issue(read)
+    # go: if err != nil { t.Fatal(err) }
+    # go: write := context
+    # go: write.Operation = EffectFilesystemWrite
+    # go: requests := []CapabilityRequest{read, write}
+    # go: if err := authority.AuthorizeBatch(requests, map[EffectOperation]CapabilityToken{
+        # go: EffectFilesystemRead: readToken,
+    # go: }, 10); !errors.Is(err, ErrMissingGrant) {
+        # go: t.Fatalf("missing second grant should reject whole batch, got %v", err)
+    }
+    # The first token's quota must remain untouched after failed batch admission.
+    # go: if err := authority.Authorize(readToken, read, 10); err != nil {
+        # go: t.Fatalf("first grant quota was consumed by failed batch: %v", err)
+    }
+    # go: if err := authority.Authorize(readToken, read, 10); !errors.Is(err, ErrQuota) {
+        # go: t.Fatalf("single-use token must now be exhausted, got %v", err)
+    }
+}
+
+craft TestDynamicCallRequiresGrantBeforeMove(t) {
+    # go: registry := NewResourceRegistry()
+    # go: owner, err := registry.NewOwner(KindMemory, 77, "read", "move", "release")
+    # go: if err != nil { t.Fatal(err) }
+    # go: calls := NewDynamicCallRegistry()
+    # go: err = calls.Register("storage.consume", DynamicCallContract{
+        # go: Signature: "v1(move:Memory)->int",
+        # go: Parameters: []DynamicParameter{{
+            # go: Ownership: DynamicMove,
+            # go: Validate: func(value any) bool { _, ok := value.(*ResourceOwner); return ok },
+        # go: }},
+        # go: Effects: []EffectOperation{EffectFilesystemRead},
+        # go: ValidateResult: func(value any) bool { _, ok := value.(int); return ok },
+        # go: Implementation: func(values []any) (any, error) {
+            yield values[0].(*ResourceOwner).Read()
+        # go: },
+    # go: })
+    # go: if err != nil { t.Fatal(err) }
+    # go: context := DynamicContext{
+        # go: Principal: "reaper", Resource: "storage/log", ObjectID: "file-9",
+        # go: Generation: 2, RangeStart: 0, RangeEnd: 64, Now: 5,
+    }
+    # go: authority := NewHostCapabilityAuthority()
+    # go: if _, err := calls.Dispatch("storage.consume", "v1(move:Memory)->int", []any{owner},
+        # go: authority, map[EffectOperation]CapabilityToken{}, context); !errors.Is(err, ErrMissingGrant) {
+        # go: t.Fatalf("call without authority should fail: %v", err)
+    }
+    # go: if _, err := owner.Read(); err != nil { t.Fatalf("failed admission must not consume owner: %v", err) }
+    # go: grant := CapabilityRequest{
+        # go: Principal: context.Principal, Resource: context.Resource, ObjectID: context.ObjectID,
+        # go: Generation: context.Generation, Operation: EffectFilesystemRead,
+        # go: RangeStart: 0, RangeEnd: 64, ExpiresAt: 50, Quota: 1,
+    }
+    # go: token, err := authority.Issue(grant)
+    # go: if err != nil { t.Fatal(err) }
+    # go: result, err := calls.Dispatch("storage.consume", "v1(move:Memory)->int", []any{owner},
+        # go: authority, map[EffectOperation]CapabilityToken{EffectFilesystemRead: token}, context)
+    # go: if err != nil || result != 77 { t.Fatalf("authorized dispatch result=%v err=%v", result, err) }
+    # go: if _, err := owner.Read(); !errors.Is(err, ErrStaleOwner) { t.Fatalf("successful move must invalidate prior owner: %v", err) }
+}
+
+craft TestDynamicCallRejectsUnknownSymbolAndSignature(t) {
+    # go: registry := NewDynamicCallRegistry()
+    # go: err := registry.Register("math.twice", DynamicCallContract{
+        # go: Signature: "v1(int)->int",
+        # go: Parameters: []DynamicParameter{{Ownership: DynamicValue, Validate: func(value any) bool { _, ok := value.(int); return ok }}},
+        # go: ValidateResult: func(value any) bool { _, ok := value.(int); return ok },
+        # go: Implementation: func(values []any) (any, error) { return values[0].(int)*2, nil },
+    # go: })
+    # go: if err != nil { t.Fatal(err) }
+    # go: authority := NewHostCapabilityAuthority()
+    # go: context := DynamicContext{Principal:"sam",Resource:"math",ObjectID:"1",Generation:1,RangeStart:0,RangeEnd:1,Now:1}
+    # go: if _, err := registry.Dispatch("math.missing","v1(int)->int",[]any{2},authority,nil,context); !errors.Is(err,ErrDynamicCall) {
+        # go: t.Fatalf("unknown dynamic symbol should fail: %v",err)
+    }
+    # go: if _, err := registry.Dispatch("math.twice","wrong",[]any{2},authority,nil,context); !errors.Is(err,ErrDynamicCall) {
+        # go: t.Fatalf("signature mismatch should fail: %v",err)
+    }
+}

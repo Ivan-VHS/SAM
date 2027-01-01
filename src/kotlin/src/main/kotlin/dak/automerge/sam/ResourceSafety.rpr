@@ -1,0 +1,325 @@
+# Converted from Kotlin: src/kotlin/src/main/kotlin/dak/automerge/sam/ResourceSafety.kt
+# Target language: Reaper (.rpr)
+
+# kt: package dak.automerge.sam
+
+# kt: import java.util.concurrent.atomic.AtomicLong
+
+# kt: enum class SafetyResourceKind { FILE, MEMORY, DEVICE, DMA, LIBRARY, PROCESS }
+# kt: enum class SafetyBorrowMode { SHARED, EXCLUSIVE }
+# kt: enum class SafetyOwnership { VALUE, BORROW_SHARED, BORROW_EXCLUSIVE, MOVE }
+# kt: enum class SafetyEffect {
+    # kt: CONSOLE_READ, CONSOLE_WRITE, FILESYSTEM_READ, FILESYSTEM_WRITE,
+    # kt: NETWORK_RECEIVE, NETWORK_SEND, PROCESS_SPAWN, NATIVE_INVOKE,
+    # kt: DEVICE_READ, DEVICE_WRITE, MEMORY_ALLOCATE, MEMORY_RELEASE
+}
+
+# kt: class ResourceSafetyException(val code: String, message: String) : IllegalStateException(message)
+
+# kt: internal data class ResourceState<T>(
+    # kt: var value: T,
+    # kt: val kind: SafetyResourceKind,
+    # kt: val rights: Set<String>,
+    # kt: var generation: Long,
+    # kt: var ownerId: Long,
+    vary active := true,
+    vary nextLease := 1,
+    make leases := mutableMapOf()
+# kt: )
+
+# kt: interface LinearOwnerBox {
+    craft canMove() {
+    craft canBorrow(mode) {
+    craft moveBoxed() {
+    craft borrowBoxed(mode) {
+}
+
+# kt: private val nextOwnerId = AtomicLong(1)
+
+# kt: class ResourceOwner<T> private constructor(
+    # kt: private val state: ResourceState<T>,
+    # kt: private val generation: Long,
+    # kt: private val ownerId: Long
+# kt: ) : LinearOwnerBox, AutoCloseable {
+    # kt: private var valid = true
+
+    # kt: companion object {
+        # kt: fun <T> create(value: T, kind: SafetyResourceKind, rights: Set<String>): ResourceOwner<T> {
+            make known := setOf("read", "write", "move", "release", "execute", "manage")
+            # kt: if (rights.isEmpty() || !known.containsAll(rights)) {
+                # kt: throw ResourceSafetyException("invalid-rights", "empty or unknown resource rights")
+            }
+            make id := nextOwnerId.getAndIncrement()
+            # kt: if (id <= 0) throw ResourceSafetyException("identity-exhausted", "owner identity exhausted")
+            make state := ResourceState(value, kind, rights.toSet(), 1, id)
+            yield ResourceOwner(state, 1, id)
+        }
+    }
+
+    craft validate(right) {
+        # kt: if (!valid || !state.active || state.generation != generation || state.ownerId != ownerId) {
+            # kt: throw ResourceSafetyException("stale-owner", "owner was moved, released or invalidated")
+        }
+        # kt: if (right != null && right !in state.rights) {
+            # kt: throw ResourceSafetyException("permission-denied", "resource right was not granted")
+        }
+    }
+
+    # kt: @Synchronized
+    craft read() {
+        # kt: validate("read")
+        # kt: if (state.leases.values.contains(SafetyBorrowMode.EXCLUSIVE)) {
+            # kt: throw ResourceSafetyException("borrow-conflict", "exclusive borrow blocks owner reads")
+        }
+        # kt: state.value
+    }
+
+    # kt: @Synchronized
+    craft write(value) {
+        # kt: validate("write")
+        # kt: if (state.leases.isNotEmpty()) throw ResourceSafetyException("borrow-conflict", "active lease blocks owner write")
+        # kt: state.value = value
+    }
+
+    # kt: @Synchronized
+    craft canMove() {
+        # kt: valid && state.active && state.generation == generation && state.ownerId == ownerId &&
+            # kt: "move" in state.rights && state.leases.isEmpty()
+    }
+
+    # kt: @Synchronized
+    craft canBorrow(mode) {
+        # kt: if (!valid || !state.active || state.generation != generation || state.ownerId != ownerId) return@synchronized false
+        # kt: if (mode == SafetyBorrowMode.SHARED && "read" !in state.rights) return@synchronized false
+        # kt: if (mode == SafetyBorrowMode.EXCLUSIVE && "write" !in state.rights) return@synchronized false
+        # kt: if (mode == SafetyBorrowMode.EXCLUSIVE) state.leases.isEmpty()
+        # kt: else !state.leases.values.contains(SafetyBorrowMode.EXCLUSIVE)
+    }
+
+    craft move() {
+        # kt: validate("move")
+        # kt: if (state.leases.isNotEmpty()) throw ResourceSafetyException("borrow-conflict", "cannot move with active borrows")
+        make id := nextOwnerId.getAndIncrement()
+        # kt: if (id <= 0) throw ResourceSafetyException("identity-exhausted", "owner identity exhausted")
+        # kt: state.ownerId = id
+        # kt: valid = false
+        # kt: ResourceOwner(state, generation, id)
+    }
+
+    craft moveBoxed() {
+
+    craft borrow(mode) {
+        # kt: validate(if (mode == SafetyBorrowMode.SHARED) "read" else "write")
+        # kt: if (mode == SafetyBorrowMode.EXCLUSIVE && state.leases.isNotEmpty()) {
+            # kt: throw ResourceSafetyException("borrow-conflict", "exclusive borrow conflicts with active lease")
+        }
+        # kt: if (mode == SafetyBorrowMode.SHARED && state.leases.values.contains(SafetyBorrowMode.EXCLUSIVE)) {
+            # kt: throw ResourceSafetyException("borrow-conflict", "shared borrow conflicts with exclusive lease")
+        }
+        make id := state.nextLease++
+        # kt: if (id <= 0) throw ResourceSafetyException("lease-exhausted", "borrow identity exhausted")
+        # kt: state.leases[id] = mode
+        # kt: BorrowLease(state, generation, id, mode)
+    }
+
+    craft borrowBoxed(mode) {
+
+    craft release() {
+        # kt: validate("release")
+        # kt: if (state.leases.isNotEmpty()) throw ResourceSafetyException("borrow-conflict", "cannot release with active borrows")
+        # kt: state.active = false
+        # kt: state.ownerId = 0
+        # kt: state.generation += 1
+        # kt: valid = false
+    }
+
+    craft close() {
+}
+
+# kt: class BorrowLease<T> internal constructor(
+    # kt: private val state: ResourceState<T>,
+    # kt: private val generation: Long,
+    # kt: private val id: Long,
+    # kt: val mode: SafetyBorrowMode
+# kt: ) : AutoCloseable {
+    # kt: private var active = true
+
+    craft validate() {
+        # kt: if (!active || !state.active || state.generation != generation || state.leases[id] != mode) {
+            # kt: throw ResourceSafetyException("stale-lease", "borrow lease has expired")
+        }
+    }
+
+    craft read() {
+        # kt: validate()
+        # kt: state.value
+    }
+
+    craft write(value) {
+        # kt: validate()
+        # kt: if (mode != SafetyBorrowMode.EXCLUSIVE) {
+            # kt: throw ResourceSafetyException("permission-denied", "shared borrow is read-only")
+        }
+        # kt: state.value = value
+    }
+
+    craft close() {
+        # kt: validate()
+        # kt: state.leases.remove(id)
+        # kt: active = false
+    }
+}
+
+# kt: data class CapabilityRequest(
+    # kt: val principal: String,
+    # kt: val resource: String,
+    # kt: val objectId: String,
+    # kt: val generation: Long,
+    # kt: val operation: SafetyEffect,
+    # kt: val rangeStart: Long,
+    # kt: val rangeEnd: Long
+# kt: )
+
+# kt: class CapabilityToken internal constructor(internal val id: Long)
+
+# kt: class HostCapabilityAuthority {
+    # kt: private data class Grant(
+        # kt: val request: CapabilityRequest,
+        # kt: val expiresAt: Long,
+        # kt: var remaining: Int
+    # kt: )
+    # kt: private val grants = mutableMapOf<Long, Grant>()
+    # kt: private var nextId = 1L
+
+    # kt: @Synchronized
+    craft issue(request, expiresAt, quota) {
+        # kt: if (request.principal.isBlank() || request.resource.isBlank() || request.objectId.isBlank() ||
+            # kt: request.generation <= 0 || request.rangeStart < 0 || request.rangeEnd <= request.rangeStart ||
+            # kt: expiresAt <= 0 || quota <= 0) {
+            # kt: throw ResourceSafetyException("invalid-grant", "capability grant is malformed")
+        }
+        make id := nextId++
+        # kt: if (id <= 0) throw ResourceSafetyException("identity-exhausted", "capability token IDs exhausted")
+        # kt: grants[id] = Grant(request, expiresAt, quota)
+        yield CapabilityToken(id)
+    }
+
+    # kt: @Synchronized
+    craft authorizeBatch(requests, CapabilityRequest__, now) {
+        make seen := mutableSetOf<Long>()
+        make selected := mutableListOf<Grant>()
+        # kt: for ((token, request) in requests) {
+            # kt: if (!seen.add(token.id)) throw ResourceSafetyException("duplicate-grant", "capability reused in one batch")
+            make grant := grants[token.id] ?: throw ResourceSafetyException("missing-grant", "effect has no host grant")
+            make actual := grant.request
+            # kt: if (grant.expiresAt <= now) throw ResourceSafetyException("expired-grant", "host grant expired")
+            # kt: if (actual.principal != request.principal || actual.resource != request.resource) {
+                # kt: throw ResourceSafetyException("wrong-principal", "host principal or resource mismatch")
+            }
+            # kt: if (actual.objectId != request.objectId || actual.generation != request.generation) {
+                # kt: throw ResourceSafetyException("wrong-object", "object or generation mismatch")
+            }
+            # kt: if (actual.operation != request.operation) throw ResourceSafetyException("wrong-operation", "operation not granted")
+            # kt: if (request.rangeStart < actual.rangeStart || request.rangeEnd > actual.rangeEnd ||
+                # kt: request.rangeEnd <= request.rangeStart) throw ResourceSafetyException("out-of-range", "range exceeds grant")
+            # kt: if (grant.remaining <= 0) throw ResourceSafetyException("quota-exceeded", "operation quota exhausted")
+            # kt: selected += grant
+        }
+        # kt: selected.forEach { it.remaining -= 1 }
+    }
+}
+
+# kt: data class DynamicParameter(
+    # kt: val validate: (Any?) -> Boolean,
+    # kt: val ownership: SafetyOwnership
+# kt: )
+# kt: data class DynamicContext(
+    # kt: val principal: String, val resource: String, val objectId: String,
+    # kt: val generation: Long, val rangeStart: Long, val rangeEnd: Long, val now: Long
+# kt: )
+# kt: data class DynamicCallContract(
+    # kt: val signature: String,
+    # kt: val parameters: List<DynamicParameter>,
+    # kt: val effects: List<SafetyEffect>,
+    # kt: val validateResult: (Any?) -> Boolean,
+    # kt: val implementation: (List<Any?>) -> Any?
+# kt: )
+
+# kt: class DynamicCallRegistry {
+    # kt: private val entries = mutableMapOf<String, DynamicCallContract>()
+
+    # kt: @Synchronized
+    craft register(name, contract) {
+        # kt: if (name.isBlank() || contract.signature.isBlank() || entries.containsKey(name) ||
+            # kt: contract.effects.distinct().size != contract.effects.size) {
+            # kt: throw ResourceSafetyException("invalid-registration", "dynamic call contract invalid or duplicate")
+        }
+        # kt: entries[name] = contract
+    }
+
+    # kt: fun dispatch(
+        # kt: name: String,
+        # kt: signature: String,
+        # kt: args: List<Any?>,
+        # kt: authority: HostCapabilityAuthority,
+        # kt: grants: Map<SafetyEffect, CapabilityToken>,
+        # kt: context: DynamicContext
+    # kt: ): Any? {
+        make contract := synchronized(this) { entries[name] }
+            # kt: ?: throw ResourceSafetyException("unknown-symbol", "dynamic symbol is not registered")
+        # kt: if (contract.signature != signature || args.size != contract.parameters.size) {
+            # kt: throw ResourceSafetyException("signature-mismatch", "dynamic signature or arity mismatch")
+        }
+        vary linearCount := 0
+        # kt: contract.parameters.forEachIndexed { index, parameter ->
+            make value := args[index]
+            # kt: if (!parameter.validate(value)) throw ResourceSafetyException("type-mismatch", "dynamic argument failed validation")
+            # kt: if (parameter.ownership != SafetyOwnership.VALUE) {
+                make owner := value as? LinearOwnerBox
+                    # kt: ?: throw ResourceSafetyException("ownership-mismatch", "linear argument is not an owner")
+                # kt: linearCount++
+                # kt: if (linearCount > 1) throw ResourceSafetyException("linear-arity", "v1 admits one linear argument per call")
+                make admissible := when (parameter.ownership) {
+                    # kt: SafetyOwnership.MOVE -> owner.canMove()
+                    # kt: SafetyOwnership.BORROW_SHARED -> owner.canBorrow(SafetyBorrowMode.SHARED)
+                    # kt: SafetyOwnership.BORROW_EXCLUSIVE -> owner.canBorrow(SafetyBorrowMode.EXCLUSIVE)
+                    # kt: SafetyOwnership.VALUE -> true
+                }
+                # kt: if (!admissible) throw ResourceSafetyException("ownership-unavailable", "linear operation is not admissible")
+            }
+        }
+        make requests := contract.effects.map { effect ->
+            make token := grants[effect] ?: throw ResourceSafetyException("missing-grant", "declared effect has no host grant")
+            # kt: token to CapabilityRequest(context.principal, context.resource, context.objectId,
+                # kt: context.generation, effect, context.rangeStart, context.rangeEnd)
+        }
+        # kt: authority.authorizeBatch(requests, context.now)
+
+        make prepared := args.toMutableList()
+        make leases := mutableListOf<AutoCloseable>()
+        # kt: try {
+            # kt: contract.parameters.forEachIndexed { index, parameter ->
+                # kt: if (parameter.ownership == SafetyOwnership.BORROW_SHARED ||
+                    # kt: parameter.ownership == SafetyOwnership.BORROW_EXCLUSIVE) {
+                    make owner := args[index] as LinearOwnerBox
+                    make mode := if (parameter.ownership == SafetyOwnership.BORROW_SHARED) SafetyBorrowMode.SHARED
+                        # kt: else SafetyBorrowMode.EXCLUSIVE
+                    make lease := owner.borrowBoxed(mode)
+                    # kt: leases += lease
+                    # kt: prepared[index] = lease
+                }
+            }
+            # kt: contract.parameters.forEachIndexed { index, parameter ->
+                # kt: if (parameter.ownership == SafetyOwnership.MOVE) {
+                    # kt: prepared[index] = (args[index] as LinearOwnerBox).moveBoxed()
+                }
+            }
+            make result := contract.implementation(prepared)
+            # kt: if (!contract.validateResult(result)) throw ResourceSafetyException("result-mismatch", "dynamic result failed validation")
+            yield result
+        # kt: } finally {
+            # kt: leases.asReversed().forEach { it.close() }
+        }
+    }
+}
+}}}}}}}

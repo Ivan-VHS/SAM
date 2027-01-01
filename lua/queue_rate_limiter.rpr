@@ -1,0 +1,46 @@
+# Converted from Lua: lua/queue_rate_limiter.lua
+# Target language: Reaper (.rpr)
+
+vary M := {}
+
+craft positive_number(value, fallback) {
+  # lua: if type(value) ~= "number" or value ~= value or value < 0 then
+    yield fallback
+  }
+  yield value
+}
+
+craft M_new(capacity, refill_per_tick, initial_tokens) {
+  # lua: capacity = positive_number(capacity, 1)
+  # lua: refill_per_tick = positive_number(refill_per_tick, 0)
+  vary tokens := positive_number(initial_tokens, capacity)
+  # lua: if capacity < 1 then capacity = 1 end
+  # lua: if tokens > capacity then tokens = capacity end
+
+  yield {
+    # lua: capacity = capacity,
+    # lua: refill_per_tick = refill_per_tick,
+    # lua: tokens = tokens,
+    # lua: tick = 0,
+  }
+}
+
+craft M_allow_fleet_tick(bucket, cost) {
+  # lua: assert(type(bucket) == "table", "bucket is required")
+  # lua: cost = positive_number(cost, 1)
+  # lua: if cost == 0 then return true, bucket.tokens end
+
+  # lua: bucket.tokens = math.min(
+    # lua: bucket.capacity,
+    # lua: bucket.tokens + bucket.refill_per_tick
+  # lua: )
+  # lua: bucket.tick = bucket.tick + 1
+
+  # lua: if bucket.tokens < cost then
+    yield false, bucket.tokens
+  }
+  # lua: bucket.tokens = bucket.tokens - cost
+  yield true, bucket.tokens
+}
+
+yield M

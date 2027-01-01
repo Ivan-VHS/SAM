@@ -1,0 +1,100 @@
+# Converted from Go: cmd/mq-orchestrator/facade_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "bytes"
+    # go: "strings"
+    # go: "testing"
+    # go: "time"
+
+    # go: "github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
+# go: )
+
+craft TestUnifiedFacadeEvaluatesCanonicalMergeGate(t) {
+    # go: result, err := ExecuteFacade(FacadeRequest{
+        # go: Operation: FacadeEvaluatePR,
+        # go: Snapshot: mergegate.PullRequest{
+            # go: Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
+            # go: RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
+            # go: Title: "feat(facade): exercise canonical gate",
+        # go: },
+    # go: })
+    # go: if err != nil || result.Decision == nil || !result.Decision.Allowed {
+        # go: t.Fatalf("unexpected gate result: %+v err=%v", result, err)
+    }
+}
+
+craft TestUnifiedFacadeValidatesOneJSONEnvelope(t) {
+    # go: result, err := ExecuteFacade(FacadeRequest{
+        # go: Operation: FacadeEvaluateJSON,
+        # go: JSONInput: "{\"repo\":\"org/repo\",\"id\":\"7\",\"title\":\"fix\",\"open\":true} {}",
+    # go: })
+    # go: if err != nil || result.ExitCode != 2 {
+        # go: t.Fatalf("unexpected JSON result: %+v err=%v", result, err)
+    }
+    # go: if !strings.Contains(result.JSONOutput, "exactly one JSON object") {
+        # go: t.Fatalf("unexpected response: %s", result.JSONOutput)
+    }
+}
+
+craft TestUnifiedFacadeRunsBisectionAndRetry(t) {
+    # go: prs := []PR{{ID: "1"}, {ID: "2"}, {ID: "3"}, {ID: "4"}}
+    # go: bisected, err := ExecuteFacade(FacadeRequest{
+        # go: Operation:    FacadeBisectBatch,
+        # go: PullRequests: prs,
+        # go: TestBatch: func(batch []PR) bool {
+            yield len(batch) < 3
+        # go: },
+    # go: })
+    # go: if err != nil || bisected.FailingPR == nil || bisected.FailingPR.ID != "3" {
+        # go: t.Fatalf("unexpected bisection result: %+v err=%v", bisected, err)
+    }
+
+    # go: retry, err := ExecuteFacade(FacadeRequest{
+        # go: Operation:        FacadePlanRetry,
+        # go: RetryPolicy:      RetryPolicy{BaseDelay: time.Second, MaxDelay: 8 * time.Second, MaxAttempts: 4},
+        # go: Attempt:           3,
+        # go: ServerRetryAfter:  0,
+    # go: })
+    # go: if err != nil || retry.Retry == nil || !retry.Retry.Retry || retry.Retry.Delay != 4*time.Second {
+        # go: t.Fatalf("unexpected retry result: %+v err=%v", retry, err)
+    }
+}
+
+craft TestUnifiedFacadeRejectsUnknownCommandAndMissingCallback(t) {
+    # go: if _, err := ExecuteFacade(FacadeRequest{Operation: "unknown"}); err == nil {
+        # go: t.Fatal("unknown facade operation must fail")
+    }
+    # go: if _, err := ExecuteFacade(FacadeRequest{Operation: FacadeBisectBatch}); err == nil {
+        # go: t.Fatal("missing bisection callback must fail")
+    }
+}
+
+craft TestUnifiedFacadeEchoesRequestIDAndRejectsOversizedJSON(t) {
+    # go: input := strings.NewReader("{\"request_id\":\"req-abc-17\",\"repo\":\"org/repo\",\"id\":\"7\",\"title\":\"fix\",\"open\":true}")
+    # go: var output bytes.Buffer
+    # go: code := EvaluateJSON(input, &output)
+    # go: if code != 2 {
+        # go: t.Fatalf("expected policy denial, got %d", code)
+    }
+    # go: if !strings.Contains(output.String(), "\"request_id\":\"req-abc-17\"") {
+        # go: t.Fatalf("request identifier was not preserved: %s", output.String())
+    }
+
+    # go: oversized := strings.NewReader("{\"repo\":\"org/repo\",\"id\":\"7\",\"title\":\"" +
+        # go: strings.Repeat("x", (1<<20)+16) + "\",\"open\":true}")
+    # go: output.Reset()
+    # go: code = EvaluateJSON(oversized, &output)
+    # go: if code != 2 || !strings.Contains(output.String(), "1 MiB limit") {
+        # go: t.Fatalf("oversized request was not rejected: code=%d output=%s", code, output.String())
+    }
+}
+
+craft TestUnifiedFacadeRejectsOversizedBisectionBatch(t) {
+    # go: prs := make([]PR, 4097)
+    # go: if _, _, err := BisectBatch(prs, func(batch []PR) bool { return true }); err == nil {
+        # go: t.Fatal("oversized batch must be rejected before invoking the oracle")
+    }
+}

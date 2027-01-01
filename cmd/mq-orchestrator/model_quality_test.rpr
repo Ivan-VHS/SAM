@@ -1,0 +1,132 @@
+# Converted from Go: cmd/mq-orchestrator/model_quality_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "errors"
+    # go: "math"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+craft TestModelEvaluationHarnessPassesGoldenAndRepeatabilityChecks(t) {
+    # go: _, model := loadFixtureModel(t)
+    # go: report := EvaluateLocalModel(context.Background(), model, CPUInferenceBackend{}, []ModelEvaluationCase{{
+        # go: ID: "linear-two-input", Input: []float64{1, 2}, Expected: []float64{3.5, 1.0},
+        # go: AbsoluteTolerance: 1e-12, RelativeTolerance: 1e-12, MaximumLatency: time.Second,
+    # go: }})
+    # go: if report.Status != "passed" || report.Passed != 1 || report.Failed != 0 ||
+        # go: report.ArtifactSHA256 != model.Digest || report.Backend != "cpu" {
+        # go: t.Fatalf("golden evaluation did not pass with provenance: %+v", report)
+    }
+}
+
+craft TestModelEvaluationHarnessRejectsWrongGoldenOutputAndEmptyCorpus(t) {
+    # go: _, model := loadFixtureModel(t)
+    # go: report := EvaluateLocalModel(context.Background(), model, CPUInferenceBackend{}, []ModelEvaluationCase{{
+        # go: ID: "incorrect", Input: []float64{1, 2}, Expected: []float64{0, 0},
+        # go: AbsoluteTolerance: 0, RelativeTolerance: 0, MaximumLatency: time.Second,
+    # go: }})
+    # go: if report.Status != "failed" || report.Failed != 1 {
+        # go: t.Fatalf("wrong golden output was accepted: %+v", report)
+    }
+    # go: empty := EvaluateLocalModel(context.Background(), model, CPUInferenceBackend{}, nil)
+    # go: if empty.Status != "failed" {
+        # go: t.Fatal("empty evaluation corpus must not promote a model")
+    }
+}
+
+craft TestModelEvaluationHarnessRejectsAdversarialInputs(t) {
+    # go: _, model := loadFixtureModel(t)
+    # go: report := EvaluateLocalModel(context.Background(), model, CPUInferenceBackend{}, []ModelEvaluationCase{
+        # go: {ID: "wrong-width", Input: []float64{1}, Expected: []float64{0, 0},
+            # go: AbsoluteTolerance: 0, RelativeTolerance: 0, MaximumLatency: time.Second},
+        # go: {ID: "non-finite", Input: []float64{math.NaN(), 1}, Expected: []float64{0, 0},
+            # go: AbsoluteTolerance: 0, RelativeTolerance: 0, MaximumLatency: time.Second},
+    # go: })
+    # go: if report.Status != "failed" || report.Failed != 2 {
+        # go: t.Fatalf("adversarial input cases were not rejected: %+v", report)
+    }
+}
+
+# go: type fixtureInferenceBackend struct {
+    # go: name string
+    # go: output []float64
+    # go: err error
+    # go: calls int
+}
+craft Name() {
+craft Ready(context_Context, _LocalModel) {
+    yield true, "fixture ready"
+}
+craft Infer(_, _, _) {
+    # go: backend.calls++
+    # go: if backend.err != nil {
+        yield nothing, backend.err
+    }
+    yield append([]float64(nothing), backend.output...), nothing
+}
+
+craft TestRecoveringInferenceBackendRetriesThenUsesFallback(t) {
+    # go: _, model := loadFixtureModel(t)
+    # go: primary := &fixtureInferenceBackend{name: "fixture-gpu", err: errors.New("device lost")}
+    # go: fallback := &fixtureInferenceBackend{name: "cpu", output: []float64{3.5, 1.0}}
+    # go: backend, err := NewRecoveringInferenceBackend(primary, fallback, RecoveryPolicy{
+        # go: MaximumRetries: 1, FailureThreshold: 2, Cooldown: time.Second,
+    # go: })
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: output, err := backend.Infer(context.Background(), model, []float64{1, 2})
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if len(output) != 2 || output[0] != 3.5 || output[1] != 1.0 ||
+        # go: primary.calls != 2 || fallback.calls != 1 {
+        # go: t.Fatalf("bounded retry/fallback failed: output=%v primary=%d fallback=%d",
+            # go: output, primary.calls, fallback.calls)
+    }
+}
+
+craft TestRecoveringInferenceBackendOpensCircuitAfterThreshold(t) {
+    # go: _, model := loadFixtureModel(t)
+    # go: primary := &fixtureInferenceBackend{name: "unstable-gpu", err: errors.New("device removed")}
+    # go: fallback := &fixtureInferenceBackend{name: "cpu", output: []float64{3.5, 1.0}}
+    # go: backend, err := NewRecoveringInferenceBackend(primary, fallback, RecoveryPolicy{
+        # go: MaximumRetries: 0, FailureThreshold: 1, Cooldown: time.Minute,
+    # go: })
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: for index := 0; index < 2; index++ {
+        # go: if _, err := backend.Infer(context.Background(), model, []float64{1, 2}); err != nil {
+            # go: t.Fatal(err)
+        }
+    }
+    # go: if primary.calls != 1 || fallback.calls != 2 {
+        # go: t.Fatalf("open circuit did not suppress repeated GPU calls: primary=%d fallback=%d",
+            # go: primary.calls, fallback.calls)
+    }
+}
+
+craft TestRecoveringInferenceBackendRejectsInvalidPrimaryOutput(t) {
+    # go: _, model := loadFixtureModel(t)
+    # go: primary := &fixtureInferenceBackend{name: "bad-gpu", output: []float64{math.NaN(), 1}}
+    # go: fallback := &fixtureInferenceBackend{name: "cpu", output: []float64{3.5, 1.0}}
+    # go: backend, err := NewRecoveringInferenceBackend(primary, fallback, RecoveryPolicy{
+        # go: MaximumRetries: 0, FailureThreshold: 1, Cooldown: time.Second,
+    # go: })
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: output, err := backend.Infer(context.Background(), model, []float64{1, 2})
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if output[0] != 3.5 || fallback.calls != 1 {
+        # go: t.Fatalf("invalid primary output was not rejected before fallback: %v", output)
+    }
+}
+}

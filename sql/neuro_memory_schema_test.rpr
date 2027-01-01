@@ -1,0 +1,63 @@
+# Converted from SQL: sql/neuro_memory_schema_test.sql
+# Target language: Reaper (.rpr)
+
+# sql: BEGIN;
+
+# sql: INSERT INTO sam_memory_records (
+    # sql: memory_id, scope, category, payload_ref, content_sha256,
+    # sql: source_ref, source_sha256, consent_ref, consent_receipt_verified, purpose, created_at, expires_at
+# sql: ) VALUES (
+    # sql: 'fixture-memory-1', 'project', 'project_context',
+    # sql: 'local://sam/test/memory-1', repeat('a', 64),
+    # sql: 'repo:Ivan-VHS/SAM/README.md', repeat('b', 64),
+    # sql: 'consent:fixture-project-memory', TRUE, 'retain approved project context',
+    # sql: TIMESTAMPTZ '2026-12-09 12:00:00+00',
+    # sql: TIMESTAMPTZ '2027-01-08 12:00:00+00'
+# sql: );
+
+# sql: INSERT INTO sam_memory_tombstones (
+    # sql: memory_id, actor, reason, requested_at, payload_ref, content_sha256
+# sql: ) VALUES (
+    # sql: 'fixture-memory-1', 'test-suite', 'user requested deletion',
+    # sql: TIMESTAMPTZ '2026-12-10 12:00:00+00',
+    # sql: 'local://sam/test/memory-1', repeat('a', 64)
+# sql: );
+
+# sql: UPDATE sam_memory_records
+# sql: SET state = 'revoked'
+# sql: WHERE memory_id = 'fixture-memory-1';
+
+# sql: DO $$
+# sql: BEGIN
+    # sql: IF NOT EXISTS (
+        # sql: SELECT 1 FROM sam_memory_records
+        # sql: WHERE memory_id = 'fixture-memory-1' AND state = 'revoked'
+    # sql: ) THEN
+        # sql: RAISE EXCEPTION 'memory revocation state was not recorded';
+    # sql: END IF;
+    # sql: IF NOT EXISTS (
+        # sql: SELECT 1 FROM sam_memory_tombstones
+        # sql: WHERE memory_id = 'fixture-memory-1'
+          # sql: AND physical_delete_state = 'requested'
+          # sql: AND completed_at IS NULL
+    # sql: ) THEN
+        # sql: RAISE EXCEPTION 'physical deletion request must remain explicitly pending';
+    # sql: END IF;
+
+    # sql: BEGIN
+        # sql: INSERT INTO sam_memory_records (
+            # sql: memory_id, scope, category, payload_ref, content_sha256,
+            # sql: source_ref, source_sha256, consent_ref, consent_receipt_verified, purpose, created_at, expires_at
+        # sql: ) VALUES (
+            # sql: 'fixture-memory-remote', 'project', 'semantic',
+            # sql: 'https://remote.example/payload', repeat('c', 64),
+            # sql: 'fixture:source', repeat('d', 64), 'consent:fixture', TRUE,
+            # sql: 'must reject remote payload', NOW(), NOW() + INTERVAL '1 day'
+        # sql: );
+        # sql: RAISE EXCEPTION 'remote payload reference unexpectedly accepted';
+    # sql: EXCEPTION WHEN check_violation THEN
+        # sql: NULL;
+    # sql: END;
+# sql: END $$;
+
+# sql: ROLLBACK;

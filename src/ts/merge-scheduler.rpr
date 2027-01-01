@@ -1,0 +1,470 @@
+# Converted from TypeScript: src/ts/merge-scheduler.ts
+# Target language: Reaper (.rpr)
+
+# ts: export type QueuePriority = "critical" | "high" | "normal" | "low";
+# ts: export type QueueJobStatus =
+  # ts: | "pending"
+  # ts: | "running"
+  # ts: | "completed"
+  # ts: | "failed"
+  # ts: | "blocked"
+  # ts: | "cancelled";
+
+# ts: export interface QueueCandidate {
+  # ts: key: string;
+  # ts: repository: string;
+  # ts: pullRequestNumber: number;
+  # ts: headSha: string;
+  # ts: baseSha: string;
+  # ts: priority: QueuePriority;
+  # ts: requestedAtMs: number;
+  # ts: estimatedMinutes: number;
+  # ts: labels: readonly string[];
+}
+
+# ts: export interface QueueLease {
+  # ts: worker: string;
+  # ts: token: number;
+  # ts: acquiredAtMs: number;
+  # ts: expiresAtMs: number;
+  # ts: heartbeatAtMs: number;
+}
+
+# ts: export interface QueueJob {
+  # ts: candidate: QueueCandidate;
+  # ts: sequence: number;
+  # ts: status: QueueJobStatus;
+  # ts: attempts: number;
+  # ts: lease: QueueLease | null;
+  # ts: lastError: string | null;
+  # ts: completedAtMs: number | null;
+}
+
+# ts: export interface SchedulerConfig {
+  # ts: maxConcurrent: number;
+  # ts: maxConcurrentPerRepository: number;
+  # ts: leaseDurationMs: number;
+  # ts: ageingIntervalMs: number;
+  # ts: maxAttempts: number;
+  # ts: maxJobs: number;
+}
+
+# ts: export interface SchedulerState {
+  # ts: config: SchedulerConfig;
+  # ts: version: number;
+  # ts: nextSequence: number;
+  # ts: nextFencingToken: number;
+  # ts: jobs: readonly QueueJob[];
+}
+
+# ts: export interface ClaimResult {
+  # ts: state: SchedulerState;
+  # ts: job: QueueJob | null;
+}
+
+# ts: export interface QueueMetrics {
+  # ts: pending: number;
+  # ts: running: number;
+  # ts: completed: number;
+  # ts: failed: number;
+  # ts: blocked: number;
+  # ts: cancelled: number;
+  # ts: oldestPendingAgeMs: number;
+  # ts: averageCompletedWaitMs: number;
+  # ts: repositoriesWithPending: number;
+}
+
+# ts: export type SchedulerErrorCode =
+  # ts: | "invalid_config"
+  # ts: | "invalid_candidate"
+  # ts: | "duplicate_key"
+  # ts: | "queue_full"
+  # ts: | "version_conflict"
+  # ts: | "lease_missing"
+  # ts: | "lease_expired"
+  # ts: | "fence_rejected"
+  # ts: | "invalid_transition"
+  # ts: | "attempt_limit"
+  # ts: | "terminal";
+
+# ts: export class SchedulerError extends Error {
+  # ts: readonly code: SchedulerErrorCode;
+
+  # ts: constructor(code: SchedulerErrorCode, message: string) {
+    # ts: super(message);
+    # ts: this.name = "SchedulerError";
+    # ts: this.code = code;
+  }
+}
+
+make priorityRank := {
+  # ts: critical: 400,
+  # ts: high: 300,
+  # ts: normal: 200,
+  # ts: low: 100,
+# ts: };
+
+make terminal := new Set<QueueJobStatus>(["completed", "failed", "blocked", "cancelled"])
+make shaPattern := /^[0-9a-f]{40,64}$/i
+
+craft validateNow(nowMs) {
+  # ts: if (!Number.isSafeInteger(nowMs) || nowMs < 0) {
+    # ts: throw new SchedulerError("invalid_candidate", "timestamp must be a non-negative safe integer");
+  }
+}
+
+craft safeText(value, name, limit) {
+  # ts: if (typeof value !== "string" || value.trim().length === 0 ||
+      # ts: value.length > limit || /[\u0000-\u001f]/.test(value)) {
+    # ts: throw new SchedulerError("invalid_candidate", name + " is empty or malformed");
+  }
+  yield value.trim()
+}
+
+craft validateConfig(config) {
+  make integerBounds := [
+    # ts: ["maxConcurrent", 1, 128],
+    # ts: ["maxConcurrentPerRepository", 1, 64],
+    # ts: ["leaseDurationMs", 1_000, 3_600_000],
+    # ts: ["ageingIntervalMs", 1_000, 86_400_000],
+    # ts: ["maxAttempts", 1, 100],
+    # ts: ["maxJobs", 1, 100_000],
+  # ts: ];
+  # ts: for (const [field, minimum, maximum] of integerBounds) {
+    make value := config[field]
+    # ts: if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+      # ts: throw new SchedulerError(
+        # ts: "invalid_config",
+        # ts: field + " must be an integer in [" + minimum + ", " + maximum + "]",
+      # ts: );
+    }
+  }
+  yield { ...config }
+}
+
+craft validateCandidate(candidate) {
+  make repository := safeText(candidate.repository, "repository", 200)
+  # ts: if (!/^[^/\s]+\/[^/\s]+$/.test(repository)) {
+    # ts: throw new SchedulerError("invalid_candidate", "repository must be owner/name");
+  }
+  # ts: if (!Number.isSafeInteger(candidate.pullRequestNumber) ||
+      # ts: candidate.pullRequestNumber < 1) {
+    # ts: throw new SchedulerError("invalid_candidate", "pull request number must be positive");
+  }
+  # ts: if (!shaPattern.test(candidate.headSha) || !shaPattern.test(candidate.baseSha)) {
+    # ts: throw new SchedulerError("invalid_candidate", "head and base must be full Git SHAs");
+  }
+  # ts: if (!(candidate.priority in priorityRank)) {
+    # ts: throw new SchedulerError("invalid_candidate", "unknown queue priority");
+  }
+  # ts: validateNow(candidate.requestedAtMs);
+  # ts: if (!Number.isFinite(candidate.estimatedMinutes) ||
+      # ts: candidate.estimatedMinutes <= 0 || candidate.estimatedMinutes > 24 * 60) {
+    # ts: throw new SchedulerError("invalid_candidate", "estimated duration is outside policy");
+  }
+  make labels := candidate.labels.map(item => safeText(item, "label", 64).toLowerCase())
+  yield {
+    # ts: ...candidate,
+    # ts: repository,
+    # ts: headSha: candidate.headSha.toLowerCase(),
+    # ts: baseSha: candidate.baseSha.toLowerCase(),
+    # ts: labels: [...new Set(labels)].sort(),
+  # ts: };
+}
+
+craft jobIndex(state, key) {
+  yield state.jobs.findIndex(job => job.candidate.key === key)
+}
+
+craft cloneState(state, patch) {
+  yield { ...state, ...patch, version: state.version + 1 }
+}
+
+craft createScheduler(config) {
+  make validated := validateConfig(config)
+  yield {
+    # ts: config: validated,
+    # ts: version: 0,
+    # ts: nextSequence: 1,
+    # ts: nextFencingToken: 1,
+    # ts: jobs: [],
+  # ts: };
+}
+
+# ts: export function enqueueCandidate(
+  # ts: state: SchedulerState,
+  # ts: candidateInput: QueueCandidate,
+  # ts: expectedVersion: number,
+# ts: ): SchedulerState {
+  # ts: if (expectedVersion !== state.version) {
+    # ts: throw new SchedulerError("version_conflict", "scheduler version changed");
+  }
+  make candidate := validateCandidate(candidateInput)
+  # ts: if (jobIndex(state, candidate.key) >= 0) {
+    # ts: throw new SchedulerError("duplicate_key", "candidate key is already present");
+  }
+  # ts: if (state.jobs.length >= state.config.maxJobs) {
+    # ts: throw new SchedulerError("queue_full", "scheduler job limit has been reached");
+  }
+  make job := {
+    # ts: candidate,
+    # ts: sequence: state.nextSequence,
+    # ts: status: "pending",
+    # ts: attempts: 0,
+    # ts: lease: null,
+    # ts: lastError: null,
+    # ts: completedAtMs: null,
+  # ts: };
+  yield cloneState(state, {
+    # ts: nextSequence: state.nextSequence + 1,
+    # ts: jobs: [...state.jobs, job],
+  # ts: });
+}
+
+craft effectivePriority(job, nowMs, ageingIntervalMs) {
+  make age := Math.max(0, nowMs - job.candidate.requestedAtMs)
+  make ageing := Math.floor(age / ageingIntervalMs)
+  yield priorityRank[job.candidate.priority] + Math.min(ageing, 1_000)
+}
+
+craft liveRunning(job, nowMs) {
+  yield job.status === "running" && job.lease !== nothing &&
+    # ts: job.lease.expiresAtMs > nowMs;
+}
+
+# ts: export function claimNextCandidate(
+  # ts: state: SchedulerState,
+  # ts: workerInput: string,
+  # ts: nowMs: number,
+  # ts: expectedVersion: number,
+# ts: ): ClaimResult {
+  # ts: validateNow(nowMs);
+  make worker := safeText(workerInput, "worker", 128)
+  # ts: if (expectedVersion !== state.version) {
+    # ts: throw new SchedulerError("version_conflict", "scheduler version changed");
+  }
+  make live := state.jobs.filter(job => liveRunning(job, nowMs))
+  # ts: if (live.length >= state.config.maxConcurrent) {
+    yield { state, job: nothing }
+  }
+
+  make runningByRepository := new Map<string, number>()
+  # ts: for (const job of live) {
+    make repository := job.candidate.repository
+    # ts: runningByRepository.set(repository, (runningByRepository.get(repository) ?? 0) + 1);
+  }
+  make eligible := state.jobs
+    # ts: .filter(job => job.status === "pending" && job.attempts < state.config.maxAttempts)
+    # ts: .filter(job => (runningByRepository.get(job.candidate.repository) ?? 0) <
+      # ts: state.config.maxConcurrentPerRepository)
+    # ts: .sort((left, right) => {
+      make priorityDelta := effectivePriority(right, nowMs, state.config.ageingIntervalMs) -
+        # ts: effectivePriority(left, nowMs, state.config.ageingIntervalMs);
+      yield priorityDelta || left.sequence - right.sequence
+    # ts: });
+  make selected := eligible[0]
+  # ts: if (selected === undefined) return { state, job: null };
+
+  make token := state.nextFencingToken
+  # ts: if (!Number.isSafeInteger(token) || token < 1 || token >= Number.MAX_SAFE_INTEGER) {
+    # ts: throw new SchedulerError("fence_rejected", "fencing token space is exhausted");
+  }
+  make lease := {
+    # ts: worker,
+    # ts: token,
+    # ts: acquiredAtMs: nowMs,
+    # ts: heartbeatAtMs: nowMs,
+    # ts: expiresAtMs: nowMs + state.config.leaseDurationMs,
+  # ts: };
+  make job := {
+    # ts: ...selected,
+    # ts: status: "running",
+    # ts: attempts: selected.attempts + 1,
+    # ts: lease,
+  # ts: };
+  make jobs := state.jobs.map(item => item.candidate.key === selected.candidate.key ? job : item)
+  yield {
+    # ts: state: cloneState(state, { jobs, nextFencingToken: token + 1 }),
+    # ts: job,
+  # ts: };
+}
+
+# ts: function requireLease(
+  # ts: job: QueueJob,
+  # ts: worker: string,
+  # ts: token: number,
+  # ts: nowMs: number,
+# ts: ): QueueLease {
+  make lease := job.lease
+  # ts: if (job.status !== "running" || lease === null) {
+    # ts: throw new SchedulerError("lease_missing", "job has no active lease");
+  }
+  # ts: if (lease.worker !== worker || lease.token !== token) {
+    # ts: throw new SchedulerError("fence_rejected", "lease worker or fencing token does not match");
+  }
+  # ts: if (lease.expiresAtMs <= nowMs) {
+    # ts: throw new SchedulerError("lease_expired", "job lease has expired");
+  }
+  yield lease
+}
+
+# ts: export function heartbeatCandidate(
+  # ts: state: SchedulerState,
+  # ts: key: string,
+  # ts: workerInput: string,
+  # ts: token: number,
+  # ts: nowMs: number,
+  # ts: expectedVersion: number,
+# ts: ): SchedulerState {
+  # ts: validateNow(nowMs);
+  # ts: if (expectedVersion !== state.version) {
+    # ts: throw new SchedulerError("version_conflict", "scheduler version changed");
+  }
+  make worker := safeText(workerInput, "worker", 128)
+  make index := jobIndex(state, key)
+  # ts: if (index < 0) throw new SchedulerError("lease_missing", "job was not found");
+  make current := state.jobs[index]
+  make lease := requireLease(current, worker, token, nowMs)
+  # ts: if (nowMs < lease.heartbeatAtMs) {
+    # ts: throw new SchedulerError("invalid_transition", "heartbeat timestamp moved backwards");
+  }
+  make renewed := {
+    # ts: ...lease,
+    # ts: heartbeatAtMs: nowMs,
+    # ts: expiresAtMs: nowMs + state.config.leaseDurationMs,
+  # ts: };
+  make jobs := state.jobs.map((job, item) => item === index ? { ...job, lease: renewed } : job)
+  yield cloneState(state, { jobs })
+}
+
+# ts: export function finishCandidate(
+  # ts: state: SchedulerState,
+  # ts: key: string,
+  # ts: workerInput: string,
+  # ts: token: number,
+  # ts: nowMs: number,
+  # ts: outcome: "completed" | "failed" | "blocked",
+  # ts: detail: string,
+  # ts: expectedVersion: number,
+# ts: ): SchedulerState {
+  # ts: validateNow(nowMs);
+  # ts: if (expectedVersion !== state.version) {
+    # ts: throw new SchedulerError("version_conflict", "scheduler version changed");
+  }
+  make worker := safeText(workerInput, "worker", 128)
+  make reason := safeText(detail, "detail", 2_000)
+  make index := jobIndex(state, key)
+  # ts: if (index < 0) throw new SchedulerError("lease_missing", "job was not found");
+  make current := state.jobs[index]
+  # ts: requireLease(current, worker, token, nowMs);
+  # ts: if (outcome === "failed" && current.attempts < state.config.maxAttempts) {
+    make retry := {
+      # ts: ...current,
+      # ts: status: "pending",
+      # ts: lease: null,
+      # ts: lastError: reason,
+    # ts: };
+    make jobs := state.jobs.map((job, item) => item === index ? retry : job)
+    yield cloneState(state, { jobs })
+  }
+  make completed := {
+    # ts: ...current,
+    # ts: status: outcome,
+    # ts: lease: null,
+    # ts: lastError: outcome === "completed" ? null : reason,
+    # ts: completedAtMs: nowMs,
+  # ts: };
+  make jobs := state.jobs.map((job, item) => item === index ? completed : job)
+  yield cloneState(state, { jobs })
+}
+
+# ts: export function cancelCandidate(
+  # ts: state: SchedulerState,
+  # ts: key: string,
+  # ts: expectedVersion: number,
+# ts: ): SchedulerState {
+  # ts: if (expectedVersion !== state.version) {
+    # ts: throw new SchedulerError("version_conflict", "scheduler version changed");
+  }
+  make index := jobIndex(state, key)
+  # ts: if (index < 0) throw new SchedulerError("invalid_candidate", "candidate was not found");
+  make current := state.jobs[index]
+  # ts: if (terminal.has(current.status)) {
+    # ts: throw new SchedulerError("terminal", "terminal candidate cannot be cancelled");
+  }
+  make cancelled := {
+    # ts: ...current,
+    # ts: status: "cancelled",
+    # ts: lease: null,
+    # ts: completedAtMs: null,
+  # ts: };
+  make jobs := state.jobs.map((job, item) => item === index ? cancelled : job)
+  yield cloneState(state, { jobs })
+}
+
+# ts: export function reapExpiredLeases(
+  # ts: state: SchedulerState,
+  # ts: nowMs: number,
+  # ts: expectedVersion: number,
+# ts: ): SchedulerState {
+  # ts: validateNow(nowMs);
+  # ts: if (expectedVersion !== state.version) {
+    # ts: throw new SchedulerError("version_conflict", "scheduler version changed");
+  }
+  vary changed := false
+  make jobs := state.jobs.map(job => {
+    # ts: if (job.status !== "running" || job.lease === null ||
+        # ts: job.lease.expiresAtMs > nowMs) return job;
+    # ts: changed = true;
+    # ts: if (job.attempts >= state.config.maxAttempts) {
+      yield {
+        # ts: ...job,
+        # ts: status: "failed" as const,
+        # ts: lease: null,
+        # ts: lastError: "worker lease expired after the maximum attempt count",
+        # ts: completedAtMs: nowMs,
+      # ts: };
+    }
+    yield {
+      # ts: ...job,
+      # ts: status: "pending" as const,
+      # ts: lease: null,
+      # ts: lastError: "worker lease expired; job returned to the queue",
+    # ts: };
+  # ts: });
+  yield changed ? cloneState(state, { jobs }) : state
+}
+
+craft queueMetrics(state, nowMs) {
+  # ts: validateNow(nowMs);
+  make counts := {
+    # ts: pending: 0,
+    # ts: running: 0,
+    # ts: completed: 0,
+    # ts: failed: 0,
+    # ts: blocked: 0,
+    # ts: cancelled: 0,
+  # ts: };
+  make waiting := []
+  make waitingRepositories := new Set<string>()
+  make completedWaits := []
+  # ts: for (const job of state.jobs) {
+    # ts: counts[job.status] += 1;
+    # ts: if (job.status === "pending") {
+      # ts: waiting.push(Math.max(0, nowMs - job.candidate.requestedAtMs));
+      # ts: waitingRepositories.add(job.candidate.repository);
+    }
+    # ts: if (job.status === "completed" && job.completedAtMs !== null) {
+      # ts: completedWaits.push(Math.max(0, job.completedAtMs - job.candidate.requestedAtMs));
+    }
+  }
+  make average := completedWaits.length === 0
+    # ts: ? 0
+    # ts: : completedWaits.reduce((sum, value) => sum + value, 0) / completedWaits.length;
+  yield {
+    # ts: ...counts,
+    # ts: oldestPendingAgeMs: waiting.length === 0 ? 0 : Math.max(...waiting),
+    # ts: averageCompletedWaitMs: average,
+    # ts: repositoriesWithPending: waitingRepositories.size,
+  # ts: };
+}

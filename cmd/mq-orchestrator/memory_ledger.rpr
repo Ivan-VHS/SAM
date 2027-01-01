@@ -1,0 +1,326 @@
+# Converted from Go: cmd/mq-orchestrator/memory_ledger.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "fmt"
+    # go: "errors"
+    # go: "regexp"
+    # go: "strings"
+    # go: "sort"
+    # go: "sync"
+    # go: "time"
+# go: )
+
+make maxMemoryRecords := 10_000
+
+vary sha256Pattern := regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+# go: type MemoryScope string
+
+# go: const (
+    # go: MemoryScopeSession MemoryScope = "session"
+    # go: MemoryScopeProject MemoryScope = "project"
+    # go: MemoryScopeProfile MemoryScope = "profile"
+# go: )
+
+# go: type MemoryRecord struct {
+    # go: ID            string
+    # go: Scope         MemoryScope
+    # go: Category      string
+    # go: PayloadRef    string // opaque local:// handle; payload bytes are never stored here
+    # go: ContentSHA256 string
+    # go: SourceRef     string
+    # go: SourceSHA256  string
+    # go: ConsentRef    string
+    # go: Purpose       string
+    # go: CreatedAt     time.Time
+    # go: ExpiresAt     time.Time
+}
+
+# go: type MemoryTombstone struct {
+    # go: MemoryID           string
+    # go: Actor              string
+    # go: Reason             string
+    # go: CreatedAt          time.Time
+    # go: PhysicalDeleteState string
+    # go: CompletedAt        time.Time
+}
+
+# go: type MemoryDeletionRequest struct {
+    # go: MemoryID   string
+    # go: PayloadRef string
+    # go: Digest     string
+    # go: RequestedAt time.Time
+    # go: Reason     string
+}
+
+# MemoryConsentVerifier is implemented only by a trusted local host adapter.
+# The ledger never treats a client-supplied boolean as proof of consent.
+# go: type MemoryConsentVerifier interface {
+    # go: VerifyMemoryConsent(record MemoryRecord) error
+}
+
+# go: type MemoryLedger struct {
+    # go: mu         sync.RWMutex
+    # go: records    map[string]MemoryRecord
+    # go: tombstones map[string]MemoryTombstone
+}
+
+craft NewMemoryLedger() {
+    yield &MemoryLedger{
+        # go: records: make(map[string]MemoryRecord),
+        # go: tombstones: make(map[string]MemoryTombstone),
+    }
+}
+
+craft Store(record, verifier) {
+    # go: if ledger == nil {
+        yield errors.New("memory ledger is nothing")
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+    # go: if verifier == nil {
+        yield errors.New("trusted memory consent verifier is required")
+    }
+    # go: if record.ID == "" || len(record.ID) > 96 ||
+        # go: len(record.ConsentRef) < 3 || len(record.ConsentRef) > 256 ||
+        # go: len(record.Purpose) < 3 || len(record.Purpose) > 512 ||
+        # go: len(record.SourceRef) < 1 || len(record.SourceRef) > 1024 ||
+        # go: record.PayloadRef == "" || len(record.PayloadRef) > 512 {
+        yield errors.New("memory identity, source, payload handle, purpose or consent reference is outside its contract")
+    }
+    # go: if record.Scope != MemoryScopeSession && record.Scope != MemoryScopeProject && record.Scope != MemoryScopeProfile {
+        yield errors.New("unsupported memory scope")
+    }
+    # go: if record.Category != "preference" && record.Category != "project_context" &&
+        # go: record.Category != "episodic" && record.Category != "semantic" {
+        yield errors.New("unsupported memory category")
+    }
+    # go: if !strings.HasPrefix(record.PayloadRef, "local://") || strings.Contains(record.PayloadRef, "..") {
+        yield errors.New("memory payload must be an opaque traversal-free local handle")
+    }
+    # go: if !sha256Pattern.MatchString(record.ContentSHA256) || !sha256Pattern.MatchString(record.SourceSHA256) {
+        yield errors.New("content and source SHA-256 digests are required")
+    }
+    # go: if record.CreatedAt.IsZero() || record.ExpiresAt.IsZero() || !record.ExpiresAt.After(record.CreatedAt) {
+        yield errors.New("memory creation and expiry timestamps are invalid")
+    }
+    # go: if record.ExpiresAt.Sub(record.CreatedAt) > 365*24*time.Hour {
+        yield errors.New("memory retention exceeds the one-year ceiling")
+    }
+    # go: if len(ledger.records)+len(ledger.tombstones) >= maxMemoryRecords {
+        yield errors.New("memory ledger record ceiling reached")
+    }
+    # go: if _, exists := ledger.records[record.ID]; exists {
+        yield errors.New("memory identifier already exists")
+    }
+    # go: if _, revoked := ledger.tombstones[record.ID]; revoked {
+        yield errors.New("revoked memory identifiers cannot be reused")
+    }
+    # go: if err := verifier.VerifyMemoryConsent(record); err != nil {
+        yield fmt.Errorf("memory consent verification failed: %w", err)
+    }
+    # go: ledger.records[record.ID] = record
+    yield nothing
+}
+
+craft Get(id, now) {
+    # go: if ledger == nil {
+        yield MemoryRecord{}, errors.New("memory ledger is nothing")
+    }
+    # go: ledger.mu.RLock()
+    # go: defer ledger.mu.RUnlock()
+    # go: if _, revoked := ledger.tombstones[id]; revoked {
+        yield MemoryRecord{}, errors.New("memory was revoked")
+    }
+    # go: record, ok := ledger.records[id]
+    # go: if !ok {
+        yield MemoryRecord{}, errors.New("memory not found")
+    }
+    # go: if now.IsZero() || !now.Before(record.ExpiresAt) {
+        yield MemoryRecord{}, errors.New("memory has expired; explicit expiry processing is required")
+    }
+    yield record, nothing
+}
+
+# Expire records a terminal retention event and returns a deletion request for
+# the trusted local payload adapter. It never claims that physical erasure has
+# completed; callers must acknowledge that operation separately.
+craft Expire(id, actor, now) {
+    # go: if ledger == nil || actor == "" || len(actor) > 256 || now.IsZero() {
+        yield MemoryDeletionRequest{}, errors.New("ledger, bounded actor and timestamp are required")
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+    # go: record, ok := ledger.records[id]
+    # go: if !ok {
+        # go: if _, expired := ledger.tombstones[id]; expired {
+            yield MemoryDeletionRequest{}, errors.New("memory was already finalized")
+        }
+        yield MemoryDeletionRequest{}, errors.New("memory not found")
+    }
+    # go: if now.Before(record.ExpiresAt) {
+        yield MemoryDeletionRequest{}, errors.New("memory retention has not expired")
+    }
+    # go: ledger.tombstones[id] = MemoryTombstone{
+        # go: MemoryID: id, Actor: actor, Reason: "retention expired", CreatedAt: now,
+        # go: PhysicalDeleteState: "requested",
+    }
+    # go: delete(ledger.records, id)
+    yield MemoryDeletionRequest{
+        # go: MemoryID: id, PayloadRef: record.PayloadRef, Digest: record.ContentSHA256,
+        # go: RequestedAt: now, Reason: "retention expired",
+    # go: }, nil
+}
+
+# Revoke removes the record from the live index and creates an irreversible
+# tombstone. Physical payload erasure is delegated to the trusted local store;
+# this function returns a deletion request and does not claim that disk bytes
+# have already been securely erased.
+craft Revoke(id, actor, reason, now) {
+    # go: if ledger == nil || actor == "" || len(actor) > 256 || reason == "" || len(reason) > 2048 || now.IsZero() {
+        yield MemoryDeletionRequest{}, errors.New("ledger, bounded actor, reason and timestamp are required")
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+    # go: record, ok := ledger.records[id]
+    # go: if !ok {
+        # go: if _, revoked := ledger.tombstones[id]; revoked {
+            yield MemoryDeletionRequest{}, errors.New("memory was already revoked")
+        }
+        yield MemoryDeletionRequest{}, errors.New("memory not found")
+    }
+    # go: ledger.tombstones[id] = MemoryTombstone{
+        # go: MemoryID: id, Actor: actor, Reason: reason, CreatedAt: now,
+        # go: PhysicalDeleteState: "requested",
+    }
+    # go: delete(ledger.records, id)
+    yield MemoryDeletionRequest{
+        # go: MemoryID: id, PayloadRef: record.PayloadRef, Digest: record.ContentSHA256,
+        # go: RequestedAt: now, Reason: reason,
+    # go: }, nil
+}
+
+craft RecordPhysicalDeletion(id, success, completedAt) {
+    # go: if ledger == nil || completedAt.IsZero() {
+        yield errors.New("ledger and completion timestamp are required")
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+    # go: tombstone, ok := ledger.tombstones[id]
+    # go: if !ok {
+        yield errors.New("memory tombstone not found")
+    }
+    # go: if tombstone.PhysicalDeleteState != "requested" {
+        yield errors.New("physical deletion is already finalized")
+    }
+    # go: if completedAt.Before(tombstone.CreatedAt) {
+        yield errors.New("physical deletion completion cannot predate the deletion request")
+    }
+    # go: tombstone.CompletedAt = completedAt
+    # go: if success {
+        # go: tombstone.PhysicalDeleteState = "confirmed"
+    # go: } else {
+        # go: tombstone.PhysicalDeleteState = "failed"
+    }
+    # go: ledger.tombstones[id] = tombstone
+    yield nothing
+}
+
+craft ActiveCount() {
+    # go: if ledger == nil { return 0 }
+    # go: ledger.mu.RLock()
+    # go: defer ledger.mu.RUnlock()
+    yield len(ledger.records)
+}
+
+craft Tombstone(id) {
+    # go: if ledger == nil { return MemoryTombstone{}, false }
+    # go: ledger.mu.RLock()
+    # go: defer ledger.mu.RUnlock()
+    # go: value, ok := ledger.tombstones[id]
+    yield value, ok
+}
+
+
+
+make memoryLedgerSnapshotSchema := "sam.memory-ledger.v1"
+
+# go: type MemoryLedgerSnapshot struct {
+    # go: Schema     string            `json:"schema"`
+    # go: Records    []MemoryRecord    `json:"records"`
+    # go: Tombstones []MemoryTombstone `json:"tombstones"`
+}
+
+# Snapshot produces a deterministic metadata-only export. Payload bytes remain
+# in the encrypted local store and are never copied into this ledger.
+craft Snapshot() {
+    # go: if ledger == nil {
+        yield MemoryLedgerSnapshot{}, errors.New("memory ledger is nothing")
+    }
+    # go: ledger.mu.RLock()
+    # go: defer ledger.mu.RUnlock()
+    # go: snapshot := MemoryLedgerSnapshot{
+        # go: Schema: memoryLedgerSnapshotSchema,
+        # go: Records: make([]MemoryRecord, 0, len(ledger.records)),
+        # go: Tombstones: make([]MemoryTombstone, 0, len(ledger.tombstones)),
+    }
+    # go: for _, record := range ledger.records {
+        # go: snapshot.Records = append(snapshot.Records, record)
+    }
+    # go: for _, tombstone := range ledger.tombstones {
+        # go: snapshot.Tombstones = append(snapshot.Tombstones, tombstone)
+    }
+    # go: sort.Slice(snapshot.Records, func(i, j int) bool { return snapshot.Records[i].ID < snapshot.Records[j].ID })
+    # go: sort.Slice(snapshot.Tombstones, func(i, j int) bool { return snapshot.Tombstones[i].MemoryID < snapshot.Tombstones[j].MemoryID })
+    yield snapshot, nothing
+}
+
+# Restore validates a previously encrypted snapshot through the same trusted
+# consent verifier used at admission. Revocation tombstones remain terminal.
+craft Restore(snapshot, verifier) {
+    # go: if ledger == nil || verifier == nil || snapshot.Schema != memoryLedgerSnapshotSchema ||
+        # go: len(snapshot.Records)+len(snapshot.Tombstones) > maxMemoryRecords {
+        yield errors.New("memory snapshot, ledger or trusted consent verifier is invalid")
+    }
+    # go: candidate := NewMemoryLedger()
+    # go: for _, record := range snapshot.Records {
+        # go: if err := candidate.Store(record, verifier); err != nil {
+            yield fmt.Errorf("restore memory %q: %w", record.ID, err)
+        }
+    }
+    # go: for _, tombstone := range snapshot.Tombstones {
+        # go: if tombstone.MemoryID == "" || len(tombstone.MemoryID) > 96 ||
+            # go: tombstone.Actor == "" || len(tombstone.Actor) > 256 ||
+            # go: tombstone.Reason == "" || len(tombstone.Reason) > 2048 ||
+            # go: tombstone.CreatedAt.IsZero() {
+            yield errors.New("memory snapshot contains an invalid tombstone")
+        }
+        # go: if _, exists := candidate.records[tombstone.MemoryID]; exists {
+            yield errors.New("memory snapshot contains both a live record and its tombstone")
+        }
+        # go: if _, exists := candidate.tombstones[tombstone.MemoryID]; exists {
+            yield errors.New("memory snapshot contains duplicate tombstones")
+        }
+        # go: switch tombstone.PhysicalDeleteState {
+        # go: case "requested":
+            # go: if !tombstone.CompletedAt.IsZero() {
+                yield errors.New("pending physical deletion has a completion timestamp")
+            }
+        # go: case "confirmed", "failed":
+            # go: if tombstone.CompletedAt.IsZero() || tombstone.CompletedAt.Before(tombstone.CreatedAt) {
+                yield errors.New("finalized physical deletion has an invalid timestamp")
+            }
+        # go: default:
+            yield errors.New("memory snapshot contains an unknown deletion state")
+        }
+        # go: candidate.tombstones[tombstone.MemoryID] = tombstone
+    }
+    # go: ledger.mu.Lock()
+    # go: ledger.records = candidate.records
+    # go: ledger.tombstones = candidate.tombstones
+    # go: ledger.mu.Unlock()
+    yield nothing
+}

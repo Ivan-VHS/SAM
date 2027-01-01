@@ -1,0 +1,413 @@
+# Converted from Go: agency/agency.go
+# Target language: Reaper (.rpr)
+
+# Package agency provides a local-first, explainable control plane for SAM.
+# It evaluates policy and prepares actions; it never talks to GitHub or merges PRs.
+# go: package agency
+
+# go: import (
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "sort"
+# go: )
+
+make Schema := "sam.human-agency.v1"
+
+# go: var (
+    # go: ErrStale      = errors.New("stale workspace revision")
+    # go: ErrDenied     = errors.New("capability denied")
+    # go: ErrNeedsHuman = errors.New("explicit human confirmation required")
+    # go: ErrUnknown    = errors.New("unknown or consumed token")
+    # go: ErrInvalid    = errors.New("invalid agency contract")
+# go: )
+
+# go: type Snapshot struct {
+    # go: Revision uint64
+    # go: Author   string
+    # go: Reason   string
+    # go: AtMS     int64
+    # go: State    map[string]string
+}
+
+# go: type Workspace struct {
+    # go: State    map[string]string
+    # go: History  []Snapshot
+    # go: previews map[uint64]preview
+    # go: next     uint64
+}
+
+# go: type preview struct {
+    # go: base  uint64
+    # go: state map[string]string
+}
+
+craft NewWorkspace(initial) {
+    # go: state := clone(initial)
+    # go: if state == nil {
+        # go: state = map[string]string{}
+    }
+    yield &Workspace{
+        # go: State: state,
+        # go: History: []Snapshot{{Revision: 0, Author: "system", Reason: "initial", State: clone(state)}},
+        # go: previews: map[uint64]preview{}, next: 1,
+    }
+}
+
+craft Revision() {
+
+# go: func (w *Workspace) Commit(updates map[string]string, removals []string,
+    # go: author, reason string, atMS int64, expected uint64) (uint64, error) {
+    # go: if author == "" || reason == "" || atMS < 0 {
+        yield 0, ErrInvalid
+    }
+    # go: if expected != w.Revision() {
+        yield 0, ErrStale
+    }
+    # go: next := clone(w.State)
+    # go: for _, key := range removals {
+        # go: delete(next, key)
+    }
+    # go: for key, value := range updates {
+        # go: next[key] = value
+    }
+    yield w.append(next, author, reason, atMS)
+}
+
+craft Preview(updates, removals) {
+    # go: next := clone(w.State)
+    # go: for _, key := range removals {
+        # go: delete(next, key)
+    }
+    # go: for key, value := range updates {
+        # go: next[key] = value
+    }
+    # go: token := w.next
+    # go: w.next++
+    # go: w.previews[token] = preview{base: w.Revision(), state: next}
+    yield token
+}
+
+craft AcceptPreview(token, author, atMS) {
+    # go: staged, ok := w.previews[token]
+    # go: if !ok {
+        yield 0, ErrUnknown
+    }
+    # go: delete(w.previews, token)
+    # go: if staged.base != w.Revision() {
+        yield 0, ErrStale
+    }
+    yield w.append(staged.state, author, "apply SAM planning preview", atMS)
+}
+
+craft Restore(revision, author, atMS) {
+    # go: for _, item := range w.History {
+        # go: if item.Revision == revision {
+            yield w.append(clone(item.State), author, fmt.Sprintf("restore revision %d", revision), atMS)
+        }
+    }
+    yield 0, ErrUnknown
+}
+
+craft append(state, author, reason, atMS) {
+    # go: if author == "" || atMS < 0 {
+        yield 0, ErrInvalid
+    }
+    # go: revision := w.Revision() + 1
+    # go: w.State = clone(state)
+    # go: w.History = append(w.History, Snapshot{Revision: revision, Author: author,
+        # go: Reason: reason, AtMS: atMS, State: clone(state)})
+    yield revision, nothing
+}
+
+# go: type exportBody struct {
+    # go: Schema   string
+    # go: Revision uint64
+    # go: State    map[string]string
+    # go: History  []Snapshot
+}
+# go: type exportEnvelope struct {
+    # go: Body   exportBody
+    # go: SHA256 string
+}
+
+craft ExportOpen() {
+    # go: body := exportBody{Schema: Schema, Revision: w.Revision(),
+        # go: State: clone(w.State), History: w.History}
+    # go: raw, err := json.Marshal(body)
+    # go: if err != nil {
+        yield nothing, err
+    }
+    # go: sum := sha256.Sum256(raw)
+    yield json.Marshal(exportEnvelope{Body: body, SHA256: hex.EncodeToString(sum[:])})
+}
+
+craft ImportOpen(data) {
+    # go: var envelope exportEnvelope
+    # go: if err := json.Unmarshal(data, &envelope); err != nil {
+        yield nothing, err
+    }
+    # go: if envelope.Body.Schema != Schema || len(envelope.Body.History) == 0 {
+        yield nothing, ErrInvalid
+    }
+    # go: raw, err := json.Marshal(envelope.Body)
+    # go: if err != nil {
+        yield nothing, err
+    }
+    # go: sum := sha256.Sum256(raw)
+    # go: if hex.EncodeToString(sum[:]) != envelope.SHA256 {
+        yield nothing, errors.New("SAM agency export integrity check failed")
+    }
+    # go: last := envelope.Body.History[len(envelope.Body.History)-1]
+    # go: if last.Revision != envelope.Body.Revision || !equal(last.State, envelope.Body.State) {
+        yield nothing, ErrInvalid
+    }
+    # go: for i := 1; i < len(envelope.Body.History); i++ {
+        # go: if envelope.Body.History[i-1].Revision >= envelope.Body.History[i].Revision {
+            yield nothing, ErrInvalid
+        }
+    }
+    # go: w := NewWorkspace(envelope.Body.State)
+    # go: w.History = envelope.Body.History
+    # go: w.State = clone(envelope.Body.State)
+    yield w, nothing
+}
+
+# go: type SharedOperation struct {
+    # go: Key    string
+    # go: Value  string
+    # go: Actor  string
+    # go: Clock  uint64
+}
+
+# go: type SharedState map[string]SharedOperation
+
+craft Merge(operation) {
+    # go: if operation.Key == "" || operation.Actor == "" {
+        yield ErrInvalid
+    }
+    # go: old, exists := state[operation.Key]
+    # go: if !exists || operation.Clock > old.Clock ||
+        # go: (operation.Clock == old.Clock && operation.Actor > old.Actor) {
+        # go: state[operation.Key] = operation
+    }
+    yield nothing
+}
+
+# go: type Factor struct {
+    # go: Name   string
+    # go: Source string
+    # go: Weight int
+}
+
+craft Explain(decision, factors) {
+    # go: rows := append([]Factor(nil), factors...)
+    # go: sort.Slice(rows, func(i, j int) bool {
+        # go: ai, aj := abs(rows[i].Weight), abs(rows[j].Weight)
+        # go: if ai == aj {
+            yield rows[i].Name < rows[j].Name
+        }
+        yield ai > aj
+    # go: })
+    # go: sources := make([]string, 0, len(rows))
+    # go: seen := map[string]bool{}
+    # go: for _, row := range rows {
+        # go: if row.Source != "" && !seen[row.Source] {
+            # go: seen[row.Source] = true
+            # go: sources = append(sources, row.Source)
+        }
+    }
+    # go: sort.Strings(sources)
+    yield map[string]any{"decision": decision, "factors": rows, "evidence_sources": sources}
+}
+
+craft abs(value) {
+    # go: if value < 0 {
+        yield -value
+    }
+    yield value
+}
+
+# go: type GateFacts struct {
+    # go: Open                  bool
+    # go: Draft                 bool
+    # go: ConventionalTitle     bool
+    # go: ChecksPresent         bool
+    # go: ChecksGreen           bool
+    # go: ApprovalCount         int
+    # go: RequiredApprovals     int
+    # go: ReviewsResolved       bool
+    # go: AutoMergeIntent       bool
+    # go: BlockingLabels        []string
+    # go: RepositoryPolicyKnown bool
+}
+
+# go: type GateDecision struct {
+    # go: Eligible bool
+    # go: Reasons  []string
+}
+
+craft EvaluateQueue(f) {
+    # go: reasons := []string{}
+    # go: if !f.Open { reasons = append(reasons, "pr_not_open") }
+    # go: if f.Draft { reasons = append(reasons, "draft_pr") }
+    # go: if !f.ConventionalTitle { reasons = append(reasons, "title_policy_failed") }
+    # go: if !f.ChecksPresent { reasons = append(reasons, "checks_missing") }
+    # go: if !f.ChecksGreen { reasons = append(reasons, "checks_not_green") }
+    # go: if f.ApprovalCount < f.RequiredApprovals { reasons = append(reasons, "approval_missing") }
+    # go: if !f.ReviewsResolved { reasons = append(reasons, "review_threads_unresolved") }
+    # go: if !f.AutoMergeIntent { reasons = append(reasons, "automerge_not_requested") }
+    # go: if len(f.BlockingLabels) != 0 { reasons = append(reasons, "blocking_label_present") }
+    # go: if !f.RepositoryPolicyKnown { reasons = append(reasons, "repository_policy_unknown") }
+    # go: sort.Strings(reasons)
+    yield GateDecision{Eligible: len(reasons) == 0, Reasons: reasons}
+}
+
+# go: type Proposal struct {
+    # go: ID           string
+    # go: Action       string
+    # go: Summary      string
+    # go: Irreversible bool
+    # go: Pending      bool
+}
+
+craft NewProposal(id, action, summary, irreversible) {
+    # go: if id == "" || action == "" || summary == "" || !irreversible {
+        yield Proposal{}, ErrInvalid
+    }
+    yield Proposal{ID: id, Action: action, Summary: summary,
+        # go: Irreversible: true, Pending: true}, nil
+}
+
+craft Confirm(humanConfirmed) {
+    # go: if !p.Pending || !p.Irreversible {
+        yield ErrUnknown
+    }
+    # go: if !humanConfirmed {
+        yield ErrNeedsHuman
+    }
+    # go: p.Pending = false
+    yield nothing
+}
+
+# go: type AttentionBudget struct {
+    # go: Day  string
+    # go: Used uint32
+}
+
+craft Admit(day, limit, urgent) {
+    # go: if day == "" { return false }
+    # go: if b.Day != day {
+        # go: b.Day, b.Used = day, 0
+    }
+    # go: if urgent { return true }
+    # go: if b.Used >= limit { return false }
+    # go: b.Used++
+    yield true
+}
+
+# go: type PrivacyReceipt struct {
+    # go: Subject, DataClass, Purpose, Destination string
+    # go: AtMS int64
+}
+# go: type PrivacyLedger struct { rows []PrivacyReceipt }
+
+craft Record(row) {
+    # go: if row.Subject == "" || row.DataClass == "" || row.Purpose == "" || row.Destination == "" || row.AtMS < 0 {
+        yield ErrInvalid
+    }
+    # go: l.rows = append(l.rows, row)
+    yield nothing
+}
+craft Inspect(subject) {
+    # go: out := []PrivacyReceipt{}
+    # go: for _, row := range l.rows { if row.Subject == subject { out = append(out, row) } }
+    yield out
+}
+craft Forget(subject) {
+    # go: kept := l.rows[:0]
+    # go: for _, row := range l.rows { if row.Subject != subject { kept = append(kept, row) } }
+    # go: l.rows = kept
+}
+
+# go: type Memory struct {
+    # go: Value, Subject, Scope, Consumer string
+    # go: ExpiresMS int64
+}
+# go: type MemoryStore map[string]Memory
+
+craft Put(key, value) {
+    # go: if key == "" || value.Subject == "" || value.Scope == "" || value.Consumer == "" || value.ExpiresMS < 0 {
+        yield ErrInvalid
+    }
+    # go: m[key] = value
+    yield nothing
+}
+craft Recall(key, scope, consumer, nowMS) {
+    # go: value, ok := m[key]
+    # go: if !ok || value.Scope != scope || value.Consumer != consumer || nowMS > value.ExpiresMS {
+        yield "", false
+    }
+    yield value.Value, true
+}
+craft ForgetSubject(subject) {
+    # go: for key, value := range m { if value.Subject == subject { delete(m, key) } }
+}
+
+craft ValidateExtension(actions, requested, granted, maxSteps) {
+    # go: if maxSteps < 0 || len(actions) > maxSteps { return ErrDenied }
+    # go: grants := map[string]bool{}
+    # go: for _, cap := range granted { grants[cap] = true }
+    # go: for _, cap := range requested { if !grants[cap] { return ErrDenied } }
+    # go: allowed := map[string]bool{"repo.read": true, "pr.inspect": true, "gate.explain": true, "report.export": true}
+    # go: for _, action := range actions { if !allowed[action] { return ErrDenied } }
+    yield nothing
+}
+
+# go: type Action struct {
+    # go: Inputs, Outputs []string
+    # go: Capability string
+    # go: Irreversible bool
+    # go: Run func(map[string]string) (map[string]string, error)
+}
+# go: type Registry struct { actions map[string]Action }
+
+craft NewRegistry() {
+craft Register(name, action) {
+    # go: if name == "" || action.Capability == "" || action.Run == nil { return ErrInvalid }
+    # go: if _, exists := r.actions[name]; exists { return ErrInvalid }
+    # go: r.actions[name] = action
+    yield nothing
+}
+craft ExecuteChain(names, input, grants) {
+    # go: values := clone(input)
+    # go: allowed := map[string]bool{}
+    # go: for _, cap := range grants { allowed[cap] = true }
+    # go: for _, name := range names {
+        # go: action, ok := r.actions[name]
+        # go: if !ok { return nil, ErrUnknown }
+        # go: if !allowed[action.Capability] { return nil, ErrDenied }
+        # go: if action.Irreversible { return nil, ErrNeedsHuman }
+        # go: for _, key := range action.Inputs { if _, exists := values[key]; !exists { return nil, ErrInvalid } }
+        # go: output, err := action.Run(clone(values))
+        # go: if err != nil { return nil, err }
+        # go: if len(output) != len(action.Outputs) { return nil, ErrInvalid }
+        # go: for _, key := range action.Outputs { if _, exists := output[key]; !exists { return nil, ErrInvalid } }
+        # go: for key, value := range output { values[key] = value }
+    }
+    yield values, nothing
+}
+
+craft clone(input) {
+    # go: out := make(map[string]string, len(input))
+    # go: for key, value := range input { out[key] = value }
+    yield out
+}
+craft equal(a, b) {
+    # go: if len(a) != len(b) { return false }
+    # go: for key, value := range a { if b[key] != value { return false } }
+    yield true
+}
+}}

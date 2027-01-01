@@ -1,0 +1,37 @@
+# Converted from Haskell: src/haskell/MergeGuards.hs
+# Target language: Reaper (.rpr)
+
+# hs: module MergeGuards
+  # hs: ( QueueEvidence(..)
+  # hs: , GateDecision(..)
+  # hs: , canAutoMerge
+  # hs: ) where
+
+# hs: data QueueEvidence = QueueEvidence
+  # hs: { isOpen :: Bool
+  # hs: , isDraft :: Bool
+  # hs: , checksPresent :: Bool
+  # hs: , ciGreen :: Bool
+  # hs: , approvals :: Int
+  # hs: , requiredApprovals :: Int
+  # hs: , threadsResolved :: Bool
+  # hs: , hasAutoMergeIntent :: Bool
+  # hs: , hasBlockingLabel :: Bool
+  # hs: , hasConventionalTitle :: Bool
+  # hs: } deriving (Eq, Show)
+
+# hs: data GateDecision = Eligible | Rejected String
+  # hs: deriving (Eq, Show)
+
+# hs: canAutoMerge :: QueueEvidence -> GateDecision
+# hs: canAutoMerge pr
+  # hs: | not (isOpen pr) = Rejected "not_open"
+  # hs: | isDraft pr = Rejected "draft"
+  # hs: | not (checksPresent pr) = Rejected "missing_checks"
+  # hs: | not (ciGreen pr) = Rejected "checks_not_green"
+  # hs: | not (threadsResolved pr) = Rejected "threads_unresolved"
+  # hs: | approvals pr < max 1 (requiredApprovals pr) = Rejected "approval_required"
+  # hs: | not (hasAutoMergeIntent pr) = Rejected "missing_intent"
+  # hs: | hasBlockingLabel pr = Rejected "blocking_label"
+  # hs: | not (hasConventionalTitle pr) = Rejected "invalid_title"
+  # hs: | otherwise = Eligible

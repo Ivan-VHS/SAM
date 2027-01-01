@@ -1,0 +1,254 @@
+# Converted from Go: cmd/mq-orchestrator/internal/mergeflow/service.go
+# Target language: Reaper (.rpr)
+
+# go: package mergeflow
+
+# go: import (
+    # go: "context"
+    # go: "errors"
+    # go: "fmt"
+    # go: "reflect"
+    # go: "regexp"
+    # go: "strings"
+    # go: "sync"
+
+    # go: "github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
+# go: )
+
+# go: type Phase string
+# go: type MergeMethod string
+
+# go: const (
+    # go: PhaseQueued    Phase = "queued"
+    # go: PhaseRequested Phase = "auto_merge_requested"
+
+    # go: MergeMethodMerge  MergeMethod = "MERGE"
+    # go: MergeMethodSquash MergeMethod = "SQUASH"
+    # go: MergeMethodRebase MergeMethod = "REBASE"
+# go: )
+
+# go: var (
+    # go: ErrInvalidCandidate  = errors.New("invalid merge candidate")
+    # go: ErrQueueFull          = errors.New("merge queue capacity reached")
+    # go: ErrIdempotencyConflict = errors.New("idempotency key was reused for a different candidate")
+    # go: ErrRecordNotFound     = errors.New("merge queue record not found")
+    # go: ErrInvalidTransition  = errors.New("invalid merge queue transition")
+# go: )
+
+vary headSHA := regexp.MustCompile(`^[0-9a-fA-F]{40,64}$`)
+
+# Candidate is a captured GitHub pull-request snapshot plus the identifiers
+# required by the authenticated host adapter. NodeID is the GraphQL node ID.
+# go: type Candidate struct {
+    # go: Snapshot          mergegate.PullRequest
+    # go: Repository        string
+    # go: PullRequestNumber int
+    # go: NodeID            string
+    # go: HeadSHA           string
+    # go: MergeMethod       MergeMethod
+}
+
+# QueueRecord is a local request state. PhaseRequested means GitHub accepted
+# an Auto-Merge request; it never means the pull request has merged.
+# go: type QueueRecord struct {
+    # go: IdempotencyKey string
+    # go: Candidate      Candidate
+    # go: Phase          Phase
+}
+
+# go: type Queue struct {
+    # go: mu       sync.Mutex
+    # go: capacity int
+    # go: records  map[string]QueueRecord
+    # go: order    []string
+}
+
+craft NewQueue(capacity) {
+    # go: if capacity < 1 || capacity > 100_000 {
+        yield nothing, errors.New("queue capacity must be between 1 and 100000")
+    }
+    yield &Queue{
+        # go: capacity: capacity,
+        # go: records:  make(map[string]QueueRecord),
+    # go: }, nil
+}
+
+craft validateCandidate(candidate) {
+    # go: repository := strings.TrimSpace(candidate.Repository)
+    # go: parts := strings.Split(repository, "/")
+    # go: if len(parts) != 2 || parts[0] == "" || parts[1] == "" ||
+        # go: strings.ContainsAny(repository, " \t\r\n") {
+        yield Candidate{}, fmt.Errorf("%w: repository must be owner/name", ErrInvalidCandidate)
+    }
+    # go: if candidate.Snapshot.Repo != repository {
+        yield Candidate{}, fmt.Errorf("%w: gate snapshot repository differs from host target", ErrInvalidCandidate)
+    }
+    # go: if candidate.PullRequestNumber < 1 {
+        yield Candidate{}, fmt.Errorf("%w: pull request number must be positive", ErrInvalidCandidate)
+    }
+    # go: nodeID := strings.TrimSpace(candidate.NodeID)
+    # go: if nodeID == "" || len(nodeID) > 256 {
+        yield Candidate{}, fmt.Errorf("%w: GitHub GraphQL node ID is required", ErrInvalidCandidate)
+    }
+    # go: sha := strings.ToLower(strings.TrimSpace(candidate.HeadSHA))
+    # go: if !headSHA.MatchString(sha) {
+        yield Candidate{}, fmt.Errorf("%w: head SHA must contain 40..64 hexadecimal characters", ErrInvalidCandidate)
+    }
+    # go: switch candidate.MergeMethod {
+    # go: case MergeMethodMerge, MergeMethodSquash, MergeMethodRebase:
+    # go: default:
+        yield Candidate{}, fmt.Errorf("%w: unsupported GitHub merge method", ErrInvalidCandidate)
+    }
+    # go: candidate.Repository = repository
+    # go: candidate.NodeID = nodeID
+    # go: candidate.HeadSHA = sha
+    # go: candidate.Snapshot.Labels = append([]string(nil), candidate.Snapshot.Labels...)
+    yield candidate, nothing
+}
+
+craft cloneRecord(record) {
+    # go: record.Candidate.Snapshot.Labels = append([]string(nil), record.Candidate.Snapshot.Labels...)
+    yield record
+}
+
+# Enqueue is bounded and idempotent. Repeating the same key and candidate
+# returns the original record; reusing a key for different data is rejected.
+craft Enqueue(key, candidate) {
+    # go: if queue == nil {
+        yield QueueRecord{}, errors.New("queue is nothing")
+    }
+    # go: key = strings.TrimSpace(key)
+    # go: if key == "" || len(key) > 128 || strings.ContainsAny(key, "\x00\r\n") {
+        yield QueueRecord{}, errors.New("idempotency key must contain 1..128 safe characters")
+    }
+    # go: normalized, err := validateCandidate(candidate)
+    # go: if err != nil {
+        yield QueueRecord{}, err
+    }
+
+    # go: queue.mu.Lock()
+    # go: defer queue.mu.Unlock()
+
+    # go: if existing, ok := queue.records[key]; ok {
+        # go: if !reflect.DeepEqual(existing.Candidate, normalized) {
+            yield QueueRecord{}, ErrIdempotencyConflict
+        }
+        yield cloneRecord(existing), nothing
+    }
+    # go: if len(queue.records) >= queue.capacity {
+        yield QueueRecord{}, ErrQueueFull
+    }
+
+    # go: record := QueueRecord{
+        # go: IdempotencyKey: key,
+        # go: Candidate:      normalized,
+        # go: Phase:          PhaseQueued,
+    }
+    # go: queue.records[key] = record
+    # go: queue.order = append(queue.order, key)
+    yield cloneRecord(record), nothing
+}
+
+craft NextQueued() {
+    # go: if queue == nil {
+        yield QueueRecord{}, false
+    }
+    # go: queue.mu.Lock()
+    # go: defer queue.mu.Unlock()
+
+    # go: for _, key := range queue.order {
+        # go: record := queue.records[key]
+        # go: if record.Phase == PhaseQueued {
+            yield cloneRecord(record), true
+        }
+    }
+    yield QueueRecord{}, false
+}
+
+craft MarkAutoMergeRequested(key) {
+    # go: if queue == nil {
+        yield QueueRecord{}, errors.New("queue is nothing")
+    }
+    # go: queue.mu.Lock()
+    # go: defer queue.mu.Unlock()
+
+    # go: record, ok := queue.records[key]
+    # go: if !ok {
+        yield QueueRecord{}, ErrRecordNotFound
+    }
+    # go: if record.Phase == PhaseRequested {
+        yield cloneRecord(record), nothing
+    }
+    # go: if record.Phase != PhaseQueued {
+        yield QueueRecord{}, ErrInvalidTransition
+    }
+    # go: record.Phase = PhaseRequested
+    # go: queue.records[key] = record
+    yield cloneRecord(record), nothing
+}
+
+# AutoMergeActuator is the sole external side-effect boundary. Implementations
+# may request GitHub Auto-Merge, but must not perform an immediate merge. The
+# idempotency key lets the authenticated adapter reconcile ambiguous retries.
+# go: type AutoMergeActuator interface {
+    # go: RequestAutoMerge(
+        # go: ctx context.Context,
+        # go: idempotencyKey string,
+        # go: nodeID string,
+        # go: method MergeMethod,
+        # go: expectedHeadSHA string,
+    # go: ) error
+}
+
+# go: type Service struct {
+    # go: Queue    *Queue
+    # go: Actuator AutoMergeActuator
+
+    # go: dispatchMu sync.Mutex
+}
+
+# Admit evaluates the canonical pure gate before the candidate enters the queue.
+# A denied decision never creates a queue record.
+craft Admit(key, candidate) {
+    # go: if service == nil || service.Queue == nil {
+        yield QueueRecord{}, mergegate.GateDecision{}, errors.New("mergeflow queue is required")
+    }
+    # go: decision := mergegate.EvaluateCanQueue(candidate.Snapshot)
+    # go: if !decision.Allowed {
+        yield QueueRecord{}, decision, nothing
+    }
+    # go: record, err := service.Queue.Enqueue(key, candidate)
+    yield record, decision, err
+}
+
+# DispatchNext asks the host to enable Auto-Merge for one queued candidate.
+# On adapter failure the record remains queued for a safe retry. A successful
+# call advances only to auto_merge_requested, never to merged.
+craft DispatchNext(ctx) {
+    # go: if service == nil || service.Queue == nil || service.Actuator == nil {
+        yield QueueRecord{}, false, errors.New("queue and Auto-Merge actuator are required")
+    }
+
+    # go: service.dispatchMu.Lock()
+    # go: defer service.dispatchMu.Unlock()
+
+    # go: record, ok := service.Queue.NextQueued()
+    # go: if !ok {
+        yield QueueRecord{}, false, nothing
+    }
+    # go: if err := service.Actuator.RequestAutoMerge(
+        # go: ctx,
+        # go: record.IdempotencyKey,
+        # go: record.Candidate.NodeID,
+        # go: record.Candidate.MergeMethod,
+        # go: record.Candidate.HeadSHA,
+    # go: ); err != nil {
+        yield record, false, err
+    }
+
+    # go: requested, err := service.Queue.MarkAutoMergeRequested(record.IdempotencyKey)
+    # go: if err != nil {
+        yield record, false, err
+    }
+    yield requested, true, nothing
+}

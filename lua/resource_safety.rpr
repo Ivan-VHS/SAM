@@ -1,0 +1,295 @@
+# Converted from Lua: lua/resource_safety.lua
+# Target language: Reaper (.rpr)
+
+vary M := {}
+
+vary owners := setmetatable({}, { __mode = "k" })
+vary leases := setmetatable({}, { __mode = "k" })
+vary grants := setmetatable({}, { __mode = "k" })
+vary next_owner := 1
+vary next_lease := 1
+
+craft fail(code, message) {
+  yield nothing, { code = code, message = message }
+}
+
+vary owner_mt := {
+  # lua: __metatable = "linear resource owner",
+  # lua: __newindex = function() error("owner identity is opaque", 2) end,
+  # lua: __index = function() return nil end,
+}
+vary lease_mt := {
+  # lua: __metatable = "resource borrow lease",
+  # lua: __newindex = function() error("lease identity is opaque", 2) end,
+}
+vary token_mt := {
+  # lua: __metatable = "host capability token",
+  # lua: __newindex = function() error("capability token is opaque", 2) end,
+}
+
+craft owner_state(owner) {
+  vary state := owners[owner]
+  # lua: if not state or not state.active then return nil, "stale_owner" end
+  yield state
+}
+
+craft M_new_owner(kind, value, rights) {
+  # lua: if type(kind) ~= "string" or kind == "" or type(rights) ~= "table" then
+    yield fail("invalid_owner", "resource kind and rights are required")
+  }
+  vary right_set := {}
+  # lua: for _, right in ipairs(rights) do
+    # lua: if right ~= "read" and right ~= "write" and right ~= "move" and
+       # lua: right ~= "release" and right ~= "execute" and right ~= "manage" then
+      yield fail("invalid_rights", "unknown resource right")
+    }
+    # lua: right_set[right] = true
+  }
+  # lua: if next(right_set) == nil then return fail("invalid_rights", "empty resource rights") end
+  vary owner := setmetatable({}, owner_mt)
+  # lua: owners[owner] = {
+    # lua: kind = kind, value = value, rights = right_set, generation = 1,
+    # lua: owner_id = next_owner, active = true, leases = {},
+  }
+  # lua: next_owner = next_owner + 1
+  yield owner
+}
+
+craft M_read_owner(owner) {
+  # lua: local state, err = owner_state(owner)
+  # lua: if not state then return fail(err, "owner is stale") end
+  # lua: if not state.rights.read then return fail("permission_denied", "read right required") end
+  # lua: for _, mode in pairs(state.leases) do
+    # lua: if mode == "exclusive" then return fail("borrow_conflict", "exclusive borrow blocks owner read") end
+  }
+  yield state.value
+}
+
+craft M_write_owner(owner, value) {
+  # lua: local state, err = owner_state(owner)
+  # lua: if not state then return fail(err, "owner is stale") end
+  # lua: if not state.rights.write then return fail("permission_denied", "write right required") end
+  # lua: if next(state.leases) ~= nil then return fail("borrow_conflict", "active borrow blocks owner write") end
+  # lua: state.value = value
+  yield true
+}
+
+craft M_can_move(owner) {
+  vary state := owner_state(owner)
+  yield state ~= nothing and state.rights.move and next(state.leases) == nothing
+}
+
+craft M_can_borrow(owner, mode) {
+  vary state := owner_state(owner)
+  # lua: if not state then return false end
+  # lua: if mode == "shared" then
+    # lua: if not state.rights.read then return false end
+    # lua: for _, active in pairs(state.leases) do if active == "exclusive" then return false end end
+    yield true
+  }
+  # lua: if mode == "exclusive" then return state.rights.write and next(state.leases) == nil end
+  yield false
+}
+
+craft M_move_owner(owner) {
+  # lua: local state, err = owner_state(owner)
+  # lua: if not state then return fail(err, "owner is stale") end
+  # lua: if not state.rights.move then return fail("permission_denied", "move right required") end
+  # lua: if next(state.leases) ~= nil then return fail("borrow_conflict", "cannot move while borrowed") end
+  vary moved := setmetatable({}, owner_mt)
+  # lua: state.owner_id = next_owner
+  # lua: next_owner = next_owner + 1
+  # lua: owners[owner] = nil
+  # lua: owners[moved] = state
+  yield moved
+}
+
+craft M_release_owner(owner) {
+  # lua: local state, err = owner_state(owner)
+  # lua: if not state then return fail(err, "owner is stale") end
+  # lua: if not state.rights.release then return fail("permission_denied", "release right required") end
+  # lua: if next(state.leases) ~= nil then return fail("borrow_conflict", "cannot release while borrowed") end
+  # lua: state.active = false
+  # lua: state.owner_id = 0
+  # lua: state.generation = state.generation + 1
+  # lua: owners[owner] = nil
+  yield true
+}
+
+craft M_borrow(owner, mode) {
+  # lua: local state, err = owner_state(owner)
+  # lua: if not state then return fail(err, "owner is stale") end
+  # lua: if not M.can_borrow(owner, mode) then return fail("borrow_conflict", "borrow mode or rights are not admissible") end
+  vary id := next_lease
+  # lua: next_lease = next_lease + 1
+  vary lease := setmetatable({}, lease_mt)
+  # lua: state.leases[id] = mode
+  # lua: leases[lease] = { state = state, owner = owner, generation = state.generation, id = id, mode = mode, active = true }
+  yield lease
+}
+
+craft lease_state(lease) {
+  vary info := leases[lease]
+  # lua: if not info or not info.active or not info.state.active or
+     # lua: info.state.generation ~= info.generation or info.state.leases[info.id] ~= info.mode then
+    yield nothing
+  }
+  yield info
+}
+
+craft M_read_borrow(lease) {
+  vary info := lease_state(lease)
+  # lua: if not info then return fail("stale_lease", "borrow lease expired") end
+  yield info.state.value
+}
+
+craft M_write_borrow(lease, value) {
+  vary info := lease_state(lease)
+  # lua: if not info then return fail("stale_lease", "borrow lease expired") end
+  # lua: if info.mode ~= "exclusive" then return fail("permission_denied", "shared borrow is read-only") end
+  # lua: info.state.value = value
+  yield true
+}
+
+craft M_close_borrow(lease) {
+  vary info := lease_state(lease)
+  # lua: if not info then return fail("stale_lease", "borrow lease expired") end
+  # lua: info.state.leases[info.id] = nil
+  # lua: info.active = false
+  # lua: leases[lease] = nil
+  yield true
+}
+
+craft M_new_authority() {
+  yield { grants = {} }
+}
+
+craft M_issue_capability(authority, request, expires_at, quota) {
+  # lua: if type(authority) ~= "table" or type(request) ~= "table" or
+     # lua: type(expires_at) ~= "number" or expires_at <= 0 or
+     # lua: type(quota) ~= "number" or quota <= 0 then
+    yield fail("invalid_grant", "capability request is malformed")
+  }
+  vary token := setmetatable({}, token_mt)
+  # lua: grants[token] = { request = request, expires_at = expires_at, remaining = quota }
+  # lua: authority.grants[token] = true
+  yield token
+}
+
+craft request_matches(actual, requested) {
+  yield actual.principal == requested.principal and
+    # lua: actual.resource == requested.resource and actual.object_id == requested.object_id and
+    # lua: actual.generation == requested.generation and actual.operation == requested.operation and
+    # lua: requested.range_start >= actual.range_start and requested.range_end <= actual.range_end and
+    # lua: requested.range_end > requested.range_start
+}
+
+craft M_authorize_batch(authority, requests, now) {
+  # lua: if type(authority) ~= "table" or type(requests) ~= "table" then
+    yield fail("invalid_authority", "authority and requests are required")
+  }
+  # lua: local seen, selected = {}, {}
+  # lua: for _, item in ipairs(requests) do
+    # lua: local token, request = item.token, item.request
+    # lua: if seen[token] then return fail("duplicate_grant", "capability token reused in batch") end
+    # lua: seen[token] = true
+    vary grant := grants[token]
+    # lua: if not grant or not authority.grants[token] then return fail("missing_grant", "declared effect has no host grant") end
+    # lua: if grant.expires_at <= now then return fail("expired_grant", "host grant expired") end
+    # lua: if not request_matches(grant.request, request) then return fail("capability_mismatch", "scope, principal or operation mismatch") end
+    # lua: if grant.remaining <= 0 then return fail("quota_exceeded", "capability quota exhausted") end
+    # lua: selected[#selected + 1] = grant
+  }
+  # Decrement only after the entire batch has been validated.
+  # lua: for _, grant in ipairs(selected) do grant.remaining = grant.remaining - 1 end
+  yield true
+}
+
+craft M_new_registry() {
+
+craft M_register_dynamic(registry, name, signature, parameters, effects, validate_result, implementation) {
+  # lua: if type(registry) ~= "table" or type(name) ~= "string" or name == "" or
+     # lua: registry[name] ~= nil or type(signature) ~= "string" or signature == "" or
+     # lua: type(parameters) ~= "table" or type(effects) ~= "table" or
+     # lua: type(validate_result) ~= "function" or type(implementation) ~= "function" then
+    yield fail("invalid_registration", "dynamic contract is invalid or duplicated")
+  }
+  vary unique := {}
+  # lua: for _, effect in ipairs(effects) do
+    # lua: if unique[effect] then return fail("duplicate_effect", "effect list has duplicates") end
+    # lua: unique[effect] = true
+  }
+  # lua: registry[name] = {
+    # lua: signature = signature, parameters = parameters, effects = effects,
+    # lua: validate_result = validate_result, implementation = implementation,
+  }
+  yield true
+}
+
+craft M_dispatch(registry, authority, name, signature, arguments, grant_map, context, now) {
+  vary contract := registry[name]
+  # lua: if not contract then return fail("unknown_dynamic_symbol", "dynamic symbol is not registered") end
+  # lua: if contract.signature ~= signature then return fail("signature_mismatch", "dynamic signature mismatch") end
+  # lua: if #arguments ~= #contract.parameters then return fail("arity_mismatch", "dynamic argument count mismatch") end
+  vary linear_count := 0
+  # lua: for index, parameter in ipairs(contract.parameters) do
+    vary value := arguments[index]
+    # lua: if not parameter.validate(value) then return fail("type_mismatch", "dynamic argument failed validation") end
+    # lua: if parameter.ownership ~= "value" then
+      # lua: if type(value) ~= "table" or not owners[value] then return fail("ownership_mismatch", "linear argument is not an owner") end
+      # lua: linear_count = linear_count + 1
+      # lua: if linear_count > 1 then return fail("linear_arity", "v1 admits one linear argument per call") end
+      vary mode := parameter.ownership == "borrow_shared" and "shared" or
+        # lua: parameter.ownership == "borrow_exclusive" and "exclusive" or nil
+      # lua: if parameter.ownership == "move" then
+        # lua: if not M.can_move(value) then return fail("move_unavailable", "owner cannot be moved") end
+      # lua: elseif mode and not M.can_borrow(value, mode) then
+        yield fail("borrow_unavailable", "borrow is not admissible")
+      # lua: elseif not mode then
+        yield fail("ownership_mismatch", "unknown ownership mode")
+      }
+    }
+  }
+  vary requests := {}
+  # lua: for _, effect in ipairs(contract.effects) do
+    vary token := grant_map[effect]
+    # lua: if not token then return fail("missing_grant", "effect has no host token") end
+    vary request := {
+      # lua: principal = context.principal, resource = context.resource,
+      # lua: object_id = context.object_id, generation = context.generation,
+      # lua: operation = effect, range_start = context.range_start, range_end = context.range_end,
+    }
+    # lua: requests[#requests + 1] = { token = token, request = request }
+  }
+  # lua: local authorized, auth_error = M.authorize_batch(authority, requests, now)
+  # lua: if not authorized then return nil, auth_error end
+
+  # lua: local prepared, active_leases = {}, {}
+  # lua: for i, value in ipairs(arguments) do prepared[i] = value end
+  # lua: local ok, result = xpcall(function()
+    # lua: for index, parameter in ipairs(contract.parameters) do
+      # lua: if parameter.ownership == "borrow_shared" or parameter.ownership == "borrow_exclusive" then
+        vary mode := parameter.ownership == "borrow_shared" and "shared" or "exclusive"
+        # lua: local lease, err = M.borrow(arguments[index], mode)
+        # lua: if not lease then error(err, 0) end
+        # lua: active_leases[#active_leases + 1] = lease
+        # lua: prepared[index] = lease
+      }
+    }
+    # lua: for index, parameter in ipairs(contract.parameters) do
+      # lua: if parameter.ownership == "move" then
+        # lua: local moved, err = M.move_owner(arguments[index])
+        # lua: if not moved then error(err, 0) end
+        # lua: prepared[index] = moved
+      }
+    }
+    vary value := contract.implementation(prepared)
+    # lua: if not contract.validate_result(value) then error({ code = "result_mismatch" }, 0) end
+    yield value
+  # lua: end, function(err) return err end)
+  # lua: for i = #active_leases, 1, -1 do M.close_borrow(active_leases[i]) end
+  # lua: if not ok then return nil, result end
+  yield result
+}
+
+yield M

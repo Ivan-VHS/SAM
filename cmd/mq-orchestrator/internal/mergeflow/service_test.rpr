@@ -1,0 +1,153 @@
+# Converted from Go: cmd/mq-orchestrator/internal/mergeflow/service_test.go
+# Target language: Reaper (.rpr)
+
+# go: package mergeflow
+
+# go: import (
+    # go: "context"
+    # go: "errors"
+    # go: "reflect"
+    # go: "testing"
+
+    # go: "github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
+# go: )
+
+# go: type actuatorStub struct {
+    # go: calls int
+    # go: err   error
+    # go: node  string
+    # go: sha   string
+    # go: key   string
+    # go: method MergeMethod
+}
+
+# go: func (stub *actuatorStub) RequestAutoMerge(
+    # go: _ context.Context,
+    # go: idempotencyKey string,
+    # go: nodeID string,
+    # go: method MergeMethod,
+    # go: expectedHeadSHA string,
+# go: ) error {
+    # go: stub.calls++
+    # go: stub.key = idempotencyKey
+    # go: stub.node = nodeID
+    # go: stub.method = method
+    # go: stub.sha = expectedHeadSHA
+    yield stub.err
+}
+
+craft eligibleCandidate() {
+    yield Candidate{
+        # go: Snapshot: mergegate.PullRequest{
+            # go: Repo: "Ivan-VHS/SAM", ID: "PR-node", Title: "feat(queue): request auto merge",
+            # go: Open: true, CIGreen: true, ChecksPresent: true,
+            # go: Approvals: 1, RequiredApprovals: 1, ThreadsResolved: true,
+            # go: AutoMergeIntent: true,
+        # go: },
+        # go: Repository: "Ivan-VHS/SAM",
+        # go: PullRequestNumber: 42,
+        # go: NodeID: "PR_node_id",
+        # go: HeadSHA: "0123456789abcdef0123456789abcdef01234567",
+        # go: MergeMethod: MergeMethodSquash,
+    }
+}
+
+craft TestAdmitUsesCanonicalGateBeforeQueueing(t) {
+    # go: queue, _ := NewQueue(4)
+    # go: service := &Service{Queue: queue}
+    # go: candidate := eligibleCandidate()
+    # go: candidate.Snapshot.CIGreen = false
+
+    # go: record, decision, err := service.Admit("key-denied", candidate)
+    # go: if err != nil {
+        # go: t.Fatalf("denied gate should be a normal decision: %v", err)
+    }
+    # go: if decision.Allowed || record.IdempotencyKey != "" {
+        # go: t.Fatalf("denied candidate entered the queue: %+v %+v", record, decision)
+    }
+    # go: if _, ok := queue.NextQueued(); ok {
+        # go: t.Fatal("queue must remain empty after a denied decision")
+    }
+}
+
+craft TestQueueEnqueueIsIdempotentAndBounded(t) {
+    # go: queue, _ := NewQueue(1)
+    # go: candidate := eligibleCandidate()
+
+    # go: first, err := queue.Enqueue("key-1", candidate)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: second, err := queue.Enqueue("key-1", candidate)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if !reflect.DeepEqual(first, second) {
+        # go: t.Fatalf("idempotent retry changed the queue record: %+v != %+v", first, second)
+    }
+
+    # go: other := eligibleCandidate()
+    # go: other.PullRequestNumber = 43
+    # go: if _, err := queue.Enqueue("key-1", other); !errors.Is(err, ErrIdempotencyConflict) {
+        # go: t.Fatalf("expected idempotency conflict, got %v", err)
+    }
+    # go: if _, err := queue.Enqueue("key-2", other); !errors.Is(err, ErrQueueFull) {
+        # go: t.Fatalf("expected bounded queue rejection, got %v", err)
+    }
+}
+
+craft TestDispatchRequestsAutoMergeWithoutClaimingMergeCompletion(t) {
+    # go: queue, _ := NewQueue(4)
+    # go: actuator := &actuatorStub{}
+    # go: service := &Service{Queue: queue, Actuator: actuator}
+    # go: candidate := eligibleCandidate()
+
+    # go: _, decision, err := service.Admit("key-1", candidate)
+    # go: if err != nil || !decision.Allowed {
+        # go: t.Fatalf("eligible candidate rejected: %+v %v", decision, err)
+    }
+    # go: record, dispatched, err := service.DispatchNext(context.Background())
+    # go: if err != nil || !dispatched {
+        # go: t.Fatalf("expected one Auto-Merge request: %+v %v", record, err)
+    }
+    # go: if actuator.calls != 1 || actuator.key != "key-1" || actuator.node != candidate.NodeID ||
+        # go: actuator.method != MergeMethodSquash || actuator.sha != candidate.HeadSHA {
+        # go: t.Fatalf("unexpected actuator call: %+v", actuator)
+    }
+    # go: if record.Phase != PhaseRequested {
+        # go: t.Fatalf("request phase not recorded: %+v", record)
+    }
+    # go: if record.Phase == Phase("merged") {
+        # go: t.Fatal("an Auto-Merge request must not be reported as a completed merge")
+    }
+    # go: if _, dispatched, err := service.DispatchNext(context.Background()); err != nil || dispatched {
+        # go: t.Fatalf("requested record must not be dispatched twice: %v %v", dispatched, err)
+    }
+}
+
+craft TestActuatorFailureLeavesCandidateQueuedForRetry(t) {
+    # go: queue, _ := NewQueue(4)
+    # go: actuator := &actuatorStub{err: errors.New("host unavailable")}
+    # go: service := &Service{Queue: queue, Actuator: actuator}
+    # go: _, decision, err := service.Admit("key-retry", eligibleCandidate())
+    # go: if err != nil || !decision.Allowed {
+        # go: t.Fatalf("eligible candidate rejected: %+v %v", decision, err)
+    }
+
+    # go: record, dispatched, err := service.DispatchNext(context.Background())
+    # go: if err == nil || dispatched {
+        # go: t.Fatalf("expected failed host request, got dispatched=%v err=%v", dispatched, err)
+    }
+    # go: if record.Phase != PhaseQueued {
+        # go: t.Fatalf("failed host call must leave queue item retryable: %+v", record)
+    }
+}
+
+craft TestCandidateRequiresStableHostIdentityAndHeadSHA(t) {
+    # go: queue, _ := NewQueue(4)
+    # go: candidate := eligibleCandidate()
+    # go: candidate.HeadSHA = "not-a-sha"
+    # go: if _, err := queue.Enqueue("key-invalid", candidate); !errors.Is(err, ErrInvalidCandidate) {
+        # go: t.Fatalf("expected invalid candidate rejection, got %v", err)
+    }
+}

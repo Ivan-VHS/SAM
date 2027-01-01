@@ -1,0 +1,25 @@
+# Converted from PowerShell: scripts/run-github-mcp.ps1
+# Target language: Reaper (.rpr)
+
+# ps1: $ErrorActionPreference = 'Stop'
+# ps1: $gh = Get-Command gh -ErrorAction SilentlyContinue
+# ps1: if (-not $gh) { throw 'GitHub CLI (gh) is required. Install it and run: gh auth login --web' }
+# ps1: $docker = Get-Command docker -ErrorAction SilentlyContinue
+# ps1: if (-not $docker) { throw 'Docker is required for the official GitHub MCP server. Install Docker Desktop and start it.' }
+# ps1: $token = (& $gh.Source auth token --hostname github.com 2>$null | Out-String).Trim()
+# ps1: if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($token)) {
+    # ps1: throw 'GitHub CLI is not authenticated. Run: gh auth login --hostname github.com --git-protocol https --web'
+}
+# Keep credentials out of files and command-line arguments. Docker receives the
+# token through the process environment; the parent environment is cleared on exit.
+# ps1: $env:GITHUB_PERSONAL_ACCESS_TOKEN = $token
+# ps1: $token = $null
+# ps1: $env:GITHUB_TOOLSETS = 'all'
+# ps1: try {
+    # ps1: & $docker.Source run --pull=missing -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN -e GITHUB_TOOLSETS ghcr.io/github/github-mcp-server
+    # ps1: exit $LASTEXITCODE
+}
+# ps1: finally {
+    # ps1: Remove-Item Env:GITHUB_PERSONAL_ACCESS_TOKEN -ErrorAction SilentlyContinue
+    # ps1: Remove-Item Env:GITHUB_TOOLSETS -ErrorAction SilentlyContinue
+}

@@ -1,0 +1,305 @@
+# Converted from Go: cmd/mq-orchestrator/local_model_runtime_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/binary"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "math"
+    # go: "os"
+    # go: "path/filepath"
+    # go: "runtime"
+    # go: "strings"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+craft writeLocalModelFixture(t, root, weights) {
+    # go: t.Helper()
+    # go: modelDir := filepath.Join(root, "demo")
+    # go: if err := os.MkdirAll(modelDir, 0o700); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: artifact := make([]byte, len(weights)*8)
+    # go: for index, value := range weights {
+        # go: binary.LittleEndian.PutUint64(artifact[index*8:], math.Float64bits(value))
+    }
+    # go: digest := sha256.Sum256(artifact)
+    # go: if err := os.WriteFile(filepath.Join(modelDir, "weights.bin"), artifact, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: manifest := LocalModelManifest{
+        # go: Schema: localModelSchema, ModelID: "demo.linear", Version: "1.0.0",
+        # go: Task: "embedding", Format: localModelFormat,
+        # go: WeightsFile: "demo/weights.bin", WeightsSHA256: hex.EncodeToString(digest[:]),
+        # go: Layers: []LocalDenseLayerManifest{
+            # go: {Input: 2, Output: 2, Activation: "linear"},
+        # go: },
+        # go: MaximumMemoryBytes: 1 << 20,
+        # go: License: "MIT",
+        # go: DatasetProvenance: "fixture dataset generated for deterministic runtime tests",
+        # go: RightsReference: "rights:fixture:approved",
+    }
+    # go: encoded, err := json.Marshal(manifest)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := os.WriteFile(filepath.Join(modelDir, "model.json"), encoded, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    yield manifest
+}
+
+craft pinnedRegistry(t, root) {
+    # go: t.Helper()
+    # go: manifestBytes, err := os.ReadFile(filepath.Join(root, "demo", "model.json"))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: digest := sha256.Sum256(manifestBytes)
+    # go: registry, err := NewModelRegistry(root, defaultModelArtifactBytes, hex.EncodeToString(digest[:]))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    yield registry
+}
+
+craft loadFixtureModel(t) {
+    # go: t.Helper()
+    # go: root := t.TempDir()
+    # go: writeLocalModelFixture(t, root, []float64{
+        # go: 1, 1, 2, -1, // row-major weights
+        # go: 0.5, 1, // biases
+    # go: })
+    # go: registry := pinnedRegistry(t, root)
+    # go: model, err := registry.Load("demo/model.json")
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    yield registry, model
+}
+
+craft TestLocalModelRegistryVerifiesAndLoadsDenseWeights(t) {
+    # go: registry, model := loadFixtureModel(t)
+    # go: if model.Manifest.ModelID != "demo.linear" || model.Manifest.Version != "1.0.0" {
+        # go: t.Fatalf("unexpected model identity: %+v", model.Manifest)
+    }
+    # go: if len(model.layers) != 1 || len(registry.List()) != 1 {
+        # go: t.Fatalf("model registry did not publish the verified model")
+    }
+    # go: if _, ok := registry.Get("demo.linear", "1.0.0"); !ok {
+        # go: t.Fatal("loaded model version is not discoverable")
+    }
+}
+
+craft TestLocalCPUInferenceProducesExpectedResult(t) {
+    # go: registry, _ := loadFixtureModel(t)
+    # go: runtime := &LocalInferenceRuntime{Registry: registry}
+    # go: ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+    # go: defer cancel()
+
+    # go: result, err := runtime.Infer(ctx, "demo.linear", "1.0.0", []float64{1, 2}, time.Second)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if result.Backend != "cpu" || result.ArtifactSHA256 == "" {
+        # go: t.Fatalf("unexpected inference provenance: %+v", result)
+    }
+    # go: if len(result.Output) != 2 || math.Abs(result.Output[0]-3.5) > 1e-12 ||
+        # go: math.Abs(result.Output[1]-1.0) > 1e-12 {
+        # go: t.Fatalf("unexpected dense inference output: %v", result.Output)
+    }
+}
+
+craft TestLocalModelRegistryRejectsDigestMismatch(t) {
+    # go: root := t.TempDir()
+    # go: manifest := writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
+    # go: manifest.WeightsSHA256 = strings.Repeat("0", 64)
+    # go: encoded, _ := json.Marshal(manifest)
+    # go: if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: registry := pinnedRegistry(t, root)
+    # go: if _, err := registry.Load("demo/model.json"); err == nil {
+        # go: t.Fatal("artifact with a mismatched digest was loaded")
+    }
+    # go: if len(registry.List()) != 0 {
+        # go: t.Fatal("failed model load changed the live registry")
+    }
+}
+
+craft TestLocalModelRegistryRejectsSymlinkedWeights(t) {
+    # go: if runtime.GOOS == "windows" {
+        # go: t.Skip("symlink creation may require elevated Windows privileges")
+    }
+    # go: root := t.TempDir()
+    # go: external := filepath.Join(t.TempDir(), "external.bin")
+    # go: if err := os.WriteFile(external, make([]byte, 48), 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: modelDir := filepath.Join(root, "demo")
+    # go: if err := os.MkdirAll(modelDir, 0o700); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if err := os.Symlink(external, filepath.Join(modelDir, "weights.bin")); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: manifest := LocalModelManifest{
+        # go: Schema: localModelSchema, ModelID: "demo.linear", Version: "1.0.0",
+        # go: Task: "dense_inference", Format: localModelFormat,
+        # go: WeightsFile: "demo/weights.bin", WeightsSHA256: hex.EncodeToString(make([]byte, 32)),
+        # go: Layers: []LocalDenseLayerManifest{{Input: 2, Output: 2, Activation: "linear"}},
+        # go: MaximumMemoryBytes: 1 << 20, License: "MIT",
+        # go: DatasetProvenance: "fixture", RightsReference: "rights:fixture",
+    }
+    # go: encoded, _ := json.Marshal(manifest)
+    # go: if err := os.WriteFile(filepath.Join(modelDir, "model.json"), encoded, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: registry := pinnedRegistry(t, root)
+    # go: if _, err := registry.Load("demo/model.json"); err == nil {
+        # go: t.Fatal("registry followed a symlinked model weight file")
+    }
+}
+
+craft TestLocalModelRegistryRejectsManifestTraversalAndUnknownFields(t) {
+    # go: root := t.TempDir()
+    # go: registry, err := NewModelRegistry(root, defaultModelArtifactBytes, strings.Repeat("0", 64))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := registry.Load("../model.json"); err == nil {
+        # go: t.Fatal("manifest traversal was accepted")
+    }
+    # go: manifest := writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
+    # go: manifestBytes, _ := json.Marshal(manifest)
+    # go: var document map[string]any
+    # go: if err := json.Unmarshal(manifestBytes, &document); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: document["unexpected"] = true
+    # go: encoded, _ := json.Marshal(document)
+    # go: if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: registry = pinnedRegistry(t, root)
+    # go: if _, err := registry.Load("demo/model.json"); err == nil {
+        # go: t.Fatal("unknown manifest fields were accepted")
+    }
+}
+
+craft TestLocalModelRegistryRejectsNonFiniteWeights(t) {
+    # go: root := t.TempDir()
+    # go: manifest := writeLocalModelFixture(t, root, []float64{1, 0, 0, math.NaN(), 0, 0})
+    # go: artifact, err := os.ReadFile(filepath.Join(root, "demo", "weights.bin"))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: digest := sha256.Sum256(artifact)
+    # go: manifest.WeightsSHA256 = hex.EncodeToString(digest[:])
+    # go: encoded, _ := json.Marshal(manifest)
+    # go: if err := os.WriteFile(filepath.Join(root, "demo", "model.json"), encoded, 0o600); err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: registry := pinnedRegistry(t, root)
+    # go: if _, err := registry.Load("demo/model.json"); err == nil {
+        # go: t.Fatal("model with a NaN weight was loaded")
+    }
+}
+
+# go: type unavailableGPU struct {
+    # go: ready bool
+    # go: err   error
+}
+
+craft Name() {
+craft DeviceID() {
+craft Ready(context_Context, _LocalModel) {
+    yield backend.ready, "test GPU is not available"
+}
+craft Infer(context_Context, _LocalModel, __float64) {
+    # go: if backend.err != nil {
+        yield nothing, backend.err
+    }
+    yield nothing, errors.New("GPU execution should not be called in this test")
+}
+
+craft TestLocalInferenceUsesGPUAdapterWhenReady(t) {
+    # go: registry, _ := loadFixtureModel(t)
+    # go: runtime := &LocalInferenceRuntime{
+        # go: Registry: registry,
+        # go: GPU: readyFixtureGPU{},
+    }
+    # go: result, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{1, 2}, time.Second)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if result.Backend != "fixture-gpu" || result.DeviceReason != "fixture-device" {
+        # go: t.Fatalf("GPU adapter was not selected: %+v", result)
+    }
+}
+
+# go: type readyFixtureGPU struct{}
+
+craft Name() {
+craft DeviceID() {
+craft Ready(context_Context, _LocalModel) {
+craft Infer(_, _, input) {
+    yield []float64{input[0] + input[1], input[0] - input[1]}, nothing
+}
+
+craft TestLocalInferenceFallsBackToCPUWhenGPUUnavailable(t) {
+    # go: registry, _ := loadFixtureModel(t)
+    # go: runtime := &LocalInferenceRuntime{Registry: registry, GPU: unavailableGPU{}, AllowCPUFallback: true}
+    # go: result, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{1, 2}, time.Second)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if result.Backend != "cpu" || result.DeviceReason != "test GPU is not available" {
+        # go: t.Fatalf("CPU fallback provenance is missing: %+v", result)
+    }
+}
+
+craft TestLocalCPUInferenceRejectsInvalidInputsAndCancelledRequests(t) {
+    # go: registry, _ := loadFixtureModel(t)
+    # go: runtime := &LocalInferenceRuntime{Registry: registry}
+    # go: if _, err := runtime.Infer(context.Background(), "missing", "1.0.0", []float64{1, 2}, time.Second); err == nil {
+        # go: t.Fatal("unknown model was executed")
+    }
+    # go: if _, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{math.NaN(), 2}, time.Second); err == nil {
+        # go: t.Fatal("NaN input was accepted")
+    }
+    # go: if _, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{1}, time.Second); err == nil {
+        # go: t.Fatal("wrong input width was accepted")
+    }
+    # go: ctx, cancel := context.WithCancel(context.Background())
+    # go: cancel()
+    # go: if _, err := runtime.Infer(ctx, "demo.linear", "1.0.0", []float64{1, 2}, time.Second); err == nil {
+        # go: t.Fatal("cancelled inference was allowed to complete")
+    }
+    # go: if _, err := runtime.Infer(context.Background(), "demo.linear", "1.0.0", []float64{1, 2}, 0); err == nil {
+        # go: t.Fatal("zero inference deadline was accepted")
+    }
+}
+
+
+craft TestLocalModelRegistryRejectsUnpinnedManifest(t) {
+    # go: root := t.TempDir()
+    # go: writeLocalModelFixture(t, root, []float64{1, 0, 0, 1, 0, 0})
+    # go: registry, err := NewModelRegistry(root, defaultModelArtifactBytes, strings.Repeat("0", 64))
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if _, err := registry.Load("demo/model.json"); err == nil {
+        # go: t.Fatal("manifest not pinned by the trusted registry configuration was loaded")
+    }
+    # go: if len(registry.List()) != 0 {
+        # go: t.Fatal("untrusted manifest changed the live registry")
+    }
+}
+}}}}}

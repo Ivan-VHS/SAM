@@ -1,0 +1,469 @@
+# Converted from Go: cmd/mq-orchestrator/agent_task_ledger.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "regexp"
+    # go: "sort"
+    # go: "strings"
+    # go: "sync"
+    # go: "time"
+# go: )
+
+# go: var (
+    # go: ErrAgentInvalidSpec         = errors.New("agent task specification is invalid")
+    # go: ErrAgentIdempotencyConflict = errors.New("agent idempotency key was reused for a different task")
+    # go: ErrAgentUnknownDependency   = errors.New("agent task dependency does not exist")
+    # go: ErrAgentCapacityExceeded    = errors.New("agent task ledger capacity exceeded")
+    # go: ErrAgentNoReadyTask         = errors.New("no agent task is ready for this worker")
+    # go: ErrAgentInvalidLease        = errors.New("agent task lease is invalid or no longer active")
+    # go: ErrAgentLeaseExpired        = errors.New("agent task lease expired")
+    # go: ErrAgentBudgetExceeded      = errors.New("agent task exceeded its declared resource budget")
+# go: )
+
+# go: type AgentTaskState string
+
+# go: const (
+    # go: AgentTaskQueued    AgentTaskState = "queued"
+    # go: AgentTaskRunning   AgentTaskState = "running"
+    # go: AgentTaskSucceeded AgentTaskState = "succeeded"
+    # go: AgentTaskFailed    AgentTaskState = "failed"
+# go: )
+
+# go: var (
+    # go: agentTaskIDPattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+    # go: agentTaskKeyPattern  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
+    # go: agentTaskKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_.-]{0,63}$`)
+    # go: agentTaskCapPattern  = regexp.MustCompile(`^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$`)
+    # go: agentTaskSHA256      = regexp.MustCompile(`^[a-f0-9]{64}$`)
+# go: )
+
+# go: const (
+    # go: maxAgentTaskCount       = 10000
+    # go: maxAgentTaskCapabilities = 32
+    # go: maxAgentTaskDependencies = 32
+    # go: maxAgentTaskAttempts     = 10
+    # go: maxAgentLeaseDuration    = 15 * time.Minute
+    # go: maxAgentTaskMemoryBytes  = uint64(1 << 30)
+# go: )
+
+# go: type AgentTaskSpec struct {
+    # go: ID                   string
+    # go: IdempotencyKey       string
+    # go: Kind                 string
+    # go: RequiredCapabilities []string
+    # go: Dependencies         []string
+    # go: InputSHA256          string
+    # go: MaxSteps             uint64
+    # go: MaxMemoryBytes       uint64
+    # go: MaxAttempts          int
+    # go: Deadline             time.Time
+}
+
+# go: type AgentTaskSnapshot struct {
+    # go: ID                   string
+    # go: Kind                 string
+    # go: State                AgentTaskState
+    # go: Sequence             uint64
+    # go: Attempts             int
+    # go: RequiredCapabilities []string
+    # go: Dependencies         []string
+    # go: InputSHA256          string
+    # go: MaxSteps             uint64
+    # go: MaxMemoryBytes       uint64
+    # go: Deadline             time.Time
+    # go: Reason               string
+}
+
+# go: type AgentTaskLease struct {
+    # go: TaskID         string
+    # go: LeaseID        uint64
+    # go: WorkerID       string
+    # go: Deadline       time.Time
+    # go: Attempt        int
+    # go: MaxSteps       uint64
+    # go: MaxMemoryBytes uint64
+}
+
+# go: type AgentTaskReceipt struct {
+    # go: Sequence       uint64        `json:"sequence"`
+    # go: TaskID         string        `json:"task_id"`
+    # go: State          AgentTaskState `json:"state"`
+    # go: WorkerID       string        `json:"worker_id,omitempty"`
+    # go: Attempt        int           `json:"attempt"`
+    # go: InputSHA256    string        `json:"input_sha256"`
+    # go: ResultSHA256   string        `json:"result_sha256,omitempty"`
+    # go: ConsumedSteps  uint64        `json:"consumed_steps"`
+    # go: PeakMemory     uint64        `json:"peak_memory_bytes"`
+    # go: Reason         string        `json:"reason,omitempty"`
+    # go: ObservedAtUTC  time.Time     `json:"observed_at_utc"`
+    # go: PreviousSHA256 string        `json:"previous_sha256"`
+    # go: EventSHA256    string        `json:"event_sha256"`
+}
+
+# go: type agentTaskRecord struct {
+    # go: spec       AgentTaskSpec
+    # go: specSHA256 string
+    # go: state      AgentTaskState
+    # go: sequence   uint64
+    # go: attempts   int
+    # go: lease      AgentTaskLease
+    # go: reason     string
+}
+
+# go: type AgentTaskLedger struct {
+    # go: mu              sync.Mutex
+    # go: maxTasks        int
+    # go: nextSequence    uint64
+    # go: nextLeaseID     uint64
+    # go: records         map[string]*agentTaskRecord
+    # go: idempotency     map[string]string
+    # go: receipts        []AgentTaskReceipt
+    # go: receiptHead     string
+}
+
+# NewAgentTaskLedger creates a bounded, in-memory queue. Persistence and worker
+# execution remain owned by the host; this type only governs admission and state.
+craft NewAgentTaskLedger(maxTasks) {
+    # go: if maxTasks < 1 {
+        # go: maxTasks = 1
+    }
+    # go: if maxTasks > maxAgentTaskCount {
+        # go: maxTasks = maxAgentTaskCount
+    }
+    yield &AgentTaskLedger{
+        # go: maxTasks:    maxTasks,
+        # go: records:     make(map[string]*agentTaskRecord, maxTasks),
+        # go: idempotency: make(map[string]string, maxTasks),
+        # go: receiptHead: strings.Repeat("0", 64),
+    }
+}
+
+craft normalizeAgentTaskSpec(spec, now) {
+    # go: spec.ID = strings.TrimSpace(spec.ID)
+    # go: spec.IdempotencyKey = strings.TrimSpace(spec.IdempotencyKey)
+    # go: spec.Kind = strings.TrimSpace(spec.Kind)
+    # go: if !agentTaskIDPattern.MatchString(spec.ID) ||
+        # go: !agentTaskKeyPattern.MatchString(spec.IdempotencyKey) ||
+        # go: !agentTaskKindPattern.MatchString(spec.Kind) ||
+        # go: !agentTaskSHA256.MatchString(spec.InputSHA256) ||
+        # go: spec.MaxSteps == 0 || spec.MaxMemoryBytes == 0 ||
+        # go: spec.MaxMemoryBytes > maxAgentTaskMemoryBytes ||
+        # go: spec.MaxAttempts < 1 || spec.MaxAttempts > maxAgentTaskAttempts ||
+        # go: spec.Deadline.IsZero() || !spec.Deadline.After(now) {
+        yield AgentTaskSpec{}, "", ErrAgentInvalidSpec
+    }
+    # go: spec.Deadline = spec.Deadline.UTC()
+    # go: if len(spec.RequiredCapabilities) == 0 || len(spec.RequiredCapabilities) > maxAgentTaskCapabilities ||
+        # go: len(spec.Dependencies) > maxAgentTaskDependencies {
+        yield AgentTaskSpec{}, "", ErrAgentInvalidSpec
+    }
+
+    # go: spec.RequiredCapabilities = append([]string(nil), spec.RequiredCapabilities...)
+    # go: sort.Strings(spec.RequiredCapabilities)
+    # go: for i, capability := range spec.RequiredCapabilities {
+        # go: capability = strings.TrimSpace(capability)
+        # go: if !agentTaskCapPattern.MatchString(capability) || capability == "*" {
+            yield AgentTaskSpec{}, "", ErrAgentInvalidSpec
+        }
+        # go: if i > 0 && capability == spec.RequiredCapabilities[i-1] {
+            yield AgentTaskSpec{}, "", ErrAgentInvalidSpec
+        }
+        # go: spec.RequiredCapabilities[i] = capability
+    }
+
+    # go: spec.Dependencies = append([]string(nil), spec.Dependencies...)
+    # go: sort.Strings(spec.Dependencies)
+    # go: for i, dependency := range spec.Dependencies {
+        # go: if !agentTaskIDPattern.MatchString(dependency) || dependency == spec.ID ||
+            # go: (i > 0 && dependency == spec.Dependencies[i-1]) {
+            yield AgentTaskSpec{}, "", ErrAgentInvalidSpec
+        }
+    }
+
+    # go: encoded, err := json.Marshal(spec)
+    # go: if err != nil {
+        yield AgentTaskSpec{}, "", fmt.Errorf("%w: encode normalized task: %v", ErrAgentInvalidSpec, err)
+    }
+    # go: sum := sha256.Sum256(encoded)
+    yield spec, hex.EncodeToString(sum[:]), nothing
+}
+
+# Submit is idempotent for an identical normalized payload. Reusing a key for
+# different work is a hard conflict, never a silent task replacement.
+craft Submit(spec, now) {
+    # go: if ledger == nil || now.IsZero() {
+        yield AgentTaskSnapshot{}, ErrAgentInvalidSpec
+    }
+    # go: normalized, digest, err := normalizeAgentTaskSpec(spec, now)
+    # go: if err != nil {
+        yield AgentTaskSnapshot{}, err
+    }
+
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+
+    # go: if existingID, exists := ledger.idempotency[normalized.IdempotencyKey]; exists {
+        # go: existing := ledger.records[existingID]
+        # go: if existing == nil || existing.specSHA256 != digest {
+            yield AgentTaskSnapshot{}, ErrAgentIdempotencyConflict
+        }
+        yield snapshotAgentTask(existing), nothing
+    }
+    # go: if _, exists := ledger.records[normalized.ID]; exists {
+        yield AgentTaskSnapshot{}, ErrAgentInvalidSpec
+    }
+    # go: if len(ledger.records) >= ledger.maxTasks {
+        yield AgentTaskSnapshot{}, ErrAgentCapacityExceeded
+    }
+    # go: for _, dependency := range normalized.Dependencies {
+        # go: if _, exists := ledger.records[dependency]; !exists {
+            yield AgentTaskSnapshot{}, ErrAgentUnknownDependency
+        }
+    }
+
+    # go: ledger.nextSequence++
+    # go: record := &agentTaskRecord{
+        # go: spec: normalized, specSHA256: digest, state: AgentTaskQueued,
+        # go: sequence: ledger.nextSequence,
+    }
+    # go: ledger.records[normalized.ID] = record
+    # go: ledger.idempotency[normalized.IdempotencyKey] = normalized.ID
+    yield snapshotAgentTask(record), nothing
+}
+
+craft normalizeAgentCapabilities(capabilities) {
+    # go: if len(capabilities) > maxAgentTaskCapabilities {
+        yield nothing, ErrAgentInvalidSpec
+    }
+    # go: result := make(map[string]struct{}, len(capabilities))
+    # go: for _, capability := range capabilities {
+        # go: capability = strings.TrimSpace(capability)
+        # go: if !agentTaskCapPattern.MatchString(capability) || capability == "*" {
+            yield nothing, ErrAgentInvalidSpec
+        }
+        # go: result[capability] = struct{}{}
+    }
+    yield result, nothing
+}
+
+craft dependenciesReady(ledger, record) {
+    # go: for _, dependency := range record.spec.Dependencies {
+        # go: parent := ledger.records[dependency]
+        # go: if parent == nil || parent.state == AgentTaskFailed {
+            yield false, true
+        }
+        # go: if parent.state != AgentTaskSucceeded {
+            yield false, false
+        }
+    }
+    yield true, false
+}
+
+craft expireLease(record, now) {
+    # go: record.lease = AgentTaskLease{}
+    # go: if record.attempts >= record.spec.MaxAttempts || !now.Before(record.spec.Deadline) {
+        # go: record.state = AgentTaskFailed
+        # go: record.reason = "worker lease expired; retry limit or task deadline reached"
+        # go: ledger.appendAgentReceipt(record, "", "", 0, 0, record.reason, now)
+        yield nothing
+    }
+    # go: record.state = AgentTaskQueued
+    # go: record.reason = "worker lease expired; task returned to queue"
+    # go: ledger.appendAgentReceipt(record, "", "", 0, 0, record.reason, now)
+}
+
+# ClaimReady returns the oldest eligible task. A worker must possess every
+# requested capability, and the task's dependencies must already be complete.
+craft ClaimReady(workerID, capabilities, now, leaseDuration) {
+    # go: if ledger == nil || !agentTaskIDPattern.MatchString(strings.TrimSpace(workerID)) ||
+        # go: now.IsZero() || leaseDuration <= 0 || leaseDuration > maxAgentLeaseDuration ||
+        # go: now.Add(leaseDuration).Before(now) {
+        yield AgentTaskLease{}, ErrAgentInvalidSpec
+    }
+    # go: workerCaps, err := normalizeAgentCapabilities(capabilities)
+    # go: if err != nil {
+        yield AgentTaskLease{}, err
+    }
+
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+
+    # go: var selected *agentTaskRecord
+    # go: for _, record := range ledger.records {
+        # go: if record.state == AgentTaskRunning && !now.Before(record.lease.Deadline) {
+            # go: ledger.expireLease(record, now)
+        }
+        # go: if record.state != AgentTaskQueued {
+            # go: continue
+        }
+        # go: if !now.Before(record.spec.Deadline) {
+            # go: record.state = AgentTaskFailed
+            # go: record.reason = "task deadline expired before dispatch"
+            # go: ledger.appendAgentReceipt(record, "", "", 0, 0, record.reason, now)
+            # go: continue
+        }
+        # go: ready, dependencyFailed := dependenciesReady(ledger, record)
+        # go: if dependencyFailed {
+            # go: record.state = AgentTaskFailed
+            # go: record.reason = "a required dependency did not succeed"
+            # go: ledger.appendAgentReceipt(record, "", "", 0, 0, record.reason, now)
+            # go: continue
+        }
+        # go: if !ready {
+            # go: continue
+        }
+        # go: hasAllCapabilities := true
+        # go: for _, required := range record.spec.RequiredCapabilities {
+            # go: if _, ok := workerCaps[required]; !ok {
+                # go: hasAllCapabilities = false
+                # go: break
+            }
+        }
+        # go: if !hasAllCapabilities {
+            # go: continue
+        }
+        # go: if selected == nil || record.sequence < selected.sequence {
+            # go: selected = record
+        }
+    }
+    # go: if selected == nil {
+        yield AgentTaskLease{}, ErrAgentNoReadyTask
+    }
+
+    # go: ledger.nextLeaseID++
+    # go: if ledger.nextLeaseID == 0 {
+        # go: ledger.nextLeaseID++
+    }
+    # go: selected.attempts++
+    # go: selected.state = AgentTaskRunning
+    # go: selected.reason = ""
+    # go: selected.lease = AgentTaskLease{
+        # go: TaskID: selected.spec.ID, LeaseID: ledger.nextLeaseID, WorkerID: strings.TrimSpace(workerID),
+        # go: Deadline: now.Add(leaseDuration), Attempt: selected.attempts,
+        # go: MaxSteps: selected.spec.MaxSteps, MaxMemoryBytes: selected.spec.MaxMemoryBytes,
+    }
+    yield selected.lease, nothing
+}
+
+craft validateAgentLease(lease) {
+    # go: if ledger == nil || lease.TaskID == "" || lease.LeaseID == 0 || lease.WorkerID == "" {
+        yield nothing, ErrAgentInvalidLease
+    }
+    # go: record := ledger.records[lease.TaskID]
+    # go: if record == nil || record.state != AgentTaskRunning ||
+        # go: record.lease.LeaseID != lease.LeaseID || record.lease.WorkerID != lease.WorkerID ||
+        # go: !record.lease.Deadline.Equal(lease.Deadline) {
+        yield nothing, ErrAgentInvalidLease
+    }
+    yield record, nothing
+}
+
+craft Complete(lease, resultSHA256, stepsUsed, peakMemoryBytes, now) {
+    # go: if !agentTaskSHA256.MatchString(resultSHA256) || now.IsZero() {
+        yield AgentTaskReceipt{}, ErrAgentInvalidSpec
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+
+    # go: record, err := ledger.validateAgentLease(lease)
+    # go: if err != nil {
+        yield AgentTaskReceipt{}, err
+    }
+    # go: if !now.Before(record.lease.Deadline) || !now.Before(record.spec.Deadline) {
+        # go: ledger.expireLease(record, now)
+        yield AgentTaskReceipt{}, ErrAgentLeaseExpired
+    }
+    # go: if stepsUsed > record.spec.MaxSteps || peakMemoryBytes > record.spec.MaxMemoryBytes {
+        # go: record.state = AgentTaskFailed
+        # go: record.reason = "worker reported usage above the task's declared budget"
+        # go: record.lease = AgentTaskLease{}
+        # go: receipt := ledger.appendAgentReceipt(record, lease.WorkerID, resultSHA256, stepsUsed, peakMemoryBytes, record.reason, now)
+        yield receipt, ErrAgentBudgetExceeded
+    }
+    # go: record.state = AgentTaskSucceeded
+    # go: record.reason = ""
+    # go: record.lease = AgentTaskLease{}
+    yield ledger.appendAgentReceipt(record, lease.WorkerID, resultSHA256, stepsUsed, peakMemoryBytes, "", now), nothing
+}
+
+craft Fail(lease, reason, now) {
+    # go: reason = strings.TrimSpace(reason)
+    # go: if reason == "" || len(reason) > 512 || now.IsZero() {
+        yield AgentTaskReceipt{}, ErrAgentInvalidSpec
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+
+    # go: record, err := ledger.validateAgentLease(lease)
+    # go: if err != nil {
+        yield AgentTaskReceipt{}, err
+    }
+    # go: if !now.Before(record.lease.Deadline) {
+        # go: ledger.expireLease(record, now)
+        yield AgentTaskReceipt{}, ErrAgentLeaseExpired
+    }
+    # go: record.state = AgentTaskFailed
+    # go: record.reason = reason
+    # go: record.lease = AgentTaskLease{}
+    yield ledger.appendAgentReceipt(record, lease.WorkerID, "", 0, 0, reason, now), nothing
+}
+
+# Snapshot returns a detached view; callers cannot mutate ledger-owned slices.
+craft Snapshot(taskID) {
+    # go: if ledger == nil {
+        yield AgentTaskSnapshot{}, false
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+    # go: record, exists := ledger.records[taskID]
+    # go: if !exists {
+        yield AgentTaskSnapshot{}, false
+    }
+    yield snapshotAgentTask(record), true
+}
+
+craft Receipts() {
+    # go: if ledger == nil {
+        yield nothing
+    }
+    # go: ledger.mu.Lock()
+    # go: defer ledger.mu.Unlock()
+    yield append([]AgentTaskReceipt(nothing), ledger.receipts...)
+}
+
+craft snapshotAgentTask(record) {
+    yield AgentTaskSnapshot{
+        # go: ID: record.spec.ID, Kind: record.spec.Kind, State: record.state,
+        # go: Sequence: record.sequence, Attempts: record.attempts,
+        # go: RequiredCapabilities: append([]string(nil), record.spec.RequiredCapabilities...),
+        # go: Dependencies: append([]string(nil), record.spec.Dependencies...),
+        # go: InputSHA256: record.spec.InputSHA256, MaxSteps: record.spec.MaxSteps,
+        # go: MaxMemoryBytes: record.spec.MaxMemoryBytes, Deadline: record.spec.Deadline,
+        # go: Reason: record.reason,
+    }
+}
+
+craft appendAgentReceipt(record, workerID, resultSHA256, stepsUsed, peakMemoryBytes, reason, now) {
+    # go: receipt := AgentTaskReceipt{
+        # go: Sequence: uint64(len(ledger.receipts) + 1), TaskID: record.spec.ID,
+        # go: State: record.state, WorkerID: workerID, Attempt: record.attempts,
+        # go: InputSHA256: record.spec.InputSHA256, ResultSHA256: resultSHA256,
+        # go: ConsumedSteps: stepsUsed, PeakMemory: peakMemoryBytes, Reason: reason,
+        # go: ObservedAtUTC: now.UTC(), PreviousSHA256: ledger.receiptHead,
+    }
+    # go: payload := receipt
+    # go: payload.EventSHA256 = ""
+    # go: encoded, _ := json.Marshal(payload)
+    # go: digest := sha256.Sum256(encoded)
+    # go: receipt.EventSHA256 = hex.EncodeToString(digest[:])
+    # go: ledger.receiptHead = receipt.EventSHA256
+    # go: ledger.receipts = append(ledger.receipts, receipt)
+    yield receipt
+}

@@ -1,0 +1,35 @@
+# Converted from Kotlin: src/kotlin/src/main/kotlin/dak/automerge/sam/PrStateMachine.kt
+# Target language: Reaper (.rpr)
+
+# kt: package dak.automerge.sam
+
+# kt: enum class LifecycleState { DRAFT, OPEN_REVIEW, QUEUED_LOCKED, MERGED, RELEASED, CLOSED }
+
+# kt: data class QueueContext(
+    # kt: val state: LifecycleState,
+    # kt: val checksPresent: Boolean,
+    # kt: val ciGreen: Boolean,
+    # kt: val approvals: Int,
+    # kt: val requiredApprovals: Int,
+    # kt: val threadsResolved: Boolean,
+    # kt: val autoMergeIntent: Boolean,
+    # kt: val hasBlockingLabel: Boolean,
+# kt: )
+
+# kt: data class GateDecision(val allowed: Boolean, val reason: String)
+
+# kt: object PrStateMachine {
+    craft evaluate(context) {
+        # kt: context.state != LifecycleState.OPEN_REVIEW -> GateDecision(false, "not_open_review")
+        # kt: !context.checksPresent -> GateDecision(false, "missing_checks")
+        # kt: !context.ciGreen -> GateDecision(false, "checks_not_green")
+        # kt: !context.threadsResolved -> GateDecision(false, "threads_unresolved")
+        # kt: context.approvals < maxOf(1, context.requiredApprovals) -> GateDecision(false, "approval_required")
+        # kt: !context.autoMergeIntent -> GateDecision(false, "missing_intent")
+        # kt: context.hasBlockingLabel -> GateDecision(false, "blocking_label")
+        # kt: else -> GateDecision(true, "eligible")
+    }
+
+    craft forcePushPermitted(repositorySetting) {
+}
+}

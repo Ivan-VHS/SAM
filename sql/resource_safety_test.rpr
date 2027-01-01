@@ -1,0 +1,116 @@
+# Converted from SQL: sql/resource_safety_test.sql
+# Target language: Reaper (.rpr)
+
+# sql: \set ON_ERROR_STOP on
+# sql: BEGIN;
+
+# sql: TRUNCATE sam_effect_reservations, sam_capability_sequences, sam_capability_grants RESTART IDENTITY;
+
+# sql: INSERT INTO sam_capability_grants(
+    # sql: grant_id, principal_id, resource_id, object_id, object_generation,
+    # sql: operation, range_start, range_end, expires_at, operation_quota, byte_quota
+# sql: ) VALUES (
+    # sql: '00000000-0000-0000-0000-000000000101',
+    # sql: 'sam-test', 'storage/log', 'file-1', 7,
+    # sql: 'filesystem.read', 0, 128, '2099-01-01T00:00:00Z', 2, 64
+# sql: );
+
+# sql: DO $$
+# sql: DECLARE
+    # sql: reservation bigint;
+    # sql: denied boolean := false;
+# sql: BEGIN
+    # sql: reservation := sam_reserve_effect(
+        # sql: '00000000-0000-0000-0000-000000000101',
+        # sql: 'sam-test', 'storage/log', 'file-1', 7,
+        # sql: 'filesystem.read', 0, 32, 1, 16,
+        # sql: '2028-01-01T00:00:00Z'
+    # sql: );
+    # sql: IF reservation <= 0 THEN RAISE EXCEPTION 'reservation id must be positive'; END IF;
+
+    # sql: BEGIN
+        # sql: PERFORM sam_reserve_effect(
+            # sql: '00000000-0000-0000-0000-000000000101',
+            # sql: 'attacker', 'storage/log', 'file-1', 7,
+            # sql: 'filesystem.read', 0, 16, 2, 8,
+            # sql: '2028-01-01T00:00:00Z'
+        # sql: );
+    # sql: EXCEPTION WHEN insufficient_privilege THEN denied := true;
+    # sql: END;
+    # sql: IF NOT denied THEN RAISE EXCEPTION 'wrong principal must be denied'; END IF;
+
+    # sql: denied := false;
+    # sql: BEGIN
+        # sql: PERFORM sam_reserve_effect(
+            # sql: '00000000-0000-0000-0000-000000000101',
+            # sql: 'sam-test', 'storage/log', 'file-1', 8,
+            # sql: 'filesystem.read', 0, 16, 2, 8,
+            # sql: '2028-01-01T00:00:00Z'
+        # sql: );
+    # sql: EXCEPTION WHEN insufficient_privilege THEN denied := true;
+    # sql: END;
+    # sql: IF NOT denied THEN RAISE EXCEPTION 'wrong object generation must be denied'; END IF;
+
+    # sql: denied := false;
+    # sql: BEGIN
+        # sql: PERFORM sam_reserve_effect(
+            # sql: '00000000-0000-0000-0000-000000000101',
+            # sql: 'sam-test', 'storage/log', 'file-1', 7,
+            # sql: 'filesystem.write', 0, 16, 2, 8,
+            # sql: '2028-01-01T00:00:00Z'
+        # sql: );
+    # sql: EXCEPTION WHEN insufficient_privilege THEN denied := true;
+    # sql: END;
+    # sql: IF NOT denied THEN RAISE EXCEPTION 'operation mismatch must be denied'; END IF;
+
+    # sql: denied := false;
+    # sql: BEGIN
+        # sql: PERFORM sam_reserve_effect(
+            # sql: '00000000-0000-0000-0000-000000000101',
+            # sql: 'sam-test', 'storage/log', 'file-1', 7,
+            # sql: 'filesystem.read', 96, 160, 2, 8,
+            # sql: '2028-01-01T00:00:00Z'
+        # sql: );
+    # sql: EXCEPTION WHEN insufficient_privilege THEN denied := true;
+    # sql: END;
+    # sql: IF NOT denied THEN RAISE EXCEPTION 'out-of-range request must be denied'; END IF;
+
+    # sql: denied := false;
+    # sql: BEGIN
+        # sql: PERFORM sam_reserve_effect(
+            # sql: '00000000-0000-0000-0000-000000000101',
+            # sql: 'sam-test', 'storage/log', 'file-1', 7,
+            # sql: 'filesystem.read', 0, 16, 1, 8,
+            # sql: '2028-01-01T00:00:00Z'
+        # sql: );
+    # sql: EXCEPTION WHEN insufficient_privilege THEN denied := true;
+    # sql: END;
+    # sql: IF NOT denied THEN RAISE EXCEPTION 'replayed sequence must be denied'; END IF;
+
+    # sql: denied := false;
+    # sql: BEGIN
+        # sql: PERFORM sam_reserve_effect(
+            # sql: '00000000-0000-0000-0000-000000000101',
+            # sql: 'sam-test', 'storage/log', 'file-1', 7,
+            # sql: 'filesystem.read', 0, 32, 3, 64,
+            # sql: '2028-01-01T00:00:00Z'
+        # sql: );
+    # sql: EXCEPTION WHEN insufficient_privilege THEN denied := true;
+    # sql: END;
+    # sql: IF NOT denied THEN RAISE EXCEPTION 'quota exhaustion must be denied'; END IF;
+# sql: END;
+# sql: $$;
+
+# sql: DO $$
+# sql: BEGIN
+    # sql: IF (SELECT count(*) FROM sam_effect_reservations) <> 1 THEN
+        # sql: RAISE EXCEPTION 'denied requests must not create reservations';
+    # sql: END IF;
+    # sql: IF (SELECT operation_count FROM sam_capability_grants
+        # sql: WHERE grant_id = '00000000-0000-0000-0000-000000000101') <> 1 THEN
+        # sql: RAISE EXCEPTION 'denied requests must not consume operation quota';
+    # sql: END IF;
+# sql: END;
+# sql: $$;
+
+# sql: ROLLBACK;

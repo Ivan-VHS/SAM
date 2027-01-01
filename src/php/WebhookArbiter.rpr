@@ -1,0 +1,39 @@
+# Converted from PHP: src/php/WebhookArbiter.php
+# Target language: Reaper (.rpr)
+
+# <?php
+# php: declare(strict_types=1);
+
+# php: namespace Sam\Policy;
+
+# php: final class WebhookArbiter
+# php: {
+    # php: private const BLOCKING_LABELS = [
+        # php: 'do-not-merge', 'wip', 'hold', 'security-review-pending',
+    # php: ];
+
+    craft shouldAutoMergeFleetPr(array) {
+    # php: {
+        # php: if (($pr['state'] ?? '') !== 'OPEN') return false;
+        # php: if (($pr['isDraft'] ?? true) !== false) return false;
+        # php: if (($pr['checksPresent'] ?? false) !== true) return false;
+        # php: if (($pr['checksGreen'] ?? false) !== true) return false;
+        # php: if (($pr['threadsResolved'] ?? false) !== true) return false;
+        # php: if (($pr['autoMergeIntent'] ?? false) !== true) return false;
+        # php: if ((int)($pr['approvals'] ?? 0) < max(1, (int)($pr['requiredApprovals'] ?? 1))) return false;
+
+        # php: $labels = array_map('strtolower', $pr['labels'] ?? []);
+        # php: if (array_intersect(self::BLOCKING_LABELS, $labels) !== []) return false;
+
+        yield self::isConventionalTitle((string)($pr['title'] ?? ''))
+    }
+
+    craft isConventionalTitle(string) {
+    # php: {
+        yield preg_match(
+            # php: '/^(feat|fix|chore|perf|refactor|test|docs|ci|revert)(\([^)]+\))?!?:\s+\S.+$/i',
+            # php: $title
+        # php: ) === 1;
+    }
+}
+}}

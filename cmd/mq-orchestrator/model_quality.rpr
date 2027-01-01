@@ -1,0 +1,298 @@
+# Converted from Go: cmd/mq-orchestrator/model_quality.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "errors"
+    # go: "fmt"
+    # go: "math"
+    # go: "sync"
+    # go: "time"
+# go: )
+
+# go: const (
+    # go: maxModelGoldenCases = 10_000
+    # go: maxModelQualityLatency = 10 * time.Minute
+# go: )
+
+# go: type ModelEvaluationCase struct {
+    # go: ID string
+    # go: Input []float64
+    # go: Expected []float64
+    # go: AbsoluteTolerance float64
+    # go: RelativeTolerance float64
+    # go: MaximumLatency time.Duration
+}
+
+# go: type ModelEvaluationFinding struct {
+    # go: CaseID string
+    # go: Status string
+    # go: Message string
+    # go: Duration time.Duration
+    # go: MaximumAbsoluteError float64
+}
+
+# go: type ModelQualityReport struct {
+    # go: Schema string
+    # go: ModelID string
+    # go: ModelVersion string
+    # go: ArtifactSHA256 string
+    # go: Backend string
+    # go: Status string
+    # go: StartedAt time.Time
+    # go: CompletedAt time.Time
+    # go: CaseCount int
+    # go: Passed int
+    # go: Failed int
+    # go: Findings []ModelEvaluationFinding
+}
+
+craft outputWithinTolerance(actual, expected, absoluteTolerance, relativeTolerance) {
+    # go: if len(actual) != len(expected) || len(actual) == 0 {
+        yield false, math.Inf(1)
+    }
+    # go: var maximumError float64
+    # go: for index, value := range actual {
+        # go: target := expected[index]
+        # go: if math.IsNaN(value) || math.IsInf(value, 0) ||
+            # go: math.IsNaN(target) || math.IsInf(target, 0) {
+            yield false, math.Inf(1)
+        }
+        # go: errorValue := math.Abs(value - target)
+        # go: if errorValue > maximumError {
+            # go: maximumError = errorValue
+        }
+        # go: allowed := absoluteTolerance + relativeTolerance*math.Abs(target)
+        # go: if errorValue > allowed {
+            yield false, maximumError
+        }
+    }
+    yield true, maximumError
+}
+
+# EvaluateLocalModel runs a pinned local model against a deterministic golden
+# corpus. It deliberately does not promote a model when no cases are supplied.
+# go: func EvaluateLocalModel(ctx context.Context, model *LocalModel, backend InferenceBackend,
+    # go: cases []ModelEvaluationCase) ModelQualityReport {
+    # go: started := time.Now().UTC()
+    # go: report := ModelQualityReport{
+        # go: Schema: "sam.model-quality-report.v1", Status: "failed",
+        # go: StartedAt: started, Findings: make([]ModelEvaluationFinding, 0, len(cases)+3),
+    }
+    # go: if model == nil || backend == nil || ctx == nil {
+        # go: report.Findings = append(report.Findings, ModelEvaluationFinding{
+            # go: CaseID: "runtime", Status: "failed", Message: "model, backend and context are required",
+        # go: })
+        # go: report.CompletedAt = time.Now().UTC()
+        yield report
+    }
+    # go: report.ModelID = model.Manifest.ModelID
+    # go: report.ModelVersion = model.Manifest.Version
+    # go: report.ArtifactSHA256 = model.Digest
+    # go: report.Backend = backend.Name()
+    # go: if len(cases) == 0 || len(cases) > maxModelGoldenCases {
+        # go: report.Findings = append(report.Findings, ModelEvaluationFinding{
+            # go: CaseID: "golden-corpus", Status: "failed", Message: "golden case count is outside 1..10000",
+        # go: })
+        # go: report.CompletedAt = time.Now().UTC()
+        yield report
+    }
+    # go: report.CaseCount = len(cases)
+    # go: for _, item := range cases {
+        # go: finding := ModelEvaluationFinding{CaseID: item.ID, Status: "failed"}
+        # go: if item.ID == "" || len(item.Input) == 0 || len(item.Input) > maxLocalModelWidth ||
+            # go: len(item.Expected) == 0 || len(item.Expected) > maxLocalModelWidth ||
+            # go: math.IsNaN(item.AbsoluteTolerance) || math.IsInf(item.AbsoluteTolerance, 0) ||
+            # go: math.IsNaN(item.RelativeTolerance) || math.IsInf(item.RelativeTolerance, 0) ||
+            # go: item.AbsoluteTolerance < 0 || item.RelativeTolerance < 0 ||
+            # go: item.MaximumLatency <= 0 || item.MaximumLatency > maxModelQualityLatency {
+            # go: finding.Message = "case metadata or numeric tolerances are invalid"
+            # go: report.Failed++
+            # go: report.Findings = append(report.Findings, finding)
+            # go: continue
+        }
+        # go: start := time.Now()
+        # go: caseCtx, cancel := context.WithTimeout(ctx, item.MaximumLatency)
+        # go: actual, err := backend.Infer(caseCtx, model, item.Input)
+        # go: if err != nil {
+            # go: cancel()
+            # go: finding.Duration = time.Since(start)
+            # go: finding.Message = "inference failed: " + err.Error()
+            # go: report.Failed++
+            # go: report.Findings = append(report.Findings, finding)
+            # go: continue
+        }
+        # go: passed, errorValue := outputWithinTolerance(actual, item.Expected,
+            # go: item.AbsoluteTolerance, item.RelativeTolerance)
+        # go: finding.MaximumAbsoluteError = errorValue
+        # go: if !passed {
+            # go: cancel()
+            # go: finding.Duration = time.Since(start)
+            # go: finding.Message = "output differs from the golden vector or contains non-finite values"
+            # go: report.Failed++
+            # go: report.Findings = append(report.Findings, finding)
+            # go: continue
+        }
+        # Repeat within the same bounded case context to expose non-deterministic
+        # CPU/reference paths without allowing the second pass to bypass latency.
+        # go: repeated, err := backend.Infer(caseCtx, model, item.Input)
+        # go: cancel()
+        # go: finding.Duration = time.Since(start)
+        # go: if err != nil {
+            # go: finding.Message = "repeat inference failed or exceeded the case deadline: " + err.Error()
+            # go: report.Failed++
+            # go: report.Findings = append(report.Findings, finding)
+            # go: continue
+        }
+        # go: if finding.Duration > item.MaximumLatency {
+            # go: finding.Message = "combined inference and repeat inference exceeded the case latency budget"
+            # go: report.Failed++
+            # go: report.Findings = append(report.Findings, finding)
+            # go: continue
+        }
+        # go: repeatOK, _ := outputWithinTolerance(repeated, actual,
+            # go: item.AbsoluteTolerance, item.RelativeTolerance)
+        # go: if !repeatOK {
+            # go: finding.Message = "repeated inference is not reproducible within tolerance"
+            # go: report.Failed++
+            # go: report.Findings = append(report.Findings, finding)
+            # go: continue
+        }
+        # go: finding.Status = "passed"
+        # go: finding.Message = "golden output, finite-value and repeatability checks passed"
+        # go: report.Passed++
+        # go: report.Findings = append(report.Findings, finding)
+    }
+    # go: report.Status = "passed"
+    # go: if report.Failed != 0 || report.Passed != report.CaseCount {
+        # go: report.Status = "failed"
+    }
+    # go: report.CompletedAt = time.Now().UTC()
+    yield report
+}
+
+# go: type RecoveryPolicy struct {
+    # go: MaximumRetries int
+    # go: FailureThreshold int
+    # go: Cooldown time.Duration
+}
+
+# go: type RecoveringInferenceBackend struct {
+    # go: Primary InferenceBackend
+    # go: Fallback InferenceBackend
+    # go: Policy RecoveryPolicy
+    # go: mu sync.Mutex
+    # go: consecutiveFailures int
+    # go: openUntil time.Time
+}
+
+# go: func NewRecoveringInferenceBackend(primary, fallback InferenceBackend,
+    # go: policy RecoveryPolicy) (*RecoveringInferenceBackend, error) {
+    # go: if primary == nil || fallback == nil || primary.Name() == fallback.Name() {
+        yield nothing, errors.New("recovery requires distinct primary and fallback backends")
+    }
+    # go: if policy.MaximumRetries < 0 || policy.MaximumRetries > 2 ||
+        # go: policy.FailureThreshold < 1 || policy.FailureThreshold > 10 ||
+        # go: policy.Cooldown < 100*time.Millisecond || policy.Cooldown > 5*time.Minute {
+        yield nothing, errors.New("recovery policy is outside its bounded limits")
+    }
+    yield &RecoveringInferenceBackend{Primary: primary, Fallback: fallback, Policy: policy}, nothing
+}
+
+craft Name() {
+    # go: if backend == nil || backend.Primary == nil || backend.Fallback == nil {
+        yield "unconfigured"
+    }
+    yield backend.Primary.Name() + "+fallback:" + backend.Fallback.Name()
+}
+
+craft Ready(ctx, model) {
+    # go: if backend == nil || backend.Primary == nil || backend.Fallback == nil {
+        yield false, "recovery backend is not configured"
+    }
+    # go: backend.mu.Lock()
+    # go: open := time.Now().Before(backend.openUntil)
+    # go: backend.mu.Unlock()
+    # go: if open {
+        yield backend.Fallback.Ready(ctx, model)
+    }
+    # go: ready, reason := backend.Primary.Ready(ctx, model)
+    # go: if ready {
+        yield true, backend.Primary.Name() + " ready"
+    }
+    # go: fallbackReady, fallbackReason := backend.Fallback.Ready(ctx, model)
+    yield fallbackReady, "primary unavailable: " + reason + "; fallback: " + fallbackReason
+}
+
+craft notePrimaryFailure() {
+    # go: backend.mu.Lock()
+    # go: defer backend.mu.Unlock()
+    # go: backend.consecutiveFailures++
+    # go: if backend.consecutiveFailures >= backend.Policy.FailureThreshold {
+        # go: backend.openUntil = time.Now().Add(backend.Policy.Cooldown)
+        # go: backend.consecutiveFailures = 0
+    }
+}
+
+craft notePrimarySuccess() {
+    # go: backend.mu.Lock()
+    # go: backend.consecutiveFailures = 0
+    # go: backend.openUntil = time.Time{}
+    # go: backend.mu.Unlock()
+}
+
+craft validateInferenceBackendOutput(model, output) {
+    # go: if model == nil || len(model.layers) == 0 ||
+        # go: len(output) != model.layers[len(model.layers)-1].output {
+        yield errors.New("backend returned an output with an invalid shape")
+    }
+    # go: for _, value := range output {
+        # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+            yield errors.New("backend returned a non-finite output")
+        }
+    }
+    yield nothing
+}
+
+craft Infer(ctx, model, input) {
+    # go: if backend == nil || backend.Primary == nil || backend.Fallback == nil || ctx == nil {
+        yield nothing, errors.New("recovery backend is not configured")
+    }
+    # go: backend.mu.Lock()
+    # go: open := time.Now().Before(backend.openUntil)
+    # go: backend.mu.Unlock()
+    # go: if open {
+        yield backend.runFallback(ctx, model, input, "primary circuit breaker is open")
+    }
+    # go: var primaryErr error
+    # go: for attempt := 0; attempt <= backend.Policy.MaximumRetries; attempt++ {
+        # go: if err := ctx.Err(); err != nil {
+            yield nothing, err
+        }
+        # go: output, err := backend.Primary.Infer(ctx, model, input)
+        # go: if err == nil {
+            # go: err = validateInferenceBackendOutput(model, output)
+        }
+        # go: if err == nil {
+            # go: backend.notePrimarySuccess()
+            yield append([]float64(nothing), output...), nothing
+        }
+        # go: primaryErr = err
+        # go: backend.notePrimaryFailure()
+    }
+    yield backend.runFallback(ctx, model, input, "primary backend failed: "+primaryErr.Error())
+}
+
+# go: func (backend *RecoveringInferenceBackend) runFallback(ctx context.Context, model *LocalModel,
+    # go: input []float64, reason string) ([]float64, error) {
+    # go: output, err := backend.Fallback.Infer(ctx, model, input)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("%s; fallback %s failed: %w", reason, backend.Fallback.Name(), err)
+    }
+    # go: if err := validateInferenceBackendOutput(model, output); err != nil {
+        yield nothing, fmt.Errorf("%s; fallback output is invalid: %w", reason, err)
+    }
+    yield append([]float64(nothing), output...), nothing
+}

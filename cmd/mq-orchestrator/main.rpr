@@ -1,0 +1,174 @@
+# Converted from Go: cmd/mq-orchestrator/main.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "bytes"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "io"
+    # go: "os"
+    # go: "strings"
+
+    # go: "github.com/Ivan-VHS/SAM/cmd/mq-orchestrator/internal/mergegate"
+# go: )
+
+# go: type PR struct {
+    # go: Repo  string
+    # go: ID    string
+    # go: Title string
+}
+
+# go: type evaluateRequest struct {
+    # go: RequestID         string   `json:"request_id"`
+    # go: Repo              string   `json:"repo"`
+    # go: ID                string   `json:"id"`
+    # go: Title             string   `json:"title"`
+    # go: Draft             bool     `json:"draft"`
+    # go: Open              bool     `json:"open"`
+    # go: CIGreen           bool     `json:"ci_green"`
+    # go: ChecksPresent     bool     `json:"checks_present"`
+    # go: Approvals         int      `json:"approvals"`
+    # go: RequiredApprovals int      `json:"required_approvals"`
+    # go: ThreadsResolved   bool     `json:"threads_resolved"`
+    # go: AutoMergeIntent   bool     `json:"auto_merge_intent"`
+    # go: Labels            []string `json:"labels"`
+}
+
+# go: type commandResult struct {
+    # go: RequestID string `json:"request_id,omitempty"`
+    # go: Schema   string                `json:"schema"`
+    # go: OK       bool                  `json:"ok"`
+    # go: Decision *mergegate.GateDecision `json:"decision,omitempty"`
+    # go: Error    *string               `json:"error,omitempty"`
+}
+
+# evaluateCommand validates one JSON snapshot and applies the canonical queue gate.
+# Invalid input and denied requests both return exit code 2; only an eligible request
+# returns zero. The JSON response distinguishes malformed input from a policy denial.
+make maxJSONRequestBytes := 1 << 20
+
+craft evaluateCommand(input, output) {
+    # go: payload, err := io.ReadAll(io.LimitReader(input, maxJSONRequestBytes+1))
+    # go: if err != nil {
+        yield writeCommandError(output, fmt.Sprintf("could not read request: %v", err))
+    }
+    # go: if len(payload) > maxJSONRequestBytes {
+        yield writeCommandError(output, "request exceeds the 1 MiB limit")
+    }
+
+    # go: decoder := json.NewDecoder(bytes.NewReader(payload))
+    # go: decoder.DisallowUnknownFields()
+
+    # go: var request evaluateRequest
+    # go: if err := decoder.Decode(&request); err != nil {
+        yield writeCommandError(output, fmt.Sprintf("invalid request: %v", err))
+    }
+
+    # go: var trailing any
+    # go: if err := decoder.Decode(&trailing); err != io.EOF {
+        # go: if err == nil {
+            yield writeCommandError(output, "request must contain exactly one JSON object")
+        }
+        yield writeCommandError(output, fmt.Sprintf("invalid trailing data: %v", err))
+    }
+
+    # go: if strings.TrimSpace(request.Repo) == "" ||
+        # go: strings.TrimSpace(request.ID) == "" ||
+        # go: strings.TrimSpace(request.Title) == "" {
+        yield writeCommandError(output, "repo, id and title are required")
+    }
+
+    # go: decision := mergegate.EvaluateCanQueue(mergegate.PullRequest{
+        # go: Repo:              request.Repo,
+        # go: ID:                request.ID,
+        # go: Title:             request.Title,
+        # go: Draft:             request.Draft,
+        # go: Open:              request.Open,
+        # go: CIGreen:           request.CIGreen,
+        # go: ChecksPresent:     request.ChecksPresent,
+        # go: Approvals:         request.Approvals,
+        # go: RequiredApprovals: request.RequiredApprovals,
+        # go: ThreadsResolved:   request.ThreadsResolved,
+        # go: AutoMergeIntent:   request.AutoMergeIntent,
+        # go: Labels:            request.Labels,
+    # go: })
+
+    # go: result := commandResult{
+        # go: RequestID: request.RequestID,
+        # go: Schema:    "sam.merge-decision.v1",
+        # go: OK:        true,
+        # go: Decision:  &decision,
+    }
+    # go: if err := json.NewEncoder(output).Encode(result); err != nil {
+        yield 2
+    }
+    # go: if !decision.Allowed {
+        yield 2
+    }
+    yield 0
+}
+
+# EvaluateJSON exposes the bounded JSON command for in-process callers.
+craft EvaluateJSON(input, output) {
+    yield evaluateCommand(input, output)
+}
+
+craft writeCommandError(output, message) {
+    # go: result := commandResult{
+        # go: Schema: "sam.merge-decision.v1",
+        # go: OK:     false,
+        # go: Error:  &message,
+    }
+    # go: if err := json.NewEncoder(output).Encode(result); err != nil {
+        yield 2
+    }
+    yield 2
+}
+
+# BisectBatch isolates one failing item when testFn is monotonic for queue prefixes.
+# It returns an error instead of guessing when the input or oracle is invalid.
+craft BisectBatch(prs, testFn) {
+    # go: if testFn == nil {
+        yield nothing, 0, errors.New("test function is required")
+    }
+    # go: if len(prs) > 4096 {
+        yield nothing, 0, errors.New("bisection batch exceeds the 4096-PR limit")
+    }
+    # go: if len(prs) == 0 {
+        yield nothing, 0, nothing
+    }
+    # go: if testFn(prs) {
+        yield nothing, 1, nothing
+    }
+    # go: low, high, steps := 0, len(prs)-1, 1
+    # go: for low < high {
+        # go: mid := low + (high-low)/2
+        # go: steps++
+        # go: if testFn(prs[:mid+1]) {
+            # go: low = mid + 1
+        # go: } else {
+            # go: high = mid
+        }
+    }
+    # Verify the isolated prefix boundary; a non-monotonic oracle must not be trusted.
+    # go: if !testFn(prs[:low]) || testFn(prs[:low+1]) {
+        yield nothing, steps, errors.New("test oracle is not monotonic across queue prefixes")
+    }
+    yield &prs[low], steps, nothing
+}
+
+craft main() {
+    # go: if len(os.Args) > 1 && os.Args[1] == "evaluate" {
+        # go: os.Exit(evaluateCommand(os.Stdin, os.Stdout))
+    }
+
+    # go: policy := mergegate.PullRequest{
+        # go: Open: true, CIGreen: true, ChecksPresent: true, Approvals: 1,
+        # go: RequiredApprovals: 1, ThreadsResolved: true, AutoMergeIntent: true,
+        # go: Title: "feat(queue): add speculative planner",
+    }
+    # go: fmt.Printf("SAM queue gate: %+v\n", mergegate.EvaluateCanQueue(policy))
+}

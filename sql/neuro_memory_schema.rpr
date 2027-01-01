@@ -1,0 +1,67 @@
+# Converted from SQL: sql/neuro_memory_schema.sql
+# Target language: Reaper (.rpr)
+
+# SAM local-first memory ledger. Metadata only; payload bytes stay in a local store.
+# sql: CREATE TABLE IF NOT EXISTS sam_memory_records (
+    # sql: memory_id VARCHAR(96) PRIMARY KEY,
+    # sql: scope VARCHAR(16) NOT NULL
+        # sql: CHECK (scope IN ('session', 'project', 'profile')),
+    # sql: category VARCHAR(24) NOT NULL
+        # sql: CHECK (category IN ('preference', 'project_context', 'episodic', 'semantic')),
+    # sql: payload_ref TEXT NOT NULL
+        # sql: CHECK (payload_ref ~ '^local://[A-Za-z0-9._/-]+$')
+        # sql: CHECK (payload_ref !~ '(^|/)\.\.(/|$)'),
+    # sql: content_sha256 CHAR(64) NOT NULL
+        # sql: CHECK (content_sha256 ~ '^[a-f0-9]{64}$'),
+    # sql: source_ref TEXT NOT NULL CHECK (length(source_ref) BETWEEN 1 AND 1024),
+    # sql: source_sha256 CHAR(64) NOT NULL
+        # sql: CHECK (source_sha256 ~ '^[a-f0-9]{64}$'),
+    # sql: consent_ref VARCHAR(256) NOT NULL CHECK (length(consent_ref) >= 3),
+    # sql: consent_receipt_verified BOOLEAN NOT NULL CHECK (consent_receipt_verified = TRUE),
+    # sql: purpose VARCHAR(512) NOT NULL CHECK (length(purpose) >= 3),
+    # sql: created_at TIMESTAMPTZ NOT NULL,
+    # sql: expires_at TIMESTAMPTZ NOT NULL,
+    # sql: state VARCHAR(16) NOT NULL DEFAULT 'active'
+        # sql: CHECK (state IN ('active', 'expired', 'revoked')),
+    # sql: CHECK (expires_at > created_at),
+    # sql: CHECK (expires_at <= created_at + INTERVAL '365 days')
+# sql: );
+
+# sql: CREATE INDEX IF NOT EXISTS sam_memory_active_expiry_idx
+    # sql: ON sam_memory_records (expires_at)
+    # sql: WHERE state = 'active';
+
+# sql: CREATE INDEX IF NOT EXISTS sam_memory_scope_category_idx
+    # sql: ON sam_memory_records (scope, category, created_at DESC)
+    # sql: WHERE state = 'active';
+
+# sql: CREATE TABLE IF NOT EXISTS sam_memory_tombstones (
+    # sql: memory_id VARCHAR(96) PRIMARY KEY
+        # sql: REFERENCES sam_memory_records(memory_id),
+    # sql: actor VARCHAR(256) NOT NULL CHECK (length(actor) >= 1),
+    # sql: reason TEXT NOT NULL CHECK (length(reason) >= 3),
+    # sql: requested_at TIMESTAMPTZ NOT NULL,
+    # sql: payload_ref TEXT NOT NULL CHECK (payload_ref ~ '^local://[A-Za-z0-9._/-]+$'),
+    # sql: content_sha256 CHAR(64) NOT NULL CHECK (content_sha256 ~ '^[a-f0-9]{64}$'),
+    # sql: physical_delete_state VARCHAR(16) NOT NULL DEFAULT 'requested'
+        # sql: CHECK (physical_delete_state IN ('requested', 'confirmed', 'failed')),
+    # sql: completed_at TIMESTAMPTZ,
+    # sql: CHECK (
+      # sql: (physical_delete_state = 'requested' AND completed_at IS NULL)
+      # sql: OR (physical_delete_state IN ('confirmed', 'failed') AND completed_at IS NOT NULL)
+    # sql: )
+# sql: );
+
+# sql: CREATE TABLE IF NOT EXISTS sam_memory_audit (
+    # sql: audit_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    # sql: memory_id VARCHAR(96) NOT NULL,
+    # sql: event_type VARCHAR(32) NOT NULL
+        # sql: CHECK (event_type IN ('created', 'read', 'expired', 'revocation_requested', 'payload_deleted', 'deletion_failed')),
+    # sql: actor VARCHAR(256) NOT NULL,
+    # sql: consent_ref VARCHAR(256),
+    # sql: details JSONB NOT NULL DEFAULT '{}'::JSONB,
+    # sql: created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+# sql: );
+
+# sql: CREATE INDEX IF NOT EXISTS sam_memory_audit_memory_time_idx
+    # sql: ON sam_memory_audit (memory_id, created_at DESC);

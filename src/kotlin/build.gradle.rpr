@@ -1,0 +1,15 @@
+# Converted from Kotlin Script: src/kotlin/build.gradle.kts
+# Target language: Reaper (.rpr)
+
+# kts: plugins {
+    # kts: kotlin("jvm") version "2.0.21"
+    # kts: application
+}
+
+# kts: repositories { mavenCentral() }
+
+# kts: kotlin {
+    # kts: jvmToolchain(17)
+}
+
+# kts: application { mainClass.set("dak.automerge.sam.ContractProbeKt") }

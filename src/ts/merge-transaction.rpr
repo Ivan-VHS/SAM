@@ -1,0 +1,414 @@
+# Converted from TypeScript: src/ts/merge-transaction.ts
+# Target language: Reaper (.rpr)
+
+# ts: export type MergePhase =
+  # ts: | "queued"
+  # ts: | "preflight"
+  # ts: | "building"
+  # ts: | "ready"
+  # ts: | "merging"
+  # ts: | "merged"
+  # ts: | "blocked"
+  # ts: | "failed"
+  # ts: | "cancelled";
+
+# ts: export interface MergeCandidate {
+  # ts: repository: string;
+  # ts: pullRequestNumber: number;
+  # ts: headSha: string;
+  # ts: baseSha: string;
+  # ts: sourceBranch: string;
+  # ts: targetBranch: string;
+}
+
+# ts: export interface MergeLease {
+  # ts: holder: string;
+  # ts: fencingToken: number;
+  # ts: acquiredAtMs: number;
+  # ts: expiresAtMs: number;
+}
+
+# ts: export interface MergeEvent {
+  # ts: sequence: number;
+  # ts: version: number;
+  # ts: phase: MergePhase;
+  # ts: action: string;
+  # ts: actor: string;
+  # ts: atMs: number;
+  # ts: evidence: string;
+  # ts: fencingToken: number | null;
+}
+
+# ts: export interface MergeTransaction {
+  # ts: transactionId: string;
+  # ts: idempotencyKey: string;
+  # ts: candidate: MergeCandidate;
+  # ts: phase: MergePhase;
+  # ts: version: number;
+  # ts: nextFencingToken: number;
+  # ts: lease: MergeLease | null;
+  # ts: events: readonly MergeEvent[];
+  # ts: failure: string | null;
+}
+
+# ts: export interface LeaseRequest {
+  # ts: holder: string;
+  # ts: nowMs: number;
+  # ts: ttlMs: number;
+  # ts: expectedVersion: number;
+}
+
+# ts: export interface TransitionRequest {
+  # ts: target: MergePhase;
+  # ts: actor: string;
+  # ts: nowMs: number;
+  # ts: expectedVersion: number;
+  # ts: holder: string;
+  # ts: fencingToken: number;
+  # ts: evidence: string;
+  # ts: observedHeadSha?: string;
+  # ts: observedBaseSha?: string;
+  # ts: checksPassed?: boolean;
+}
+
+# ts: export type MergeErrorCode =
+  # ts: | "invalid_candidate"
+  # ts: | "version_conflict"
+  # ts: | "lease_held"
+  # ts: | "lease_expired"
+  # ts: | "lease_missing"
+  # ts: | "fence_rejected"
+  # ts: | "invalid_transition"
+  # ts: | "stale_head"
+  # ts: | "stale_base"
+  # ts: | "checks_required"
+  # ts: | "event_limit"
+  # ts: | "terminal";
+
+# ts: export class MergeTransactionError extends Error {
+  # ts: readonly code: MergeErrorCode;
+
+  # ts: constructor(code: MergeErrorCode, message: string) {
+    # ts: super(message);
+    # ts: this.name = "MergeTransactionError";
+    # ts: this.code = code;
+  }
+}
+
+make terminalPhases := new Set<MergePhase>(["merged", "blocked", "failed", "cancelled"])
+make allowedTransitions := {
+  # ts: queued: ["preflight", "cancelled"],
+  # ts: preflight: ["building", "blocked", "failed", "cancelled"],
+  # ts: building: ["ready", "failed", "cancelled"],
+  # ts: ready: ["merging", "failed", "cancelled"],
+  # ts: merging: ["merged", "failed", "cancelled"],
+  # ts: merged: [],
+  # ts: blocked: [],
+  # ts: failed: [],
+  # ts: cancelled: [],
+# ts: };
+
+make maxEvents := 512
+make minLeaseMs := 1_000
+make maxLeaseMs := 300_000
+make shaPattern := /^[0-9a-f]{40,64}$/i
+
+craft requiredText(value, field, maxLength) {
+  # ts: if (typeof value !== "string" || value.trim().length === 0 ||
+      # ts: value.length > maxLength || /[\u0000-\u001f]/.test(value)) {
+    # ts: throw new MergeTransactionError("invalid_candidate", field + " is empty or malformed");
+  }
+  yield value.trim()
+}
+
+craft validSha(value, field) {
+  make normalized := requiredText(value, field, 64).toLowerCase()
+  # ts: if (!shaPattern.test(normalized)) {
+    # ts: throw new MergeTransactionError("invalid_candidate", field + " must be a 40..64 digit SHA");
+  }
+  yield normalized
+}
+
+craft validateCandidate(candidate) {
+  make repository := requiredText(candidate.repository, "repository", 200)
+  # ts: if (!/^[^/\s]+\/[^/\s]+$/.test(repository)) {
+    # ts: throw new MergeTransactionError("invalid_candidate", "repository must be owner/name");
+  }
+  # ts: if (!Number.isSafeInteger(candidate.pullRequestNumber) ||
+      # ts: candidate.pullRequestNumber < 1) {
+    # ts: throw new MergeTransactionError("invalid_candidate", "pull request number must be positive");
+  }
+  make sourceBranch := requiredText(candidate.sourceBranch, "sourceBranch", 240)
+  make targetBranch := requiredText(candidate.targetBranch, "targetBranch", 240)
+  # ts: if (sourceBranch === targetBranch) {
+    # ts: throw new MergeTransactionError("invalid_candidate", "source and target branches must differ");
+  }
+  yield {
+    # ts: repository,
+    # ts: pullRequestNumber: candidate.pullRequestNumber,
+    # ts: headSha: validSha(candidate.headSha, "headSha"),
+    # ts: baseSha: validSha(candidate.baseSha, "baseSha"),
+    # ts: sourceBranch,
+    # ts: targetBranch,
+  # ts: };
+}
+
+craft hashIdentity(value) {
+  vary a := 0x811c9dc5
+  vary b := 0x9e3779b9
+  # ts: for (let index = 0; index < value.length; index += 1) {
+    make code := value.charCodeAt(index)
+    # ts: a = Math.imul(a ^ code, 0x01000193) >>> 0;
+    # ts: b = Math.imul(b ^ (code + index), 0x85ebca6b) >>> 0;
+  }
+  yield a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0")
+}
+
+craft validNow(nowMs) {
+  # ts: if (!Number.isSafeInteger(nowMs) || nowMs < 0) {
+    # ts: throw new MergeTransactionError("invalid_candidate", "nowMs must be a non-negative safe integer");
+  }
+}
+
+# ts: function appendEvent(
+  # ts: transaction: MergeTransaction,
+  # ts: action: string,
+  # ts: actor: string,
+  # ts: nowMs: number,
+  # ts: evidence: string,
+  # ts: fencingToken: number | null,
+  # ts: phase = transaction.phase,
+# ts: ): MergeTransaction {
+  # ts: if (transaction.events.length >= maxEvents) {
+    # ts: throw new MergeTransactionError("event_limit", "merge event journal is full");
+  }
+  make event := {
+    # ts: sequence: transaction.events.length + 1,
+    # ts: version: transaction.version + 1,
+    # ts: phase,
+    # ts: action,
+    # ts: actor,
+    # ts: atMs: nowMs,
+    # ts: evidence,
+    # ts: fencingToken,
+  # ts: };
+  yield {
+    # ts: ...transaction,
+    # ts: version: transaction.version + 1,
+    # ts: events: [...transaction.events, event],
+  # ts: };
+}
+
+craft createMergeTransaction(candidateInput) {
+  make candidate := validateCandidate(candidateInput)
+  make identity := [
+    # ts: candidate.repository,
+    # ts: candidate.pullRequestNumber.toString(),
+    # ts: candidate.headSha,
+    # ts: candidate.baseSha,
+    # ts: candidate.sourceBranch,
+    # ts: candidate.targetBranch,
+  # ts: ].join("|");
+  make idempotencyKey := hashIdentity(identity)
+  make transaction := {
+    # ts: transactionId: "mq-" + idempotencyKey,
+    # ts: idempotencyKey,
+    # ts: candidate,
+    # ts: phase: "queued",
+    # ts: version: 0,
+    # ts: nextFencingToken: 1,
+    # ts: lease: null,
+    # ts: events: [],
+    # ts: failure: null,
+  # ts: };
+  yield appendEvent(
+    # ts: transaction,
+    # ts: "created",
+    # ts: "system",
+    # ts: 0,
+    # ts: "candidate identity captured; repository has not been mutated",
+    # ts: null,
+  # ts: );
+}
+
+# ts: export function acquireMergeLease(
+  # ts: transaction: MergeTransaction,
+  # ts: request: LeaseRequest,
+# ts: ): MergeTransaction {
+  # ts: validNow(request.nowMs);
+  make holder := requiredText(request.holder, "lease holder", 128)
+  # ts: if (!Number.isSafeInteger(request.expectedVersion) ||
+      # ts: request.expectedVersion !== transaction.version) {
+    # ts: throw new MergeTransactionError("version_conflict", "transaction version changed");
+  }
+  # ts: if (!Number.isSafeInteger(request.ttlMs) ||
+      # ts: request.ttlMs < minLeaseMs || request.ttlMs > maxLeaseMs) {
+    # ts: throw new MergeTransactionError(
+      # ts: "invalid_candidate",
+      # ts: "lease duration must be between 1 second and 5 minutes",
+    # ts: );
+  }
+  # ts: if (terminalPhases.has(transaction.phase)) {
+    # ts: throw new MergeTransactionError("terminal", "terminal transactions cannot acquire leases");
+  }
+  # ts: if (transaction.lease !== null && transaction.lease.expiresAtMs > request.nowMs) {
+    # ts: throw new MergeTransactionError("lease_held", "another live lease owns this transaction");
+  }
+  make token := transaction.nextFencingToken
+  # ts: if (!Number.isSafeInteger(token) || token < 1 || token >= Number.MAX_SAFE_INTEGER) {
+    # ts: throw new MergeTransactionError("fence_rejected", "fencing token space is exhausted");
+  }
+  make lease := {
+    # ts: holder,
+    # ts: fencingToken: token,
+    # ts: acquiredAtMs: request.nowMs,
+    # ts: expiresAtMs: request.nowMs + request.ttlMs,
+  # ts: };
+  make updated := appendEvent(
+    # ts: { ...transaction, lease, nextFencingToken: token + 1 },
+    # ts: "lease_acquired",
+    # ts: holder,
+    # ts: request.nowMs,
+    # ts: "exclusive lease granted",
+    # ts: token,
+  # ts: );
+  yield updated
+}
+
+# ts: export function renewMergeLease(
+  # ts: transaction: MergeTransaction,
+  # ts: request: LeaseRequest & { fencingToken: number },
+# ts: ): MergeTransaction {
+  # ts: validNow(request.nowMs);
+  make lease := transaction.lease
+  # ts: if (lease === null) {
+    # ts: throw new MergeTransactionError("lease_missing", "transaction has no active lease");
+  }
+  # ts: if (lease.fencingToken !== request.fencingToken || lease.holder !== request.holder) {
+    # ts: throw new MergeTransactionError("fence_rejected", "lease owner or fencing token does not match");
+  }
+  # ts: if (lease.expiresAtMs <= request.nowMs) {
+    # ts: throw new MergeTransactionError("lease_expired", "expired lease cannot be renewed");
+  }
+  # ts: if (request.expectedVersion !== transaction.version) {
+    # ts: throw new MergeTransactionError("version_conflict", "transaction version changed");
+  }
+  # ts: if (!Number.isSafeInteger(request.ttlMs) ||
+      # ts: request.ttlMs < minLeaseMs || request.ttlMs > maxLeaseMs) {
+    # ts: throw new MergeTransactionError("invalid_candidate", "lease duration is outside policy");
+  }
+  make renewed := { ...lease, expiresAtMs: request.nowMs + request.ttlMs }
+  yield appendEvent(
+    # ts: { ...transaction, lease: renewed },
+    # ts: "lease_renewed",
+    # ts: request.holder,
+    # ts: request.nowMs,
+    # ts: "lease renewed before expiry",
+    # ts: request.fencingToken,
+  # ts: );
+}
+
+craft assertLiveLease(transaction, request) {
+  make lease := transaction.lease
+  # ts: if (lease === null) {
+    # ts: throw new MergeTransactionError("lease_missing", "transition requires an active lease");
+  }
+  # ts: if (lease.holder !== request.holder || lease.fencingToken !== request.fencingToken) {
+    # ts: throw new MergeTransactionError("fence_rejected", "stale owner or fencing token");
+  }
+  # ts: if (lease.expiresAtMs <= request.nowMs) {
+    # ts: throw new MergeTransactionError("lease_expired", "lease expired before transition");
+  }
+}
+
+# ts: function validateTransitionEvidence(
+  # ts: transaction: MergeTransaction,
+  # ts: request: TransitionRequest,
+# ts: ): void {
+  make needsChecks := request.target === "ready" || request.target === "merging" ||
+    # ts: request.target === "merged";
+  # ts: if (needsChecks && request.checksPassed !== true) {
+    # ts: throw new MergeTransactionError("checks_required", "green checks are required for this transition");
+  }
+  # ts: if (request.target === "ready" || request.target === "merging" ||
+      # ts: request.target === "merged") {
+    # ts: if (request.observedHeadSha !== transaction.candidate.headSha) {
+      # ts: throw new MergeTransactionError("stale_head", "pull request head SHA changed");
+    }
+    # ts: if (request.observedBaseSha !== transaction.candidate.baseSha) {
+      # ts: throw new MergeTransactionError("stale_base", "target branch base SHA changed");
+    }
+  }
+}
+
+# ts: export function transitionMergeTransaction(
+  # ts: transaction: MergeTransaction,
+  # ts: request: TransitionRequest,
+# ts: ): MergeTransaction {
+  # ts: validNow(request.nowMs);
+  # ts: if (request.expectedVersion !== transaction.version) {
+    # ts: throw new MergeTransactionError("version_conflict", "transaction version changed");
+  }
+  # ts: assertLiveLease(transaction, request);
+  # ts: if (terminalPhases.has(transaction.phase)) {
+    # ts: throw new MergeTransactionError("terminal", "transaction is already terminal");
+  }
+  # ts: if (!allowedTransitions[transaction.phase].includes(request.target)) {
+    # ts: throw new MergeTransactionError(
+      # ts: "invalid_transition",
+      # ts: "transition " + transaction.phase + " -> " + request.target + " is not allowed",
+    # ts: );
+  }
+  make actor := requiredText(request.actor, "actor", 128)
+  make evidence := requiredText(request.evidence, "evidence", 2000)
+  # ts: if (request.target === "blocked" || request.target === "failed") {
+    make reason := evidence
+    make updated := appendEvent(
+      # ts: { ...transaction, phase: request.target, lease: null, failure: reason },
+      # ts: request.target,
+      # ts: actor,
+      # ts: request.nowMs,
+      # ts: evidence,
+      # ts: request.fencingToken,
+      # ts: request.target,
+    # ts: );
+    yield updated
+  }
+  # ts: validateTransitionEvidence(transaction, request);
+  make updated := appendEvent(
+    # ts: { ...transaction, phase: request.target },
+    # ts: "phase_transition",
+    # ts: actor,
+    # ts: request.nowMs,
+    # ts: evidence,
+    # ts: request.fencingToken,
+    # ts: request.target,
+  # ts: );
+  # ts: if (request.target === "merged" || request.target === "cancelled") {
+    yield { ...updated, lease: nothing }
+  }
+  yield updated
+}
+
+# ts: export function cancelMergeTransaction(
+  # ts: transaction: MergeTransaction,
+  # ts: request: Omit<TransitionRequest, "target">,
+# ts: ): MergeTransaction {
+  yield transitionMergeTransaction(transaction, {
+    # ts: ...request,
+    # ts: target: "cancelled",
+  # ts: });
+}
+
+# /** A new head/base pair always creates a distinct idempotency identity. */
+# ts: export function sameMergeCandidate(
+  # ts: left: MergeCandidate,
+  # ts: right: MergeCandidate,
+# ts: ): boolean {
+  yield left.repository === right.repository &&
+    # ts: left.pullRequestNumber === right.pullRequestNumber &&
+    # ts: left.headSha === right.headSha &&
+    # ts: left.baseSha === right.baseSha &&
+    # ts: left.sourceBranch === right.sourceBranch &&
+    # ts: left.targetBranch === right.targetBranch;
+}

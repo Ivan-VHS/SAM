@@ -1,0 +1,189 @@
+# Converted from Go: cmd/mq-orchestrator/neuro_runtime_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "encoding/json"
+    # go: "net/http"
+    # go: "net/http/httptest"
+    # go: "strings"
+    # go: "testing"
+# go: )
+
+craft runtimeProvider(adapter, family) {
+    # go: trust := "local"
+    # go: if family == "remote" { trust = "verified_remote" }
+    yield NeuroProvider{
+        # go: ID: "runtime.fixture", Family: family, Adapter: adapter, ModelID: "fixture-model",
+        # go: Modalities: []string{"text", "code", "image"},
+        # go: Capabilities: []string{"chat", "reasoning", "coding", "vision", "tool_call"},
+        # go: MaxContext: 32768, MaxOutput: 4096, Trust: trust, Lifecycle: "bound", Priority: 1,
+    }
+}
+
+craft runtimeRequest() {
+    # go: request := runtimeLocalRequest()
+    yield request
+}
+craft runtimeLocalProvider() {
+    yield NeuroProvider{
+        # go: ID: "runtime.local", Family: "local", Adapter: "llama_cpp", ModelID: "local-model",
+        # go: Modalities: []string{"text", "code"},
+        # go: Capabilities: []string{"chat", "reasoning", "coding", "tool_call"},
+        # go: MaxContext: 32768, MaxOutput: 4096, Trust: "local", Lifecycle: "bound", Priority: 1,
+    }
+}
+
+craft runtimeLocalRequest() {
+    yield NeuroCompletionRequest{
+        # go: Route: NeuroRequest{
+            # go: ID: "runtime-request-1", SessionID: "runtime-session-1", Task: "coding",
+            # go: Modalities: []string{"text", "code"}, InputTokens: 1200, OutputTokens: 900,
+            # go: Privacy: "local_only", ArtifactRefs: []string{}, Stream: false, DeadlineMS: 10000,
+        # go: },
+        # go: SystemInstruction: "Be precise.",
+        # go: Messages: []NeuroChatMessage{{Role: "user", Content: "Review this local change."}},
+    }
+}
+
+craft TestNeuroRuntimeLocalChatCompletions(t) {
+    # go: server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        # go: if r.Method != http.MethodPost || r.URL.Path != "/v1/chat/completions" {
+            # go: t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+        }
+        # go: for _, name := range []string{"Authorization", "Proxy-Authorization", "X-Api-Key"} {
+            # go: if r.Header.Get(name) != "" {
+                # go: t.Fatalf("offline request unexpectedly contained %s", name)
+            }
+        }
+        # go: var payload map[string]any
+        # go: if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+            # go: t.Fatal(err)
+        }
+        # go: if payload["model"] != "local-model" || payload["max_tokens"] != float64(900) || payload["stream"] != false {
+            # go: t.Fatalf("local request budget or model missing: %#v", payload)
+        }
+        # go: messages, ok := payload["messages"].([]any)
+        # go: if !ok || len(messages) != 2 {
+            # go: t.Fatalf("system instruction was not included: %#v", payload["messages"])
+        }
+        # go: w.Header().Set("Content-Type", "application/json")
+        # go: _ = json.NewEncoder(w).Encode(map[string]any{
+            # go: "model": "local-model",
+            # go: "choices": []any{map[string]any{
+                # go: "finish_reason": "stop",
+                # go: "message": map[string]any{"content": "Local model is ready.", "tool_calls": []any{}},
+            # go: }},
+            # go: "usage": map[string]any{"prompt_tokens": 32, "completion_tokens": 8},
+        # go: })
+    # go: }))
+    # go: defer server.Close()
+
+    # go: provider := runtimeLocalProvider()
+    # go: runtime := &NeuroRuntime{
+        # go: Providers: []NeuroProvider{provider},
+        # go: Endpoints: map[string]NeuroEndpointConfig{provider.ID: {BaseURL: server.URL + "/v1"}},
+    }
+    # go: result, err := runtime.Complete(context.Background(), runtimeLocalRequest())
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if result.Text != "Local model is ready." || result.ProviderID != provider.ID || result.ModelID != "local-model" {
+        # go: t.Fatalf("unexpected local completion: %+v", result)
+    }
+}
+
+craft TestNeuroRuntimeRejectsRemoteProvidersAndPrivacyModes(t) {
+    # go: remote := runtimeLocalProvider()
+    # go: remote.ID = "remote.disabled"
+    # go: remote.Family = "remote"
+    # go: remote.Adapter = "openai_compatible"
+    # go: remote.Trust = "verified_remote"
+    # go: if _, err := (&NeuroRuntime{Providers: []NeuroProvider{remote}}).Complete(context.Background(), runtimeLocalRequest()); err == nil {
+        # go: t.Fatal("remote provider was admitted in strict offline mode")
+    }
+    # go: request := runtimeLocalRequest()
+    # go: request.Route.Privacy = "remote_allowed"
+    # go: if _, err := (&NeuroRuntime{Providers: []NeuroProvider{runtimeLocalProvider()}}).Complete(context.Background(), request); err == nil {
+        # go: t.Fatal("remote_allowed privacy mode was accepted")
+    }
+}
+
+craft TestNeuroRuntimeRejectsRemoteEndpointAndDNSHostnames(t) {
+    # go: provider := runtimeLocalProvider()
+    # go: for _, endpoint := range []string{
+        # go: "https://api.example.com/v1/chat/completions",
+        # go: "http://example.com/v1/chat/completions",
+        # go: "http://localhost:8765/v1/chat/completions",
+        # go: "http://127.0.0.1.evil/v1/chat/completions",
+        # go: "http://127.0.0.2:8765/v1/chat/completions",
+        # go: "http://127.0.0.1:65536/v1/chat/completions",
+        # go: "http://127.0.0.1:bad/v1/chat/completions",
+        # go: "http://127.0.0.1/v1/chat/completions?redirect=1",
+        # go: "http://user@127.0.0.1/v1/chat/completions",
+    # go: } {
+        # go: if _, err := neuroEndpointURL(provider, NeuroEndpointConfig{BaseURL: endpoint}); err == nil {
+            # go: t.Fatalf("unsafe local endpoint was accepted: %s", endpoint)
+        }
+    }
+    # go: if _, err := neuroEndpointURL(provider, NeuroEndpointConfig{}); err != nil {
+        # go: t.Fatalf("default DAK loopback endpoint was rejected: %v", err)
+    }
+}
+
+craft TestNeuroRuntimeRejectsCredentialsAndCustomResolvers(t) {
+    # go: provider := runtimeLocalProvider()
+    # go: for _, config := range []NeuroEndpointConfig{
+        # go: {BaseURL: "http://127.0.0.1:8765/v1", CredentialEnv: "OPENAI_API_KEY"},
+        # go: {BaseURL: "http://127.0.0.1:8765/v1", AuthHeader: "Authorization", AuthScheme: "Bearer"},
+        # go: {BaseURL: "http://127.0.0.1:8765/v1", AllowedHosts: []string{"api.example.com"}},
+    # go: } {
+        # go: if _, err := neuroEndpointURL(provider, config); err == nil {
+            # go: t.Fatalf("credential/remote endpoint configuration was accepted: %+v", config)
+        }
+    }
+    # go: runtime := &NeuroRuntime{
+        # go: Providers: []NeuroProvider{provider},
+        # go: Endpoints: map[string]NeuroEndpointConfig{provider.ID: {BaseURL: "http://127.0.0.1:8765/v1"}},
+        # go: SecretResolver: func(context.Context, string) (string, error) { return "must-not-be-read", nil },
+    }
+    # go: if _, err := runtime.Complete(context.Background(), runtimeLocalRequest()); err == nil || !strings.Contains(err.Error(), "disabled in strict offline mode") {
+        # go: t.Fatalf("custom secret resolver was not rejected: %v", err)
+    }
+}
+
+craft TestNeuroRuntimeRejectsRedirect(t) {
+    # go: server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        # go: http.Redirect(w, r, "/v1/chat/completions", http.StatusTemporaryRedirect)
+    # go: }))
+    # go: defer server.Close()
+    # go: provider := runtimeLocalProvider()
+    # go: runtime := &NeuroRuntime{
+        # go: Providers: []NeuroProvider{provider},
+        # go: Endpoints: map[string]NeuroEndpointConfig{provider.ID: {BaseURL: server.URL}},
+    }
+    # go: if _, err := runtime.Complete(context.Background(), runtimeLocalRequest()); err == nil || !strings.Contains(err.Error(), "redirects are disabled") {
+        # go: t.Fatalf("local redirect was not rejected: %v", err)
+    }
+}
+
+craft TestNeuroRuntimeExplicitlyRejectsUnimplementedModes(t) {
+    # go: provider := runtimeLocalProvider()
+    # go: runtime := &NeuroRuntime{
+        # go: Providers: []NeuroProvider{provider},
+        # go: Endpoints: map[string]NeuroEndpointConfig{provider.ID: {BaseURL: "http://127.0.0.1:8765/v1"}},
+    }
+    # go: request := runtimeLocalRequest()
+    # go: request.Route.Stream = true
+    # go: if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "streaming execution is not implemented") {
+        # go: t.Fatalf("streaming request was not rejected explicitly: %v", err)
+    }
+    # go: request.Route.Stream = false
+    # go: request.Route.Modalities = []string{"text", "image"}
+    # go: request.Route.ArtifactRefs = []string{"local://images/sample.png"}
+    # go: if _, err := runtime.Complete(context.Background(), request); err == nil || !strings.Contains(err.Error(), "image inference is disabled until a qualified local vision adapter is installed") {
+        # go: t.Fatalf("multimodal request was not rejected until a local adapter is available: %v", err)
+    }
+}

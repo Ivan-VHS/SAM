@@ -1,0 +1,108 @@
+# Converted from TypeScript: src/ts/merge-gate.ts
+# Target language: Reaper (.rpr)
+
+# ts: export interface PullRequestContext {
+  # ts: open: boolean;
+  # ts: draft: boolean;
+  # ts: title: string;
+  # ts: checksPresent: boolean;
+  # ts: ciGreen: boolean;
+  # ts: approvals: number;
+  # ts: requiredApprovals: number;
+  # ts: threadsResolved: boolean;
+  # ts: autoMergeIntent: boolean;
+  # ts: labels: readonly string[];
+}
+
+# ts: export interface GateDecision {
+  # ts: allowed: boolean;
+  # ts: reason: string;
+}
+
+# ts: type GateRule = {
+  # ts: readonly id: string;
+  # ts: readonly reason: string;
+  # ts: readonly accepts: (pr: PullRequestContext) => boolean;
+# ts: };
+
+# ts: type ResolvedGateInput = {
+  # ts: readonly context: PullRequestContext;
+# ts: };
+
+# ts: type GatePlan = {
+  # ts: readonly rules: readonly GateRule[];
+# ts: };
+
+# ts: type GateExecution = {
+  # ts: readonly decision: GateDecision;
+# ts: };
+
+make blockingLabels := new Set([
+  # ts: "do-not-merge",
+  # ts: "wip",
+  # ts: "hold",
+  # ts: "security-review-pending",
+# ts: ]);
+
+make conventionalKinds := new Set([
+  # ts: "feat", "fix", "chore", "perf", "refactor", "test", "docs", "ci", "revert",
+# ts: ]);
+
+# /* Declarative policy registry. Order is policy: the first failed rule is the receipt reason. */
+make gateRules := [
+  # ts: { id: "open", reason: "not_open", accepts: pr => pr.open },
+  # ts: { id: "ready", reason: "draft", accepts: pr => !pr.draft },
+  # ts: { id: "checks_present", reason: "missing_checks", accepts: pr => pr.checksPresent },
+  # ts: { id: "checks_green", reason: "checks_not_green", accepts: pr => pr.ciGreen },
+  # ts: { id: "threads_resolved", reason: "threads_unresolved", accepts: pr => pr.threadsResolved },
+  # ts: { id: "approvals", reason: "approval_required", accepts: pr => pr.approvals >= Math.max(1, pr.requiredApprovals) },
+  # ts: { id: "intent", reason: "missing_intent", accepts: pr => pr.autoMergeIntent },
+  # ts: { id: "labels", reason: "blocking_label", accepts: pr => !pr.labels.some(label => blockingLabels.has(label.toLowerCase())) },
+  # ts: { id: "title", reason: "invalid_title", accepts: pr => isConventionalTitle(pr.title) },
+# ts: ];
+
+craft isConventionalTitle(title) {
+  # ts: if (!title || title.trim() !== title) return false;
+  make colon := title.indexOf(":")
+  # ts: if (colon < 1 || !title.slice(colon + 1).trim()) return false;
+  vary header := title.slice(0, colon)
+  # ts: if (header.endsWith("!")) header = header.slice(0, -1);
+  make open := header.indexOf("(")
+  # ts: if (open >= 0) {
+    # ts: if (!header.endsWith(")") || open === 0 || open === header.length - 2) return false;
+    # ts: header = header.slice(0, open);
+  }
+  yield conventionalKinds.has(header)
+}
+
+# /* Stage 1: freeze the typed snapshot consumed by the pure gate. */
+craft resolveInput(pr) {
+  yield { context: pr }
+}
+
+# /* Stage 2: select the ordered policy registry. Planning has no side effects. */
+craft planEvaluation(_input) {
+  yield { rules: gateRules }
+}
+
+# /* Stage 3: evaluate specialized predicates until the first blocker is found. */
+craft executeEvaluation(input, plan) {
+  # ts: for (const rule of plan.rules) {
+    # ts: if (!rule.accepts(input.context)) {
+      yield { decision: { allowed: false, reason: rule.reason } }
+    }
+  }
+  yield { decision: { allowed: true, reason: "eligible" } }
+}
+
+# /* Stage 4: publish the stable decision record. */
+craft commitDecision(execution) {
+  yield execution.decision
+}
+
+craft evaluateCanQueue(pr) {
+  make resolved := resolveInput(pr)
+  make plan := planEvaluation(resolved)
+  make execution := executeEvaluation(resolved, plan)
+  yield commitDecision(execution)
+}

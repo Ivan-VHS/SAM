@@ -1,0 +1,631 @@
+# Converted from Go: cmd/mq-orchestrator/local_hybrid_rag.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "encoding/json"
+    # go: "errors"
+    # go: "fmt"
+    # go: "hash/fnv"
+    # go: "math"
+    # go: "sort"
+    # go: "strings"
+    # go: "time"
+    # go: "unicode"
+    # go: "sync"
+# go: )
+
+# go: const (
+    # go: hybridRAGSchema = "sam.hybrid-rag.v1"
+    # go: maxRAGDocuments = 10_000
+    # go: maxRAGDocumentBytes = 1 << 20
+    # go: maxRAGQueryBytes = 16 << 10
+    # go: maxRAGEmbeddingDimensions = 4096
+# go: )
+
+# go: type TextEmbeddingProvider interface {
+    # go: Embed(context.Context, string) ([]float64, error)
+}
+
+# ModelTextEmbedder applies deterministic feature hashing before a verified
+# local dense embedding model. The hashing stage is lexical, not a claim of
+# pretrained semantic tokenization; model quality is separately evaluated.
+# go: type ModelTextEmbedder struct {
+    # go: Registry *ModelRegistry
+    # go: Runtime *LocalInferenceRuntime
+    # go: ModelID string
+    # go: Version string
+    # go: Deadline time.Duration
+}
+
+craft Embed(ctx, text) {
+    # go: if embedder == nil || embedder.Registry == nil || embedder.Runtime == nil ||
+        # go: embedder.ModelID == "" || embedder.Version == "" {
+        yield nothing, errors.New("local model embedding provider is not configured")
+    }
+    # go: model, ok := embedder.Registry.Get(embedder.ModelID, embedder.Version)
+    # go: if !ok || model.Manifest.Task != "embedding" {
+        yield nothing, errors.New("verified embedding model version is not registered")
+    }
+    # go: if len(text) == 0 || len(text) > maxRAGDocumentBytes {
+        yield nothing, errors.New("embedding text is empty or exceeds 1 MiB")
+    }
+    # go: input := hashingTextFeatures(text, model.layers[0].input)
+    # go: deadline := embedder.Deadline
+    # go: if deadline <= 0 || deadline > 2*time.Minute {
+        # go: deadline = 30 * time.Second
+    }
+    # go: result, err := embedder.Runtime.Infer(ctx, embedder.ModelID, embedder.Version, input, deadline)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("local model embedding inference: %w", err)
+    }
+    # go: vector, ok := normalizeEmbedding(result.Output)
+    # go: if !ok {
+        yield nothing, errors.New("embedding model returned an invalid or zero-length vector")
+    }
+    yield vector, nothing
+}
+
+craft hashingTextTokens(text) {
+    yield strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+        yield !unicode.IsLetter(r) && !unicode.IsNumber(r)
+    # go: })
+}
+
+craft hashingTextFeatures(text, dimensions) {
+    # go: features := make([]float64, dimensions)
+    # go: tokens := hashingTextTokens(text)
+    # go: if len(tokens) == 0 || dimensions == 0 {
+        yield features
+    }
+    # go: add := func(token string) {
+        # go: hash := fnv.New64a()
+        # go: _, _ = hash.Write([]byte(token))
+        # go: value := hash.Sum64()
+        # go: index := int(value % uint64(dimensions))
+        # go: sign := 1.0
+        # go: if value&(uint64(1)<<63) != 0 {
+            # go: sign = -1.0
+        }
+        # go: features[index] += sign
+    }
+    # go: for index, token := range tokens {
+        # go: add(token)
+        # go: if index+1 < len(tokens) {
+            # go: add(token + "\x00" + tokens[index+1])
+        }
+    }
+    # go: if normalized, ok := normalizeEmbedding(features); ok {
+        yield normalized
+    }
+    yield features
+}
+
+craft normalizeEmbedding(values) {
+    # go: if len(values) == 0 || len(values) > maxRAGEmbeddingDimensions {
+        yield nothing, false
+    }
+    # go: var sumSquares float64
+    # go: for _, value := range values {
+        # go: if math.IsNaN(value) || math.IsInf(value, 0) {
+            yield nothing, false
+        }
+        # go: sumSquares += value * value
+    }
+    # go: if math.IsNaN(sumSquares) || math.IsInf(sumSquares, 0) || sumSquares <= 1e-24 {
+        yield nothing, false
+    }
+    # go: norm := math.Sqrt(sumSquares)
+    # go: result := make([]float64, len(values))
+    # go: for index, value := range values {
+        # go: result[index] = value / norm
+    }
+    yield result, true
+}
+
+# go: type RAGDocumentInput struct {
+    # go: ID string
+    # go: Scope MemoryScope
+    # go: Content string
+    # go: SourceRef string
+    # go: SourceSHA256 string
+    # go: ConsentRef string
+    # go: Purpose string
+    # go: RightsReference string
+    # go: License string
+    # go: CreatedAt time.Time
+    # go: ExpiresAt time.Time
+}
+
+# go: type ragIndexedDocument struct {
+    # go: Record MemoryRecord
+    # go: RightsReference string
+    # go: License string
+    # go: Embedding []float64
+    # go: Terms map[string]int
+    # go: Length int
+}
+
+# go: type hybridRAGSnapshot struct {
+    # go: Schema string
+    # go: Ledger MemoryLedgerSnapshot
+    # go: Documents []ragIndexedDocument
+}
+
+# go: type RAGCitation struct {
+    # go: SourceRef string
+    # go: SourceSHA256 string
+    # go: ContentSHA256 string
+    # go: MemoryID string
+}
+
+# go: type RAGSearchResult struct {
+    # go: MemoryID string
+    # go: Score float64
+    # go: Snippet string
+    # go: Citation RAGCitation
+}
+
+# go: type HybridRAG struct {
+    # go: mu sync.RWMutex
+
+    # go: ledger *MemoryLedger
+    # go: payloads *EncryptedMemoryStore
+    # go: embedder TextEmbeddingProvider
+    # go: verifier MemoryConsentVerifier
+    # go: documents map[string]ragIndexedDocument
+}
+
+# go: func NewHybridRAG(ledger *MemoryLedger, payloads *EncryptedMemoryStore,
+    # go: embedder TextEmbeddingProvider, verifier MemoryConsentVerifier) (*HybridRAG, error) {
+    # go: if ledger == nil || payloads == nil || embedder == nil || verifier == nil {
+        yield nothing, errors.New("hybrid RAG requires a memory ledger, encrypted payload store, embedder and consent verifier")
+    }
+    yield &HybridRAG{
+        # go: ledger: ledger, payloads: payloads, embedder: embedder, verifier: verifier,
+        # go: documents: make(map[string]ragIndexedDocument),
+    # go: }, nil
+}
+
+craft ragDocumentID(id) {
+
+craft contentTerms(content) {
+    # go: terms := make(map[string]int)
+    # go: for _, token := range hashingTextTokens(content) {
+        # go: if len(token) > 1 {
+            # go: terms[token]++
+        }
+    }
+    yield terms
+}
+
+craft validateRAGDocument(input) {
+    # go: if !memoryObjectIDPattern.MatchString(input.ID) {
+        yield errors.New("RAG document ID is invalid")
+    }
+    # go: if input.Scope != MemoryScopeSession && input.Scope != MemoryScopeProject && input.Scope != MemoryScopeProfile {
+        yield errors.New("RAG memory scope is unsupported")
+    }
+    # go: if len(input.Content) == 0 || len(input.Content) > maxRAGDocumentBytes {
+        yield errors.New("RAG document content must be in 1..1048576 bytes")
+    }
+    # go: if len(input.SourceRef) == 0 || len(input.SourceRef) > 1024 ||
+        # go: !localModelDigestPattern.MatchString(input.SourceSHA256) {
+        yield errors.New("RAG source reference and source SHA-256 are required")
+    }
+    # go: if len(input.ConsentRef) < 3 || len(input.ConsentRef) > 256 ||
+        # go: len(input.Purpose) < 3 || len(input.Purpose) > 512 ||
+        # go: len(input.RightsReference) < 3 || len(input.RightsReference) > 512 ||
+        # go: len(input.License) < 2 || len(input.License) > 256 {
+        yield errors.New("RAG consent, purpose, rights reference or license is missing")
+    }
+    # go: if input.CreatedAt.IsZero() || input.ExpiresAt.IsZero() ||
+        # go: !input.ExpiresAt.After(input.CreatedAt) ||
+        # go: input.ExpiresAt.Sub(input.CreatedAt) > 365*24*time.Hour {
+        yield errors.New("RAG retention period is invalid or exceeds one year")
+    }
+    yield nothing
+}
+
+# AddDocument embeds, encrypts and indexes one consented local document.
+# The index contains hashes, vectors and term counts; plaintext content is
+# kept only in the encrypted payload store.
+craft AddDocument(ctx, input) {
+    # go: if rag == nil || rag.ledger == nil || rag.payloads == nil || rag.embedder == nil {
+        yield errors.New("hybrid RAG is not configured")
+    }
+    # go: rag.mu.Lock()
+    # go: defer rag.mu.Unlock()
+    # go: if ctx == nil {
+        yield errors.New("RAG document context is required")
+    }
+    # go: if len(rag.documents) >= maxRAGDocuments {
+        yield errors.New("RAG document capacity reached")
+    }
+    # go: if !input.ExpiresAt.After(time.Now().UTC()) || input.CreatedAt.After(time.Now().UTC().Add(5*time.Minute)) {
+        yield errors.New("RAG document creation or expiry time is outside the current retention window")
+    }
+    # go: if err := validateRAGDocument(input); err != nil {
+        yield err
+    }
+    # go: if _, exists := rag.documents[input.ID]; exists {
+        yield errors.New("RAG document ID already exists")
+    }
+    # go: embedding, err := rag.embedder.Embed(ctx, input.Content)
+    # go: if err != nil {
+        yield err
+    }
+    # go: embedding, ok := normalizeEmbedding(embedding)
+    # go: if !ok {
+        yield errors.New("RAG embedder returned an invalid vector")
+    }
+    # go: contentDigestBytes := sha256.Sum256([]byte(input.Content))
+    # go: contentDigest := hex.EncodeToString(contentDigestBytes[:])
+    # go: payloadID := ragDocumentID(input.ID)
+    # go: payloadDigest, err := rag.payloads.Write(payloadID, []byte(input.Content), false)
+    # go: if err != nil {
+        yield fmt.Errorf("store encrypted RAG payload: %w", err)
+    }
+    # go: if payloadDigest != contentDigest {
+        # go: _ = rag.payloads.Delete(payloadID)
+        yield errors.New("encrypted RAG payload digest changed during storage")
+    }
+    # go: record := MemoryRecord{
+        # go: ID: input.ID, Scope: input.Scope, Category: "semantic",
+        # go: PayloadRef: "local://rag/" + input.ID, ContentSHA256: contentDigest,
+        # go: SourceRef: input.SourceRef, SourceSHA256: strings.ToLower(input.SourceSHA256),
+        # go: ConsentRef: input.ConsentRef, Purpose: input.Purpose,
+        # go: CreatedAt: input.CreatedAt, ExpiresAt: input.ExpiresAt,
+    }
+    # go: if err := rag.ledger.Store(record, rag.verifier); err != nil {
+        # go: _ = rag.payloads.Delete(payloadID)
+        yield fmt.Errorf("admit RAG memory: %w", err)
+    }
+    # go: rag.documents[input.ID] = ragIndexedDocument{
+        # go: Record: record, RightsReference: input.RightsReference, License: input.License,
+        # go: Embedding: embedding, Terms: contentTerms(input.Content), Length: len(hashingTextTokens(input.Content)),
+    }
+    # go: if err := rag.persistSnapshot(); err != nil {
+        # go: delete(rag.documents, input.ID)
+        # go: request, revokeErr := rag.ledger.Revoke(input.ID, "rag-index-rollback", "RAG index persistence failed", time.Now().UTC())
+        # go: if revokeErr == nil {
+            # go: _ = rag.payloads.Delete(payloadID)
+            # go: _ = rag.ledger.RecordPhysicalDeletion(request.MemoryID, true, time.Now().UTC())
+        }
+        yield fmt.Errorf("persist RAG index: %w", err)
+    }
+    yield nothing
+}
+
+craft persistSnapshot() {
+    # go: ledgerSnapshot, err := rag.ledger.Snapshot()
+    # go: if err != nil {
+        yield err
+    }
+    # go: snapshot := hybridRAGSnapshot{
+        # go: Schema: hybridRAGSchema,
+        # go: Ledger: ledgerSnapshot,
+        # go: Documents: make([]ragIndexedDocument, 0, len(rag.documents)),
+    }
+    # go: for _, document := range rag.documents {
+        # go: snapshot.Documents = append(snapshot.Documents, document)
+    }
+    # go: sort.Slice(snapshot.Documents, func(i, j int) bool {
+        yield snapshot.Documents[i].Record.ID < snapshot.Documents[j].Record.ID
+    # go: })
+    # go: encoded, err := json.Marshal(snapshot)
+    # go: if err != nil {
+        yield fmt.Errorf("encode RAG snapshot: %w", err)
+    }
+    # go: if len(encoded) > 8<<20 {
+        yield errors.New("RAG index snapshot exceeds 8 MiB")
+    }
+    # go: if _, err := rag.payloads.Write("rag-index", encoded, true); err != nil {
+        yield fmt.Errorf("encrypt RAG index snapshot: %w", err)
+    }
+    yield nothing
+}
+
+# Restore rebuilds the in-memory retrieval index only after the encrypted
+# snapshot, consent receipts, metadata and every referenced payload are checked.
+craft Restore() {
+    # go: if rag == nil || rag.ledger == nil || rag.payloads == nil || rag.verifier == nil {
+        yield errors.New("hybrid RAG is not configured")
+    }
+    # go: rag.mu.Lock()
+    # go: defer rag.mu.Unlock()
+    # go: raw, _, err := rag.payloads.Load("rag-index", "")
+    # go: if err != nil {
+        yield fmt.Errorf("load encrypted RAG index: %w", err)
+    }
+    # go: decoder := json.NewDecoder(strings.NewReader(string(raw)))
+    # go: decoder.DisallowUnknownFields()
+    # go: var snapshot hybridRAGSnapshot
+    # go: if err := decoder.Decode(&snapshot); err != nil {
+        yield fmt.Errorf("decode RAG index: %w", err)
+    }
+    # go: if snapshot.Schema != hybridRAGSchema || len(snapshot.Documents) > maxRAGDocuments {
+        yield errors.New("RAG snapshot schema or document count is invalid")
+    }
+    # go: candidateLedger := NewMemoryLedger()
+    # go: if err := candidateLedger.Restore(snapshot.Ledger, rag.verifier); err != nil {
+        yield fmt.Errorf("restore consent ledger: %w", err)
+    }
+    # go: restored := make(map[string]ragIndexedDocument, len(snapshot.Documents))
+    # go: for _, document := range snapshot.Documents {
+        # go: record := document.Record
+        # go: if _, exists := restored[record.ID]; exists {
+            yield errors.New("RAG snapshot contains duplicate document IDs")
+        }
+        # go: ledgerRecord, err := candidateLedger.Get(record.ID, time.Now().UTC())
+        # go: if err != nil || ledgerRecord.ContentSHA256 != record.ContentSHA256 ||
+            # go: ledgerRecord.SourceSHA256 != record.SourceSHA256 || ledgerRecord.PayloadRef != record.PayloadRef {
+            yield fmt.Errorf("RAG memory %q is not present in the restored consent ledger", record.ID)
+        }
+        # go: if document.RightsReference == "" || document.License == "" ||
+            # go: document.Length < 1 || len(document.Terms) > 100_000 {
+            yield fmt.Errorf("RAG memory %q has invalid rights or term metadata", record.ID)
+        }
+        # go: if _, ok := normalizeEmbedding(document.Embedding); !ok {
+            yield fmt.Errorf("RAG memory %q has an invalid embedding", record.ID)
+        }
+        # go: payload, digest, err := rag.payloads.Load(ragDocumentID(record.ID), record.ContentSHA256)
+        # go: if err != nil {
+            yield fmt.Errorf("restore RAG payload %q: %w", record.ID, err)
+        }
+        # go: terms := contentTerms(string(payload))
+        # go: if digest != record.ContentSHA256 || len(terms) == 0 {
+            yield fmt.Errorf("RAG payload %q failed its content or token validation", record.ID)
+        }
+        # go: document.Terms = terms
+        # go: document.Length = len(hashingTextTokens(string(payload)))
+        # go: restored[record.ID] = document
+    }
+    # go: if err := rag.ledger.Restore(snapshot.Ledger, rag.verifier); err != nil {
+        yield fmt.Errorf("commit restored consent ledger: %w", err)
+    }
+    # go: rag.documents = restored
+    yield nothing
+}
+
+# Delete creates a terminal revocation tombstone, removes the entry from the
+# encrypted index, then deletes the encrypted payload and records the outcome.
+craft Delete(id, actor, reason, now) {
+    # go: if rag == nil || rag.ledger == nil || rag.payloads == nil {
+        yield errors.New("hybrid RAG is not configured")
+    }
+    # go: rag.mu.Lock()
+    # go: defer rag.mu.Unlock()
+    # go: document, exists := rag.documents[id]
+    # go: if !exists {
+        yield errors.New("RAG document not found")
+    }
+    # go: request, err := rag.ledger.Revoke(id, actor, reason, now)
+    # go: if err != nil {
+        yield err
+    }
+    # go: delete(rag.documents, id)
+    # go: if err := rag.persistSnapshot(); err != nil {
+        # go: rag.documents[id] = document
+        yield fmt.Errorf("persist RAG deletion tombstone: %w", err)
+    }
+    # go: deleteErr := rag.payloads.Delete(ragDocumentID(id))
+    # go: completedAt := time.Now().UTC()
+    # go: if recordErr := rag.ledger.RecordPhysicalDeletion(id, deleteErr == nil, completedAt); recordErr != nil {
+        yield fmt.Errorf("record physical deletion result: %w", recordErr)
+    }
+    # go: if err := rag.persistSnapshot(); err != nil {
+        yield fmt.Errorf("persist physical deletion receipt: %w", err)
+    }
+    # go: if deleteErr != nil {
+        yield fmt.Errorf("delete encrypted RAG payload %q: %w", request.PayloadRef, deleteErr)
+    }
+    yield nothing
+}
+
+craft bm25Score(query, document, documentFrequency, documentCount, averageLength) {
+    make k1 := 1.2
+    make b := 0.75
+    # go: length := float64(document.Length)
+    # go: if length <= 0 || averageLength <= 0 {
+        yield 0
+    }
+    # go: var score float64
+    # go: seen := make(map[string]struct{}, len(query))
+    # go: for _, term := range query {
+        # go: if _, exists := seen[term]; exists {
+            # go: continue
+        }
+        # go: seen[term] = struct{}{}
+        # go: frequency := document.Terms[term]
+        # go: if frequency == 0 {
+            # go: continue
+        }
+        # go: df := float64(documentFrequency[term])
+        # go: n := float64(documentCount)
+        # go: idf := math.Log(1 + (n-df+0.5)/(df+0.5))
+        # go: tf := float64(frequency)
+        # go: score += idf * (tf * (k1 + 1)) / (tf + k1*(1-b+b*length/averageLength))
+    }
+    yield score
+}
+
+craft cosineNormalized(left, right) {
+    # go: if len(left) == 0 || len(left) != len(right) {
+        yield 0
+    }
+    # go: var dot float64
+    # go: for index := range left {
+        # go: dot += left[index] * right[index]
+    }
+    # go: if math.IsNaN(dot) || math.IsInf(dot, 0) {
+        yield 0
+    }
+    yield math.Max(-1, math.Min(1, dot))
+}
+
+craft ragSnippet(content, query, maximumRunes) {
+    # go: runes := []rune(content)
+    # go: if len(runes) <= maximumRunes {
+        yield content
+    }
+    # go: queryTokens := hashingTextTokens(query)
+    # go: lower := strings.ToLower(content)
+    # go: startByte := 0
+    # go: for _, token := range queryTokens {
+        # go: if index := strings.Index(lower, token); index >= 0 {
+            # go: startByte = index
+            # go: break
+        }
+    }
+    # go: startRune := len([]rune(content[:startByte]))
+    # go: startRune -= maximumRunes / 4
+    # go: if startRune < 0 {
+        # go: startRune = 0
+    }
+    # go: endRune := startRune + maximumRunes
+    # go: if endRune > len(runes) {
+        # go: endRune = len(runes)
+        # go: startRune = endRune - maximumRunes
+        # go: if startRune < 0 {
+            # go: startRune = 0
+        }
+    }
+    yield string(runes[startRune:endRune])
+}
+
+craft Search(ctx, query, limit) {
+    # go: if rag == nil || rag.embedder == nil || rag.ledger == nil || rag.payloads == nil {
+        yield nothing, errors.New("hybrid RAG is not configured")
+    }
+    # go: rag.mu.RLock()
+    # go: defer rag.mu.RUnlock()
+    # go: if ctx == nil || strings.TrimSpace(query) == "" || len(query) > maxRAGQueryBytes {
+        yield nothing, errors.New("RAG query is empty or exceeds the supported limit")
+    }
+    # go: if limit <= 0 {
+        # go: limit = 5
+    }
+    # go: if limit > 20 {
+        # go: limit = 20
+    }
+    # go: queryTerms := hashingTextTokens(query)
+    # go: if len(queryTerms) == 0 {
+        yield nothing, errors.New("RAG query contains no searchable terms")
+    }
+    # go: queryEmbedding, err := rag.embedder.Embed(ctx, query)
+    # go: if err != nil {
+        yield nothing, err
+    }
+    # go: queryEmbedding, ok := normalizeEmbedding(queryEmbedding)
+    # go: if !ok {
+        yield nothing, errors.New("RAG query embedding is invalid")
+    }
+
+    # go: documents := make([]ragIndexedDocument, 0, len(rag.documents))
+    # go: documentFrequency := make(map[string]int)
+    # go: totalLength := 0.0
+    # go: for _, document := range rag.documents {
+        # go: if _, err := rag.ledger.Get(document.Record.ID, time.Now().UTC()); err != nil {
+            # go: continue
+        }
+        # go: documents = append(documents, document)
+        # go: totalLength += float64(document.Length)
+        # go: for term := range document.Terms {
+            # go: documentFrequency[term]++
+        }
+    }
+    # go: if len(documents) == 0 {
+        yield []RAGSearchResult{}, nothing
+    }
+    # go: averageLength := totalLength / float64(len(documents))
+    # go: type scoredDocument struct {
+        # go: document ragIndexedDocument
+        # go: score float64
+    }
+    # go: scored := make([]scoredDocument, 0, len(documents))
+    # go: for _, document := range documents {
+        # go: lexical := bm25Score(queryTerms, document, documentFrequency, len(documents), averageLength)
+        # go: lexicalNormalized := lexical / (lexical + 5)
+        # go: vector := math.Max(0, cosineNormalized(queryEmbedding, document.Embedding))
+        # go: score := 0.55*vector + 0.45*lexicalNormalized
+        # go: if score > 0 {
+            # go: scored = append(scored, scoredDocument{document: document, score: score})
+        }
+    }
+    # go: sort.Slice(scored, func(i, j int) bool {
+        # go: if scored[i].score == scored[j].score {
+            yield scored[i].document.Record.ID < scored[j].document.Record.ID
+        }
+        yield scored[i].score > scored[j].score
+    # go: })
+    # go: if len(scored) > limit {
+        # go: scored = scored[:limit]
+    }
+    # go: results := make([]RAGSearchResult, 0, len(scored))
+    # go: for _, item := range scored {
+        # go: content, _, err := rag.payloads.Load(ragDocumentID(item.document.Record.ID), item.document.Record.ContentSHA256)
+        # go: if err != nil {
+            yield nothing, fmt.Errorf("load RAG result payload %q: %w", item.document.Record.ID, err)
+        }
+        # go: record := item.document.Record
+        # go: results = append(results, RAGSearchResult{
+            # go: MemoryID: record.ID, Score: item.score,
+            # go: Snippet: ragSnippet(string(content), query, 420),
+            # go: Citation: RAGCitation{
+                # go: SourceRef: record.SourceRef, SourceSHA256: record.SourceSHA256,
+                # go: ContentSHA256: record.ContentSHA256, MemoryID: record.ID,
+            # go: },
+        # go: })
+    }
+    yield results, nothing
+}
+
+# Expire removes every document whose approved retention window has elapsed.
+ # This is invoked by the host's scheduled maintenance worker; the RAG package
+ # itself does not create a hidden background goroutine.
+ craft Expire(now) {
+    # go: if rag == nil || now.IsZero() {
+        yield nothing, errors.New("hybrid RAG and an expiry timestamp are required")
+    }
+    # go: rag.mu.RLock()
+    # go: ids := make([]string, 0)
+    # go: for id, document := range rag.documents {
+        # go: if !document.Record.ExpiresAt.After(now) {
+            # go: ids = append(ids, id)
+        }
+    }
+    # go: rag.mu.RUnlock()
+    # go: sort.Strings(ids)
+    # go: expired := make([]string, 0, len(ids))
+    # go: for _, id := range ids {
+        # go: if err := rag.Delete(id, "retention-policy", "approved retention period expired", now); err != nil {
+            yield expired, fmt.Errorf("expire RAG memory %q: %w", id, err)
+        }
+        # go: expired = append(expired, id)
+    }
+    yield expired, nothing
+}
+
+craft SaveSnapshot() {
+    # go: if rag == nil {
+        yield errors.New("hybrid RAG is not configured")
+    }
+    # go: rag.mu.Lock()
+    # go: defer rag.mu.Unlock()
+    yield rag.persistSnapshot()
+}
+
+craft DocumentCount() {
+    # go: if rag == nil {
+        yield 0
+    }
+    # go: rag.mu.RLock()
+    # go: defer rag.mu.RUnlock()
+    yield len(rag.documents)
+}
+}

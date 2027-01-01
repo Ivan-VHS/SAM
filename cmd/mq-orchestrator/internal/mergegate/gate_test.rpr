@@ -1,0 +1,57 @@
+# Converted from Go: cmd/mq-orchestrator/internal/mergegate/gate_test.go
+# Target language: Reaper (.rpr)
+
+# go: package mergegate
+
+# go: import "testing"
+
+craft eligiblePR() {
+    yield PullRequest{
+        # go: Repo: "Ivan-VHS/SAM", ID: "PR-1", Title: "feat(queue): test",
+        # go: Open: true, CIGreen: true, ChecksPresent: true,
+        # go: Approvals: 1, RequiredApprovals: 1, ThreadsResolved: true,
+        # go: AutoMergeIntent: true,
+    }
+}
+
+craft TestEvaluateCanQueue(t) {
+    # go: if got := EvaluateCanQueue(eligiblePR()); !got.Allowed {
+        # go: t.Fatalf("eligible PR rejected: %s", got.Reason)
+    }
+    # go: cases := []struct {
+        # go: name string
+        # go: edit func(*PullRequest)
+    # go: }{
+        # go: {"draft", func(p *PullRequest) { p.Draft = true }},
+        # go: {"closed", func(p *PullRequest) { p.Open = false }},
+        # go: {"missing checks", func(p *PullRequest) { p.ChecksPresent = false }},
+        # go: {"red checks", func(p *PullRequest) { p.CIGreen = false }},
+        # go: {"no approval", func(p *PullRequest) { p.Approvals = 0 }},
+        # go: {"unresolved threads", func(p *PullRequest) { p.ThreadsResolved = false }},
+        # go: {"no intent", func(p *PullRequest) { p.AutoMergeIntent = false }},
+        # go: {"blocking label", func(p *PullRequest) { p.Labels = []string{"WIP"} }},
+        # go: {"bad title", func(p *PullRequest) { p.Title = "quick fix" }},
+    }
+    # go: for _, tc := range cases {
+        # go: t.Run(tc.name, func(t *testing.T) {
+            # go: candidate := eligiblePR()
+            # go: tc.edit(&candidate)
+            # go: if got := EvaluateCanQueue(candidate); got.Allowed {
+                # go: t.Fatalf("expected rejection, got %+v", got)
+            }
+        # go: })
+    }
+}
+
+craft TestConventionalTitleScopesAndBreakingChanges(t) {
+    # go: for _, title := range []string{"feat(queue): plan", "fix!: reject stale evidence", "refactor(gate)!: tighten checks", "feat(scope-1)!: breaking change"} {
+        # go: if !isConventionalTitle(title) {
+            # go: t.Errorf("expected accepted Conventional Commit title: %q", title)
+        }
+    }
+    # go: for _, title := range []string{" feat: edge", "feat:", "quick fix", "feat(scope: bad): title", "feat(scope with space): title", "feat(one)(two): title", "feat(scope!!): title", "feat:no separator space", "feat: trailing space ", "feat: line one\nline two"} {
+        # go: if isConventionalTitle(title) {
+            # go: t.Errorf("expected rejected title: %q", title)
+        }
+    }
+}

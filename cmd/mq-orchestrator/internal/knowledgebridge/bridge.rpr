@@ -1,0 +1,342 @@
+# Converted from Go: cmd/mq-orchestrator/internal/knowledgebridge/bridge.go
+# Target language: Reaper (.rpr)
+
+# go: package knowledgebridge
+
+# go: import (
+    # go: "errors"
+    # go: "fmt"
+    # go: "strings"
+# go: )
+
+# go: const (
+    # go: RIFTRecordSchema       = "memento.rift-record.v1"
+    # go: DecisionRecordSchema   = "ynifed.decision.v1"
+    # go: DecisionLinkSchema     = "sam.memento-ynifed-link.v1"
+    # go: ProofResultSchema      = "ynifed.proof-result.v1"
+    # go: QueryPlanSchema        = "ynifed.nql-plan.v1"
+    # go: maxGraphNodes          = 10000
+    # go: maxGraphEdges          = 50000
+    # go: maxEvidenceReferences  = 1024
+    # go: maxQueryPlanLimit      = 10000
+# go: )
+
+# go: type MementoRecord struct {
+    # go: Schema     string   `json:"schema"`
+    # go: ID         string   `json:"id"`
+    # go: Kind       string   `json:"kind"`
+    # go: State      string   `json:"state"`
+    # go: Revision   uint64   `json:"revision"`
+    # go: References []string `json:"references"`
+}
+
+# go: type DecisionRecord struct {
+    # go: Schema       string   `json:"schema"`
+    # go: ID           string   `json:"id"`
+    # go: Title        string   `json:"title"`
+    # go: State        string   `json:"state"`
+    # go: Revision     uint64   `json:"revision"`
+    # go: Alternatives []string `json:"alternatives"`
+    # go: EvidenceRefs []string `json:"evidence_refs"`
+}
+
+# go: type ProofResult struct {
+    # go: Schema         string `json:"schema"`
+    # go: Outcome        string `json:"outcome"`
+    # go: ClaimSHA256    string `json:"claim_sha256"`
+    # go: EvidenceSHA256 string `json:"evidence_sha256"`
+    # go: StepBudget     uint64 `json:"step_budget"`
+}
+
+# go: type DecisionLink struct {
+    # go: Schema       string       `json:"schema"`
+    # go: ID           string       `json:"id"`
+    # go: RIFTRecordID string       `json:"rift_record_id"`
+    # go: DecisionID   string       `json:"decision_id"`
+    # go: EvidenceRefs []string     `json:"evidence_refs"`
+    # go: Proof         *ProofResult `json:"proof,omitempty"`
+    # go: Revision      uint64       `json:"revision"`
+}
+
+# go: type RepositoryNode struct {
+    # go: ID       string `json:"id"`
+    # go: State    string `json:"state"`
+    # go: Revision uint64 `json:"revision"`
+    # go: Ref      string `json:"ref"`
+}
+
+# go: type RepositoryEdge struct {
+    # go: From string `json:"from"`
+    # go: To   string `json:"to"`
+    # go: Kind string `json:"kind"`
+}
+
+# go: type QueryPlan struct {
+    # go: Schema      string   `json:"schema"`
+    # go: ID          string   `json:"id"`
+    # go: Source      string   `json:"source"`
+    # go: Operation   string   `json:"operation"`
+    # go: Projections []string `json:"projections"`
+    # go: Limit       uint64   `json:"limit"`
+}
+
+# go: type YNQField struct {
+    # go: Name     string `json:"name"`
+    # go: Kind     string `json:"kind"`
+    # go: Required bool   `json:"required"`
+}
+
+craft requiredText(value) {
+    yield strings.TrimSpace(value) != ""
+}
+
+craft validateStrings(values, label, required) {
+    # go: if required && len(values) == 0 {
+        yield fmt.Errorf("%s must not be empty", label)
+    }
+    # go: if len(values) > maxEvidenceReferences {
+        yield fmt.Errorf("%s exceeds the bounded reference count", label)
+    }
+    # go: seen := make(map[string]struct{}, len(values))
+    # go: for _, value := range values {
+        # go: if !requiredText(value) || len(value) > 2048 {
+            yield fmt.Errorf("%s contains an empty or oversized value", label)
+        }
+        # go: if _, exists := seen[value]; exists {
+            yield fmt.Errorf("%s contains a duplicate value", label)
+        }
+        # go: seen[value] = struct{}{}
+    }
+    yield nothing
+}
+
+craft contains(values, target) {
+    # go: for _, value := range values {
+        # go: if value == target {
+            yield true
+        }
+    }
+    yield false
+}
+
+craft Validate() {
+    # go: if record.Schema != RIFTRecordSchema {
+        yield errors.New("unsupported MEMENTO RIFT record schema")
+    }
+    # go: if !requiredText(record.ID) || len(record.ID) > 96 {
+        yield errors.New("RIFT record ID is required and bounded")
+    }
+    # go: if !contains([]string{"note", "task", "alert", "snapshot", "decision"}, record.Kind) {
+        yield errors.New("unsupported RIFT record kind")
+    }
+    # go: if !contains([]string{"draft", "active", "paused", "archived"}, record.State) {
+        yield errors.New("unsupported RIFT lifecycle state")
+    }
+    yield validateStrings(record.References, "RIFT references", false)
+}
+
+craft Validate() {
+    # go: if record.Schema != DecisionRecordSchema {
+        yield errors.New("unsupported Ynifed decision schema")
+    }
+    # go: if !requiredText(record.ID) || len(record.ID) > 128 || !requiredText(record.Title) || len(record.Title) > 2048 {
+        yield errors.New("decision identity and title are required and bounded")
+    }
+    # go: if !contains([]string{"captured", "proposed", "active", "accepted", "rejected", "superseded"}, record.State) {
+        yield errors.New("unsupported Ynifed decision state")
+    }
+    # go: if record.Revision == 0 {
+        yield errors.New("decision revision must be positive")
+    }
+    # go: if err := validateStrings(record.Alternatives, "decision alternatives", false); err != nil {
+        yield err
+    }
+    yield validateStrings(record.EvidenceRefs, "decision evidence references", false)
+}
+
+craft Validate() {
+    # go: if proof.Schema != ProofResultSchema {
+        yield errors.New("unsupported Ynifed proof-result schema")
+    }
+    # go: if !contains([]string{"PROVEN", "REFUTED", "UNKNOWN"}, proof.Outcome) {
+        yield errors.New("proof outcome must be PROVEN, REFUTED or UNKNOWN")
+    }
+    # go: if !isSHA256(proof.ClaimSHA256) || !isSHA256(proof.EvidenceSHA256) {
+        yield errors.New("proof claim and evidence digests must be lowercase SHA-256")
+    }
+    # go: if proof.StepBudget == 0 {
+        yield errors.New("proof step budget must be positive")
+    }
+    yield nothing
+}
+
+craft Validate(record, decision) {
+    # go: if link.Schema != DecisionLinkSchema {
+        yield errors.New("unsupported MEMENTO / Ynifed link schema")
+    }
+    # go: if !requiredText(link.ID) || len(link.ID) > 128 || link.Revision == 0 {
+        yield errors.New("link identity and positive revision are required")
+    }
+    # go: if err := record.Validate(); err != nil {
+        yield fmt.Errorf("MEMENTO record: %w", err)
+    }
+    # go: if err := decision.Validate(); err != nil {
+        yield fmt.Errorf("Ynifed decision: %w", err)
+    }
+    # go: if link.RIFTRecordID != record.ID || link.DecisionID != decision.ID {
+        yield errors.New("link references do not match the supplied RIFT record and decision")
+    }
+    # go: if err := validateStrings(link.EvidenceRefs, "link evidence references", true); err != nil {
+        yield err
+    }
+    # go: for _, reference := range link.EvidenceRefs {
+        # go: if !contains(record.References, reference) || !contains(decision.EvidenceRefs, reference) {
+            yield fmt.Errorf("evidence reference %q is not present in both source records", reference)
+        }
+    }
+    # go: if link.Proof != nil {
+        # go: if err := link.Proof.Validate(); err != nil {
+            yield err
+        }
+    }
+    yield nothing
+}
+
+# ProofAdmitted reports only the strict proof gate; it does not accept a decision,
+# write a RIFT record, execute a query or trigger a SAM merge action.
+craft ProofAdmitted() {
+    yield link.Proof != nothing && link.Proof.Validate() == nothing && link.Proof.Outcome == "PROVEN"
+}
+
+craft ValidateRepositoryGraph(nodes, edges) {
+    # go: if len(nodes) == 0 || len(nodes) > maxGraphNodes || len(edges) > maxGraphEdges {
+        yield errors.New("repository graph is empty or exceeds its bounded size")
+    }
+    # go: nodeIDs := make(map[string]struct{}, len(nodes))
+    # go: for _, node := range nodes {
+        # go: if !requiredText(node.ID) || !requiredText(node.Ref) || len(node.ID) > 256 || len(node.Ref) > 2048 {
+            yield errors.New("repository graph node identity and reference are required")
+        }
+        # go: if !contains([]string{"active", "archived", "frozen", "deleted"}, node.State) {
+            yield fmt.Errorf("repository graph node %q has an unsupported state", node.ID)
+        }
+        # go: if _, exists := nodeIDs[node.ID]; exists {
+            yield fmt.Errorf("repository graph contains duplicate node %q", node.ID)
+        }
+        # go: nodeIDs[node.ID] = struct{}{}
+    }
+
+    # go: allowedEdges := []string{"depends_on", "relates_to", "supersedes", "blocks", "derived_from"}
+    # go: for _, edge := range edges {
+        # go: if _, ok := nodeIDs[edge.From]; !ok {
+            yield fmt.Errorf("repository graph edge source %q is unknown", edge.From)
+        }
+        # go: if _, ok := nodeIDs[edge.To]; !ok {
+            yield fmt.Errorf("repository graph edge target %q is unknown", edge.To)
+        }
+        # go: if edge.From == edge.To || !contains(allowedEdges, edge.Kind) {
+            yield errors.New("repository graph contains a self-edge or unsupported relationship")
+        }
+    }
+    yield nothing
+}
+
+craft Validate() {
+    # go: if plan.Schema != QueryPlanSchema {
+        yield errors.New("unsupported Ynifed NQL plan schema")
+    }
+    # go: if !requiredText(plan.ID) || !requiredText(plan.Source) {
+        yield errors.New("query plan identity and source are required")
+    }
+    # go: if !contains([]string{"select", "explain", "validate", "plan"}, plan.Operation) {
+        yield errors.New("query plan operation is not read-oriented")
+    }
+    # go: if err := validateStrings(plan.Projections, "query plan projections", true); err != nil {
+        yield err
+    }
+    # go: if plan.Limit == 0 || plan.Limit > maxQueryPlanLimit {
+        yield errors.New("query plan limit is outside the supported bound")
+    }
+    yield nothing
+}
+
+craft ValidateYNQRecord(schema, record) {
+    # go: if len(schema) == 0 || len(schema) > 256 {
+        yield errors.New("YNQ schema is empty or oversized")
+    }
+    # go: fieldByName := make(map[string]YNQField, len(schema))
+    # go: for _, field := range schema {
+        # go: if !requiredText(field.Name) || len(field.Name) > 128 ||
+            # go: !contains([]string{"text", "number", "boolean", "list", "map"}, field.Kind) {
+            yield fmt.Errorf("YNQ field %q has an invalid name or kind", field.Name)
+        }
+        # go: if _, exists := fieldByName[field.Name]; exists {
+            yield fmt.Errorf("YNQ schema contains duplicate field %q", field.Name)
+        }
+        # go: fieldByName[field.Name] = field
+    }
+    # go: for name := range record {
+        # go: if _, exists := fieldByName[name]; !exists {
+            yield fmt.Errorf("YNQ record contains undeclared field %q", name)
+        }
+    }
+    # go: for name, field := range fieldByName {
+        # go: value, exists := record[name]
+        # go: if !exists {
+            # go: if field.Required {
+                yield fmt.Errorf("YNQ record is missing required field %q", name)
+            }
+            # go: continue
+        }
+        # go: if !matchesYNQKind(value, field.Kind) {
+            yield fmt.Errorf("YNQ field %q does not match declared kind %q", name, field.Kind)
+        }
+    }
+    yield nothing
+}
+
+craft matchesYNQKind(value, kind) {
+    # go: switch kind {
+    # go: case "text":
+        # go: _, ok := value.(string)
+        yield ok
+    # go: case "number":
+        # go: switch value.(type) {
+        # go: case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+            yield true
+        # go: default:
+            yield false
+        }
+    # go: case "boolean":
+        # go: _, ok := value.(bool)
+        yield ok
+    # go: case "list":
+        # go: switch value.(type) {
+        # go: case []any, []string:
+            yield true
+        # go: default:
+            yield false
+        }
+    # go: case "map":
+        # go: switch value.(type) {
+        # go: case map[string]any:
+            yield true
+        # go: default:
+            yield false
+        }
+    # go: default:
+        yield false
+    }
+}
+
+craft isSHA256(value) {
+    # go: if len(value) != 64 {
+        yield false
+    }
+    # go: for _, char := range value {
+        # go: if !(char >= '0' && char <= '9') && !(char >= 'a' && char <= 'f') {
+            yield false
+        }
+    }
+    yield true
+}

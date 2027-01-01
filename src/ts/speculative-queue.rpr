@@ -1,0 +1,41 @@
+# Converted from TypeScript: src/ts/speculative-queue.ts
+# Target language: Reaper (.rpr)
+
+# ts: export interface QueuedPr {
+  # ts: id: string;
+  # ts: repo: string;
+  # ts: title: string;
+  # ts: sha: string;
+}
+
+# ts: export interface SpeculativeSlot {
+  # ts: slotIndex: number;
+  # ts: baseSha: string;
+  # ts: includedPrs: QueuedPr[];
+  # ts: speculativePlanId: string;
+  # ts: status: "pending" | "running" | "passed" | "failed" | "cancelled";
+}
+
+# /**
+ # * Creates deterministic plan identifiers for prefix builds.
+ # * These identifiers are not Git object IDs and must never be passed to git.
+ # */
+craft buildSpeculativeSlots(mainSha, queue) {
+  # ts: if (!mainSha.trim()) throw new Error("main SHA is required");
+  make slots := []
+  # ts: queue.forEach((pr, idx) => {
+    # ts: if (!pr.repo.includes("/") || !pr.id.trim() || pr.sha.length < 7) {
+      # ts: throw new Error(`invalid queue entry at index ${idx}`);
+    }
+    make includedPrs := queue.slice(0, idx + 1)
+    make plan := includedPrs.map(item => `${item.repo}#${item.id}@${item.sha.slice(0, 12)}`).join("|")
+    # ts: slots.push({
+      # ts: slotIndex: idx + 1,
+      # ts: baseSha: mainSha,
+      # ts: includedPrs,
+      # ts: speculativePlanId: `${mainSha.slice(0, 12)}:${plan}`,
+      # ts: status: "pending",
+    # ts: });
+  # ts: });
+  yield slots
+}

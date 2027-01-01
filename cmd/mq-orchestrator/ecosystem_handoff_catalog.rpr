@@ -1,0 +1,69 @@
+# Converted from Go: cmd/mq-orchestrator/ecosystem_handoff_catalog.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import "time"
+
+# DefaultEcosystemHandoffPolicies is the capability catalogue for project
+# specialists. The host must provide an adapter for each selected target;
+# no network transport or private-data grant is implied by this catalogue.
+craft DefaultEcosystemHandoffPolicies() {
+    # go: const (
+        # go: inputBudget  = int64(128 << 20)
+        # go: outputBudget = int64(64 << 20)
+        # go: memoryBudget = int64(128 << 20)
+        # go: taskDuration = 5 * time.Minute
+    # go: )
+    # go: policy := func(source, target, capability string, tasks, modalities []string) ProjectHandoffPolicy {
+        yield ProjectHandoffPolicy{
+            # go: SourceProject: source, TargetProject: target, Capability: capability,
+            # go: Tasks: append([]string(nil), tasks...),
+            # go: Modalities: append([]string(nil), modalities...),
+            # go: MaximumInputBytes: inputBudget, MaximumOutputBytes: outputBudget,
+            # go: MaximumMemoryBytes: memoryBudget, MaximumDuration: taskDuration,
+            # go: AllowPrivate: false,
+        }
+    }
+    yield []ProjectHandoffPolicy{
+        # go: policy("sam", "dak", "os.hardware.inspect",
+            # go: []string{"inventory_devices", "explain_system_diagnostics"},
+            # go: []string{"text", "document"}),
+        # go: policy("reaper", "dak", "os.hardware.inspect",
+            # go: []string{"inspect_compatibility_evidence"},
+            # go: []string{"text", "document", "code"}),
+        # go: policy("sam", "reaper", "code.review",
+            # go: []string{"review_patch", "plan_repository_change"},
+            # go: []string{"text", "code", "document"}),
+        # go: policy("sam", "pytyliki", "numeric.verify",
+            # go: []string{"validate_tensor_output", "run_numeric_regression"},
+            # go: []string{"tensor", "document"}),
+        # go: policy("kaskad", "pytyliki", "numeric.verify",
+            # go: []string{"check_computational_conjecture"},
+            # go: []string{"tensor", "document"}),
+        # go: policy("sam", "ventusample", "music.analysis",
+            # go: []string{"analyze_audio", "propose_arrangement", "verify_audio_render"},
+            # go: []string{"audio", "document", "text"}),
+        # go: policy("dind", "ventusample", "music.generation",
+            # go: []string{"generate_score", "render_sound_design", "mix_final_audio"},
+            # go: []string{"audio", "document", "text"}),
+        # go: policy("sam", "dind", "video.previsualize",
+            # go: []string{"create_storyboard", "qualify_video_model", "inspect_temporal_quality"},
+            # go: []string{"video", "image", "document", "text"}),
+        # go: policy("ventusample", "dind", "video.audio_conform",
+            # go: []string{"conform_audio_stems", "verify_audio_sync"},
+            # go: []string{"audio", "video", "document"}),
+        # go: policy("sam", "oplague", "device.risk-triage",
+            # go: []string{"triage_device_evidence", "explain_driver_risk"},
+            # go: []string{"document", "text"}),
+        # go: policy("sam", "kaskad", "math.research",
+            # go: []string{"map_claim_dependencies", "suggest_counterexample"},
+            # go: []string{"document", "text", "tensor"}),
+        # go: policy("sam", "kungen", "knowledge.retrieve",
+            # go: []string{"retrieve_project_evidence", "synthesize_cited_brief"},
+            # go: []string{"document", "text"}),
+        # go: policy("sam", "potreby", "game.opponent-policy",
+            # go: []string{"calibrate_opponent_policy", "analyze_match_replay"},
+            # go: []string{"document", "text", "tensor"}),
+    }
+}

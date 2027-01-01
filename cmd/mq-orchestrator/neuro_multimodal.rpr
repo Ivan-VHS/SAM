@@ -1,0 +1,324 @@
+# Converted from Go: cmd/mq-orchestrator/neuro_multimodal.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "bytes"
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/base64"
+    # go: "encoding/hex"
+    # go: "errors"
+    # go: "fmt"
+    # go: "io"
+    # go: "mime"
+    # go: "os"
+    # go: "path/filepath"
+    # go: "strings"
+# go: )
+
+# go: const (
+    # go: maxNeuroImagesPerMessage = 4
+    # go: maxNeuroImagesPerRequest = 12
+    # go: maxNeuroImageBytes int64 = 8 << 20
+    # go: maxNeuroTotalImageBytes int64 = 32 << 20
+# go: )
+
+# go: type NeuroImageReference struct {
+    # go: AssetRef string
+    # go: SHA256 string
+    # go: MIMEType string
+}
+
+# go: type NeuroResolvedImage struct {
+    # go: MIMEType string
+    # go: Base64Data string
+    # go: DataURL string
+}
+
+# go: type NeuroArtifactResolver interface {
+    # ReadLocalImage must resolve only approved local:// handles within a
+    # user-authorized asset namespace. It must not interpret URLs or paths.
+    # go: ReadLocalImage(context.Context, string, int64) ([]byte, string, error)
+}
+
+ # DirectoryNeuroArtifactResolver resolves local:// references beneath one
+ # pre-provisioned, non-symlink asset root. The root must be writable only by
+ # the trusted host account; untrusted clients receive references, not paths.
+ # go: type DirectoryNeuroArtifactResolver struct {
+    # go: root string
+ }
+
+ craft NewDirectoryNeuroArtifactResolver(root) {
+    # go: if strings.TrimSpace(root) == "" {
+        yield nothing, errors.New("image asset root is required")
+    }
+    # go: absolute, err := filepath.Abs(root)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("resolve image asset root: %w", err)
+    }
+    # go: info, err := os.Lstat(absolute)
+    # go: if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+        yield nothing, errors.New("image asset root must be a real directory")
+    }
+    # go: resolved, err := filepath.EvalSymlinks(absolute)
+    # go: if err != nil || filepath.Clean(resolved) != filepath.Clean(absolute) {
+        yield nothing, errors.New("image asset root must not resolve through a symlink")
+    }
+    yield &DirectoryNeuroArtifactResolver{root: absolute}, nothing
+ }
+
+ craft ReadLocalImage(ctx, reference, maximumBytes) {
+    # go: if resolver == nil || ctx == nil || maximumBytes <= 0 || maximumBytes > maxNeuroImageBytes {
+        yield nothing, "", errors.New("image resolver, context and bounded byte limit are required")
+    }
+    # go: if !strings.HasPrefix(reference, "local://") || len(reference) > 512 ||
+        # go: strings.IndexByte(reference, 92) >= 0 ||
+        # go: strings.IndexFunc(reference, func(char rune) bool { return char < 0x20 || char == 0x7f }) >= 0 {
+        yield nothing, "", errors.New("image asset reference must be a bounded local:// handle")
+    }
+    # go: relative := strings.TrimPrefix(reference, "local://")
+    # go: parts := strings.Split(relative, "/")
+    # go: if relative == "" || filepath.IsAbs(filepath.FromSlash(relative)) || filepath.VolumeName(relative) != "" {
+        yield nothing, "", errors.New("image asset reference is not a relative path")
+    }
+    # go: current := resolver.root
+    # go: for index, part := range parts {
+        # go: if part == "" || part == "." || part == ".." || strings.Contains(part, ":") {
+            yield nothing, "", errors.New("image asset reference contains an invalid path component")
+        }
+        # go: current = filepath.Join(current, part)
+        # go: info, err := os.Lstat(current)
+        # go: if err != nil {
+            yield nothing, "", fmt.Errorf("inspect image asset path: %w", err)
+        }
+        # go: if info.Mode()&os.ModeSymlink != 0 {
+            yield nothing, "", errors.New("image asset path must not traverse symbolic links")
+        }
+        # go: if index < len(parts)-1 && !info.IsDir() {
+            yield nothing, "", errors.New("image asset parent is not a directory")
+        }
+        # go: if index == len(parts)-1 && !info.Mode().IsRegular() {
+            yield nothing, "", errors.New("image asset is not a regular file")
+        }
+    }
+    # go: file, err := os.Open(current)
+    # go: if err != nil {
+        yield nothing, "", fmt.Errorf("open image asset: %w", err)
+    }
+    # go: defer file.Close()
+    # go: openedInfo, err := file.Stat()
+    # go: if err != nil || !openedInfo.Mode().IsRegular() {
+        yield nothing, "", errors.New("opened image asset is not a regular file")
+    }
+    # go: if openedInfo.Size() <= 0 || openedInfo.Size() > maximumBytes {
+        yield nothing, "", errors.New("image asset is empty or exceeds the byte limit")
+    }
+    # go: data, err := io.ReadAll(io.LimitReader(file, maximumBytes+1))
+    # go: if err != nil {
+        yield nothing, "", fmt.Errorf("read image asset: %w", err)
+    }
+    # go: if int64(len(data)) != openedInfo.Size() || int64(len(data)) > maximumBytes {
+        yield nothing, "", errors.New("image asset changed or exceeded its limit while being read")
+    }
+    # go: actualMIME := neuroDetectImageMIME(data)
+    # go: if actualMIME == "" {
+        yield nothing, "", errors.New("image asset has an unsupported or unrecognized file signature")
+    }
+    # go: if err := ctx.Err(); err != nil {
+        yield nothing, "", err
+    }
+    yield data, actualMIME, nothing
+ }
+
+# go: type NeuroRemoteMediaApprovalVerifier interface {
+    # go: VerifyRemoteMediaTransfer(context.Context, string, string, string) error
+}
+
+craft neuroAllowedImageMIME(value) {
+    # go: mediaType, _, err := mime.ParseMediaType(value)
+    # go: if err != nil {
+        yield false
+    }
+    # go: switch strings.ToLower(mediaType) {
+    # go: case "image/png", "image/jpeg", "image/webp":
+        yield true
+    # go: default:
+        yield false
+    }
+}
+
+craft neuroDetectImageMIME(data) {
+    # go: if neuroImageSignatureMatches(data, "image/png") {
+        yield "image/png"
+    }
+    # go: if neuroImageSignatureMatches(data, "image/jpeg") {
+        yield "image/jpeg"
+    }
+    # go: if neuroImageSignatureMatches(data, "image/webp") {
+        yield "image/webp"
+    }
+    yield ""
+}
+
+craft neuroImageSignatureMatches(data, mediaType) {
+    # go: switch strings.ToLower(mediaType) {
+    # go: case "image/png":
+        yield len(data) >= 24 &&
+            # go: bytes.Equal(data[:8], []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}) &&
+            # go: string(data[12:16]) == "IHDR"
+    # go: case "image/jpeg":
+        yield len(data) >= 4 && data[0] == 0xff && data[1] == 0xd8 &&
+            # go: data[2] == 0xff && data[len(data)-2] == 0xff && data[len(data)-1] == 0xd9
+    # go: case "image/webp":
+        yield len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP"
+    # go: default:
+        yield false
+    }
+}
+
+craft hasNeuroImages(request) {
+    # go: for _, message := range request.Messages {
+        # go: if len(message.Images) > 0 {
+            yield true
+        }
+    }
+    yield false
+}
+
+# go: func resolveNeuroImageReferences(ctx context.Context, request NeuroCompletionRequest,
+    # go: resolver NeuroArtifactResolver) (NeuroCompletionRequest, error) {
+    # go: totalCount := 0
+    # go: var totalBytes int64
+    # go: resolvedMessages := make([]NeuroChatMessage, len(request.Messages))
+    # go: for messageIndex, message := range request.Messages {
+        # go: resolvedMessages[messageIndex] = message
+        # go: resolvedMessages[messageIndex].Images = append([]NeuroImageReference(nil), message.Images...)
+        # go: resolvedMessages[messageIndex].resolvedImages = nil
+        # go: if len(message.Images) == 0 {
+            # go: continue
+        }
+        # go: if resolver == nil {
+            yield NeuroCompletionRequest{}, errors.New("local image artifact resolver is required")
+        }
+        # go: if message.Role != "user" {
+            yield NeuroCompletionRequest{}, errors.New("image references are accepted only on user messages")
+        }
+        # go: if len(message.Images) > maxNeuroImagesPerMessage {
+            yield NeuroCompletionRequest{}, errors.New("message exceeds the image attachment limit")
+        }
+        # go: resolved := make([]NeuroResolvedImage, 0, len(message.Images))
+        # go: for _, reference := range message.Images {
+            # go: if !strings.HasPrefix(reference.AssetRef, "local://") ||
+                # go: strings.Contains(reference.AssetRef, "..") ||
+                # go: strings.ContainsAny(reference.AssetRef, " \t\r\n") ||
+                # go: len(reference.AssetRef) > 512 {
+                yield NeuroCompletionRequest{}, errors.New("image asset reference must be a bounded local:// handle")
+            }
+            # go: if !localModelDigestPattern.MatchString(reference.SHA256) ||
+                # go: !neuroAllowedImageMIME(reference.MIMEType) {
+                yield NeuroCompletionRequest{}, errors.New("image digest or MIME type is invalid")
+            }
+            # go: totalCount++
+            # go: if totalCount > maxNeuroImagesPerRequest {
+                yield NeuroCompletionRequest{}, errors.New("request exceeds the total image attachment limit")
+            }
+            # go: imageBytes, resolvedMIME, err := resolver.ReadLocalImage(ctx, reference.AssetRef, maxNeuroImageBytes)
+            # go: if err != nil {
+                yield NeuroCompletionRequest{}, fmt.Errorf("resolve image asset %q: %w", reference.AssetRef, err)
+            }
+            # go: if len(imageBytes) == 0 || int64(len(imageBytes)) > maxNeuroImageBytes {
+                yield NeuroCompletionRequest{}, errors.New("resolved image is empty or exceeds the 8 MiB per-image limit")
+            }
+            # go: totalBytes += int64(len(imageBytes))
+            # go: if totalBytes > maxNeuroTotalImageBytes {
+                yield NeuroCompletionRequest{}, errors.New("request exceeds the total image byte limit")
+            }
+            # go: declaredMIME, _, _ := mime.ParseMediaType(reference.MIMEType)
+            # go: actualMIME, _, actualErr := mime.ParseMediaType(resolvedMIME)
+            # go: if actualErr != nil || !strings.EqualFold(declaredMIME, actualMIME) ||
+                # go: !neuroAllowedImageMIME(actualMIME) || !neuroImageSignatureMatches(imageBytes, actualMIME) {
+                yield NeuroCompletionRequest{}, errors.New("resolved image MIME type or file signature does not match its declared type")
+            }
+            # go: digest := sha256.Sum256(imageBytes)
+            # go: actualDigest := hex.EncodeToString(digest[:])
+            # go: if !strings.EqualFold(actualDigest, reference.SHA256) {
+                yield NeuroCompletionRequest{}, errors.New("resolved image SHA-256 does not match its declared digest")
+            }
+            # go: encoded := base64.StdEncoding.EncodeToString(imageBytes)
+            # go: resolved = append(resolved, NeuroResolvedImage{
+                # go: MIMEType: actualMIME, Base64Data: encoded,
+                # go: DataURL: "data:" + actualMIME + ";base64," + encoded,
+            # go: })
+        }
+        # go: resolvedMessages[messageIndex].resolvedImages = resolved
+    }
+    # go: request.Messages = resolvedMessages
+    yield request, nothing
+}
+
+craft neuroResponsesContent(message) {
+    # go: if len(message.resolvedImages) == 0 {
+        yield message.Content
+    }
+    # go: content := make([]map[string]any, 0, 1+len(message.resolvedImages))
+    # go: if message.Content != "" {
+        # go: content = append(content, map[string]any{"type": "input_text", "text": message.Content})
+    }
+    # go: for _, image := range message.resolvedImages {
+        # go: content = append(content, map[string]any{"type": "input_image", "image_url": image.DataURL})
+    }
+    yield content
+}
+
+craft neuroOpenAIChatContent(message) {
+    # go: if len(message.resolvedImages) == 0 {
+        yield message.Content
+    }
+    # go: content := make([]map[string]any, 0, 1+len(message.resolvedImages))
+    # go: if message.Content != "" {
+        # go: content = append(content, map[string]any{"type": "text", "text": message.Content})
+    }
+    # go: for _, image := range message.resolvedImages {
+        # go: content = append(content, map[string]any{
+            # go: "type": "image_url",
+            # go: "image_url": map[string]any{"url": image.DataURL},
+        # go: })
+    }
+    yield content
+}
+
+craft neuroAnthropicContent(message) {
+    # go: if len(message.resolvedImages) == 0 {
+        yield message.Content
+    }
+    # go: content := make([]map[string]any, 0, 1+len(message.resolvedImages))
+    # go: if message.Content != "" {
+        # go: content = append(content, map[string]any{"type": "text", "text": message.Content})
+    }
+    # go: for _, image := range message.resolvedImages {
+        # go: content = append(content, map[string]any{
+            # go: "type": "image",
+            # go: "source": map[string]any{
+                # go: "type": "base64", "media_type": image.MIMEType, "data": image.Base64Data,
+            # go: },
+        # go: })
+    }
+    yield content
+}
+
+craft neuroGeminiContent(message) {
+    # go: content := make([]map[string]any, 0, 1+len(message.resolvedImages))
+    # go: if message.Content != "" {
+        # go: content = append(content, map[string]any{"type": "text", "text": message.Content})
+    }
+    # go: for _, image := range message.resolvedImages {
+        # go: content = append(content, map[string]any{
+            # go: "type": "image",
+            # go: "mime_type": image.MIMEType,
+            # go: "data": image.Base64Data,
+        # go: })
+    }
+    yield content
+}

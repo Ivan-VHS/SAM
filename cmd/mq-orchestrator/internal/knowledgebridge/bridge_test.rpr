@@ -1,0 +1,144 @@
+# Converted from Go: cmd/mq-orchestrator/internal/knowledgebridge/bridge_test.go
+# Target language: Reaper (.rpr)
+
+# go: package knowledgebridge
+
+# go: import (
+    # go: "strings"
+    # go: "testing"
+# go: )
+
+craft validRIFTRecord() {
+    yield MementoRecord{
+        # go: Schema: RIFTRecordSchema,
+        # go: ID: "rift-snapshot-01",
+        # go: Kind: "snapshot",
+        # go: State: "active",
+        # go: Revision: 2,
+        # go: References: []string{"doc:architecture", "repo:Ivan-VHS/SAM"},
+    }
+}
+
+craft validDecisionRecord() {
+    yield DecisionRecord{
+        # go: Schema: DecisionRecordSchema,
+        # go: ID: "decision-042",
+        # go: Title: "Adopt the unified context bridge",
+        # go: State: "accepted",
+        # go: Revision: 3,
+        # go: Alternatives: []string{"keep systems isolated", "use a shared versioned bridge"},
+        # go: EvidenceRefs: []string{"doc:architecture", "repo:Ivan-VHS/SAM"},
+    }
+}
+
+craft validDecisionLink() {
+    yield DecisionLink{
+        # go: Schema: DecisionLinkSchema,
+        # go: ID: "link-01",
+        # go: RIFTRecordID: "rift-snapshot-01",
+        # go: DecisionID: "decision-042",
+        # go: EvidenceRefs: []string{"doc:architecture"},
+        # go: Revision: 1,
+        # go: Proof: &ProofResult{
+            # go: Schema: ProofResultSchema,
+            # go: Outcome: "PROVEN",
+            # go: ClaimSHA256: strings.Repeat("a", 64),
+            # go: EvidenceSHA256: strings.Repeat("b", 64),
+            # go: StepBudget: 1000,
+        # go: },
+    }
+}
+
+craft TestDecisionLinkRequiresSharedEvidenceAndMatchingIdentities(t) {
+    # go: record := validRIFTRecord()
+    # go: decision := validDecisionRecord()
+    # go: link := validDecisionLink()
+    # go: if err := link.Validate(record, decision); err != nil {
+        # go: t.Fatalf("valid link rejected: %v", err)
+    }
+
+    # go: link.EvidenceRefs = []string{"missing:reference"}
+    # go: if err := link.Validate(record, decision); err == nil {
+        # go: t.Fatal("link must reject evidence absent from either source record")
+    }
+
+    # go: link = validDecisionLink()
+    # go: link.DecisionID = "different-decision"
+    # go: if err := link.Validate(record, decision); err == nil {
+        # go: t.Fatal("link must reject mismatched decision identity")
+    }
+}
+
+craft TestProofAdmissionIsStrictlyThreeValued(t) {
+    # go: for _, outcome := range []string{"PROVEN", "REFUTED", "UNKNOWN"} {
+        # go: link := validDecisionLink()
+        # go: link.Proof.Outcome = outcome
+        # go: if err := link.Validate(validRIFTRecord(), validDecisionRecord()); err != nil {
+            # go: t.Fatalf("%s proof should be a valid recorded outcome: %v", outcome, err)
+        }
+        # go: if got, want := link.ProofAdmitted(), outcome == "PROVEN"; got != want {
+            # go: t.Fatalf("%s admission = %t, want %t", outcome, got, want)
+        }
+    }
+}
+
+craft TestRepositoryGraphValidatesIdentityAndEdges(t) {
+    # go: nodes := []RepositoryNode{
+        # go: {ID: "SAM", State: "active", Revision: 1, Ref: "repo:Ivan-VHS/SAM"},
+        # go: {ID: "Reaper", State: "active", Revision: 2, Ref: "repo:Ivan-VHS/Reaper"},
+    }
+    # go: edges := []RepositoryEdge{{From: "SAM", To: "Reaper", Kind: "derived_from"}}
+    # go: if err := ValidateRepositoryGraph(nodes, edges); err != nil {
+        # go: t.Fatalf("valid graph rejected: %v", err)
+    }
+    # go: if err := ValidateRepositoryGraph(nodes, []RepositoryEdge{{From: "SAM", To: "SAM", Kind: "depends_on"}}); err == nil {
+        # go: t.Fatal("self-edge must be rejected")
+    }
+    # go: if err := ValidateRepositoryGraph(nodes, []RepositoryEdge{{From: "SAM", To: "missing", Kind: "depends_on"}}); err == nil {
+        # go: t.Fatal("edge to unknown node must be rejected")
+    }
+}
+
+craft TestNQLPlanIsBoundedAndReadOriented(t) {
+    # go: plan := QueryPlan{
+        # go: Schema: QueryPlanSchema,
+        # go: ID: "plan-01",
+        # go: Source: "repository_nodes",
+        # go: Operation: "explain",
+        # go: Projections: []string{"id", "state"},
+        # go: Limit: 500,
+    }
+    # go: if err := plan.Validate(); err != nil {
+        # go: t.Fatalf("valid NQL plan rejected: %v", err)
+    }
+    # go: plan.Operation = "execute"
+    # go: if err := plan.Validate(); err == nil {
+        # go: t.Fatal("unsupported operation must be rejected")
+    }
+    # go: plan.Operation = "select"
+    # go: plan.Limit = maxQueryPlanLimit + 1
+    # go: if err := plan.Validate(); err == nil {
+        # go: t.Fatal("oversized query limit must be rejected")
+    }
+}
+
+craft TestYNQRecordChecksRequiredTypesAndUnknownFields(t) {
+    # go: schema := []YNQField{
+        # go: {Name: "title", Kind: "text", Required: true},
+        # go: {Name: "revision", Kind: "number", Required: true},
+        # go: {Name: "accepted", Kind: "boolean", Required: false},
+    }
+    # go: valid := map[string]any{"title": "Decision", "revision": 2, "accepted": true}
+    # go: if err := ValidateYNQRecord(schema, valid); err != nil {
+        # go: t.Fatalf("valid YNQ record rejected: %v", err)
+    }
+    # go: if err := ValidateYNQRecord(schema, map[string]any{"title": "Decision"}); err == nil {
+        # go: t.Fatal("missing required field must be rejected")
+    }
+    # go: if err := ValidateYNQRecord(schema, map[string]any{"title": "Decision", "revision": "two"}); err == nil {
+        # go: t.Fatal("type mismatch must be rejected")
+    }
+    # go: if err := ValidateYNQRecord(schema, map[string]any{"title": "Decision", "revision": 2, "unknown": true}); err == nil {
+        # go: t.Fatal("undeclared field must be rejected")
+    }
+}

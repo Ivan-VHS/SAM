@@ -1,0 +1,76 @@
+# Converted from Go: cmd/mq-orchestrator/retry_policy_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "testing"
+    # go: "time"
+# go: )
+
+craft TestRetryPolicyUsesCappedExponentialBackoff(t) {
+    # go: policy := RetryPolicy{
+        # go: BaseDelay: 100 * time.Millisecond,
+        # go: MaxDelay:  300 * time.Millisecond,
+        # go: MaxAttempts: 4,
+    }
+    # go: want := []time.Duration{
+        # go: 100 * time.Millisecond,
+        # go: 200 * time.Millisecond,
+        # go: 300 * time.Millisecond,
+        # go: 300 * time.Millisecond,
+    }
+    # go: for attempt, expected := range want {
+        # go: got, err := policy.Decide(attempt+1, 0)
+        # go: if err != nil {
+            # go: t.Fatal(err)
+        }
+        # go: if !got.Retry || got.Delay != expected {
+            # go: t.Fatalf("attempt %d: got %+v, want delay %s", attempt+1, got, expected)
+        }
+    }
+}
+
+craft TestRetryPolicyHonorsLongerServerRetryAfter(t) {
+    # go: policy := RetryPolicy{BaseDelay: time.Second, MaxDelay: 4 * time.Second, MaxAttempts: 3}
+    # go: got, err := policy.Decide(2, 15*time.Second)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if !got.Retry || got.Delay != 15*time.Second {
+        # go: t.Fatalf("server reset window must be respected, got %+v", got)
+    }
+}
+
+craft TestRetryPolicyStopsAfterAttemptBudget(t) {
+    # go: policy := RetryPolicy{BaseDelay: time.Second, MaxDelay: 2 * time.Second, MaxAttempts: 2}
+    # go: got, err := policy.Decide(3, 0)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if got.Retry || got.Delay != 0 {
+        # go: t.Fatalf("exhausted policy must not retry, got %+v", got)
+    }
+}
+
+craft TestRetryPolicyRejectsInvalidInputs(t) {
+    # go: cases := []struct {
+        # go: name string
+        # go: policy RetryPolicy
+        # go: attempt int
+        # go: retryAfter time.Duration
+    # go: }{
+        # go: {"zero base", RetryPolicy{MaxDelay: time.Second, MaxAttempts: 1}, 1, 0},
+        # go: {"reversed bounds", RetryPolicy{BaseDelay: 2*time.Second, MaxDelay: time.Second, MaxAttempts: 1}, 1, 0},
+        # go: {"zero attempts", RetryPolicy{BaseDelay: time.Second, MaxDelay: time.Second}, 1, 0},
+        # go: {"zero attempt index", RetryPolicy{BaseDelay: time.Second, MaxDelay: time.Second, MaxAttempts: 1}, 0, 0},
+        # go: {"negative retry-after", RetryPolicy{BaseDelay: time.Second, MaxDelay: time.Second, MaxAttempts: 1}, 1, -time.Second},
+    }
+    # go: for _, item := range cases {
+        # go: t.Run(item.name, func(t *testing.T) {
+            # go: if _, err := item.policy.Decide(item.attempt, item.retryAfter); err == nil {
+                # go: t.Fatal("expected validation error")
+            }
+        # go: })
+    }
+}

@@ -1,0 +1,63 @@
+# Converted from Lua: lua/resource_safety_test.lua
+# Target language: Reaper (.rpr)
+
+vary safety := require("lua.resource_safety")
+
+craft expect_error(operation, code) {
+  # lua: local result, err = operation()
+  # lua: assert(result == nil, "expected operation to fail")
+  # lua: assert(type(err) == "table" and err.code == code,
+    # lua: "expected " .. code .. ", got " .. tostring(err and err.code))
+}
+
+vary owner := assert(safety.new_owner("memory", 41, {"read", "write", "move", "release"}))
+vary shared_a := assert(safety.borrow(owner, "shared"))
+vary shared_b := assert(safety.borrow(owner, "shared"))
+# lua: assert(safety.read_borrow(shared_a) == 41)
+# lua: expect_error(function() return safety.move_owner(owner) end, "borrow_conflict")
+# lua: assert(safety.close_borrow(shared_a))
+# lua: assert(safety.close_borrow(shared_b))
+vary exclusive := assert(safety.borrow(owner, "exclusive"))
+# lua: expect_error(function() return safety.read_owner(owner) end, "borrow_conflict")
+# lua: assert(safety.write_borrow(exclusive, 42))
+# lua: assert(safety.close_borrow(exclusive))
+# lua: assert(safety.read_owner(owner) == 42)
+
+vary moved := assert(safety.move_owner(owner))
+# lua: expect_error(function() return safety.read_owner(owner) end, "stale_owner")
+# lua: assert(safety.read_owner(moved) == 42)
+# lua: assert(safety.release_owner(moved))
+# lua: expect_error(function() return safety.read_owner(moved) end, "stale_owner")
+
+vary authority := safety.new_authority()
+vary registry := safety.new_registry()
+# lua: local token, err = safety.issue_capability(authority, {
+  # lua: principal = "sam-host", resource = "storage/log", object_id = "file-1",
+  # lua: generation = 3, operation = "filesystem.read", range_start = 0, range_end = 64,
+# lua: }, 100, 1)
+# lua: assert(token, err and err.message)
+
+# lua: assert(safety.register_dynamic(registry, "storage.consume", "v1(move:Memory)->int", {
+  # lua: {
+    # lua: ownership = "move",
+    # lua: validate = function(value) return type(value) == "table" and safety.read_owner(value) ~= nil end,
+  }
+# lua: }, {"filesystem.read"}, function(value) return type(value) == "number" end,
+# lua: function(values) return safety.read_owner(values[1]) end))
+
+vary target := assert(safety.new_owner("memory", 77, {"read", "move", "release"}))
+vary context := {
+  # lua: principal = "sam-host", resource = "storage/log", object_id = "file-1",
+  # lua: generation = 3, range_start = 0, range_end = 64,
+}
+# lua: expect_error(function()
+  yield safety.dispatch(registry, authority, "storage.consume", "v1(move:Memory)->int",
+    # lua: {target}, {}, context, 10)
+# lua: end, "missing_grant")
+# lua: assert(safety.read_owner(target) == 77, "missing grant must not consume owner")
+
+vary value := safety.dispatch(registry, authority, "storage.consume", "v1(move:Memory)->int",
+  # lua: {target}, {["filesystem.read"] = token}, context, 10)
+# lua: assert(value == 77)
+# lua: expect_error(function() return safety.read_owner(target) end, "stale_owner")
+emit "SAM_LUA_RESOURCE_SAFETY:PASS"

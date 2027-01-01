@@ -1,0 +1,312 @@
+# Converted from Erlang: src/erlang/resource_safety.erl
+# Target language: Reaper (.rpr)
+
+# erl: -module(resource_safety).
+
+# erl: -export([
+    # erl: new_owner/3, read_owner/1, write_owner/2, move_owner/1, release_owner/1,
+    # erl: borrow/2, read_borrow/1, write_borrow/2, close_borrow/1,
+    # erl: new_authority/0, issue_capability/4, authorize_batch/3,
+    # erl: new_registry/0, register_dynamic/7, dispatch/8
+# erl: ]).
+
+# erl: -define(TABLE, sam_linear_resource_handles).
+
+# erl: ensure_table() ->
+    # erl: case ets:whereis(?TABLE) of
+        # erl: undefined ->
+            # erl: try ets:new(?TABLE, [named_table, public, set, {read_concurrency, true},
+                                  # erl: {write_concurrency, true}]) of
+                # erl: _ -> ok
+            # erl: catch error:badarg -> ok
+            }
+        # erl: _ -> ok
+    # erl: end.
+
+# erl: new_owner(Kind, Value, Rights) when is_atom(Kind), is_list(Rights), Rights =/= [] ->
+    # erl: ensure_table(),
+    # erl: Token = make_ref(),
+    # erl: State = #{kind => Kind, value => Value, rights => lists:usort(Rights),
+              # erl: leases => #{}, active => true},
+    # erl: true = ets:insert(?TABLE, {Token, State}),
+    # erl: {ok, #{safety_type => resource_owner, token => Token, kind => Kind}};
+# erl: new_owner(_, _, _) ->
+    # erl: {error, invalid_owner_contract}.
+
+# erl: lookup_owner(#{safety_type := resource_owner, token := Token, kind := Kind}) ->
+    # erl: ensure_table(),
+    # erl: case ets:lookup(?TABLE, Token) of
+        # erl: [{Token, #{active := true, kind := Kind} = State}] -> {ok, Token, State};
+        # erl: _ -> {error, stale_owner}
+    }
+# erl: lookup_owner(_) ->
+    # erl: {error, invalid_owner}.
+
+# erl: read_owner(Owner) ->
+    # erl: case lookup_owner(Owner) of
+        # erl: {ok, _Token, State} ->
+            # erl: Leases = maps:get(leases, State),
+            # erl: case lists:member(exclusive, maps:values(Leases)) of
+                # erl: true -> {error, borrow_conflict};
+                # erl: false ->
+                    # erl: case lists:member(read, maps:get(rights, State)) of
+                        # erl: true -> {ok, maps:get(value, State)};
+                        # erl: false -> {error, permission_denied}
+                    }
+            }
+        # erl: Error -> Error
+    # erl: end.
+
+# erl: write_owner(Owner, Value) ->
+    # erl: case lookup_owner(Owner) of
+        # erl: {ok, Token, State} ->
+            # erl: case {lists:member(write, maps:get(rights, State)), map_size(maps:get(leases, State))} of
+                # erl: {false, _} -> {error, permission_denied};
+                # erl: {true, Count} when Count > 0 -> {error, borrow_conflict};
+                # erl: {true, _} ->
+                    # erl: true = ets:insert(?TABLE, {Token, State#{value => Value}}),
+                    # erl: ok
+            }
+        # erl: Error -> Error
+    # erl: end.
+
+# erl: move_owner(Owner) ->
+    # erl: case lookup_owner(Owner) of
+        # erl: {ok, OldToken, State} ->
+            # erl: case {lists:member(move, maps:get(rights, State)), map_size(maps:get(leases, State))} of
+                # erl: {false, _} -> {error, permission_denied};
+                # erl: {true, Count} when Count > 0 -> {error, borrow_conflict};
+                # erl: {true, _} ->
+                    # erl: NewToken = make_ref(),
+                    # erl: true = ets:delete(?TABLE, OldToken),
+                    # erl: true = ets:insert(?TABLE, {NewToken, State}),
+                    # erl: {ok, Owner#{token => NewToken}}
+            }
+        # erl: Error -> Error
+    # erl: end.
+
+# erl: release_owner(Owner) ->
+    # erl: case lookup_owner(Owner) of
+        # erl: {ok, Token, State} ->
+            # erl: case {lists:member(release, maps:get(rights, State)), map_size(maps:get(leases, State))} of
+                # erl: {false, _} -> {error, permission_denied};
+                # erl: {true, Count} when Count > 0 -> {error, borrow_conflict};
+                # erl: {true, _} -> true = ets:delete(?TABLE, Token), ok
+            }
+        # erl: Error -> Error
+    # erl: end.
+
+# erl: borrow(Owner, Mode) when Mode =:= shared; Mode =:= exclusive ->
+    # erl: case lookup_owner(Owner) of
+        # erl: {ok, Token, State} ->
+            # erl: Leases = maps:get(leases, State),
+            # erl: RightsOk = case Mode of
+                # erl: shared -> lists:member(read, maps:get(rights, State));
+                # erl: exclusive -> lists:member(write, maps:get(rights, State))
+            # erl: end,
+            # erl: Conflict = case Mode of
+                # erl: exclusive -> map_size(Leases) > 0;
+                # erl: shared -> lists:member(exclusive, maps:values(Leases))
+            # erl: end,
+            # erl: case {RightsOk, Conflict} of
+                # erl: {false, _} -> {error, permission_denied};
+                # erl: {true, true} -> {error, borrow_conflict};
+                # erl: {true, false} ->
+                    # erl: LeaseId = make_ref(),
+                    # erl: true = ets:insert(?TABLE, {Token, State#{leases => maps:put(LeaseId, Mode, Leases)}}),
+                    # erl: {ok, #{safety_type => resource_borrow, owner_token => Token,
+                           # erl: lease_id => LeaseId, mode => Mode}}
+            }
+        # erl: Error -> Error
+    }
+# erl: borrow(_, _) ->
+    # erl: {error, invalid_borrow_mode}.
+
+# erl: lookup_borrow(#{safety_type := resource_borrow, owner_token := Token,
+                # erl: lease_id := LeaseId, mode := Mode}) ->
+    # erl: case ets:lookup(?TABLE, Token) of
+        # erl: [{Token, #{active := true, leases := Leases} = State}] ->
+            # erl: case maps:get(LeaseId, Leases, undefined) of
+                # erl: Mode -> {ok, Token, LeaseId, Mode, State};
+                # erl: _ -> {error, stale_lease}
+            }
+        # erl: _ -> {error, stale_lease}
+    }
+# erl: lookup_borrow(_) -> {error, stale_lease}.
+
+# erl: read_borrow(Lease) ->
+    # erl: case lookup_borrow(Lease) of
+        # erl: {ok, _Token, _LeaseId, _Mode, State} -> {ok, maps:get(value, State)};
+        # erl: Error -> Error
+    # erl: end.
+
+# erl: write_borrow(#{mode := exclusive} = Lease, Value) ->
+    # erl: case lookup_borrow(Lease) of
+        # erl: {ok, Token, _LeaseId, exclusive, State} ->
+            # erl: true = ets:insert(?TABLE, {Token, State#{value => Value}}),
+            # erl: ok;
+        # erl: Error -> Error
+    }
+# erl: write_borrow(_, _) -> {error, permission_denied}.
+
+# erl: close_borrow(Lease) ->
+    # erl: case lookup_borrow(Lease) of
+        # erl: {ok, Token, LeaseId, _Mode, State} ->
+            # erl: Leases = maps:remove(LeaseId, maps:get(leases, State)),
+            # erl: true = ets:insert(?TABLE, {Token, State#{leases => Leases}}),
+            # erl: ok;
+        # erl: Error -> Error
+    # erl: end.
+
+# erl: new_authority() -> #{next_id => 1, grants => #{}}.
+
+# erl: issue_capability(Authority, Request, ExpiresAt, Quota)
+    # erl: when is_map(Authority), is_map(Request), is_integer(ExpiresAt),
+         # erl: ExpiresAt > 0, is_integer(Quota), Quota > 0 ->
+    # erl: Token = make_ref(),
+    # erl: Grants = maps:get(grants, Authority),
+    # erl: Grant = #{request => Request, expires_at => ExpiresAt, remaining => Quota},
+    # erl: {ok, Token, Authority#{grants => maps:put(Token, Grant, Grants)}}.
+
+# erl: authorize_batch(Authority, Requests, Now) when is_map(Authority), is_list(Requests), is_integer(Now) ->
+    # erl: Grants = maps:get(grants, Authority),
+    # erl: Tokens = [Token || {Token, _Request} <- Requests],
+    # erl: case length(Tokens) =:= length(lists:usort(Tokens)) of
+        # erl: false -> {error, duplicate_grant};
+        # erl: true ->
+            # erl: case validate_grants(Grants, Requests, Now) of
+                # erl: ok ->
+                    # erl: Updated = lists:foldl(fun({Token, _}, Acc) ->
+                        # erl: Grant = maps:get(Token, Acc),
+                        # erl: maps:put(Token, Grant#{remaining => maps:get(remaining, Grant) - 1}, Acc)
+                    # erl: end, Grants, Requests),
+                    # erl: {ok, Authority#{grants => Updated}};
+                # erl: Error -> Error
+            }
+    # erl: end.
+
+# erl: validate_grants(_Grants, [], _Now) -> ok;
+# erl: validate_grants(Grants, [{Token, Request} | Rest], Now) ->
+    # erl: case maps:get(Token, Grants, undefined) of
+        # erl: undefined -> {error, missing_grant};
+        # erl: Grant ->
+            # erl: Actual = maps:get(request, Grant),
+            # erl: Checks = [
+                # erl: maps:get(expires_at, Grant) > Now,
+                # erl: maps:get(principal, Actual) =:= maps:get(principal, Request),
+                # erl: maps:get(resource, Actual) =:= maps:get(resource, Request),
+                # erl: maps:get(object_id, Actual) =:= maps:get(object_id, Request),
+                # erl: maps:get(generation, Actual) =:= maps:get(generation, Request),
+                # erl: maps:get(operation, Actual) =:= maps:get(operation, Request),
+                # erl: maps:get(range_start, Request) >= maps:get(range_start, Actual),
+                # erl: maps:get(range_end, Request) =< maps:get(range_end, Actual),
+                # erl: maps:get(range_end, Request) > maps:get(range_start, Request),
+                # erl: maps:get(remaining, Grant) > 0
+            # erl: ],
+            # erl: case Checks of
+                # erl: [false | _] -> {error, expired_or_invalid_grant};
+                # erl: [true, true, true, true, true, true, true, true, true, true] ->
+                    # erl: validate_grants(Grants, Rest, Now);
+                # erl: _ -> {error, capability_mismatch}
+            }
+    # erl: end.
+
+# erl: new_registry() -> #{}.
+
+# erl: register_dynamic(Registry, Name, Signature, Parameters, Effects, ValidateResult, Implementation)
+    # erl: when is_map(Registry), is_list(Parameters), is_list(Effects),
+         # erl: is_function(ValidateResult, 1), is_function(Implementation, 1) ->
+    # erl: case maps:is_key(Name, Registry) of
+        # erl: true -> {error, duplicate_dynamic_symbol};
+        # erl: false ->
+            # erl: Contract = #{signature => Signature, parameters => Parameters,
+                         # erl: effects => Effects, validate_result => ValidateResult,
+                         # erl: implementation => Implementation},
+            # erl: {ok, maps:put(Name, Contract, Registry)}
+    # erl: end.
+
+# erl: dispatch(Registry, Authority, Name, Signature, Arguments, GrantMap, Context, Now)
+    # erl: when is_map(Registry), is_map(Authority), is_list(Arguments), is_map(GrantMap), is_map(Context) ->
+    # erl: case maps:get(Name, Registry, undefined) of
+        # erl: undefined -> {error, unknown_dynamic_symbol};
+        # erl: Contract ->
+            # erl: case {maps:get(signature, Contract) =:= Signature,
+                  # erl: length(maps:get(parameters, Contract)) =:= length(Arguments)} of
+                # erl: {false, _} -> {error, signature_mismatch};
+                # erl: {_, false} -> {error, arity_mismatch};
+                # erl: _ ->
+                    # erl: case validate_dynamic_arguments(maps:get(parameters, Contract), Arguments) of
+                        # erl: ok ->
+                            # erl: Effects = maps:get(effects, Contract),
+                            # erl: Requests = [{maps:get(Effect, GrantMap, undefined),
+                                         # erl: Context#{operation => Effect}} || Effect <- Effects],
+                            # erl: case lists:any(fun({Token, _}) -> Token =:= undefined end, Requests) of
+                                # erl: true -> {error, missing_grant};
+                                # erl: false ->
+                                    # erl: case authorize_batch(Authority, Requests, Now) of
+                                        # erl: {error, _} = Error -> Error;
+                                        # erl: {ok, Authority1} ->
+                                            # erl: invoke_dynamic(Contract, Arguments, maps:get(validate_result, Contract),
+                                                # erl: maps:get(implementation, Contract), Authority1)
+                                    }
+                            }
+                        # erl: Error -> Error
+                    }
+            }
+    # erl: end.
+
+# erl: validate_dynamic_arguments(Parameters, Arguments) ->
+    # erl: Linear = [Arg || {#{ownership := Mode}, Arg} <- lists:zip(Parameters, Arguments), Mode =/= value],
+    # erl: case length(Linear) > 1 of
+        # erl: true -> {error, linear_arity};
+        # erl: false ->
+            # erl: Checks = lists:zip(Parameters, Arguments),
+            # erl: case lists:all(fun({Parameter, Value}) ->
+                # erl: Validate = maps:get(validate, Parameter),
+                # erl: is_function(Validate, 1) andalso Validate(Value)
+            # erl: end, Checks) of
+                # erl: true -> ok;
+                # erl: false -> {error, dynamic_argument_mismatch}
+            }
+    # erl: end.
+
+# erl: invoke_dynamic(Contract, Arguments, ValidateResult, Implementation, Authority) ->
+    # erl: Parameters = maps:get(parameters, Contract),
+    # erl: case prepare_dynamic(Parameters, Arguments, []) of
+        # erl: {error, _} = Error -> Error;
+        # erl: {ok, Prepared, Leases} ->
+            # erl: try Implementation(Prepared) of
+                # erl: Result ->
+                    # erl: case ValidateResult(Result) of
+                        # erl: true -> {ok, Result, Authority};
+                        # erl: false -> {error, dynamic_result_mismatch}
+                    }
+            # erl: after
+                # erl: lists:foreach(fun close_borrow/1, lists:reverse(Leases))
+            }
+    # erl: end.
+
+# erl: prepare_dynamic([], [], Prepared) -> {ok, lists:reverse(Prepared), []};
+# erl: prepare_dynamic([Parameter | Parameters], [Value | Values], Prepared) ->
+    # erl: Mode = maps:get(ownership, Parameter),
+    # erl: case Mode of
+        # erl: value -> prepare_dynamic(Parameters, Values, [Value | Prepared]);
+        # erl: move ->
+            # erl: case move_owner(Value) of
+                # erl: {ok, Moved} -> prepare_dynamic(Parameters, Values, [Moved | Prepared]);
+                # erl: Error -> Error
+            }
+        # erl: shared -> prepare_borrow(Parameters, Values, Prepared, Value, shared);
+        # erl: exclusive -> prepare_borrow(Parameters, Values, Prepared, Value, exclusive);
+        # erl: _ -> {error, invalid_ownership_mode}
+    # erl: end.
+
+# erl: prepare_borrow(Parameters, Values, Prepared, Owner, Mode) ->
+    # erl: case borrow(Owner, Mode) of
+        # erl: {ok, Lease} ->
+            # erl: case prepare_dynamic(Parameters, Values, [Lease | Prepared]) of
+                # erl: {ok, More, Leases} -> {ok, More, [Lease | Leases]};
+                # erl: Error -> close_borrow(Lease), Error
+            }
+        # erl: Error -> Error
+    # erl: end.

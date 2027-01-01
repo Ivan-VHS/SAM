@@ -1,0 +1,359 @@
+# Converted from PHP: src/php/ResourceSafety.php
+# Target language: Reaper (.rpr)
+
+# <?php
+# php: declare(strict_types=1);
+
+# php: namespace Sam\Safety;
+
+# php: use RuntimeException;
+# php: use Throwable;
+
+# php: final class ResourceSafetyException extends RuntimeException
+# php: {
+    craft __construct(public, string) {
+    # php: {
+        # php: parent::__construct($message);
+    }
+}
+
+# php: enum ResourceKind: string { case File = 'file'; case Memory = 'memory'; case Device = 'device'; case Dma = 'dma'; case Library = 'library'; case Process = 'process'; }
+# php: enum BorrowMode: string { case Shared = 'shared'; case Exclusive = 'exclusive'; }
+# php: enum OwnershipMode: string { case Value = 'value'; case BorrowShared = 'borrow_shared'; case BorrowExclusive = 'borrow_exclusive'; case Move = 'move'; }
+# php: enum EffectOperation: string {
+    # php: case ConsoleRead = 'console.read'; case ConsoleWrite = 'console.write';
+    # php: case FilesystemRead = 'filesystem.read'; case FilesystemWrite = 'filesystem.write';
+    # php: case NetworkReceive = 'network.receive'; case NetworkSend = 'network.send';
+    # php: case ProcessSpawn = 'process.spawn'; case NativeInvoke = 'native.invoke';
+    # php: case DeviceRead = 'device.read'; case DeviceWrite = 'device.write';
+    # php: case MemoryAllocate = 'memory.allocate'; case MemoryRelease = 'memory.release';
+}
+
+# php: final class ResourceState
+# php: {
+    # php: public function __construct(
+        # php: public mixed $value,
+        # php: public readonly ResourceKind $kind,
+        # php: public readonly array $rights,
+        # php: public int $generation,
+        # php: public string $ownerId,
+        # php: public bool $active = true,
+        # php: public int $nextLease = 1,
+        # php: public array $leases = [],
+    # php: ) {}
+}
+
+# php: interface LinearOwner
+# php: {
+    craft canMove() {
+    craft canBorrow(BorrowMode) {
+    craft move() {
+    craft borrow(BorrowMode) {
+}
+
+# php: final class ResourceOwner implements LinearOwner
+# php: {
+    # php: private bool $valid = true;
+
+    # php: private function __construct(
+        # php: private readonly ResourceState $state,
+        # php: private readonly int $generation,
+        # php: private readonly string $ownerId,
+    # php: ) {}
+
+    craft create(mixed, ResourceKind, array) {
+    # php: {
+        # php: $known = ['read', 'write', 'move', 'release', 'execute', 'manage'];
+        # php: if ($rights === [] || array_diff($rights, $known) !== []) {
+            # php: throw new ResourceSafetyException('invalid-rights', 'empty or unknown resource rights');
+        }
+        # php: $ownerId = bin2hex(random_bytes(16));
+        # php: $state = new ResourceState($value, $kind, array_values(array_unique($rights)), 1, $ownerId);
+        yield new self($state, 1, $ownerId)
+    }
+
+    craft validate(_string) {
+    # php: {
+        # php: if (!$this->valid || !$this->state->active ||
+            # php: $this->state->generation !== $this->generation ||
+            # php: $this->state->ownerId !== $this->ownerId) {
+            # php: throw new ResourceSafetyException('stale-owner', 'owner was moved, released or invalidated');
+        }
+        # php: if ($right !== null && !in_array($right, $this->state->rights, true)) {
+            # php: throw new ResourceSafetyException('permission-denied', 'resource right was not granted');
+        }
+    }
+
+    craft kind() {
+    craft generation() {
+
+    craft read() {
+    # php: {
+        # php: $this->validate('read');
+        # php: if (in_array(BorrowMode::Exclusive->value, $this->state->leases, true)) {
+            # php: throw new ResourceSafetyException('borrow-conflict', 'exclusive borrow blocks owner reads');
+        }
+        yield $this->state->value
+    }
+
+    craft write(mixed) {
+    # php: {
+        # php: $this->validate('write');
+        # php: if ($this->state->leases !== []) throw new ResourceSafetyException('borrow-conflict', 'active borrow blocks owner write');
+        # php: $this->state->value = $value;
+    }
+
+    craft canMove() {
+    # php: {
+        yield $this->valid && $this->state->active &&
+            # php: $this->state->generation === $this->generation &&
+            # php: $this->state->ownerId === $this->ownerId &&
+            # php: in_array('move', $this->state->rights, true) &&
+            # php: $this->state->leases === [];
+    }
+
+    craft canBorrow(BorrowMode) {
+    # php: {
+        # php: if (!$this->valid || !$this->state->active ||
+            # php: $this->state->generation !== $this->generation ||
+            # php: $this->state->ownerId !== $this->ownerId) return false;
+        # php: $right = $mode === BorrowMode::Shared ? 'read' : 'write';
+        # php: if (!in_array($right, $this->state->rights, true)) return false;
+        # php: if ($mode === BorrowMode::Exclusive) return $this->state->leases === [];
+        yield !in_array(BorrowMode::Exclusive->value, $this->state->leases, true)
+    }
+
+    craft move() {
+    # php: {
+        # php: $this->validate('move');
+        # php: if ($this->state->leases !== []) throw new ResourceSafetyException('borrow-conflict', 'cannot move while borrowed');
+        # php: $newOwnerId = bin2hex(random_bytes(16));
+        # php: $this->state->ownerId = $newOwnerId;
+        # php: $this->valid = false;
+        yield new self($this->state, $this->generation, $newOwnerId)
+    }
+
+    craft borrow(BorrowMode) {
+    # php: {
+        # php: $this->validate($mode === BorrowMode::Shared ? 'read' : 'write');
+        # php: if ($mode === BorrowMode::Exclusive && $this->state->leases !== []) {
+            # php: throw new ResourceSafetyException('borrow-conflict', 'exclusive borrow conflicts with active lease');
+        }
+        # php: if ($mode === BorrowMode::Shared && in_array(BorrowMode::Exclusive->value, $this->state->leases, true)) {
+            # php: throw new ResourceSafetyException('borrow-conflict', 'shared borrow conflicts with exclusive lease');
+        }
+        # php: $id = $this->state->nextLease++;
+        # php: $this->state->leases[$id] = $mode->value;
+        yield new ResourceLease($this->state, $this->generation, $id, $mode)
+    }
+
+    craft release() {
+    # php: {
+        # php: $this->validate('release');
+        # php: if ($this->state->leases !== []) throw new ResourceSafetyException('borrow-conflict', 'cannot release while borrowed');
+        # php: $this->state->active = false;
+        # php: $this->state->ownerId = '';
+        # php: $this->state->generation++;
+        # php: $this->valid = false;
+    }
+}
+
+# php: final class ResourceLease
+# php: {
+    # php: private bool $active = true;
+
+    # php: public function __construct(
+        # php: private readonly ResourceState $state,
+        # php: private readonly int $generation,
+        # php: private readonly int $id,
+        # php: public readonly BorrowMode $mode,
+    # php: ) {}
+
+    craft validate() {
+    # php: {
+        # php: if (!$this->active || !$this->state->active ||
+            # php: $this->state->generation !== $this->generation ||
+            # php: ($this->state->leases[$this->id] ?? null) !== $this->mode->value) {
+            # php: throw new ResourceSafetyException('stale-lease', 'borrow lease expired');
+        }
+    }
+
+    craft read() {
+    # php: {
+        # php: $this->validate();
+        yield $this->state->value
+    }
+
+    craft write(mixed) {
+    # php: {
+        # php: $this->validate();
+        # php: if ($this->mode !== BorrowMode::Exclusive) {
+            # php: throw new ResourceSafetyException('permission-denied', 'shared borrow is read-only');
+        }
+        # php: $this->state->value = $value;
+    }
+
+    craft close() {
+    # php: {
+        # php: $this->validate();
+        # php: unset($this->state->leases[$this->id]);
+        # php: $this->active = false;
+    }
+}
+
+# php: final class CapabilityRequest
+# php: {
+    # php: public function __construct(
+        # php: public readonly string $principal,
+        # php: public readonly string $resource,
+        # php: public readonly string $objectId,
+        # php: public readonly int $generation,
+        # php: public readonly EffectOperation $operation,
+        # php: public readonly int $rangeStart,
+        # php: public readonly int $rangeEnd,
+    # php: ) {}
+}
+
+# php: final class CapabilityToken
+# php: {
+    craft __construct(public) {
+    craft issueToken() {
+}
+
+# php: final class HostCapabilityAuthority
+# php: {
+    # php: private array $grants = [];
+
+    craft issue(CapabilityRequest, int, int) {
+    # php: {
+        # php: if ($request->principal === '' || $request->resource === '' || $request->objectId === '' ||
+            # php: $request->generation <= 0 || $request->rangeStart < 0 ||
+            # php: $request->rangeEnd <= $request->rangeStart || $expiresAt <= 0 || $quota <= 0) {
+            # php: throw new ResourceSafetyException('invalid-grant', 'capability grant malformed');
+        }
+        # php: $token = CapabilityToken::issueToken();
+        # php: $this->grants[$token->id] = ['request' => $request, 'expires' => $expiresAt, 'remaining' => $quota];
+        yield $token
+    }
+
+    craft authorizeBatch(array, int) {
+    # php: {
+        # php: $selected = [];
+        # php: $seen = [];
+        # php: foreach ($requests as [$token, $request]) {
+            # php: if (!$token instanceof CapabilityToken || !$request instanceof CapabilityRequest) {
+                # php: throw new ResourceSafetyException('missing-grant', 'invalid capability request');
+            }
+            # php: if (isset($seen[$token->id])) throw new ResourceSafetyException('duplicate-grant', 'grant reused in batch');
+            # php: $seen[$token->id] = true;
+            # php: $grant = $this->grants[$token->id] ?? null;
+            # php: if ($grant === null) throw new ResourceSafetyException('missing-grant', 'effect has no host grant');
+            # /** @var CapabilityRequest $actual */
+            # php: $actual = $grant['request'];
+            # php: if ($grant['expires'] <= $now) throw new ResourceSafetyException('expired-grant', 'capability expired');
+            # php: if ($actual->principal !== $request->principal || $actual->resource !== $request->resource) {
+                # php: throw new ResourceSafetyException('wrong-principal', 'principal/resource mismatch');
+            }
+            # php: if ($actual->objectId !== $request->objectId || $actual->generation !== $request->generation) {
+                # php: throw new ResourceSafetyException('wrong-object', 'object generation mismatch');
+            }
+            # php: if ($actual->operation !== $request->operation) throw new ResourceSafetyException('wrong-operation', 'operation not granted');
+            # php: if ($request->rangeStart < $actual->rangeStart || $request->rangeEnd > $actual->rangeEnd ||
+                # php: $request->rangeEnd <= $request->rangeStart) throw new ResourceSafetyException('out-of-range', 'range outside grant');
+            # php: if ($grant['remaining'] <= 0) throw new ResourceSafetyException('quota-exceeded', 'operation quota exhausted');
+            # php: $selected[] = $token->id;
+        }
+        # php: foreach ($selected as $id) $this->grants[$id]['remaining']--;
+    }
+}
+
+# php: final class DynamicCallRegistry
+# php: {
+    # php: private array $entries = [];
+
+    # php: public function register(
+        # php: string $name,
+        # php: string $signature,
+        # php: array $parameters,
+        # php: array $effects,
+        # php: callable $validateResult,
+        # php: callable $implementation,
+    # php: ): void {
+        # php: if ($name === '' || $signature === '' || isset($this->entries[$name]) ||
+            # php: count(array_unique(array_map(fn($e) => $e->value, $effects)) ) !== count($effects)) {
+            # php: throw new ResourceSafetyException('invalid-registration', 'dynamic registration invalid or duplicate');
+        }
+        # php: $this->entries[$name] = compact('signature', 'parameters', 'effects', 'validateResult', 'implementation');
+    }
+
+    # php: public function dispatch(
+        # php: string $name,
+        # php: string $signature,
+        # php: array $arguments,
+        # php: HostCapabilityAuthority $authority,
+        # php: array $grants,
+        # php: string $principal,
+        # php: string $resource,
+        # php: string $objectId,
+        # php: int $generation,
+        # php: int $rangeStart,
+        # php: int $rangeEnd,
+        # php: int $now,
+    # php: ): mixed {
+        # php: $contract = $this->entries[$name] ?? null;
+        # php: if ($contract === null) throw new ResourceSafetyException('unknown-symbol', 'dynamic symbol not registered');
+        # php: if ($contract['signature'] !== $signature || count($arguments) !== count($contract['parameters'])) {
+            # php: throw new ResourceSafetyException('signature-mismatch', 'dynamic signature or arity mismatch');
+        }
+        # php: $linearCount = 0;
+        # php: foreach ($contract['parameters'] as $index => $parameter) {
+            # php: $value = $arguments[$index] ?? null;
+            # php: if (!($parameter['validate'])($value)) throw new ResourceSafetyException('type-mismatch', 'dynamic argument failed validation');
+            # php: $mode = $parameter['ownership'];
+            # php: if ($mode === OwnershipMode::Value) continue;
+            # php: if (!$value instanceof LinearOwner) throw new ResourceSafetyException('ownership-mismatch', 'linear argument is not an owner');
+            # php: $linearCount++;
+            # php: if ($linearCount > 1) throw new ResourceSafetyException('linear-arity', 'v1 admits one linear argument per call');
+            # php: $admissible = match ($mode) {
+                # php: OwnershipMode::Move => $value->canMove(),
+                # php: OwnershipMode::BorrowShared => $value->canBorrow(BorrowMode::Shared),
+                # php: OwnershipMode::BorrowExclusive => $value->canBorrow(BorrowMode::Exclusive),
+                # php: OwnershipMode::Value => true,
+            # php: };
+            # php: if (!$admissible) throw new ResourceSafetyException('ownership-unavailable', 'linear argument is not admissible');
+        }
+
+        # php: $requests = [];
+        # php: foreach ($contract['effects'] as $effect) {
+            # php: $token = $grants[$effect->value] ?? null;
+            # php: if (!$token instanceof CapabilityToken) throw new ResourceSafetyException('missing-grant', 'declared effect has no host grant');
+            # php: $requests[] = [$token, new CapabilityRequest(
+                # php: $principal, $resource, $objectId, $generation, $effect, $rangeStart, $rangeEnd
+            # php: )];
+        }
+        # php: $authority->authorizeBatch($requests, $now);
+
+        # php: $prepared = $arguments;
+        # php: $leases = [];
+        # php: try {
+            # php: foreach ($contract['parameters'] as $index => $parameter) {
+                # php: $mode = $parameter['ownership'];
+                # php: if ($mode === OwnershipMode::BorrowShared || $mode === OwnershipMode::BorrowExclusive) {
+                    # php: $borrowMode = $mode === OwnershipMode::BorrowShared ? BorrowMode::Shared : BorrowMode::Exclusive;
+                    # php: $lease = $arguments[$index]->borrow($borrowMode);
+                    # php: $leases[] = $lease;
+                    # php: $prepared[$index] = $lease;
+                }
+            }
+            # php: foreach ($contract['parameters'] as $index => $parameter) {
+                # php: if ($parameter['ownership'] === OwnershipMode::Move) $prepared[$index] = $arguments[$index]->move();
+            }
+            # php: $result = ($contract['implementation'])($prepared);
+            # php: if (!($contract['validateResult'])($result)) throw new ResourceSafetyException('result-mismatch', 'dynamic result failed validation');
+            yield $result
+        # php: } finally {
+            # php: foreach (array_reverse($leases) as $lease) $lease->close();
+        }
+    }
+}
+}}}}}}}}}}}}}}}}}}}}}}}}

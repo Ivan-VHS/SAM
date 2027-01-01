@@ -1,0 +1,31 @@
+# Converted from Haskell: src/haskell/Main.hs
+# Target language: Reaper (.rpr)
+
+# hs: module Main where
+
+# hs: import MergeGuards
+# hs: import ResourceSafety (runResourceSafetyProbe)
+
+# hs: eligible :: QueueEvidence
+# hs: eligible = QueueEvidence
+  # hs: { isOpen = True
+  # hs: , isDraft = False
+  # hs: , checksPresent = True
+  # hs: , ciGreen = True
+  # hs: , approvals = 1
+  # hs: , requiredApprovals = 1
+  # hs: , threadsResolved = True
+  # hs: , hasAutoMergeIntent = True
+  # hs: , hasBlockingLabel = False
+  # hs: , hasConventionalTitle = True
+  }
+
+# hs: main :: IO ()
+# hs: main = do
+  # hs: if canAutoMerge eligible /= Eligible then fail "eligible PR rejected" else pure ()
+  # hs: if canAutoMerge (eligible { ciGreen = False }) /= Rejected "checks_not_green"
+    # hs: then fail "red CI must block queue admission" else pure ()
+  # hs: if canAutoMerge (eligible { approvals = 0 }) /= Rejected "approval_required"
+    # hs: then fail "missing approval must block queue admission" else pure ()
+  # hs: runResourceSafetyProbe
+  # hs: putStrLn "SAM_HASKELL_CONTRACT:PASS"

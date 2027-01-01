@@ -1,0 +1,176 @@
+# Converted from Go: cmd/mq-orchestrator/agent_tool_scheduler_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "errors"
+    # go: "encoding/json"
+    # go: "strings"
+    # go: "sync"
+    # go: "testing"
+    # go: "time"
+# go: )
+
+# go: type fixtureApprovalVerifier struct {
+    # go: err error
+    # go: calls int
+}
+craft VerifyToolApproval(_, requestID, toolName, approvalRef) {
+    # go: verifier.calls++
+    # go: if requestID == "" || toolName == "" || approvalRef != "approval:approved" {
+        yield errors.New("invalid approval receipt")
+    }
+    yield verifier.err
+}
+
+# go: type fixtureAgentSandbox struct {
+    # go: mu sync.Mutex
+    # go: calls int
+    # go: requests []AgentSandboxRequest
+    # go: output []byte
+    # go: err error
+}
+craft ExecuteIsolated(_, request) {
+    # go: sandbox.mu.Lock()
+    # go: defer sandbox.mu.Unlock()
+    # go: sandbox.calls++
+    # go: sandbox.requests = append(sandbox.requests, request)
+    yield append([]byte(nothing), sandbox.output...), sandbox.err
+}
+
+craft fixtureToolScheduler(t, requiresApproval) {
+    # go: t.Helper()
+    # go: sandbox := &fixtureAgentSandbox{output: []byte("isolated result")}
+    # go: approval := &fixtureApprovalVerifier{}
+    # go: schema := json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"maxLength":64},"limit":{"type":"integer","minimum":1,"maximum":20}},"required":["path"],"additionalProperties":false}`)
+    # go: scheduler, err := NewAgentToolScheduler([]AgentToolPolicy{{
+        # go: Name: "read_project", Capability: "filesystem.read", Description: "Read an approved project artifact",
+        # go: ParameterSchema: schema, RequiresApproval: requiresApproval,
+        # go: NetworkAllowed: false, FilesystemScopes: []string{"local://project/readonly"},
+        # go: MaximumDuration: time.Second, MaximumOutputBytes: 1024, MaximumMemoryBytes: 8 << 20,
+    # go: }}, sandbox, approval, 2)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    yield scheduler, sandbox, approval
+}
+
+craft validToolProposal() {
+    yield AgentToolProposal{
+        # go: RequestID: "request-1", CallID: "call-1", Name: "read_project",
+        # go: Arguments: json.RawMessage(`{"path":"README.md","limit":5}`),
+        # go: Capability: "filesystem.read", IdempotencyKey: "tool-op-001",
+    }
+}
+
+craft TestAgentToolSchedulerRequiresIsolatedSandbox(t) {
+    # go: _, err := NewAgentToolScheduler([]AgentToolPolicy{{
+        # go: Name: "read_project", Capability: "filesystem.read",
+        # go: ParameterSchema: json.RawMessage(`{"type":"object"}`),
+        # go: MaximumDuration: time.Second, MaximumOutputBytes: 1024, MaximumMemoryBytes: 1 << 20,
+    # go: }}, nil, nil, 1)
+    # go: if err == nil {
+        # go: t.Fatal("tool scheduler must fail closed without a host sandbox")
+    }
+}
+
+craft TestAgentToolSchedulerValidatesCapabilityAndArguments(t) {
+    # go: scheduler, sandbox, _ := fixtureToolScheduler(t, false)
+    # go: proposal := validToolProposal()
+    # go: proposal.Capability = "filesystem.write"
+    # go: if _, err := scheduler.Execute(context.Background(), proposal); err == nil {
+        # go: t.Fatal("capability mismatch was accepted")
+    }
+    # go: proposal = validToolProposal()
+    # go: proposal.Name = "shell_exec"
+    # go: if _, err := scheduler.Execute(context.Background(), proposal); err == nil {
+        # go: t.Fatal("unregistered tool was accepted")
+    }
+    # go: proposal = validToolProposal()
+    # go: proposal.Arguments = json.RawMessage(`{"path":"README.md","unexpected":true}`)
+    # go: if _, err := scheduler.Execute(context.Background(), proposal); err == nil {
+        # go: t.Fatal("argument outside the registered schema was accepted")
+    }
+    # go: proposal = validToolProposal()
+    # go: proposal.Arguments = json.RawMessage(`{"path":"README.md","limit":99}`)
+    # go: if _, err := scheduler.Execute(context.Background(), proposal); err == nil {
+        # go: t.Fatal("argument outside the numeric schema bound was accepted")
+    }
+    # go: if sandbox.calls != 0 {
+        # go: t.Fatal("invalid proposals reached the sandbox")
+    }
+}
+
+craft TestAgentToolSchedulerRequiresAndVerifiesHumanApproval(t) {
+    # go: scheduler, sandbox, verifier := fixtureToolScheduler(t, true)
+    # go: proposal := validToolProposal()
+    # go: if _, err := scheduler.Execute(context.Background(), proposal); err == nil {
+        # go: t.Fatal("tool without approval receipt was accepted")
+    }
+    # go: proposal.ApprovalRef = "approval:approved"
+    # go: receipt, err := scheduler.Execute(context.Background(), proposal)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if receipt.Status != "completed" || verifier.calls != 1 || sandbox.calls != 1 {
+        # go: t.Fatalf("approval did not gate the isolated execution: receipt=%+v approvals=%d calls=%d",
+            # go: receipt, verifier.calls, sandbox.calls)
+    }
+}
+
+craft TestAgentToolSchedulerIsIdempotentAndDetectsReplayMismatch(t) {
+    # go: scheduler, sandbox, _ := fixtureToolScheduler(t, false)
+    # go: proposal := validToolProposal()
+    # go: first, err := scheduler.Execute(context.Background(), proposal)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: second, err := scheduler.Execute(context.Background(), proposal)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: if first.OutputSHA256 != second.OutputSHA256 || sandbox.calls != 1 {
+        # go: t.Fatalf("repeated idempotent request executed more than once: first=%+v second=%+v calls=%d",
+            # go: first, second, sandbox.calls)
+    }
+    # go: if string(first.Output) != "isolated result" {
+        # go: t.Fatalf("tool output was not returned to the host for validation: %q", first.Output)
+    }
+    # go: proposal.Arguments = json.RawMessage(`{"path":"different.txt"}`)
+    # go: if _, err := scheduler.Execute(context.Background(), proposal); err == nil ||
+        # go: !strings.Contains(err.Error(), "different tool request") {
+        # go: t.Fatalf("idempotency-key replay with different arguments was not rejected: %v", err)
+    }
+}
+
+craft TestAgentToolSchedulerEnforcesOutputLimitAndDeadline(t) {
+    # go: scheduler, sandbox, _ := fixtureToolScheduler(t, false)
+    # go: sandbox.output = make([]byte, 2048)
+    # go: receipt, err := scheduler.Execute(context.Background(), validToolProposal())
+    # go: if err == nil || receipt.Status != "rejected" || receipt.ErrorCode != "sandbox-output-limit" {
+        # go: t.Fatalf("oversized sandbox output was accepted: receipt=%+v err=%v", receipt, err)
+    }
+
+    # go: slowSandbox := &blockingFixtureSandbox{started: make(chan struct{})}
+    # go: schema := json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`)
+    # go: slowScheduler, err := NewAgentToolScheduler([]AgentToolPolicy{{
+        # go: Name: "read_project", Capability: "filesystem.read", ParameterSchema: schema,
+        # go: MaximumDuration: 30*time.Millisecond, MaximumOutputBytes: 1024, MaximumMemoryBytes: 1<<20,
+    # go: }}, slowSandbox, nil, 1)
+    # go: if err != nil {
+        # go: t.Fatal(err)
+    }
+    # go: _, err = slowScheduler.Execute(context.Background(), validToolProposal())
+    # go: if err == nil {
+        # go: t.Fatal("sandbox call exceeded its deadline but was accepted")
+    }
+}
+
+# go: type blockingFixtureSandbox struct { started chan struct{} }
+craft ExecuteIsolated(ctx, _) {
+    # go: close(sandbox.started)
+    # go: <-ctx.Done()
+    yield nothing, ctx.Err()
+}

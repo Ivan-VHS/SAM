@@ -1,0 +1,80 @@
+# Converted from Go: agency/agency_test.go
+# Target language: Reaper (.rpr)
+
+# go: package agency
+
+# go: import (
+    # go: "errors"
+    # go: "testing"
+# go: )
+
+craft TestUndoPreviewAndExport(t) {
+    # go: w := NewWorkspace(map[string]string{"target": "main"})
+    # go: first, err := w.Commit(map[string]string{"target": "release"}, nil, "human", "set target", 1, 0)
+    # go: if err != nil { t.Fatal(err) }
+    # go: token := w.Preview(map[string]string{"target": "candidate"}, nil)
+    # go: if w.State["target"] != "release" { t.Fatal("preview mutated committed state") }
+    # go: if _, err = w.AcceptPreview(token, "human", 2); err != nil { t.Fatal(err) }
+    # go: if _, err = w.Restore(first, "human", 3); err != nil { t.Fatal(err) }
+    # go: if w.State["target"] != "release" { t.Fatal("restore did not recover selected revision") }
+    # go: data, err := w.ExportOpen()
+    # go: if err != nil { t.Fatal(err) }
+    # go: restored, err := ImportOpen(data)
+    # go: if err != nil { t.Fatal(err) }
+    # go: if !equal(restored.State, w.State) { t.Fatal("round trip changed state") }
+}
+
+craft TestStalePreviewAndIntegrity(t) {
+    # go: w := NewWorkspace(map[string]string{})
+    # go: token := w.Preview(map[string]string{"x": "draft"}, nil)
+    # go: _, _ = w.Commit(map[string]string{"y": "new"}, nil, "human", "edit", 1, 0)
+    # go: if _, err := w.AcceptPreview(token, "human", 2); !errors.Is(err, ErrStale) { t.Fatalf("expected stale, got %v", err) }
+    # go: data, _ := w.ExportOpen()
+    # go: for i := range data { if data[i] == 'n' { data[i] = 'm'; break } }
+    # go: if _, err := ImportOpen(data); err == nil { t.Fatal("tampered export accepted") }
+}
+
+craft TestQueueExplainAndConfirmation(t) {
+    # go: facts := GateFacts{Open:true, ConventionalTitle:true, ChecksPresent:true, ChecksGreen:true,
+        # go: ApprovalCount:1, RequiredApprovals:1, ReviewsResolved:true, AutoMergeIntent:true,
+        # go: RepositoryPolicyKnown:true}
+    # go: if got := EvaluateQueue(facts); !got.Eligible { t.Fatalf("unexpected gate block: %v", got.Reasons) }
+    # go: facts.ChecksPresent = false
+    # go: if got := EvaluateQueue(facts); got.Eligible || len(got.Reasons) == 0 { t.Fatal("missing checks must fail closed") }
+    # go: proposal, err := NewProposal("p1", "enable-automerge", "Request GitHub auto-merge", true)
+    # go: if err != nil { t.Fatal(err) }
+    # go: if err := proposal.Confirm(false); !errors.Is(err, ErrNeedsHuman) { t.Fatalf("expected confirmation gate: %v", err) }
+    # go: if err := proposal.Confirm(true); err != nil { t.Fatal(err) }
+    # go: report := Explain("blocked", []Factor{{Name:"checks", Source:"check-run-3", Weight:-9}})
+    # go: if report["evidence_sources"].([]string)[0] != "check-run-3" { t.Fatal("missing evidence source") }
+}
+
+craft TestSharedStateAttentionPrivacyAndMemory(t) {
+    # go: shared := SharedState{}
+    # go: if err := shared.Merge(SharedOperation{Key:"reviewer", Value:"amy", Actor:"amy", Clock:4}); err != nil { t.Fatal(err) }
+    # go: if err := shared.Merge(SharedOperation{Key:"reviewer", Value:"zoe", Actor:"zoe", Clock:4}); err != nil { t.Fatal(err) }
+    # go: if shared["reviewer"].Value != "zoe" { t.Fatal("merge tie-break must be deterministic") }
+    # go: budget := AttentionBudget{}
+    # go: if !budget.Admit("day-1", 1, false) || budget.Admit("day-1", 1, false) || !budget.Admit("day-1", 1, true) { t.Fatal("attention budget failed") }
+    # go: ledger := PrivacyLedger{}
+    # go: _ = ledger.Record(PrivacyReceipt{Subject:"session", DataClass:"repository-list", Purpose:"review", Destination:"local", AtMS:1})
+    # go: if len(ledger.Inspect("session")) != 1 { t.Fatal("receipt missing") }
+    # go: ledger.Forget("session")
+    # go: if len(ledger.Inspect("session")) != 0 { t.Fatal("privacy erasure failed") }
+    # go: memory := MemoryStore{}
+    # go: _ = memory.Put("repo", Memory{Value:"SAM", Subject:"session", Scope:"project", Consumer:"reviewer", ExpiresMS:50})
+    # go: if value, ok := memory.Recall("repo", "project", "reviewer", 20); !ok || value != "SAM" { t.Fatal("scoped memory failed") }
+    # go: if _, ok := memory.Recall("repo", "project", "other", 20); ok { t.Fatal("cross-consumer access allowed") }
+    # go: memory.ForgetSubject("session")
+    # go: if _, ok := memory.Recall("repo", "project", "reviewer", 20); ok { t.Fatal("forgotten memory remains") }
+}
+
+craft TestActionPlanAndExtensionSandbox(t) {
+    # go: registry := NewRegistry()
+    # go: if err := registry.Register("summarize", Action{Inputs:[]string{"checks"}, Outputs:[]string{"summary"},
+        # go: Capability:"repo.read", Run:func(input map[string]string)(map[string]string,error){ return map[string]string{"summary":"all-green:"+input["checks"]},nil }}); err != nil { t.Fatal(err) }
+    # go: result, err := registry.ExecuteChain([]string{"summarize"}, map[string]string{"checks":"3"}, []string{"repo.read"})
+    # go: if err != nil || result["summary"] != "all-green:3" { t.Fatalf("chain failed: %v", err) }
+    # go: if err := ValidateExtension([]string{"repo.read","gate.explain"}, []string{"repo.read"}, []string{"repo.read"}, 8); err != nil { t.Fatal(err) }
+    # go: if err := ValidateExtension([]string{"gh.pr.merge"}, []string{"repo.read"}, []string{"repo.read"}, 8); !errors.Is(err, ErrDenied) { t.Fatal("unlisted extension action accepted") }
+}

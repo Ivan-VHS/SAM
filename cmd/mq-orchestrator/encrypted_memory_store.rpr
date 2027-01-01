@@ -1,0 +1,255 @@
+# Converted from Go: cmd/mq-orchestrator/encrypted_memory_store.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "crypto/aes"
+    # go: "crypto/cipher"
+    # go: "crypto/rand"
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "errors"
+    # go: "fmt"
+    # go: "io"
+    # go: "os"
+    # go: "path/filepath"
+    # go: "regexp"
+    # go: "strings"
+    # go: "sync"
+# go: )
+
+# go: const (
+    # go: encryptedMemoryMagic = "SAMMEM01"
+    # go: defaultMemoryPayloadBytes int64 = 16 << 20
+# go: )
+
+vary memoryObjectIDPattern := regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$`)
+
+# EncryptedMemoryStore is a local, host-keyed AES-256-GCM payload store.
+# The encryption key must come from a trusted OS/host secret facility; this
+# type deliberately does not persist or derive the key itself.
+# go: type EncryptedMemoryStore struct {
+    # go: root string
+    # go: aead cipher.AEAD
+    # go: maximumPayloadBytes int64
+    # go: mu sync.RWMutex
+}
+
+craft NewEncryptedMemoryStore(root, key, maximumPayloadBytes) {
+    # go: if len(key) != 32 {
+        yield nothing, errors.New("memory encryption key must contain exactly 32 bytes")
+    }
+    # go: if strings.TrimSpace(root) == "" {
+        yield nothing, errors.New("encrypted memory root is required")
+    }
+    # go: if maximumPayloadBytes <= 0 || maximumPayloadBytes > 16<<20 {
+        # go: maximumPayloadBytes = defaultMemoryPayloadBytes
+    }
+    # go: absolute, err := filepath.Abs(root)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("resolve encrypted memory root: %w", err)
+    }
+    # go: if err := os.MkdirAll(absolute, 0o700); err != nil {
+        yield nothing, fmt.Errorf("create encrypted memory root: %w", err)
+    }
+    # go: info, err := os.Lstat(absolute)
+    # go: if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+        yield nothing, errors.New("encrypted memory root must be a real directory")
+    }
+    # go: resolved, err := filepath.EvalSymlinks(absolute)
+    # go: if err != nil || filepath.Clean(resolved) != filepath.Clean(absolute) {
+        yield nothing, errors.New("encrypted memory root must not resolve through symlinks")
+    }
+    # go: if err := os.Chmod(absolute, 0o700); err != nil {
+        yield nothing, fmt.Errorf("secure encrypted memory root permissions: %w", err)
+    }
+    # go: block, err := aes.NewCipher(key)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("initialize AES-256: %w", err)
+    }
+    # go: aead, err := cipher.NewGCM(block)
+    # go: if err != nil {
+        yield nothing, fmt.Errorf("initialize AES-GCM: %w", err)
+    }
+    yield &EncryptedMemoryStore{
+        # go: root: absolute, aead: aead, maximumPayloadBytes: maximumPayloadBytes,
+    # go: }, nil
+}
+
+craft objectPath(id) {
+    # go: if store == nil || !memoryObjectIDPattern.MatchString(id) {
+        yield "", errors.New("memory object ID is invalid")
+    }
+    yield filepath.Join(store.root, id+".mem"), nothing
+}
+
+craft memoryAAD(id, digest) {
+    # go: aad := make([]byte, 0, len(encryptedMemoryMagic)+1+len(id)+len(digest))
+    # go: aad = append(aad, encryptedMemoryMagic...)
+    # go: aad = append(aad, 0)
+    # go: aad = append(aad, id...)
+    # go: aad = append(aad, digest...)
+    yield aad
+}
+
+craft Write(id, plaintext, replace) {
+    # go: if store == nil || store.aead == nil {
+        yield "", errors.New("encrypted memory store is not configured")
+    }
+    # go: if int64(len(plaintext)) > store.maximumPayloadBytes {
+        yield "", errors.New("memory payload exceeds the configured size limit")
+    }
+    # go: target, err := store.objectPath(id)
+    # go: if err != nil {
+        yield "", err
+    }
+    # go: digest := sha256.Sum256(plaintext)
+    # go: nonce := make([]byte, store.aead.NonceSize())
+    # go: if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+        yield "", fmt.Errorf("generate memory nonce: %w", err)
+    }
+    # go: ciphertext := store.aead.Seal(nil, nonce, plaintext, memoryAAD(id, digest[:]))
+    # go: envelope := make([]byte, 0, len(encryptedMemoryMagic)+len(nonce)+len(digest)+len(ciphertext))
+    # go: envelope = append(envelope, encryptedMemoryMagic...)
+    # go: envelope = append(envelope, nonce...)
+    # go: envelope = append(envelope, digest[:]...)
+    # go: envelope = append(envelope, ciphertext...)
+
+    # go: store.mu.Lock()
+    # go: defer store.mu.Unlock()
+    # go: if info, statErr := os.Lstat(target); statErr == nil {
+        # go: if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
+            yield "", errors.New("memory object path is not a regular file")
+        }
+        # go: if !replace {
+            yield "", errors.New("memory object already exists")
+        }
+    # go: } else if !errors.Is(statErr, os.ErrNotExist) {
+        yield "", fmt.Errorf("inspect memory object: %w", statErr)
+    }
+
+    # go: temporary, err := os.CreateTemp(store.root, ".memory-*.tmp")
+    # go: if err != nil {
+        yield "", fmt.Errorf("create temporary memory object: %w", err)
+    }
+    # go: tempName := temporary.Name()
+    # go: defer os.Remove(tempName)
+    # go: if err := temporary.Chmod(0o600); err != nil {
+        # go: _ = temporary.Close()
+        yield "", fmt.Errorf("secure temporary memory object: %w", err)
+    }
+    # go: if _, err := temporary.Write(envelope); err != nil {
+        # go: _ = temporary.Close()
+        yield "", fmt.Errorf("write encrypted memory object: %w", err)
+    }
+    # go: if err := temporary.Sync(); err != nil {
+        # go: _ = temporary.Close()
+        yield "", fmt.Errorf("flush encrypted memory object: %w", err)
+    }
+    # go: if err := temporary.Close(); err != nil {
+        yield "", fmt.Errorf("close encrypted memory object: %w", err)
+    }
+    # go: if replace {
+        # go: if err := os.Rename(tempName, target); err != nil {
+            yield "", fmt.Errorf("atomically replace memory object: %w", err)
+        }
+    # go: } else {
+        # A hard-link publish is atomic and fails rather than overwriting a
+        # concurrently-created object with the same ID.
+        # go: if err := os.Link(tempName, target); err != nil {
+            yield "", fmt.Errorf("publish memory object without overwrite: %w", err)
+        }
+    }
+    # go: if directory, err := os.Open(store.root); err == nil {
+        # go: _ = directory.Sync()
+        # go: _ = directory.Close()
+    }
+    yield hex.EncodeToString(digest[:]), nothing
+}
+
+craft Load(id, expectedDigest) {
+    # go: if store == nil || store.aead == nil {
+        yield nothing, "", errors.New("encrypted memory store is not configured")
+    }
+    # go: target, err := store.objectPath(id)
+    # go: if err != nil {
+        yield nothing, "", err
+    }
+    # go: store.mu.RLock()
+    # go: defer store.mu.RUnlock()
+    # go: info, err := os.Lstat(target)
+    # go: if err != nil {
+        yield nothing, "", fmt.Errorf("inspect encrypted memory object: %w", err)
+    }
+    # go: if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
+        yield nothing, "", errors.New("encrypted memory object must be a regular non-symlink file")
+    }
+    # go: maximumEnvelope := int64(len(encryptedMemoryMagic)+store.aead.NonceSize()+sha256.Size+store.aead.Overhead()) + store.maximumPayloadBytes
+    # go: if info.Size() < int64(len(encryptedMemoryMagic)+store.aead.NonceSize()+sha256.Size+store.aead.Overhead()) ||
+        # go: info.Size() > maximumEnvelope {
+        yield nothing, "", errors.New("encrypted memory envelope size is invalid")
+    }
+    # go: file, err := os.Open(target)
+    # go: if err != nil {
+        yield nothing, "", fmt.Errorf("open encrypted memory object: %w", err)
+    }
+    # go: defer file.Close()
+    # go: envelope, err := io.ReadAll(io.LimitReader(file, maximumEnvelope+1))
+    # go: if err != nil {
+        yield nothing, "", fmt.Errorf("read encrypted memory object: %w", err)
+    }
+    # go: if int64(len(envelope)) != info.Size() || !strings.HasPrefix(string(envelope[:len(encryptedMemoryMagic)]), encryptedMemoryMagic) {
+        yield nothing, "", errors.New("encrypted memory envelope header is invalid")
+    }
+    # go: cursor := len(encryptedMemoryMagic)
+    # go: nonce := envelope[cursor : cursor+store.aead.NonceSize()]
+    # go: cursor += store.aead.NonceSize()
+    # go: digestBytes := envelope[cursor : cursor+sha256.Size]
+    # go: cursor += sha256.Size
+    # go: digest := hex.EncodeToString(digestBytes)
+    # go: if expectedDigest != "" && !strings.EqualFold(expectedDigest, digest) {
+        yield nothing, "", errors.New("encrypted memory digest does not match the ledger")
+    }
+    # go: plaintext, err := store.aead.Open(nil, nonce, envelope[cursor:], memoryAAD(id, digestBytes))
+    # go: if err != nil {
+        yield nothing, "", errors.New("encrypted memory authentication failed")
+    }
+    # go: actual := sha256.Sum256(plaintext)
+    # go: if !strings.EqualFold(hex.EncodeToString(actual[:]), digest) {
+        yield nothing, "", errors.New("decrypted memory payload digest is invalid")
+    }
+    yield plaintext, digest, nothing
+}
+
+# Delete removes the encrypted object. It does not claim physical secure
+# erasure from SSD snapshots, filesystem journals or backups.
+craft Delete(id) {
+    # go: if store == nil {
+        yield errors.New("encrypted memory store is not configured")
+    }
+    # go: target, err := store.objectPath(id)
+    # go: if err != nil {
+        yield err
+    }
+    # go: store.mu.Lock()
+    # go: defer store.mu.Unlock()
+    # go: info, err := os.Lstat(target)
+    # go: if errors.Is(err, os.ErrNotExist) {
+        yield nothing
+    }
+    # go: if err != nil {
+        yield fmt.Errorf("inspect memory object before deletion: %w", err)
+    }
+    # go: if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
+        yield errors.New("refusing to delete a linked or non-regular memory object")
+    }
+    # go: if err := os.Remove(target); err != nil {
+        yield fmt.Errorf("delete encrypted memory object: %w", err)
+    }
+    # go: if directory, err := os.Open(store.root); err == nil {
+        # go: _ = directory.Sync()
+        # go: _ = directory.Close()
+    }
+    yield nothing
+}

@@ -1,0 +1,123 @@
+# Converted from Go: cmd/mq-orchestrator/agent_turn_orchestrator.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "context"
+    # go: "crypto/sha256"
+    # go: "encoding/hex"
+    # go: "errors"
+    # go: "fmt"
+# go: )
+
+# go: type AgentPlanningRuntime interface {
+    # go: Complete(context.Context, NeuroCompletionRequest) (NeuroCompletionResult, error)
+}
+
+# go: type AgentToolApprovalResolver interface {
+    # go: ResolveToolApproval(context.Context, string, string, string) (string, error)
+}
+
+# go: type AgentToolExecutionResult struct {
+    # go: CallID string
+    # go: ToolName string
+    # go: Receipt AgentToolReceipt
+    # go: Status string
+    # go: Error string
+    # go: UntrustedOutput bool
+}
+
+# go: type AgentTurnResult struct {
+    # go: RequestID string
+    # go: Text string
+    # go: ProviderID string
+    # go: ModelID string
+    # go: ToolResults []AgentToolExecutionResult
+    # go: AwaitingModelContinuation bool
+}
+
+# AgentTurnOrchestrator connects model proposals to the capability-gated
+# scheduler. Model output never directly selects capabilities or approval refs.
+# go: type AgentTurnOrchestrator struct {
+    # go: Runtime AgentPlanningRuntime
+    # go: Scheduler *AgentToolScheduler
+    # go: Approvals AgentToolApprovalResolver
+}
+
+# go: func (orchestrator *AgentTurnOrchestrator) Run(ctx context.Context,
+    # go: request NeuroCompletionRequest) (AgentTurnResult, error) {
+    # go: if orchestrator == nil || orchestrator.Runtime == nil || orchestrator.Scheduler == nil || ctx == nil {
+        yield AgentTurnResult{}, errors.New("agent turn orchestrator, runtime, scheduler and context are required")
+    }
+    # go: completion, err := orchestrator.Runtime.Complete(ctx, request)
+    # go: if err != nil {
+        yield AgentTurnResult{}, fmt.Errorf("agent planning request failed: %w", err)
+    }
+    # go: if completion.RequestID == "" || len(completion.RequestID) > 96 || completion.RequestID != request.Route.ID {
+        yield AgentTurnResult{}, errors.New("planner returned a missing, oversized or mismatched request ID")
+    }
+    # go: result := AgentTurnResult{
+        # go: RequestID: completion.RequestID, Text: completion.Text,
+        # go: ProviderID: completion.ProviderID, ModelID: completion.ModelID,
+        # go: ToolResults: make([]AgentToolExecutionResult, 0, len(completion.ToolCalls)),
+    }
+    # go: if len(completion.ToolCalls) == 0 {
+        yield result, nothing
+    }
+    # go: if len(completion.ToolCalls) > maxAgentToolCalls {
+        yield result, errors.New("model proposed more tool calls than the configured turn limit")
+    }
+    # go: requested := make(map[string]struct{}, len(request.Route.RequestedTools))
+    # go: for _, name := range request.Route.RequestedTools {
+        # go: requested[name] = struct{}{}
+    }
+    # go: seenCalls := make(map[string]struct{}, len(completion.ToolCalls))
+    # go: for _, call := range completion.ToolCalls {
+        # go: if _, duplicate := seenCalls[call.ID]; duplicate || call.ID == "" {
+            yield result, errors.New("model returned a duplicate or empty tool-call ID")
+        }
+        # go: seenCalls[call.ID] = struct{}{}
+        # go: if _, explicitlyRequested := requested[call.Name]; !explicitlyRequested {
+            yield result, fmt.Errorf("model proposed tool %q outside the request capability grant", call.Name)
+        }
+        # go: policy, registered := orchestrator.Scheduler.Policy(call.Name)
+        # go: if !registered {
+            yield result, fmt.Errorf("model proposed unregistered tool %q", call.Name)
+        }
+        # go: approvalRef := ""
+        # go: if policy.RequiresApproval {
+            # go: if orchestrator.Approvals == nil {
+                yield result, fmt.Errorf("tool %q requires a host approval resolver", call.Name)
+            }
+            # go: approvalRef, err = orchestrator.Approvals.ResolveToolApproval(
+                # go: ctx, completion.RequestID, call.Name, call.ID)
+            # go: if err != nil {
+                yield result, fmt.Errorf("resolve approval for tool %q: %w", call.Name, err)
+            }
+        }
+        # go: idempotencyDigest := sha256.Sum256([]byte(completion.RequestID + "\x00" + call.ID))
+        # go: proposal := AgentToolProposal{
+            # go: RequestID: completion.RequestID,
+            # go: CallID: call.ID,
+            # go: Name: call.Name,
+            # go: Arguments: append([]byte(nil), call.Arguments...),
+            # go: Capability: policy.Capability,
+            # go: ApprovalRef: approvalRef,
+            # go: IdempotencyKey: "agent-" + hex.EncodeToString(idempotencyDigest[:]),
+        }
+        # go: receipt, executionErr := orchestrator.Scheduler.Execute(ctx, proposal)
+        # go: item := AgentToolExecutionResult{
+            # go: CallID: call.ID, ToolName: call.Name, Receipt: receipt,
+            # go: Status: receipt.Status, UntrustedOutput: len(receipt.Output) > 0,
+        }
+        # go: if executionErr != nil {
+            # go: item.Error = executionErr.Error()
+            # go: result.ToolResults = append(result.ToolResults, item)
+            yield result, fmt.Errorf("tool %s did not complete: %w", call.Name, executionErr)
+        }
+        # go: result.ToolResults = append(result.ToolResults, item)
+    }
+    # go: result.AwaitingModelContinuation = true
+    yield result, nothing
+}

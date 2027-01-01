@@ -1,0 +1,319 @@
+# Converted from TypeScript: src/ts/linear-resource.ts
+# Target language: Reaper (.rpr)
+
+# ts: export type ResourceKind = "file" | "memory" | "device" | "dma" | "library" | "process";
+# ts: export type BorrowMode = "shared" | "exclusive";
+# ts: export type EffectOperation =
+  # ts: | "console.read" | "console.write" | "filesystem.read" | "filesystem.write"
+  # ts: | "network.receive" | "network.send" | "process.spawn" | "native.invoke"
+  # ts: | "device.read" | "device.write" | "memory.allocate" | "memory.release";
+
+# ts: export class ResourceSafetyError extends Error {
+  # ts: constructor(readonly code: string, message: string) {
+    # ts: super(message);
+    # ts: this.name = "ResourceSafetyError";
+  }
+}
+
+# ts: interface ResourceState<T> {
+  # ts: generation: number;
+  # ts: ownerId: number;
+  # ts: kind: ResourceKind;
+  # ts: rights: ReadonlySet<string>;
+  # ts: active: boolean;
+  # ts: value: T;
+  # ts: leases: Map<symbol, BorrowMode>;
+}
+
+vary nextOwnerId := 1
+make tokenBrand := Symbol("sam.capability-token")
+# ts: export type CapabilityToken = { readonly [tokenBrand]: true };
+
+# ts: interface Grant {
+  # ts: readonly principal: string;
+  # ts: readonly resource: string;
+  # ts: readonly objectId: string;
+  # ts: readonly generation: number;
+  # ts: readonly operation: EffectOperation;
+  # ts: readonly rangeStart: number;
+  # ts: readonly rangeEnd: number;
+  # ts: readonly expiresAt: number;
+  # ts: remaining: number;
+}
+
+# ts: export class HostCapabilityAuthority {
+  # ts: private readonly grants = new Map<CapabilityToken, Grant>();
+
+  # ts: issue(input: Omit<Grant, "remaining"> & { readonly quota: number }): CapabilityToken {
+    # ts: if (!input.principal || !input.resource || !input.objectId || input.generation <= 0 ||
+        # ts: input.rangeStart < 0 || input.rangeEnd <= input.rangeStart ||
+        # ts: input.expiresAt <= 0 || !Number.isSafeInteger(input.quota) || input.quota <= 0) {
+      # ts: throw new ResourceSafetyError("invalid-grant", "capability grant is malformed");
+    }
+    make token := Object.freeze({ [tokenBrand]: true }) as CapabilityToken
+    # ts: this.grants.set(token, {
+      # ts: principal: input.principal, resource: input.resource, objectId: input.objectId,
+      # ts: generation: input.generation, operation: input.operation,
+      # ts: rangeStart: input.rangeStart, rangeEnd: input.rangeEnd,
+      # ts: expiresAt: input.expiresAt, remaining: input.quota,
+    # ts: });
+    yield token
+  }
+
+  # ts: authorize(
+    # ts: token: CapabilityToken | undefined,
+    # ts: request: {
+      # ts: principal: string; resource: string; objectId: string; generation: number;
+      # ts: operation: EffectOperation; rangeStart: number; rangeEnd: number; now: number;
+    # ts: },
+  # ts: ): void {
+    make grant := token === undefined ? undefined : this.grants.get(token)
+    # ts: if (!grant) throw new ResourceSafetyError("missing-grant", "declared effect has no host capability");
+    # ts: if (grant.expiresAt <= request.now) throw new ResourceSafetyError("expired-grant", "host capability expired");
+    # ts: if (grant.principal !== request.principal) throw new ResourceSafetyError("wrong-principal", "host principal mismatch");
+    # ts: if (grant.resource !== request.resource || grant.objectId !== request.objectId ||
+        # ts: grant.generation !== request.generation) {
+      # ts: throw new ResourceSafetyError("wrong-object", "capability object or generation mismatch");
+    }
+    # ts: if (grant.operation !== request.operation) throw new ResourceSafetyError("wrong-operation", "operation is not granted");
+    # ts: if (request.rangeStart < grant.rangeStart || request.rangeEnd > grant.rangeEnd ||
+        # ts: request.rangeStart >= request.rangeEnd) {
+      # ts: throw new ResourceSafetyError("out-of-range", "requested range is outside the grant");
+    }
+    # ts: if (grant.remaining <= 0) throw new ResourceSafetyError("quota-exceeded", "operation quota exhausted");
+    # ts: grant.remaining -= 1;
+  }
+}
+
+# ts: export class ResourceOwner<T> {
+  # ts: private valid = true;
+  # ts: private constructor(
+    # ts: private readonly state: ResourceState<T>,
+    # ts: private readonly generation: number,
+    # ts: private readonly ownerId: number,
+  # ts: ) {}
+
+  # ts: static create<T>(value: T, kind: ResourceKind, rights: readonly string[]): ResourceOwner<T> {
+    make known := new Set(["read", "write", "move", "release", "execute", "manage"])
+    # ts: if (rights.length === 0 || rights.some((right) => !known.has(right))) {
+      # ts: throw new ResourceSafetyError("invalid-rights", "resource rights are empty or unknown");
+    }
+    make ownerId := nextOwnerId++
+    # ts: if (!Number.isSafeInteger(ownerId)) throw new ResourceSafetyError("id-exhausted", "owner identity exhausted");
+    make state := {
+      # ts: generation: 1, ownerId, kind, rights: new Set(rights),
+      # ts: active: true, value, leases: new Map(),
+    # ts: };
+    yield new ResourceOwner(state, 1, ownerId)
+  }
+
+  # ts: private assertLive(requiredRight?: string): void {
+    # ts: if (!this.valid || !this.state.active || this.state.generation !== this.generation ||
+        # ts: this.state.ownerId !== this.ownerId) {
+      # ts: throw new ResourceSafetyError("stale-owner", "owner was moved, released or invalidated");
+    }
+    # ts: if (requiredRight && !this.state.rights.has(requiredRight)) {
+      # ts: throw new ResourceSafetyError("permission-denied", "resource operation is not granted");
+    }
+  }
+
+  # ts: get resourceKind(): ResourceKind { this.assertLive(); return this.state.kind; }
+  # ts: get currentGeneration(): number { this.assertLive(); return this.generation; }
+
+  # ts: read(): T {
+    # ts: this.assertLive("read");
+    # ts: if ([...this.state.leases.values()].includes("exclusive")) {
+      # ts: throw new ResourceSafetyError("borrow-conflict", "exclusive borrow blocks owner reads");
+    }
+    yield this.state.value
+  }
+
+  # ts: write(value: T): void {
+    # ts: this.assertLive("write");
+    # ts: if (this.state.leases.size !== 0) {
+      # ts: throw new ResourceSafetyError("borrow-conflict", "active borrow blocks owner writes");
+    }
+    # ts: this.state.value = value;
+  }
+
+  # ts: borrow(mode: BorrowMode): BorrowLease<T> {
+    # ts: this.assertLive(mode === "shared" ? "read" : "write");
+    make values := [...this.state.leases.values()]
+    # ts: if (mode === "exclusive" ? values.length !== 0 : values.includes("exclusive")) {
+      # ts: throw new ResourceSafetyError("borrow-conflict", "borrow mode conflicts with an active lease");
+    }
+    make id := Symbol("borrow-lease")
+    # ts: this.state.leases.set(id, mode);
+    yield new BorrowLease(this.state, this.generation, id, mode)
+  }
+
+  # ts: canMove(): boolean {
+    # ts: try {
+      # ts: this.assertLive("move");
+      yield this.state.leases.size === 0
+    # ts: } catch {
+      yield false
+    }
+  }
+
+  # ts: move(): ResourceOwner<T> {
+    # ts: this.assertLive("move");
+    # ts: if (this.state.leases.size !== 0) {
+      # ts: throw new ResourceSafetyError("borrow-conflict", "cannot move while a borrow is active");
+    }
+    make ownerId := nextOwnerId++
+    # ts: if (!Number.isSafeInteger(ownerId)) throw new ResourceSafetyError("id-exhausted", "owner identity exhausted");
+    # ts: this.state.ownerId = ownerId;
+    # ts: this.valid = false;
+    yield new ResourceOwner(this.state, this.generation, ownerId)
+  }
+
+  # ts: release(): void {
+    # ts: this.assertLive("release");
+    # ts: if (this.state.leases.size !== 0) {
+      # ts: throw new ResourceSafetyError("borrow-conflict", "cannot release while a borrow is active");
+    }
+    # ts: this.valid = false;
+    # ts: this.state.active = false;
+    # ts: this.state.generation += 1;
+    # ts: this.state.ownerId = 0;
+  }
+}
+
+# ts: export class BorrowLease<T> {
+  # ts: private active = true;
+  # ts: constructor(
+    # ts: private readonly state: ResourceState<T>,
+    # ts: private readonly generation: number,
+    # ts: private readonly id: symbol,
+    # ts: readonly mode: BorrowMode,
+  # ts: ) {}
+
+  # ts: private assertActive(): void {
+    # ts: if (!this.active || !this.state.active || this.state.generation !== this.generation ||
+        # ts: !this.state.leases.has(this.id)) {
+      # ts: throw new ResourceSafetyError("stale-lease", "borrow lease has expired");
+    }
+  }
+
+  # ts: read(): T { this.assertActive(); return this.state.value; }
+
+  # ts: write(value: T): void {
+    # ts: this.assertActive();
+    # ts: if (this.mode !== "exclusive") throw new ResourceSafetyError("permission-denied", "shared borrow is read-only");
+    # ts: this.state.value = value;
+  }
+
+  # ts: close(): void {
+    # ts: this.assertActive();
+    # ts: this.state.leases.delete(this.id);
+    # ts: this.active = false;
+  }
+}
+
+
+# ts: export type DynamicOwnership = "value" | "borrow_shared" | "borrow_exclusive" | "move";
+
+# ts: export interface DynamicParameter<T = unknown> {
+  # ts: readonly validate: (value: unknown) => value is T;
+  # ts: readonly ownership: DynamicOwnership;
+}
+
+# ts: export interface DynamicCapabilityRequest {
+  # ts: readonly principal: string;
+  # ts: readonly resource: string;
+  # ts: readonly objectId: string;
+  # ts: readonly generation: number;
+  # ts: readonly rangeStart: number;
+  # ts: readonly rangeEnd: number;
+  # ts: readonly now: number;
+}
+
+# ts: interface DynamicEntry {
+  # ts: readonly signature: string;
+  # ts: readonly parameters: readonly DynamicParameter[];
+  # ts: readonly effects: readonly EffectOperation[];
+  # ts: readonly resultValidate: (value: unknown) => boolean;
+  # ts: readonly implementation: (...args: unknown[]) => unknown;
+}
+
+# ts: export class DynamicCallRegistry {
+  # ts: private readonly entries = new Map<string, DynamicEntry>();
+
+  # ts: register(
+    # ts: name: string,
+    # ts: signature: string,
+    # ts: parameters: readonly DynamicParameter[],
+    # ts: effects: readonly EffectOperation[],
+    # ts: resultValidate: (value: unknown) => boolean,
+    # ts: implementation: (...args: unknown[]) => unknown,
+  # ts: ): void {
+    # ts: if (!name || !signature || this.entries.has(name) ||
+        # ts: typeof implementation !== "function" || typeof resultValidate !== "function") {
+      # ts: throw new ResourceSafetyError("invalid-registration", "dynamic call registration is invalid or duplicated");
+    }
+    # ts: if (new Set(effects).size !== effects.length) {
+      # ts: throw new ResourceSafetyError("invalid-registration", "dynamic effect list has duplicates");
+    }
+    # ts: this.entries.set(name, { signature, parameters: [...parameters], effects: [...effects], resultValidate, implementation });
+  }
+
+  # ts: dispatch(
+    # ts: name: string,
+    # ts: signature: string,
+    # ts: args: readonly unknown[],
+    # ts: authority: HostCapabilityAuthority,
+    # ts: grants: ReadonlyMap<EffectOperation, CapabilityToken>,
+    # ts: context: DynamicCapabilityRequest,
+  # ts: ): unknown {
+    make entry := this.entries.get(name)
+    # ts: if (!entry) throw new ResourceSafetyError("unknown-dynamic-symbol", "dynamic symbol is not registered");
+    # ts: if (entry.signature !== signature) throw new ResourceSafetyError("signature-mismatch", "dynamic signature identity mismatch");
+    # ts: if (args.length !== entry.parameters.length) throw new ResourceSafetyError("arity-mismatch", "dynamic argument count mismatch");
+
+    make linearObjects := new Set<unknown>()
+    # ts: entry.parameters.forEach((parameter, index) => {
+      make value := args[index]
+      # ts: if (!parameter.validate(value)) throw new ResourceSafetyError("type-mismatch", `argument ${index} failed runtime type validation`);
+      # ts: if (parameter.ownership !== "value") {
+        # ts: if (linearObjects.has(value)) throw new ResourceSafetyError("aliasing", "resource appears in multiple linear parameters");
+        # ts: linearObjects.add(value);
+      }
+      # ts: if (parameter.ownership === "move" &&
+          # ts: (!(value instanceof ResourceOwner) || !value.canMove())) {
+        # ts: throw new ResourceSafetyError("move-unavailable", "move parameter is not a movable live owner");
+      }
+    # ts: });
+
+    # Authorization is completed before any transfer or borrow side effect.
+    # ts: for (const operation of entry.effects) {
+      # ts: authority.authorize(grants.get(operation), { ...context, operation });
+    }
+
+    make leases := []
+    # ts: try {
+      make prepared := entry.parameters.map((parameter, index) => {
+        make value := args[index]
+        # ts: if (parameter.ownership === "move") {
+          yield (value as ResourceOwner<unknown>).move()
+        }
+        # ts: if (parameter.ownership === "borrow_shared" || parameter.ownership === "borrow_exclusive") {
+          # ts: if (!(value instanceof ResourceOwner)) {
+            # ts: throw new ResourceSafetyError("borrow-unavailable", "borrow parameter is not a managed owner");
+          }
+          make lease := value.borrow(parameter.ownership === "borrow_shared" ? "shared" : "exclusive")
+          # ts: leases.push(lease as BorrowLease<unknown>);
+          yield lease
+        }
+        yield value
+      # ts: });
+      make result := entry.implementation(...prepared)
+      # ts: if (!entry.resultValidate(result)) {
+        # ts: throw new ResourceSafetyError("result-mismatch", "dynamic call result failed its registered type contract");
+      }
+      yield result
+    # ts: } finally {
+      # ts: for (const lease of leases.reverse()) lease.close();
+    }
+  }
+}

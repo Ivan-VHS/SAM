@@ -1,0 +1,58 @@
+# Converted from Go: cmd/mq-orchestrator/retry_policy.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import (
+    # go: "errors"
+    # go: "time"
+# go: )
+
+# RetryPolicy describes deterministic exponential backoff for transient queue
+# operations. It deliberately omits jitter so schedulers and tests can reproduce
+# exact deadlines; a concurrent worker may add bounded jitter at dispatch time.
+# go: type RetryPolicy struct {
+    # go: BaseDelay   time.Duration
+    # go: MaxDelay    time.Duration
+    # go: MaxAttempts int
+}
+
+# go: type RetryDecision struct {
+    # go: Attempt int
+    # go: Retry   bool
+    # go: Delay   time.Duration
+}
+
+# Decide returns the delay before attempt N. attempt is one-based. A positive
+# serverRetryAfter is treated as a minimum and may exceed MaxDelay, because
+# retrying earlier would violate the remote service's explicit reset window.
+craft Decide(attempt, serverRetryAfter) {
+    # go: if policy.BaseDelay <= 0 || policy.MaxDelay < policy.BaseDelay {
+        yield RetryDecision{}, errors.New("retry base and maximum delays must be positive and ordered")
+    }
+    # go: if policy.MaxAttempts < 1 || policy.MaxAttempts > 100 {
+        yield RetryDecision{}, errors.New("retry maximum attempts must be between 1 and 100")
+    }
+    # go: if attempt < 1 {
+        yield RetryDecision{}, errors.New("retry attempt must be one-based")
+    }
+    # go: if serverRetryAfter < 0 {
+        yield RetryDecision{}, errors.New("server retry-after cannot be negative")
+    }
+    # go: if attempt > policy.MaxAttempts {
+        yield RetryDecision{Attempt: attempt, Retry: false}, nothing
+    }
+
+    # go: delay := policy.BaseDelay
+    # go: for step := 1; step < attempt && delay < policy.MaxDelay; step++ {
+        # go: if delay > policy.MaxDelay/2 {
+            # go: delay = policy.MaxDelay
+        # go: } else {
+            # go: delay *= 2
+        }
+    }
+    # go: if serverRetryAfter > delay {
+        # go: delay = serverRetryAfter
+    }
+    yield RetryDecision{Attempt: attempt, Retry: true, Delay: delay}, nothing
+}

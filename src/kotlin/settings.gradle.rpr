@@ -1,0 +1,4 @@
+# Converted from Kotlin Script: src/kotlin/settings.gradle.kts
+# Target language: Reaper (.rpr)
+
+# kts: rootProject.name = "sam-kotlin-contracts"

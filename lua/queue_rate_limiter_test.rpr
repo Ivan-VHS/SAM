@@ -1,0 +1,20 @@
+# Converted from Lua: lua/queue_rate_limiter_test.lua
+# Target language: Reaper (.rpr)
+
+vary limiter := require("queue_rate_limiter")
+
+vary bucket := limiter.new(2, 0.5, 2)
+# lua: local allowed, remaining = limiter.allow_fleet_tick(bucket, 1)
+# lua: assert(allowed == true and remaining == 1)
+# lua: allowed, remaining = limiter.allow_fleet_tick(bucket, 1)
+# lua: assert(allowed == true and remaining == 0.5)
+# lua: allowed, remaining = limiter.allow_fleet_tick(bucket, 1)
+# lua: assert(allowed == true and remaining == 0)
+# lua: allowed = limiter.allow_fleet_tick(bucket, 1)
+# lua: assert(allowed == false)
+# lua: assert(bucket.tick == 4)
+
+vary refill := limiter.new(1, 1, 0)
+# lua: allowed = limiter.allow_fleet_tick(refill, 1)
+# lua: assert(allowed == true)
+emit "SAM_LUA_CONTRACT:PASS"

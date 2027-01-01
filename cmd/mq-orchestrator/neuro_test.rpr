@@ -1,0 +1,116 @@
+# Converted from Go: cmd/mq-orchestrator/neuro_test.go
+# Target language: Reaper (.rpr)
+
+# go: package main
+
+# go: import "testing"
+
+craft localProvider() {
+    yield NeuroProvider{
+        # go: ID: "local.rvoid", Family: "local", Adapter: "llama_cpp", ModelID: "rvoid.base.v1",
+        # go: Modalities: []string{"text", "code"},
+        # go: Capabilities: []string{"chat", "reasoning", "coding", "tool_call", "streaming", "long_context"},
+        # go: MaxContext: 32768, MaxOutput: 8192, Trust: "local", Lifecycle: "bound", Priority: 10,
+    }
+}
+
+craft remoteProvider() {
+    yield NeuroProvider{
+        # go: ID: "remote.compat", Family: "remote", Adapter: "openai_compatible", ModelID: "remote.general.v1",
+        # go: Modalities: []string{"text", "code"},
+        # go: Capabilities: []string{"chat", "reasoning", "coding", "tool_call", "streaming"},
+        # go: MaxContext: 65536, MaxOutput: 8192, Trust: "verified_remote", Lifecycle: "bound", Priority: 20,
+    }
+}
+
+craft validNeuroRequest() {
+    yield NeuroRequest{
+        # go: ID: "req-1", SessionID: "session-1", Task: "coding",
+        # go: Modalities: []string{"text", "code"}, InputTokens: 1200, OutputTokens: 1000,
+        # go: Privacy: "local_only", RequestedTools: []string{"run_tests"},
+        # go: ArtifactRefs: []string{}, Stream: true, DeadlineMS: 30000,
+    }
+}
+
+craft TestNeuroRouteLocalOnlyNeverSelectsRemote(t) {
+    # go: request := validNeuroRequest()
+    # go: plan := NeuroRouteRequest([]NeuroProvider{remoteProvider(), localProvider()}, request)
+    # go: if plan.Decision != "admit" || plan.ProviderID != "local.rvoid" || !plan.HostAdapterRequired {
+        # go: t.Fatalf("unexpected local route: %+v", plan)
+    }
+    # go: if got := NeuroRouteRequest([]NeuroProvider{remoteProvider()}, request); got.Decision != "deny" {
+        # go: t.Fatalf("remote-only registry must be denied for local_only: %+v", got)
+    }
+}
+
+craft TestNeuroRouteRequiresBoundVerifiedProvider(t) {
+    # go: provider := remoteProvider()
+    # go: provider.Lifecycle = "validated"
+    # go: request := validNeuroRequest()
+    # go: request.Privacy = "remote_allowed"
+    # go: if got := NeuroRouteRequest([]NeuroProvider{provider}, request); got.Decision != "deny" {
+        # go: t.Fatalf("unbound provider must not be admitted: %+v", got)
+    }
+    # go: provider.Lifecycle = "bound"
+    # go: provider.Trust = "untrusted_remote"
+    # go: if got := NeuroRouteRequest([]NeuroProvider{provider}, request); got.Decision != "deny" {
+        # go: t.Fatalf("untrusted provider must not receive prompts: %+v", got)
+    }
+}
+
+craft TestNeuroRouteStablePriorityAndCapabilityFiltering(t) {
+    # go: request := validNeuroRequest()
+    # go: first := localProvider()
+    # go: first.ID = "local.first"
+    # go: first.Priority = 8
+    # go: second := localProvider()
+    # go: second.ID = "local.second"
+    # go: second.Priority = 8
+    # go: plan := NeuroRouteRequest([]NeuroProvider{first, second}, request)
+    # go: if plan.ProviderID != "local.first" {
+        # go: t.Fatalf("equal priorities must preserve registry order: %+v", plan)
+    }
+    # go: second = localProvider()
+    # go: second.ID = "local.other"
+    # go: second.Priority = 1
+    # go: second.Capabilities = []string{"chat"}
+    # go: plan = NeuroRouteRequest([]NeuroProvider{second, first}, request)
+    # go: if plan.ProviderID != "local.first" {
+        # go: t.Fatalf("provider lacking coding/tool capability must be skipped: %+v", plan)
+    }
+}
+
+craft TestNeuroRouteRejectsInvalidBudgetAndMultimodalWithoutArtifact(t) {
+    # go: request := validNeuroRequest()
+    # go: request.InputTokens = 1_048_000
+    # go: request.OutputTokens = 1000
+    # go: if got := NeuroRouteRequest([]NeuroProvider{localProvider()}, request); got.Decision != "deny" {
+        # go: t.Fatalf("over-limit context must be rejected: %+v", got)
+    }
+    # go: request = validNeuroRequest()
+    # go: request.Modalities = []string{"text", "image"}
+    # go: if got := NeuroRouteRequest([]NeuroProvider{localProvider()}, request); got.Decision != "deny" {
+        # go: t.Fatalf("multimodal request without artifact ref must be rejected: %+v", got)
+    }
+}
+
+craft TestNeuroResponseEnvelopeAndToolGrant(t) {
+    # go: request := validNeuroRequest()
+    # go: plan := NeuroRouteRequest([]NeuroProvider{localProvider()}, request)
+    # go: response := NeuroResponse{
+        # go: RequestID: request.ID, ModelID: plan.ModelID, InputTokens: 1100, OutputTokens: 500,
+        # go: Citations: []string{}, ToolCalls: []string{"run_tests"}, SafetyState: "clear",
+    }
+    # go: if err := ValidateNeuroResponse(request, plan, response); err != nil {
+        # go: t.Fatalf("valid response rejected: %v", err)
+    }
+    # go: response.ToolCalls = []string{"write_project"}
+    # go: if err := ValidateNeuroResponse(request, plan, response); err == nil {
+        # go: t.Fatal("ungranted tool proposal must be rejected")
+    }
+    # go: response.ToolCalls = nil
+    # go: response.OutputTokens = request.OutputTokens + 1
+    # go: if err := ValidateNeuroResponse(request, plan, response); err == nil {
+        # go: t.Fatal("response exceeding the token budget must be rejected")
+    }
+}
