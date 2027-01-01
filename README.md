@@ -1,52 +1,62 @@
-# SAM: Local Ecosystem Control Center
+# SAM — GitHub Delivery Control Center
 
-> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
+> A policy-first control plane for reviewing pull-request eligibility, planning merge queues, requesting guarded auto-merge, and reconciling the result.
 
+[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-<p align="center"><strong>A policy-first control plane for safe GitHub pull-request auto-merge.</strong></p>
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+SAM brings a local Control Center and CLI onto one shared policy, queue-planning, audit, and reconciliation core. It evaluates whether a pull request has the required evidence, records the decision, and checks the remote GitHub state after an action. The goal is predictable delivery with an auditable trail—not a shortcut around repository rules.
 
-<p align="center"><img src="docs/uiux/hero.svg" alt="SAM visual identity and control-plane preview" width="100%"></p>
-<p align="center"><sub>Visual concept preview, not a live operational dashboard.</sub></p>
+## Delivery capabilities
 
-SAM is one guarded GitHub delivery control application: the local Control Center and the CLI share the same policy, queue-planning, audit and reconciliation core. It evaluates pull-request eligibility, records decisions, and reconciles remote merge state without taking authority away from GitHub branch protection.
+- **Fail-closed eligibility:** require current review and status-check evidence before a merge request is eligible.
+- **Queue planning:** organize eligible pull requests into reviewable merge-queue plans.
+- **Decision receipts:** preserve idempotent decisions and evidence for later inspection.
+- **Guarded GitHub action:** request GitHub auto-merge through one controlled actuator.
+- **Remote reconciliation:** distinguish an accepted request from a pull request that is actually merged.
+- **Shared policy core:** keep the local Control Center and CLI on the same decision path.
+- **Reaper integration:** consume the documented policy contracts and productivity-action catalogue.
 
-SAM evaluates pull-request eligibility, plans merge queues, records idempotent decisions, and reconciles host results. Reaper remains the canonical owner of readable merge policy.
+The published Reaper productivity catalogue documents 133 delivery and repository actions. The Capability Forge specification describes 6,448 addressable actions across 64 operational domains; these catalogue figures describe the documented surface, not a promise that every action is enabled in every environment.
 
-## Highlights
+## Quick start
 
-- Fail-closed eligibility checks for reviews and required status checks.
-- Queue planning and auditable decision receipts.
-- Reconciliation of GitHub-side merge state.
-- Reaper-native Capability Forge with 6,448 addressable actions across 64 operational domains, bounded pagination and one guarded auto-merge request path.
-- One production GitHub actuator with least-privilege permissions.
-- 133 Reaper productivity actions for repository, PR, policy, CI, review, queue, audit and delivery operations.
-- Reaper Capability Forge with 6,448 addressable actions across 64 operational domains, bounded pagination and one guarded auto-merge request path.
+Run the local Control Center:
 
-- Fail closed when required review/check evidence is missing or stale.
-- Never treat a request-accepted response as a completed merge.
-- Keep an idempotency boundary around side-effecting GitHub operations.
-- Preserve decision receipts and reconciliation evidence.
-- GitHub branch protection remains authoritative.
+```sh
+python sam.py
+```
 
-## 4. 🔮 FINAL STAGE ROADMAP
+Inspect CLI options:
 
-Current: policy gate, merge queue planning, one guarded GitHub actuator, and remote-state reconciliation. Next: stronger decision receipts, cross-repository policy visibility, and queue observability. Final stage: a verifiable delivery ledger from policy evaluation to confirmed host state; no bypass lane and no silent merge.
+```sh
+python sam.py --help
+```
 
-## 5. ⚙️ BOOTSTRAP CHAIN
+Run the repository audit targets:
 
-Run `python sam.py` to open the local Control Center. Use `python sam.py --help` for the control-plane CLI, or `python sam.py cli verify --repo .` to run a CLI command through the same application entry point. The legacy `sam_app.py` and `tools/samctl.py` modules remain implementation modules, not separate products.
-
-
-SAM consumes Reaper policy/impact contracts and calls the configured GitHub integration. The documented audit route is Make-based; no self-hosting compiler or dependency-free binary is claimed.
-
-~~~sh
+```sh
 make fleet-audit
 make test-ecosystem-audit
-~~~
+```
 
-## Safety boundary
+Configure the GitHub integration and permissions before requesting remote actions.
 
-SAM requests GitHub auto-merge; it does not immediately merge pull requests or bypass branch protection, approvals, or required checks. GitHub remains responsible for enforcing repository rules.
+## Safety and authority
 
-**Explore:** [133 Reaper productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md) · [Capability Forge 6,448](docs/CAPABILITY_FORGE_6448.md) · [Architecture](ARCHITECTURE.md) · [Merge gate contract](contracts/merge_gate.v1.json) · [Documentation](docs/) · [Releases](https://github.com/Ivan-VHS/SAM/releases) · [License](LICENSE)
+SAM does not bypass branch protection, required reviews, or required status checks. It requests GitHub auto-merge; GitHub remains responsible for enforcing repository rules and completing the merge when its conditions are met.
+
+A successful API request is not proof of a completed merge. SAM keeps the request, decision, and reconciled remote state distinct. Missing, stale, or inconclusive evidence must fail closed. Side-effecting operations must remain idempotent and auditable.
+
+## Explore the implementation
+
+- [Architecture](ARCHITECTURE.md)
+- [Merge gate contract](contracts/merge_gate.v1.json)
+- [133 productivity actions](docs/SAM_PRODUCTIVITY_ACTIONS_133.md)
+- [Capability Forge catalogue](docs/CAPABILITY_FORGE_6448.md)
+- [Documentation](docs/)
+- [Releases](https://github.com/Ivan-VHS/SAM/releases)
+- [Contributing](CONTRIBUTING.md) · [License](LICENSE)
+
+## Search terms
+
+GitHub auto-merge automation · pull request policy gate · merge queue planner · CI status checks · review eligibility · GitHub delivery control plane · audit receipts · repository automation
