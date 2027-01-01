@@ -1,4 +1,4 @@
-name: Documentation self-containment
+name: Documentation self-containment and portfolio Markdown audit
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - docs/self-contained-visual-docs
     paths:
       - scripts/enrich_documentation.py
+      - scripts/markdown_implementation_audit.py
       - .github/workflows/documentation-self-containment.yml
   workflow_dispatch:
 
@@ -21,7 +22,7 @@ jobs:
       - name: Check out the documentation branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: docs/self-contained-visual-docs
           fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -41,4 +42,109 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -u
           git commit -m "docs: add self-contained guides and section maps"
-          git push origin "HEAD:${{ github.ref_name }}"
+          git push origin "HEAD:docs/self-contained-visual-docs"
+
+  portfolio-markdown-audit:
+    name: Audit every Markdown file across all 12 repositories
+    if: github.ref == 'refs/heads/docs/self-contained-visual-docs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out SAM audit runner
+        uses: actions/checkout@v4
+        with:
+          ref: docs/self-contained-visual-docs
+          path: portfolio/SAM
+          persist-credentials: false
+      - name: Check out DAK
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/DAK
+          ref: main
+          path: portfolio/DAK
+          persist-credentials: false
+      - name: Check out Potreby
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Potreby
+          ref: main
+          path: portfolio/Potreby
+          persist-credentials: false
+      - name: Check out Reaper
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: portfolio/Reaper
+          persist-credentials: false
+      - name: Check out Pytyliki
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Pytyliki
+          ref: main
+          path: portfolio/Pytyliki
+          persist-credentials: false
+      - name: Check out VentuSample
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/VentuSample
+          ref: main
+          path: portfolio/VentuSample
+          persist-credentials: false
+      - name: Check out Kaskad
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Kaskad
+          ref: main
+          path: portfolio/Kaskad
+          persist-credentials: false
+      - name: Check out OPlague
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/OPlague
+          ref: main
+          path: portfolio/OPlague
+          persist-credentials: false
+      - name: Check out Kungen
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Kungen
+          ref: main
+          path: portfolio/Kungen
+          persist-credentials: false
+      - name: Check out DIND
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/DIND
+          ref: main
+          path: portfolio/DIND
+          persist-credentials: false
+      - name: Check out Noi
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Noi
+          ref: main
+          path: portfolio/Noi
+          persist-credentials: false
+      - name: Check out Builder-UPT
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Builder-UPT
+          ref: main
+          path: portfolio/Builder-UPT
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run audit parser self-tests
+        run: python portfolio/SAM/scripts/markdown_implementation_audit.py --self-test --portfolio-root portfolio --output-dir artifacts/markdown-audit
+      - name: Build complete Markdown inventory and requirement queue
+        run: python portfolio/SAM/scripts/markdown_implementation_audit.py --portfolio-root portfolio --output-dir artifacts/markdown-audit
+      - name: Upload full inventory and audit queue
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivan-vhs-markdown-implementation-audit
+          path: artifacts/markdown-audit/
+          if-no-files-found: error
+          retention-days: 30
