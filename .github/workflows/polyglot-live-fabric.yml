@@ -3,11 +3,11 @@ name: Polyglot Live Fabric
 on:
   push:
     paths:
-      - "polyglot-fabric/**"
+      - "src/polyglot-fabric/**"
       - ".github/workflows/polyglot-live-fabric.yml"
   pull_request:
     paths:
-      - "polyglot-fabric/**"
+      - "src/polyglot-fabric/**"
       - ".github/workflows/polyglot-live-fabric.yml"
   workflow_dispatch:
 
@@ -33,10 +33,10 @@ jobs:
         with:
           node-version: "22"
       - name: Check runner invariants
-        run: reaper-c polyglot-fabric/fabric.rpr self-test
+        run: reaper-c src/polyglot-fabric/fabric.rpr self-test
       - name: Validate mixed-language source
-        run: reaper-c polyglot-fabric/fabric.rpr validate polyglot-fabric/examples/mixed-app.pgl
+        run: reaper-c src/polyglot-fabric/fabric.rpr validate src/polyglot-fabric/examples/mixed-app.pgl
       - name: Verify required workers
-        run: reaper-c polyglot-fabric/fabric.rpr doctor --require python,javascript
+        run: reaper-c src/polyglot-fabric/fabric.rpr doctor --require python,javascript
       - name: Run cells concurrently
-        run: reaper-c polyglot-fabric/fabric.rpr run polyglot-fabric/examples/mixed-app.pgl --jobs 4
+        run: reaper-c src/polyglot-fabric/fabric.rpr run src/polyglot-fabric/examples/mixed-app.pgl --jobs 4

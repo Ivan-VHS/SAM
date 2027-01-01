@@ -4,20 +4,20 @@ on:
   push:
     branches: [main, "feat/**", "codex/**"]
     paths:
-      - "dashboard/sam_productivity_133.rpr"
-      - "dashboard/github_studio_pro.rpr"
+      - "src/dashboard/sam_productivity_133.rpr"
+      - "src/dashboard/github_studio_pro.rpr"
       - "tests/sam_productivity_133.rpr"
       - "tests/github_studio_pro.rpr"
-      - "policy/reaper_merge_application.rpr"
+      - "config/policy/reaper_merge_application.rpr"
       - ".github/workflows/sam-productivity-133.yml"
   pull_request:
     branches: [main]
     paths:
-      - "dashboard/sam_productivity_133.rpr"
-      - "dashboard/github_studio_pro.rpr"
+      - "src/dashboard/sam_productivity_133.rpr"
+      - "src/dashboard/github_studio_pro.rpr"
       - "tests/sam_productivity_133.rpr"
       - "tests/github_studio_pro.rpr"
-      - "policy/reaper_merge_application.rpr"
+      - "config/policy/reaper_merge_application.rpr"
       - ".github/workflows/sam-productivity-133.yml"
   workflow_dispatch:
 
@@ -45,11 +45,11 @@ jobs:
       - name: Install pinned Reaper runtime
         run: python -m pip install -e _deps/Reaper
       - name: Parse and type-check the 133-action module
-        run: python -m reaper --check dashboard/sam_productivity_133.rpr
+        run: python -m src/reaper --check src/dashboard/sam_productivity_133.rpr
       - name: Parse and type-check the contract tests
-        run: python -m reaper --check tests/sam_productivity_133.rpr
+        run: python -m src/reaper --check tests/sam_productivity_133.rpr
       - name: Execute the 133-action contract suite
         run: |
           set -euo pipefail
-          python -m reaper tests/sam_productivity_133.rpr | tee sam-productivity-133.out
+          python -m src/reaper tests/sam_productivity_133.rpr | tee sam-productivity-133.out
           grep -qx "SAM_PRODUCTIVITY_133:PASS" sam-productivity-133.out

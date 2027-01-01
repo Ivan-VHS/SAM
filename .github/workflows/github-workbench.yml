@@ -6,8 +6,8 @@ on:
   push:
     branches: [main, "feat/**", "feature/**", "fix/**"]
     paths:
-      - "tools/sam_workbench/**"
-      - "tools/sam-workbench.rpr"
+      - "scripts/tools/sam_workbench/**"
+      - "scripts/tools/sam-workbench.rpr"
       - "tests/test_sam_workbench.rpr"
       - ".github/workflows/github-workbench.yml"
       - "docs/GITHUB_WORKBENCH.md"
@@ -34,11 +34,11 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
-      - name: Compile Workbench modules
-        run: python -m py_compile tools/sam_workbench/*.reaper-c tools/sam-workbench.rpr
+      - name: Compile Workbench src/modules
+        run: python -m py_compile scripts/tools/sam_workbench/*.reaper-c scripts/tools/sam-workbench.rpr
 
       - name: Run Workbench unit and integration tests
         run: python -m unittest discover -s tests -p "test_sam_workbench.rpr" -v
 
       - name: Verify CLI surface
-        run: reaper-c tools/sam-workbench.rpr --help
+        run: reaper-c scripts/tools/sam-workbench.rpr --help

@@ -3,16 +3,16 @@ name: Project Atlas
 on:
   push:
     paths:
-      - 'project-atlas/**'
-      - 'tools/project_atlas.rpr'
-      - 'PROJECT_ATLAS.html'
+      - 'docs/project-atlas/**'
+      - 'scripts/tools/project_atlas.rpr'
+      - 'docs/PROJECT_ATLAS.html'
       - 'README.md'
       - '.github/workflows/project-atlas.yml'
   pull_request:
     paths:
-      - 'project-atlas/**'
-      - 'tools/project_atlas.rpr'
-      - 'PROJECT_ATLAS.html'
+      - 'docs/project-atlas/**'
+      - 'scripts/tools/project_atlas.rpr'
+      - 'docs/PROJECT_ATLAS.html'
       - 'README.md'
       - '.github/workflows/project-atlas.yml'
   workflow_dispatch:
@@ -36,6 +36,6 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate manifest and linked source paths
-        run: reaper-c tools/project_atlas.rpr validate
+        run: reaper-c scripts/tools/project_atlas.rpr validate
       - name: Check visible atlas content
-        run: reaper-c tools/project_atlas.rpr check
+        run: reaper-c scripts/tools/project_atlas.rpr check

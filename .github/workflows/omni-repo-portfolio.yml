@@ -30,4 +30,4 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate repository workstream and task evidence
-        run: reaper-c .omni-repo/validate.rpr --event "$GITHUB_EVENT_PATH"
+        run: reaper-c config/.omni-repo/validate.rpr --event "$GITHUB_EVENT_PATH"

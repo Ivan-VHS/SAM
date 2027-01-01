@@ -1,9 +1,9 @@
 name: Ecosystem Foundation
 on:
   push:
-    paths: ['ecosystem-foundation/**', '.github/workflows/ecosystem-foundation.yml']
+    paths: ['config/ecosystem-foundation/**', '.github/workflows/ecosystem-foundation.yml']
   pull_request:
-    paths: ['ecosystem-foundation/**', '.github/workflows/ecosystem-foundation.yml']
+    paths: ['config/ecosystem-foundation/**', '.github/workflows/ecosystem-foundation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - run: python -m py_compile ecosystem-foundation/ecosystem_foundation.rpr
-      - run: python -m unittest discover -s ecosystem-foundation/tests -v
+      - run: python -m py_compile config/ecosystem-foundation/ecosystem_foundation.rpr
+      - run: python -m unittest discover -s config/ecosystem-foundation/tests -v
         env:
-          PYTHONPATH: ecosystem-foundation
-      - run: reaper-c ecosystem-foundation/ecosystem_foundation.rpr --root . analyze
-      - run: reaper-c ecosystem-foundation/ecosystem_foundation.rpr --root . consolidate
+          PYTHONPATH: config/ecosystem-foundation
+      - run: reaper-c config/ecosystem-foundation/ecosystem_foundation.rpr --root . analyze
+      - run: reaper-c config/ecosystem-foundation/ecosystem_foundation.rpr --root . consolidate

@@ -21,7 +21,7 @@ jobs:
       (github.event.workflow_run.head_branch == 'main' || startsWith(github.event.workflow_run.head_branch, 'v'))
     uses: Ivan-VHS/DAK/.github/workflows/reusable-delivery.yml@main
     with:
-      project: sam
+      project: src/sam
       artifact_name: SAM-Polyglot-Toolchain
       source_run_id: ${{ github.event.workflow_run.id }}
       source_sha: ${{ github.event.workflow_run.head_sha }}

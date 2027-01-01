@@ -31,7 +31,7 @@ jobs:
           repository: Ivan-VHS/Reaper
           ref: main
           path: reaper-toolchain
-      - name: Enforce zero Python files policy
+      - name: Enforce zero Python files config/policy
         run: |
           PY_COUNT=$(find repo -type f -name '*.py' ! -path '*/.git/*' | wc -l)
           echo "Found ${PY_COUNT} .py files"

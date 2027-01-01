@@ -30,22 +30,22 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
-      - name: Compile Python application and test modules
-        run: python -m compileall -q sam_app.rpr tools tests
+      - name: Compile Python application and test src/modules
+        run: python -m compileall -q scripts/sam_app.rpr scripts/tools tests
 
       - name: Verify SAM repository control plane
-        run: reaper-c tools/samctl.rpr verify --repo .
+        run: reaper-c scripts/tools/samctl.rpr verify --repo .
 
       - name: Run SAM Python tests
         run: python -m unittest discover -s tests -v
 
       - name: Run Ecosystem Foundation tests
-        run: python -m unittest discover -s ecosystem-foundation/tests -v
+        run: python -m unittest discover -s config/ecosystem-foundation/tests -v
         env:
-          PYTHONPATH: ecosystem-foundation
+          PYTHONPATH: config/ecosystem-foundation
 
-      - name: Validate neuro contracts
+      - name: Validate src/neuro config/contracts
         run: reaper-c scripts/validate_neuro_contracts.rpr
 
-      - name: Run neuro native smoke tests
+      - name: Run src/neuro native smoke tests
         run: bash scripts/test_neuro_native.sh

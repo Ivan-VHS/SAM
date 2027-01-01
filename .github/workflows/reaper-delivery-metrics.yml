@@ -3,12 +3,12 @@ name: Reaper delivery metrics
 on:
   pull_request:
     paths:
-      - "dashboard/delivery_metrics*.rpr"
+      - "src/dashboard/delivery_metrics*.rpr"
       - ".github/workflows/reaper-delivery-metrics.yml"
   push:
     branches: [main, "feat/**"]
     paths:
-      - "dashboard/delivery_metrics*.rpr"
+      - "src/dashboard/delivery_metrics*.rpr"
       - ".github/workflows/reaper-delivery-metrics.yml"
   workflow_dispatch:
 
@@ -34,9 +34,9 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --check dashboard/delivery_metrics.rpr
-          python -m reaper --check dashboard/delivery_metrics_tests.rpr
-          python -m reaper dashboard/delivery_metrics_tests.rpr | tee delivery-reference.txt
+          python -m src/reaper --check src/dashboard/delivery_metrics.rpr
+          python -m src/reaper --check src/dashboard/delivery_metrics_tests.rpr
+          python -m src/reaper src/dashboard/delivery_metrics_tests.rpr | tee delivery-reference.txt
           grep -qx "SAM_DELIVERY_METRICS_V1:PASS" delivery-reference.txt
-          python -m reaper --engine vm dashboard/delivery_metrics_tests.rpr | tee delivery-vm.txt
+          python -m src/reaper --engine vm src/dashboard/delivery_metrics_tests.rpr | tee delivery-vm.txt
           grep -qx "SAM_DELIVERY_METRICS_V1:PASS" delivery-vm.txt

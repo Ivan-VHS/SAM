@@ -1,14 +1,14 @@
-name: Modular monolith audit
+name: Modular monolith tests/audit
 
 on:
   pull_request:
     paths:
-      - ".architecture/**"
+      - "config/.architecture/**"
       - ".github/workflows/modular-monolith-audit.yml"
   push:
     branches: [main]
     paths:
-      - ".architecture/**"
+      - "config/.architecture/**"
       - ".github/workflows/modular-monolith-audit.yml"
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
         id: manifest
         shell: bash
         run: |
-          if [[ -f .architecture/module-boundaries.v1.json ]]; then
+          if [[ -f config/.architecture/module-boundaries.v1.json ]]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -34,8 +34,8 @@ jobs:
         if: steps.manifest.outputs.present == 'true'
         uses: Ivan-VHS/DAK/.github/actions/modular-monolith-audit@850d04683f8141fe31aa3d15a9905d3a395fb7d0
         with:
-          manifest: .architecture/module-boundaries.v1.json
+          manifest: config/.architecture/module-boundaries.v1.json
           repository: ${{ github.repository }}
       - name: Report pending architecture inventory
         if: steps.manifest.outputs.present != 'true'
-        run: echo "::notice::Module-boundary manifest is not present yet; the audit activates when the inventory is added."
+        run: echo "::notice::Module-boundary manifest is not present yet; the tests/audit activates when the inventory is added."

@@ -3,15 +3,15 @@ name: Native Application 2026 Contract
 on:
   push:
     paths:
-      - '.architecture/native-application-2026.v1.json'
-      - 'design-system/native-application-2026.tokens.json'
-      - 'assets/native-2026/*.svg'
+      - 'config/.architecture/native-application-2026.v1.json'
+      - 'docs/design-system/native-application-2026.tokens.json'
+      - 'config/assets/native-2026/*.svg'
       - '.github/workflows/native-application-2026.yml'
   pull_request:
     paths:
-      - '.architecture/native-application-2026.v1.json'
-      - 'design-system/native-application-2026.tokens.json'
-      - 'assets/native-2026/*.svg'
+      - 'config/.architecture/native-application-2026.v1.json'
+      - 'docs/design-system/native-application-2026.tokens.json'
+      - 'config/assets/native-2026/*.svg'
       - '.github/workflows/native-application-2026.yml'
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   validate-native-contract:
-    name: Validate profile, contrast and vector assets
+    name: Validate profile, contrast and vector config/assets
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,8 +36,8 @@ jobs:
           import xml.etree.ElementTree as ET
 
           root = pathlib.Path('.')
-          profile_path = root / '.architecture/native-application-2026.v1.json'
-          tokens_path = root / 'design-system/native-application-2026.tokens.json'
+          profile_path = root / 'config/.architecture/native-application-2026.v1.json'
+          tokens_path = root / 'docs/design-system/native-application-2026.tokens.json'
           profile = json.loads(profile_path.read_text(encoding='utf-8'))
           tokens = json.loads(tokens_path.read_text(encoding='utf-8'))
           assert profile.get('contract') == 'ivhs.native-application.2026.v1'
@@ -75,7 +75,7 @@ jobs:
           assert tokens['motion']['reduced_motion_ms'] == 0
           assert tokens['material']['glass']['fallback']
 
-          svg_files = sorted((root / 'assets/native-2026').glob('*.svg'))
+          svg_files = sorted((root / 'config/assets/native-2026').glob('*.svg'))
           assert svg_files, 'no native application SVG asset found'
           for path in svg_files:
               tree = ET.parse(path)

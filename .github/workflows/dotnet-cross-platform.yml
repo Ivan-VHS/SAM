@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - "Ecosystem.Contracts/**"
-      - "Ecosystem.Contracts.SmokeTests/**"
-      - "Directory.Build.props"
+      - "src/Ecosystem.Contracts/**"
+      - "src/Ecosystem.Contracts.SmokeTests/**"
+      - "scripts/Directory.Build.props"
       - ".github/workflows/dotnet-cross-platform.yml"
   pull_request:
     paths:
-      - "Ecosystem.Contracts/**"
-      - "Ecosystem.Contracts.SmokeTests/**"
-      - "Directory.Build.props"
+      - "src/Ecosystem.Contracts/**"
+      - "src/Ecosystem.Contracts.SmokeTests/**"
+      - "scripts/Directory.Build.props"
       - ".github/workflows/dotnet-cross-platform.yml"
   workflow_dispatch:
 
@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  contracts:
-    name: .NET 10 contracts / ${{ matrix.os }}
+  config/contracts:
+    name: .NET 10 config/contracts / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -39,8 +39,8 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - name: Restore contract projects
-        run: dotnet restore Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj
+        run: dotnet restore src/Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj
       - name: Build library and ABI smoke-test host
-        run: dotnet build Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release --no-restore
+        run: dotnet build src/Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release --no-restore
       - name: Execute contract, JSON and native-layout smoke tests
-        run: dotnet run --project Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release --no-build
+        run: dotnet run --project src/Ecosystem.Contracts.SmokeTests/Ecosystem.Contracts.SmokeTests.csproj --configuration Release --no-build

@@ -23,6 +23,6 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Verify graph, curriculum, glossary and local documentation search
-        run: reaper-c tools/repository_knowledge.rpr verify
+        run: reaper-c scripts/tools/repository_knowledge.rpr verify
       - name: Validate repository completeness profile
-        run: reaper-c tools/verify_repository_completeness.rpr
+        run: reaper-c scripts/tools/verify_repository_completeness.rpr

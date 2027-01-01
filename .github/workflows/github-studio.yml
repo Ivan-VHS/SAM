@@ -1,17 +1,17 @@
-name: GitHub Studio contracts
+name: GitHub Studio config/contracts
 on:
   pull_request:
-    paths: ["github-studio/**", "Makefile"]
+    paths: ["src/github-studio/**", "scripts/Makefile"]
   push:
     branches: [main]
-    paths: ["github-studio/**", "Makefile"]
+    paths: ["src/github-studio/**", "scripts/Makefile"]
 permissions:
   contents: read
 concurrency:
   group: github-studio-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  contracts:
+  config/contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -20,6 +20,6 @@ jobs:
         with:
           node-version: 22
       - name: Core tests
-        run: node --test github-studio/core.test.mjs
+        run: node --test src/github-studio/core.test.mjs
       - name: Validate 500 capability catalogue
-        run: node github-studio/validate-capabilities.mjs
+        run: node src/github-studio/validate-capabilities.mjs

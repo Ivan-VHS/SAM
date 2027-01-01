@@ -3,21 +3,21 @@ name: SAM Portfolio Capability Fabric
 on:
   pull_request:
     paths:
-      - "portfolio-integration-map.v1.json"
+      - "config/portfolio-integration-map.v1.json"
       - ".github/federation-repos.json"
       - ".github/workflows/portfolio-fabric.yml"
-      - "tools/portfolio_fabric.rpr"
+      - "scripts/tools/portfolio_fabric.rpr"
       - "tests/test_portfolio_fabric.rpr"
-      - "Makefile"
+      - "scripts/Makefile"
   push:
     branches: [main]
     paths:
-      - "portfolio-integration-map.v1.json"
+      - "config/portfolio-integration-map.v1.json"
       - ".github/federation-repos.json"
       - ".github/workflows/portfolio-fabric.yml"
-      - "tools/portfolio_fabric.rpr"
+      - "scripts/tools/portfolio_fabric.rpr"
       - "tests/test_portfolio_fabric.rpr"
-      - "Makefile"
+      - "scripts/Makefile"
   workflow_dispatch:
 
 permissions:
@@ -41,8 +41,8 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Compile validator and tests
-        run: python -m compileall -q tools/portfolio_fabric.reaper-c tests/test_portfolio_fabric.rpr
+        run: python -m compileall -q scripts/tools/portfolio_fabric.reaper-c tests/test_portfolio_fabric.rpr
       - name: Validate portfolio and fleet alignment
-        run: reaper-c tools/portfolio_fabric.rpr --format text
+        run: reaper-c scripts/tools/portfolio_fabric.rpr --format text
       - name: Run focused conformance suite
         run: make test-portfolio-fabric

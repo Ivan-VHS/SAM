@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "polyweave/**"
+      - "src/polyweave/**"
       - ".github/workflows/polyweave-runtime.yml"
   pull_request:
     paths:
-      - "polyweave/**"
+      - "src/polyweave/**"
       - ".github/workflows/polyweave-runtime.yml"
   workflow_dispatch:
 
@@ -35,9 +35,9 @@ jobs:
           node-version: "22"
       - name: Install the native C toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential
-      - name: Test scheduler and dependency contracts
-        run: python -m unittest discover -s polyweave/tests -v
+      - name: Test scheduler and dependency config/contracts
+        run: python -m unittest discover -s src/polyweave/tests -v
       - name: Validate the mixed-language source container
-        run: reaper-c polyweave/runtime.rpr validate polyweave/examples/mixed.pwx
-      - name: Execute the polyglot graph concurrently
-        run: reaper-c polyweave/runtime.rpr run polyweave/examples/mixed.pwx --jobs 4
+        run: reaper-c src/polyweave/runtime.rpr validate src/polyweave/examples/mixed.pwx
+      - name: Execute the src/polyglot graph concurrently
+        run: reaper-c src/polyweave/runtime.rpr run src/polyweave/examples/mixed.pwx --jobs 4

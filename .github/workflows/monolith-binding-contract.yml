@@ -31,7 +31,7 @@ jobs:
           import sys
           from pathlib import Path
 
-          path = Path(".architecture/monolith-binding.v1.json")
+          path = Path("config/.architecture/monolith-binding.v1.json")
           errors = []
 
           if not path.is_file():
@@ -101,16 +101,16 @@ jobs:
                   and all(nonempty_string(item) for item in boundaries),
                   "runtime_boundaries must be explicit")
 
-          contracts = binding.get("integration_contracts")
-          require(isinstance(contracts, list)
+          config/contracts = binding.get("integration_contracts")
+          require(isinstance(config/contracts, list)
                   and all(isinstance(item, dict)
                           and nonempty_string(item.get("peer"))
                           and nonempty_string(item.get("purpose"))
                           and nonempty_string(item.get("boundary"))
-                          for item in contracts),
+                          for item in config/contracts),
                   "integration_contracts must contain peer, purpose and boundary")
-          if isinstance(contracts, list):
-              peers = [item.get("peer") for item in contracts if isinstance(item, dict)]
+          if isinstance(config/contracts, list):
+              peers = [item.get("peer") for item in config/contracts if isinstance(item, dict)]
               require(len(peers) == len(set(peers)),
                       "integration_contracts must not list a peer more than once")
 
@@ -138,5 +138,5 @@ jobs:
               sys.exit(1)
 
           print(f"Validated {expected_repository}: modular-monolith ownership, boundaries, "
-                "integration contracts and migration gates are present.")
+                "integration config/contracts and migration gates are present.")
           PY

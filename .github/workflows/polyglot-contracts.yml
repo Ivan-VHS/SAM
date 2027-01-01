@@ -30,7 +30,7 @@ jobs:
 
   neuro-contracts:
     timeout-minutes: 35
-    name: Neural schemas, provenance and autonomy profiles
+    name: Neural config/schemas, provenance and autonomy profiles
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install JSON Schema validator
         run: python -m pip install "jsonschema==4.23.0"
-      - name: Validate neural catalogs, contracts, profiles and provenance
+      - name: Validate neural catalogs, config/contracts, profiles and provenance
         run: reaper-c scripts/validate_neuro_contracts.rpr
 
   kontexa-cognition:
@@ -55,8 +55,8 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Run deterministic cognitive conformance tests
         env:
-          PYTHONPATH: neuro
-        run: python -m unittest discover -s neuro/tests -p "test_kontexa*.py" -v
+          PYTHONPATH: src/neuro
+        run: python -m unittest discover -s src/neuro/tests -p "test_kontexa*.py" -v
 
   go:
     name: Go queue coordinator
@@ -68,9 +68,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
-          cache-dependency-path: cmd/mq-orchestrator/go.mod
+          cache-dependency-path: src/cmd/mq-orchestrator/go.mod
       - name: Test queue gate and batch bisection
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
         run: go test -race -count=1 ./...
 
   rust:
@@ -101,7 +101,7 @@ jobs:
         run: npm test
 
   csharp:
-    name: C# repository policy
+    name: C# repository config/policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,7 +122,7 @@ jobs:
           ref: ${{ github.ref }}
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          scripts/distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -131,7 +131,7 @@ jobs:
         run: gradle -p src/kotlin --no-daemon run
 
   swift:
-    name: Swift policy evaluator
+    name: Swift config/policy evaluator
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,8 +159,8 @@ jobs:
           php -l src/php/contract_test.php
           php src/php/contract_test.php
 
-  sql:
-    name: PostgreSQL merge receipts and audit
+  src/sql:
+    name: PostgreSQL merge receipts and tests/audit
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -168,11 +168,11 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: sam
+          POSTGRES_DB: src/sam
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d sam"
+          --health-cmd "pg_isready -U postgres -d src/sam"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -186,10 +186,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Apply schema and verify idempotency
         run: |
-          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema.sql
-          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/merge_queue_schema_test.sql
-          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema.sql
-          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/neuro_memory_schema_test.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f src/sql/merge_queue_schema.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f src/sql/merge_queue_schema_test.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f src/sql/neuro_memory_schema.sql
+          psql "$SAM_DATABASE_URL" -v ON_ERROR_STOP=1 -f src/sql/neuro_memory_schema_test.sql
 
   bash-lua:
     name: Bash fleet adapter and Lua rate limiter
@@ -200,7 +200,7 @@ jobs:
           ref: ${{ github.ref }}
       - name: Install shell dependencies
         run: sudo apt-get update && sudo apt-get install -y jq shellcheck
-      - name: Check Bash syntax and policy tests
+      - name: Check Bash syntax and config/policy tests
         run: |
           for script in scripts/fleet_automerge.sh scripts/fast_merge_queue.sh scripts/test_fleet_automerge.sh scripts/validate_malbolge.sh; do bash -n "$script"; done
           bash scripts/test_fleet_automerge.sh
@@ -209,9 +209,9 @@ jobs:
         with:
           luaVersion: "5.4"
       - name: Test rate limiter
-        run: lua lua/queue_rate_limiter_test.lua
+        run: src/lua src/lua/queue_rate_limiter_test.lua
 
-  zig:
+  src/zig_alt2:
     name: Zig speculative slot scheduler
     runs-on: ubuntu-latest
     steps:
@@ -221,7 +221,7 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: "0.13.0"
-      - run: zig test src/zig/ring_slot_scheduler.zig
+      - run: src/zig_alt2 test src/zig/ring_slot_scheduler.zig
 
   haskell:
     name: Haskell pure merge guards
@@ -263,8 +263,8 @@ jobs:
           ref: ${{ github.ref }}
       - run: bash scripts/validate_malbolge.sh
 
-  reaper:
-    name: Reaper canonical policy parser
+  src/reaper:
+    name: Reaper canonical config/policy parser
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -281,55 +281,55 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install the Reaper reference package
         run: python -m pip install --upgrade pip && python -m pip install -e external/Reaper --no-deps
-      - name: Validate canonical SAM policy
-        run: python -m reaper --check policy/merge_queue_policy.rpr
+      - name: Validate canonical SAM config/policy
+        run: python -m src/reaper --check config/policy/merge_queue_policy.rpr
       - name: Validate and execute GitHub Studio Pro Reaper catalog
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper --check dashboard/github_studio_pro.rpr
-          python -m reaper --check tests/github_studio_pro.rpr
-          python -m reaper tests/github_studio_pro.rpr | grep -qx "SAM_GITHUB_STUDIO_PRO_RPR_V1:PASS"
+          python -m src/reaper --check src/dashboard/github_studio_pro.rpr
+          python -m src/reaper --check tests/github_studio_pro.rpr
+          python -m src/reaper tests/github_studio_pro.rpr | grep -qx "SAM_GITHUB_STUDIO_PRO_RPR_V1:PASS"
       - name: Validate copied Reaper neural and RVoid fixtures
         shell: bash
         run: |
           set -euo pipefail
           for file in \
-            neuro/reaper/examples/rvoid_core.rpr \
-            neuro/reaper/examples/rvoid_model.rpr \
-            neuro/reaper/examples/neural_contract_system.rpr \
-            neuro/reaper/examples/dak_neural_service.rpr \
-            neuro/reaper/examples/ventusample_neural_audio.rpr \
-            neuro/reaper/examples/oplague_neural_device.rpr \
-            neuro/reaper/examples/neural_systems.rpr \
-            neuro/reaper/examples/axiom_reasoning.rpr \
-            neuro/reaper/examples/pytyliki_neural_metrics.rpr \
-            neuro/reaper/examples/neuroc_smoke.rpr; do
-            python -m reaper --check "$file"
+            src/neuro/reaper/examples/rvoid_core.rpr \
+            src/neuro/reaper/examples/rvoid_model.rpr \
+            src/neuro/reaper/examples/neural_contract_system.rpr \
+            src/neuro/reaper/examples/dak_neural_service.rpr \
+            src/neuro/reaper/examples/ventusample_neural_audio.rpr \
+            src/neuro/reaper/examples/oplague_neural_device.rpr \
+            src/neuro/reaper/examples/neural_systems.rpr \
+            src/neuro/reaper/examples/axiom_reasoning.rpr \
+            src/neuro/reaper/examples/pytyliki_neural_metrics.rpr \
+            src/neuro/reaper/examples/neuroc_smoke.rpr; do
+            python -m src/reaper --check "$file"
           done
       - name: Execute RVoid routing and Transformer contract fixtures
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
-          python -m reaper --engine vm neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
-          python -m reaper neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
-          python -m reaper --engine vm neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
+          python -m src/reaper src/neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
+          python -m src/reaper --engine vm src/neuro/reaper/examples/rvoid_core.rpr | grep -qx "REAPER_RVOID_CORE:PASS"
+          python -m src/reaper src/neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
+          python -m src/reaper --engine vm src/neuro/reaper/examples/rvoid_model.rpr | grep -qx "REAPER_RVOID_TRANSFORMER:PASS"
       - name: Execute neural admission and domain policies
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper neuro/reaper/examples/neural_contract_system.rpr | grep -qx "REAPER_NEURAL_CONTRACT_OK"
-          python -m reaper neuro/reaper/examples/dak_neural_service.rpr | grep -qx "DAK_REAPER_NEURAL_SERVICE:PASS"
-          python -m reaper neuro/reaper/examples/ventusample_neural_audio.rpr | grep -qx "VENTUSAMPLE_REAPER_NEURAL_AUDIO:PASS"
-          python -m reaper neuro/reaper/examples/oplague_neural_device.rpr | grep -qx "OPLAGUE_REAPER_NEURAL_POLICY:PASS"
-          python -m reaper neuro/reaper/examples/neural_systems.rpr | grep -qx "REAPER_NEURAL_SYSTEMS:PASS"
-          python -m reaper neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
-          python -m reaper neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
-          python -m reaper neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
+          python -m src/reaper src/neuro/reaper/examples/neural_contract_system.rpr | grep -qx "REAPER_NEURAL_CONTRACT_OK"
+          python -m src/reaper src/neuro/reaper/examples/dak_neural_service.rpr | grep -qx "DAK_REAPER_NEURAL_SERVICE:PASS"
+          python -m src/reaper src/neuro/reaper/examples/ventusample_neural_audio.rpr | grep -qx "VENTUSAMPLE_REAPER_NEURAL_AUDIO:PASS"
+          python -m src/reaper src/neuro/reaper/examples/oplague_neural_device.rpr | grep -qx "OPLAGUE_REAPER_NEURAL_POLICY:PASS"
+          python -m src/reaper src/neuro/reaper/examples/neural_systems.rpr | grep -qx "REAPER_NEURAL_SYSTEMS:PASS"
+          python -m src/reaper src/neuro/reaper/examples/axiom_reasoning.rpr | grep -qx "AXIOM_REAPER_V1:PASS"
+          python -m src/reaper src/neuro/reaper/examples/pytyliki_neural_metrics.rpr | grep -qx "PYTYLIKI_REAPER_NEURAL_METRICS:PASS"
+          python -m src/reaper src/neuro/reaper/examples/neuroc_smoke.rpr | grep -qx "BANKA_NEUROC_V1:PASS"
 
   ecosystem-audit:
-    name: Read-only fleet hygiene audit tests
+    name: Read-only fleet hygiene tests/audit tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -341,7 +341,7 @@ jobs:
           persist-credentials: false
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Compile audit and CLI
-        run: python -m py_compile tools/ecosystem_audit.reaper-c tools/samctl.rpr
-      - name: Test read-only fleet audit
+      - name: Compile tests/audit and CLI
+        run: python -m py_compile scripts/tools/ecosystem_audit.reaper-c scripts/tools/samctl.rpr
+      - name: Test read-only fleet tests/audit
         run: make test-ecosystem-audit

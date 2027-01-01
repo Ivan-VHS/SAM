@@ -25,4 +25,4 @@ jobs:
       - name: Run shared portfolio spine action
         uses: Ivan-VHS/DAK/.github/actions/portfolio-spine@a3ce929afd1af43da2cfb7f55b40ec8ee8ce8647
         with:
-          manifest: .architecture/portfolio-spine.v1.json
+          manifest: config/.architecture/portfolio-spine.v1.json

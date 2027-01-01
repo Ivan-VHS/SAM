@@ -4,26 +4,26 @@ on:
   push:
     branches: [main]
     paths:
-      - "sam/**"
-      - "integrations/**"
-      - "contracts/managed_ops.v1.json"
-      - "reaper_ecosystem/maintenance_admin_*.rpr"
+      - "src/sam/**"
+      - "src/integrations/**"
+      - "config/contracts/managed_ops.v1.json"
+      - "src/reaper_ecosystem/maintenance_admin_*.rpr"
       - "tests/test_sil_language.rpr"
       - "tests/test_admin.rpr"
       - "tests/test_reaper_runtime_adapter.rpr"
-      - "tools/samctl.rpr"
+      - "scripts/tools/samctl.rpr"
       - ".github/workflows/sam-language-and-admin.yml"
   pull_request:
     branches: [main]
     paths:
-      - "sam/**"
-      - "integrations/**"
-      - "contracts/managed_ops.v1.json"
-      - "reaper_ecosystem/maintenance_admin_*.rpr"
+      - "src/sam/**"
+      - "src/integrations/**"
+      - "config/contracts/managed_ops.v1.json"
+      - "src/reaper_ecosystem/maintenance_admin_*.rpr"
       - "tests/test_sil_language.rpr"
       - "tests/test_admin.rpr"
       - "tests/test_reaper_runtime_adapter.rpr"
-      - "tools/samctl.rpr"
+      - "scripts/tools/samctl.rpr"
       - ".github/workflows/sam-language-and-admin.yml"
   workflow_dispatch:
 
@@ -47,12 +47,12 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Compile and validate SIL integration manifest
         run: |
-          reaper-c tools/samctl.rpr integration validate
-          reaper-c tools/samctl.rpr integration compile > /tmp/sam-integration-registry.json
+          reaper-c scripts/tools/samctl.rpr integration validate
+          reaper-c scripts/tools/samctl.rpr integration compile > /tmp/sam-integration-registry.json
           python -m json.tool /tmp/sam-integration-registry.json > /dev/null
       - name: Validate managed operations registry
-        run: reaper-c tools/samctl.rpr admin validate --format json
+        run: reaper-c scripts/tools/samctl.rpr admin validate --format json
       - name: Test SIL and administration safety boundaries
         run: python -m unittest tests.test_sil_language tests.test_admin tests.test_reaper_runtime_adapter -v
       - name: Preview generated-artifact cleanup without deleting files
-        run: reaper-c tools/samctl.rpr admin cleanup
+        run: reaper-c scripts/tools/samctl.rpr admin cleanup

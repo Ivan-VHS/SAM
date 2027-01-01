@@ -20,8 +20,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
-          if ! grep -Fxq '.portfolio/task.json' changed-files.txt; then
-            echo "PORTFOLIO GATE FAILED: every task pull request must update .portfolio/task.json."
+          if ! grep -Fxq 'config/.portfolio/task.json' changed-files.txt; then
+            echo "PORTFOLIO GATE FAILED: every task pull request must update config/.portfolio/task.json."
             exit 1
           fi
       - name: Validate task record and deliverable paths
@@ -30,9 +30,9 @@ jobs:
           import json, os, sys
           from pathlib import Path
 
-          path = Path(".portfolio/task.json")
+          path = Path("config/.portfolio/task.json")
           if not path.is_file():
-              sys.exit("PORTFOLIO GATE FAILED: .portfolio/task.json is required.")
+              sys.exit("PORTFOLIO GATE FAILED: config/.portfolio/task.json is required.")
           try:
               record = json.loads(path.read_text(encoding="utf-8"))
           except (OSError, json.JSONDecodeError) as exc:

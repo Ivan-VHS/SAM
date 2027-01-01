@@ -1,4 +1,4 @@
-name: Repository layout audit
+name: Repository layout tests/audit
 
 on:
   pull_request:
@@ -8,14 +8,14 @@ permissions:
   contents: read
 
 jobs:
-  audit:
+  tests/audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 1
-      - name: Check audit script syntax
+      - name: Check tests/audit script syntax
         run: bash -n scripts/repository-layout-audit.sh
-      - name: Run read-only audit
+      - name: Run read-only tests/audit
         run: bash scripts/repository-layout-audit.sh

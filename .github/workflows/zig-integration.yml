@@ -3,23 +3,23 @@ name: Zig integration
 on:
   pull_request:
     paths:
-      - "zig/**"
+      - "src/zig_alt2/**"
       - "src/csharp/**"
-      - "Directory.Build.props"
+      - "scripts/Directory.Build.props"
       - ".github/workflows/zig-integration.yml"
   push:
     branches: [main]
     paths:
-      - "zig/**"
+      - "src/zig_alt2/**"
       - "src/csharp/**"
-      - "Directory.Build.props"
+      - "scripts/Directory.Build.props"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  zig:
+  src/zig_alt2:
     name: Zig 0.17.1 / format, tests, archive
     runs-on: ubuntu-latest
     steps:
@@ -28,14 +28,14 @@ jobs:
         with:
           version: 0.17.1
       - name: Format
-        working-directory: zig
-        run: zig fmt --check build.zig src/root.zig
+        working-directory: src/zig_alt2
+        run: src/zig_alt2 fmt --check build.zig src/root.zig
       - name: Unit tests
-        working-directory: zig
-        run: zig build test --summary all
+        working-directory: src/zig_alt2
+        run: src/zig_alt2 build test --summary all
       - name: Build static library
-        working-directory: zig
-        run: zig build --summary all
+        working-directory: src/zig_alt2
+        run: src/zig_alt2 build --summary all
       - name: Install .NET SDK
         uses: actions/setup-dotnet@v4
         with:

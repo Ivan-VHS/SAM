@@ -2,9 +2,9 @@ name: Control Center Contract
 on:
   push:
     branches: [main]
-    paths: ["control-center/**", "CONTROL_CENTER.md", ".github/workflows/control-center-contract.yml"]
+    paths: ["docs/control-center/**", "docs/CONTROL_CENTER.md", ".github/workflows/control-center-contract.yml"]
   pull_request:
-    paths: ["control-center/**", "CONTROL_CENTER.md", ".github/workflows/control-center-contract.yml"]
+    paths: ["docs/control-center/**", "docs/CONTROL_CENTER.md", ".github/workflows/control-center-contract.yml"]
 permissions:
   contents: read
 jobs:
@@ -27,9 +27,9 @@ jobs:
           node-version: "22"
       - name: Validate Python service and API safety tests
         run: |
-          python -m py_compile control-center/server.reaper-c control-center/test_server.rpr
-          python -m unittest discover -s control-center -p 'test_server.rpr' -v
+          python -m py_compile docs/control-center/server.reaper-c docs/control-center/test_server.rpr
+          python -m unittest discover -s docs/control-center -p 'test_server.rpr' -v
       - name: Validate frontend JavaScript
-        run: node --check control-center/live-app.js
+        run: node --check docs/control-center/live-app.js
       - name: Validate Control Center catalogue
-        run: reaper-c control-center/validate.rpr
+        run: reaper-c docs/control-center/validate.rpr

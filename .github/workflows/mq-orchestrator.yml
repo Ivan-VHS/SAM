@@ -1,14 +1,14 @@
-name: SAM merge-queue retry policy
+name: SAM merge-queue retry config/policy
 
 on:
   push:
     branches: ["main", "feat/**"]
     paths:
-      - "cmd/mq-orchestrator/**"
+      - "src/cmd/mq-orchestrator/**"
       - ".github/workflows/mq-orchestrator.yml"
   pull_request:
     paths:
-      - "cmd/mq-orchestrator/**"
+      - "src/cmd/mq-orchestrator/**"
       - ".github/workflows/mq-orchestrator.yml"
   workflow_dispatch:
 
@@ -20,12 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: "1.22"
           cache: true
-          cache-dependency-path: cmd/mq-orchestrator/go.mod
+          cache-dependency-path: src/cmd/mq-orchestrator/go.mod
       - run: go test ./...

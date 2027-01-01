@@ -4,20 +4,20 @@ on:
   push:
     branches: [main, "omni-repo/**"]
     paths:
-      - "tools/omni_repo_dispatch.rpr"
-      - "tools/portfolio_fabric.rpr"
+      - "scripts/tools/omni_repo_dispatch.rpr"
+      - "scripts/tools/portfolio_fabric.rpr"
       - "tests/test_omni_repo_dispatch.rpr"
       - "tests/test_portfolio_fabric.rpr"
-      - "portfolio-integration-map.v1.json"
+      - "config/portfolio-integration-map.v1.json"
       - ".github/federation-repos.json"
       - ".github/workflows/omni-repo-dispatch.yml"
   pull_request:
     paths:
-      - "tools/omni_repo_dispatch.rpr"
-      - "tools/portfolio_fabric.rpr"
+      - "scripts/tools/omni_repo_dispatch.rpr"
+      - "scripts/tools/portfolio_fabric.rpr"
       - "tests/test_omni_repo_dispatch.rpr"
       - "tests/test_portfolio_fabric.rpr"
-      - "portfolio-integration-map.v1.json"
+      - "config/portfolio-integration-map.v1.json"
       - ".github/federation-repos.json"
       - ".github/workflows/omni-repo-dispatch.yml"
   workflow_dispatch:
@@ -35,9 +35,9 @@ jobs:
           persist-credentials: false
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Compile dispatch tools
-        run: python -m compileall -q tools/omni_repo_dispatch.reaper-c tools/portfolio_fabric.rpr
+      - name: Compile dispatch scripts/tools
+        run: python -m compileall -q scripts/tools/omni_repo_dispatch.reaper-c scripts/tools/portfolio_fabric.rpr
       - name: Verify full task participation registry
-        run: reaper-c tools/portfolio_fabric.rpr --format text
+        run: reaper-c scripts/tools/portfolio_fabric.rpr --format text
       - name: Run dispatch conformance tests
         run: python -m unittest tests.test_omni_repo_dispatch tests.test_portfolio_fabric -v

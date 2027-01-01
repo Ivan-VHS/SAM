@@ -22,7 +22,7 @@ jobs:
     if: ${{ (github.event_name != 'issue_comment' || (startsWith(github.event.comment.body, '/vhs-agent') || startsWith(github.event.comment.body, '/ai'))) && (github.event_name != 'workflow_run' || !startsWith(github.event.workflow_run.name, 'VHS Agent x GitHub Fabric')) }}
     uses: Ivan-VHS/Reaper/.github/workflows/vhs-agent-github-fabric.yml@main
     with:
-      profile_path: integrations/vhs-agent-github/profile.v1.json
+      profile_path: src/integrations/vhs-agent-github/profile.v1.json
       model: ${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }}
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

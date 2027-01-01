@@ -71,7 +71,7 @@ jobs:
                 "name": "Launch SAM management CLI",
                 "command": [
                   "{python}",
-                  "tools/samctl.rpr",
+                  "scripts/tools/samctl.rpr",
                   "--help"
                 ],
                 "timeout_seconds": 60

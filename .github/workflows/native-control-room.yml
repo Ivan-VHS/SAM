@@ -26,5 +26,5 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build native control room
         run: dotnet build src/winforms/Sam.ControlRoom.csproj --configuration Release
-      - name: Run existing policy contract
+      - name: Run existing config/policy contract
         run: dotnet run --project src/csharp/Sam.Policy.csproj --configuration Release

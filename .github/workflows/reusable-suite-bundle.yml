@@ -52,19 +52,19 @@ jobs:
       - name: Validate the bundle builder
         working-directory: components/SAM
         run: |
-          python -m py_compile distribution/build_suite.reaper-c distribution/suite.rpr
-          python -m unittest discover -s distribution/tests -v
-      - name: Test MEMENTO browser policy
+          python -m py_compile scripts/distribution/build_suite.reaper-c scripts/distribution/suite.rpr
+          python -m unittest discover -s scripts/distribution/tests -v
+      - name: Test MEMENTO browser config/policy
         working-directory: components/Reaper
         run: node --test applications/memento/tests/*.test.mjs
-      - name: Test MEMENTO Reaper policy
+      - name: Test MEMENTO Reaper config/policy
         working-directory: components/Reaper
         run: python -m unittest discover -s tests -p 'test_memento_policy.rpr' -v
-      - name: Validate Ynifed/Reaper contracts
+      - name: Validate Ynifed/Reaper config/contracts
         working-directory: components/Reaper
         run: |
-          python -m reaper --check ecosystem/ynifed.rpr
-          python -m reaper --check ecosystem/ynifed/repository.rpr
+          python -m src/reaper --check src/ecosystem/ynifed.rpr
+          python -m src/reaper --check src/ecosystem/ynifed/repository.rpr
       - name: Build ZIP bundle
         shell: bash
         run: |

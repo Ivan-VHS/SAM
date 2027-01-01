@@ -48,11 +48,11 @@ jobs:
           dispatch_required_workflows() {
             local number="$1"
             local branch="$2"
-            local encoded policy workflows workflow_id
+            local encoded config/policy workflows workflow_id
             # shellcheck disable=SC2016
             encoded="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/auto-merge-omega-policy.v1.json" --jq '.content')"
             policy="$(printf '%s' "$encoded" | base64 --decode)"
-            workflows="$(jq -r '.required_workflows[]' <<< "$policy")"
+            workflows="$(jq -r '.required_workflows[]' <<< "$config/policy")"
 
             while IFS= read -r workflow_name; do
               [[ -n "$workflow_name" ]] || continue

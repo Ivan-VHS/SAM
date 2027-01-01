@@ -99,7 +99,7 @@ jobs:
             if [[ -f "${path}" && ! -L "${path}" ]]; then
               limit_bytes=10485760
               case "${path}" in
-                assets/*|fixtures/*|testdata/*|vendor/*|third_party/*)
+                config/assets/*|fixtures/*|testdata/*|vendor/*|third_party/*)
                   limit_bytes=52428800
                   ;;
               esac

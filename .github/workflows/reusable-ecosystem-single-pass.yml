@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       control-plane-ref:
-        description: Immutable SAM commit containing the shared contracts and build policy.
+        description: Immutable SAM commit containing the shared config/contracts and build policy.
         required: true
         type: string
 
@@ -59,14 +59,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f .ecosystem/adapter.json
+          test -f config/.ecosystem/adapter.json
           jq -e --arg repository "$GITHUB_REPOSITORY" '
             .schema == "ecosystem.adapter.v1"
             and .repository == $repository
             and (.adapter | type == "string" and length > 0)
-          ' .ecosystem/adapter.json > /dev/null
+          ' config/.ecosystem/adapter.json > /dev/null
 
-      - name: Restore and build shared contracts
+      - name: Restore and build shared config/contracts
         run: |
           dotnet restore .ecosystem-control-plane/Ecosystem.Contracts/Ecosystem.Contracts.csproj
           dotnet build .ecosystem-control-plane/Ecosystem.Contracts/Ecosystem.Contracts.csproj -c Release --no-restore
@@ -87,7 +87,7 @@ jobs:
               -name '*.csproj' -type f -print0
           )
           if [[ ${#projects[@]} -eq 0 ]]; then
-            echo "::notice::No caller-owned C# project exists in this repository revision; shared contracts were still built and tested."
+            echo "::notice::No caller-owned C# project exists in this repository revision; shared config/contracts were still built and tested."
           else
             for project in "${projects[@]}"; do
               dotnet restore "$project"
@@ -151,7 +151,7 @@ jobs:
           path: .ecosystem-control-plane
           persist-credentials: false
 
-      - name: Install native build tools
+      - name: Install native build scripts/tools
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake jq
@@ -185,8 +185,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          schema="schemas/gaming/dak.arcade-run-report.v1.schema.json"
-          example="contracts/examples/arcade-run-report.v1.json"
+          schema="config/schemas/gaming/dak.arcade-run-report.v1.schema.json"
+          example="config/contracts/examples/arcade-run-report.v1.json"
           if [[ -f "$schema" && -f "$example" ]]; then
             jq empty "$schema"
             jq empty "$example"
@@ -207,8 +207,8 @@ jobs:
             if [[ -f build/CTestTestfile.cmake ]]; then
               ctest --test-dir build --output-on-failure
             fi
-          elif [[ -f Makefile ]]; then
+          elif [[ -f scripts/Makefile ]]; then
             make --jobs=2
           else
-            echo "::notice::No root CMakeLists.txt or Makefile; the repository's own native workflow remains authoritative."
+            echo "::notice::No root CMakeLists.txt or scripts/Makefile; the repository's own native workflow remains authoritative."
           fi

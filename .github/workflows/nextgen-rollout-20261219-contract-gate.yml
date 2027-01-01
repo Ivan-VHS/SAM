@@ -2,7 +2,7 @@ name: NextGen rollout contract gate
 on:
   pull_request:
     paths:
-      - 'nextgen-rollout-2026-12-19/**'
+      - 'docs/nextgen-rollout-2026-12-19/**'
       - '.github/workflows/nextgen-rollout-20261219-contract-gate.yml'
   workflow_dispatch:
 permissions:
@@ -17,6 +17,6 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate exchange manifest and receipt
-        run: reaper-c nextgen-rollout-2026-12-19/tools/verify_ecosystem_contracts.rpr --self-test
+        run: reaper-c docs/nextgen-rollout-2026-12-19/tools/verify_ecosystem_contracts.rpr --self-test
       - name: Run contract regression tests
-        run: python -m unittest discover -s nextgen-rollout-2026-12-19/tests -p test_ecosystem_contracts.rpr -v
+        run: python -m unittest discover -s docs/nextgen-rollout-2026-12-19/tests -p test_ecosystem_contracts.rpr -v

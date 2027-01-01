@@ -6,13 +6,13 @@ on:
       - ".github/mcp.json"
       - ".github/mcp-profile.json"
       - ".github/workflows/mcp-profile.yml"
-      - "tools/check_mcp_profile.rpr"
+      - "scripts/tools/check_mcp_profile.rpr"
   pull_request:
     paths:
       - ".github/mcp.json"
       - ".github/mcp-profile.json"
       - ".github/workflows/mcp-profile.yml"
-      - "tools/check_mcp_profile.rpr"
+      - "scripts/tools/check_mcp_profile.rpr"
   workflow_dispatch:
 
 permissions:
@@ -32,4 +32,4 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate write-enabled MCP contract without credentials
-        run: reaper-c tools/check_mcp_profile.rpr
+        run: reaper-c scripts/tools/check_mcp_profile.rpr

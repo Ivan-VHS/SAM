@@ -1,4 +1,4 @@
-name: Documentation self-containment and portfolio Markdown audit
+name: Documentation self-containment and portfolio Markdown tests/audit
 
 on:
   push:
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - name: Check out SAM audit runner
+      - name: Check out SAM tests/audit runner
         uses: actions/checkout@v4
         with:
           ref: docs/self-contained-visual-docs
@@ -133,11 +133,11 @@ jobs:
           persist-credentials: false
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Run audit parser self-tests
+      - name: Run tests/audit parser self-tests
         run: reaper-c portfolio/SAM/scripts/markdown_implementation_audit.rpr --self-test --portfolio-root portfolio --output-dir artifacts/markdown-audit
       - name: Build complete Markdown inventory and requirement queue
         run: reaper-c portfolio/SAM/scripts/markdown_implementation_audit.rpr --portfolio-root portfolio --output-dir artifacts/markdown-audit
-      - name: Upload full inventory and audit queue
+      - name: Upload full inventory and tests/audit queue
         uses: actions/upload-artifact@v4
         with:
           name: ivan-vhs-markdown-implementation-audit

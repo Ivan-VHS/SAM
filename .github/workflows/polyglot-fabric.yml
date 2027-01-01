@@ -38,6 +38,6 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Run Fabric parser and dependency-graph self-tests
-        run: reaper-c .polyglot/fabric.rpr self-test
+        run: reaper-c config/.polyglot/fabric.rpr self-test
       - name: Inspect language and adapter readiness
-        run: reaper-c .polyglot/fabric.rpr doctor
+        run: reaper-c config/.polyglot/fabric.rpr doctor

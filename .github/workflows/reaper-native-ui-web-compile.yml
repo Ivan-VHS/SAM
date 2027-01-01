@@ -3,14 +3,14 @@ name: Reaper Native Web Render Conformance
 on:
   pull_request:
     paths:
-      - "web-surfaces/**"
-      - "frameworks/native_ui_scene_v1.rpr"
+      - "src/web-surfaces/**"
+      - "src/frameworks/native_ui_scene_v1.rpr"
       - ".github/workflows/reaper-native-ui-web-compile.yml"
   push:
     branches: [main]
     paths:
-      - "web-surfaces/**"
-      - "frameworks/native_ui_scene_v1.rpr"
+      - "src/web-surfaces/**"
+      - "src/frameworks/native_ui_scene_v1.rpr"
       - ".github/workflows/reaper-native-ui-web-compile.yml"
 
 permissions:
@@ -35,6 +35,6 @@ jobs:
         run: python -m pip install -e vendor/Reaper
       - name: Compile all mapped web scenes
         run: |
-          python -m reaper --check web-surfaces/render_checks.rpr
-          python -m reaper web-surfaces/render_checks.rpr | tee reaper-web-render.txt
+          python -m src/reaper --check src/web-surfaces/render_checks.rpr
+          python -m src/reaper src/web-surfaces/render_checks.rpr | tee reaper-web-render.txt
           grep -qx "SAM_REAPER_WEB_RENDER:PASS" reaper-web-render.txt

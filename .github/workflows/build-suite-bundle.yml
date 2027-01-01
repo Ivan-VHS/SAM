@@ -2,7 +2,7 @@ name: Build and publish SAM Suite
 on:
   pull_request:
     paths:
-      - 'distribution/**'
+      - 'scripts/distribution/**'
       - '.github/workflows/build-suite-bundle.yml'
       - '.github/workflows/reusable-suite-bundle.yml'
   workflow_dispatch:

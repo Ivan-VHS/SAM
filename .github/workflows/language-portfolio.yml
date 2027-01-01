@@ -19,6 +19,6 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate declared language surfaces and evidence
-        run: reaper-c verify_language_portfolio.rpr --check
+        run: reaper-c scripts/verify_language_portfolio.rpr --check
       - name: Test the evidence validator
-        run: reaper-c verify_language_portfolio.rpr --self-test
+        run: reaper-c scripts/verify_language_portfolio.rpr --self-test

@@ -1,15 +1,15 @@
-name: Reaper ecosystem domain contracts
+name: Reaper src/ecosystem domain config/contracts
 
 on:
   push:
     branches: ["**"]
     paths:
-      - "reaper_ecosystem/**"
+      - "src/reaper_ecosystem/**"
       - ".github/workflows/reaper-ecosystem-domain-contracts.yml"
   pull_request:
     branches: [main]
     paths:
-      - "reaper_ecosystem/**"
+      - "src/reaper_ecosystem/**"
       - ".github/workflows/reaper-ecosystem-domain-contracts.yml"
   workflow_dispatch:
 
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  contracts:
+  config/contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,6 +37,6 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
-          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee reaper-domain-contract.txt
+          python -m src/reaper --check src/reaper_ecosystem/domain_contract_v1.rpr
+          python -m src/reaper src/reaper_ecosystem/domain_contract_smoke_v1.rpr | tee reaper-domain-contract.txt
           grep -qx "SAM_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" reaper-domain-contract.txt

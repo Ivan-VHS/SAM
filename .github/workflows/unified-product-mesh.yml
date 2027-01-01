@@ -2,15 +2,15 @@ name: Unified Product Mesh
 on:
   push:
     paths:
-      - 'integrations/mesh/**'
-      - 'integrations/upstream/**'
-      - 'control-center/integrations/**'
+      - 'src/integrations/mesh/**'
+      - 'src/integrations/upstream/**'
+      - 'docs/control-center/integrations/**'
       - '.github/workflows/unified-product-mesh.yml'
   pull_request:
     paths:
-      - 'integrations/mesh/**'
-      - 'integrations/upstream/**'
-      - 'control-center/integrations/**'
+      - 'src/integrations/mesh/**'
+      - 'src/integrations/upstream/**'
+      - 'docs/control-center/integrations/**'
 jobs:
   mesh-contract:
     runs-on: ubuntu-latest
@@ -19,4 +19,4 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate unified product mesh
-        run: reaper-c integrations/mesh/meshctl.rpr validate --root .
+        run: reaper-c src/integrations/mesh/meshctl.rpr validate --root .

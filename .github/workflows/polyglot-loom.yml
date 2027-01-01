@@ -3,11 +3,11 @@ name: Polyglot Loom
 on:
   push:
     paths:
-      - 'polyglot/**'
+      - 'src/polyglot/**'
       - '.github/workflows/polyglot-loom.yml'
   pull_request:
     paths:
-      - 'polyglot/**'
+      - 'src/polyglot/**'
       - '.github/workflows/polyglot-loom.yml'
   workflow_dispatch:
 
@@ -23,10 +23,10 @@ jobs:
         with:
           node-version: '22'
       - name: Unit tests
-        run: python -m unittest discover -s polyglot/tests -v
+        run: python -m unittest discover -s src/polyglot/tests -v
       - name: Extract mixed-language source
-        run: reaper-c polyglot/loom.rpr split polyglot/examples/mixed.loom --out build/polyglot/generated
+        run: reaper-c src/polyglot/loom.rpr split src/polyglot/examples/mixed.loom --out build/polyglot/generated
       - name: Validate dependency graph
-        run: reaper-c polyglot/loom.rpr validate build/polyglot/generated/loom.json
+        run: reaper-c src/polyglot/loom.rpr validate build/polyglot/generated/loom.json
       - name: Execute independent language tasks
-        run: reaper-c polyglot/loom.rpr run build/polyglot/generated/loom.json --jobs 2
+        run: reaper-c src/polyglot/loom.rpr run build/polyglot/generated/loom.json --jobs 2

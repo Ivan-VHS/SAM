@@ -4,20 +4,20 @@ on:
   push:
     branches: [main, "feat/**", "codex/**"]
     paths:
-      - "dashboard/capability_forge_6448.rpr"
-      - "dashboard/experience_shell.rpr"
-      - "policy/reaper_merge_application.rpr"
+      - "src/dashboard/capability_forge_6448.rpr"
+      - "src/dashboard/experience_shell.rpr"
+      - "config/policy/reaper_merge_application.rpr"
       - "tests/capability_forge_6448.rpr"
-      - "ui/reaper_ui_ux_v1.rpr"
+      - "src/ui/reaper_ui_ux_v1.rpr"
       - ".github/workflows/sam-capability-forge-6448.yml"
   pull_request:
     branches: [main]
     paths:
-      - "dashboard/capability_forge_6448.rpr"
-      - "dashboard/experience_shell.rpr"
-      - "policy/reaper_merge_application.rpr"
+      - "src/dashboard/capability_forge_6448.rpr"
+      - "src/dashboard/experience_shell.rpr"
+      - "config/policy/reaper_merge_application.rpr"
       - "tests/capability_forge_6448.rpr"
-      - "ui/reaper_ui_ux_v1.rpr"
+      - "src/ui/reaper_ui_ux_v1.rpr"
       - ".github/workflows/sam-capability-forge-6448.yml"
   workflow_dispatch:
 
@@ -49,11 +49,11 @@ jobs:
       - name: Install pinned Reaper runtime
         run: python -m pip install -e _deps/Reaper
       - name: Parse and type-check Capability Forge
-        run: python -m reaper --check dashboard/capability_forge_6448.rpr
+        run: python -m src/reaper --check src/dashboard/capability_forge_6448.rpr
       - name: Parse and type-check the contract suite
-        run: python -m reaper --check tests/capability_forge_6448.rpr
+        run: python -m src/reaper --check tests/capability_forge_6448.rpr
       - name: Execute the 6,448-action contract suite
         run: |
           set -euo pipefail
-          python -m reaper tests/capability_forge_6448.rpr | tee capability-forge-6448.out
+          python -m src/reaper tests/capability_forge_6448.rpr | tee capability-forge-6448.out
           grep -qx "SAM_CAPABILITY_FORGE_6448:PASS" capability-forge-6448.out

@@ -21,9 +21,9 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Generate HTML and Markdown maps
-        run: reaper-c tools/repository_atlas.rpr --output-dir dist/repository-atlas
+        run: reaper-c scripts/tools/repository_atlas.rpr --output-dir dist/repository-atlas
       - name: Validate architecture JSON
-        run: reaper-c tools/repository_atlas.rpr --check
+        run: reaper-c scripts/tools/repository_atlas.rpr --check
       - name: Publish Atlas snapshot
         uses: actions/upload-artifact@v4
         with:

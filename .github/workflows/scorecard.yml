@@ -2,7 +2,7 @@
 # Official OpenSSF Scorecard workflow.
 # All actions are pinned to immutable commit SHAs; Dependabot updates the pins.
 
-name: 'Scorecard supply-chain security'
+name: 'Scorecard supply-chain config/security'
 
 'on':
   # Update the Branch-Protection check when repository rules change.

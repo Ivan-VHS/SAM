@@ -3,11 +3,11 @@ name: VHS Polyglot Project Contract
 on:
   push:
     paths:
-      - "polyglot/project.v1.json"
+      - "src/polyglot/project.v1.json"
       - ".github/workflows/polyglot-project-v1.yml"
   pull_request:
     paths:
-      - "polyglot/project.v1.json"
+      - "src/polyglot/project.v1.json"
       - ".github/workflows/polyglot-project-v1.yml"
   workflow_dispatch:
 
@@ -21,14 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Validate language ownership and runtime policy
+      - name: Validate language ownership and runtime config/policy
         run: |
           python - <<'PY'
           import json
           import os
           from pathlib import Path
 
-          path = Path("polyglot/project.v1.json")
+          path = Path("src/polyglot/project.v1.json")
           data = json.loads(path.read_text(encoding="utf-8"))
           assert data.get("schema") == "vhs.polyglot-project.v1"
           assert data.get("repository") == os.environ["GITHUB_REPOSITORY"]
@@ -72,5 +72,5 @@ jobs:
               assert len(dependencies) == len(set(dependencies))
               assert set(dependencies) <= task_id_set
 
-          print(f"Validated {len(languages)} language surfaces, {len(interop)} interop contracts and {len(tasks)} task nodes.")
+          print(f"Validated {len(languages)} language surfaces, {len(interop)} interop config/contracts and {len(tasks)} task nodes.")
           PY

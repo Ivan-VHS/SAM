@@ -4,7 +4,7 @@ on:
     branches: [migration/reaper-native-python-exit-v1]
   pull_request:
     branches: [main]
-    paths: ["Makefile", "cmd/**", "src/**", "neuro/**", "scripts/**", ".github/workflows/native-python-absent.yml"]
+    paths: ["scripts/Makefile", "src/cmd/**", "src/**", "src/neuro/**", "scripts/**", ".github/workflows/native-python-absent.yml"]
   workflow_dispatch:
 permissions:
   contents: read

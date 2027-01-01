@@ -5,12 +5,12 @@ on:
     branches: [main]
     tags: ["v*"]
     paths:
-      - "cmd/mq-orchestrator/**"
+      - "src/cmd/mq-orchestrator/**"
       - ".github/workflows/release.yml"
-      - "site/**"
+      - "docs/site/**"
   pull_request:
     paths:
-      - "cmd/mq-orchestrator/**"
+      - "src/cmd/mq-orchestrator/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -50,10 +50,10 @@ jobs:
         with:
           go-version: "1.22.x"
       - name: Test orchestrator module
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
         run: go test ./...
       - name: Cross-compile standalone executable
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
@@ -71,7 +71,7 @@ jobs:
         if: matrix.goos != 'windows' || !startsWith(github.ref, 'refs/tags/')
         with:
           name: sam-mq-orchestrator-${{ matrix.suffix }}
-          path: cmd/mq-orchestrator/dist/*
+          path: src/cmd/mq-orchestrator/dist/*
           if-no-files-found: error
           retention-days: 90
 
@@ -92,10 +92,10 @@ jobs:
         with:
           go-version: "1.22.x"
       - name: Test Windows-targeted orchestrator
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
         run: go test ./...
       - name: Build Windows x64 executable
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
@@ -107,10 +107,10 @@ jobs:
           WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
           WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
           WINDOWS_SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_SIGNING_TIMESTAMP_URL }}
-        run: ./.github/scripts/sign_windows_artifacts.ps1 -Paths 'cmd/mq-orchestrator/dist/sam-mq-orchestrator-windows-x64.exe'
+        run: ./.github/scripts/sign_windows_artifacts.ps1 -Paths 'src/cmd/mq-orchestrator/dist/sam-mq-orchestrator-windows-x64.exe'
       - name: Generate Windows executable checksum
         shell: pwsh
-        working-directory: cmd/mq-orchestrator
+        working-directory: src/cmd/mq-orchestrator
         run: |
           $file = "dist/sam-mq-orchestrator-windows-x64.exe"
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: sam-mq-orchestrator-windows-x64
-          path: cmd/mq-orchestrator/dist/*
+          path: src/cmd/mq-orchestrator/dist/*
           if-no-files-found: error
           retention-days: 90
 

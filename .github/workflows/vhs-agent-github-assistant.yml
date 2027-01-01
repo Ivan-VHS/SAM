@@ -67,11 +67,11 @@ jobs:
               -o "$destination"
             test -s "$destination"
           }
-          fetch_github_file "integrations/vhs-agent/agent/agent-bundle.tar.gz" ".vhs-agent-core/integrations/vhs-agent/agent/agent-bundle.tar.gz"
-          fetch_github_file "integrations/vhs-agent/native/assistant_guard.h" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard.h"
-          fetch_github_file "integrations/vhs-agent/native/assistant_guard.c" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard.c"
-          fetch_github_file "integrations/vhs-agent/native/assistant_guard_cli.c" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard_cli.c"
-          fetch_github_file "integrations/vhs-agent/native/test_assistant_guard.c" ".vhs-agent-core/integrations/vhs-agent/native/test_assistant_guard.c"
+          fetch_github_file "src/integrations/vhs-agent/agent/agent-bundle.tar.gz" ".vhs-agent-core/integrations/vhs-agent/agent/agent-bundle.tar.gz"
+          fetch_github_file "src/integrations/vhs-agent/native/assistant_guard.h" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard.h"
+          fetch_github_file "src/integrations/vhs-agent/native/assistant_guard.c" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard.c"
+          fetch_github_file "src/integrations/vhs-agent/native/assistant_guard_cli.c" ".vhs-agent-core/integrations/vhs-agent/native/assistant_guard_cli.c"
+          fetch_github_file "src/integrations/vhs-agent/native/test_assistant_guard.c" ".vhs-agent-core/integrations/vhs-agent/native/test_assistant_guard.c"
 
       - name: Unpack the autonomous Reaper agent bundle
         shell: bash
@@ -197,7 +197,7 @@ jobs:
             echo "writes_enabled=$AGENT_WRITES_ENABLED"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Build bounded event and repository policy context
+      - name: Build bounded event and repository config/policy context
         if: steps.prepare.outputs.enabled == 'true' && env.RUN_AGENT == 'true'
         shell: bash
         env:
@@ -264,9 +264,9 @@ jobs:
             fi
           }
 
-          fetch_rpr_dir "Ivan-VHS/Reaper" "$REAPER_REF" "integrations/vhs-agent/core" ".vhs-agent-data/policy/central-core"
-          fetch_rpr_dir "Ivan-VHS/Reaper" "integration/vhs-agent-github-bridge-v1" "integrations/vhs-agent/agent" ".vhs-agent-data/policy/central-agent"
-          fetch_rpr_dir "$GITHUB_REPOSITORY" "$AGENT_BASE_SHA" "integrations/vhs-agent" ".vhs-agent-data/policy/repository"
+          fetch_rpr_dir "Ivan-VHS/Reaper" "$REAPER_REF" "src/integrations/vhs-agent/core" ".vhs-agent-data/policy/central-core"
+          fetch_rpr_dir "Ivan-VHS/Reaper" "integration/vhs-agent-github-bridge-v1" "src/integrations/vhs-agent/agent" ".vhs-agent-data/policy/central-agent"
+          fetch_rpr_dir "$GITHUB_REPOSITORY" "$AGENT_BASE_SHA" "src/integrations/vhs-agent" ".vhs-agent-data/policy/repository"
 
           find .vhs-agent-data/policy -type f -name '*.rpr' -print 2>/dev/null | sort -u |
             while IFS= read -r module; do
@@ -278,7 +278,7 @@ jobs:
 
           TASK_CONTEXT=""
           if [ "$CURRENT_PR_NUMBER" != "0" ]; then
-            TASK_CONTEXT="Review and improve pull request #$CURRENT_PR_NUMBER. Inspect all relevant changed files and repository policy, fix concrete defects on the existing branch, add focused tests, and report findings."
+            TASK_CONTEXT="Review and improve pull request #$CURRENT_PR_NUMBER. Inspect all relevant changed files and repository config/policy, fix concrete defects on the existing branch, add focused tests, and report findings."
           else
             TASK_CONTEXT="Implement issue #$TARGET_NUMBER. Inspect the issue, repository architecture and relevant source, make a scoped tested change on the new agent branch, and create a draft pull request."
           fi
@@ -329,4 +329,4 @@ jobs:
         shell: bash
         run: |
           echo "VHS Agent agent not activated: configure OPENAI_API_KEY as an Actions secret." >> "$GITHUB_STEP_SUMMARY"
-          echo "C17 and Reaper policy validation completed without calling the external model." >> "$GITHUB_STEP_SUMMARY"
+          echo "C17 and Reaper config/policy validation completed without calling the external model." >> "$GITHUB_STEP_SUMMARY"

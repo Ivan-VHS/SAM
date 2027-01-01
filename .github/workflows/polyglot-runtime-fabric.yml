@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "polyglot/runtime/**"
+      - "src/polyglot/runtime/**"
       - ".github/workflows/polyglot-runtime-fabric.yml"
   pull_request:
     paths:
-      - "polyglot/runtime/**"
+      - "src/polyglot/runtime/**"
       - ".github/workflows/polyglot-runtime-fabric.yml"
   workflow_dispatch:
 
@@ -26,10 +26,10 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       
       - name: Validate runtime manifest
-        run: reaper-c polyglot/runtime/fabric.rpr validate
+        run: reaper-c src/polyglot/runtime/fabric.rpr validate
       - name: Exercise concurrent process supervision
-        run: reaper-c polyglot/runtime/fabric.rpr self-test
+        run: reaper-c src/polyglot/runtime/fabric.rpr self-test
       - name: Report available language runtimes
-        run: reaper-c polyglot/runtime/fabric.rpr doctor
+        run: reaper-c src/polyglot/runtime/fabric.rpr doctor
       - name: Run configured checks concurrently
-        run: reaper-c polyglot/runtime/fabric.rpr check
+        run: reaper-c src/polyglot/runtime/fabric.rpr check

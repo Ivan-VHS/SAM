@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate governance contracts
+      - name: Validate governance config/contracts
         shell: bash
         run: |
           set -euo pipefail

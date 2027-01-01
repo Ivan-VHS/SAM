@@ -1,4 +1,4 @@
-name: Continuity doctrine audit
+name: Continuity doctrine tests/audit
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  audit:
+  tests/audit:
     name: Validate mandatory control ledger
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -26,10 +26,10 @@ jobs:
         with:
           node-version: "22"
       - name: Check validator syntax
-        run: node --check tools/validate_continuity_doctrine.mjs
+        run: node --check scripts/tools/validate_continuity_doctrine.mjs
       - name: Test validator failure behavior
-        run: node tools/validate_continuity_doctrine.mjs --self-test
+        run: node scripts/tools/validate_continuity_doctrine.mjs --self-test
       - name: Audit doctrine and evidence ledger
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node tools/validate_continuity_doctrine.mjs
+        run: node scripts/tools/validate_continuity_doctrine.mjs
