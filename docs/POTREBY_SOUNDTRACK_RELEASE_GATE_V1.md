@@ -17,6 +17,10 @@ but a public release must not silently redistribute user-supplied MP3 files.
 
 The soundtrack is active only while the Fight screen is running an actual match. It stops on match exit and does not play on any menu, transition or result screen. The Training lobby is silent; the training match uses the SAMBO theme.
 
+## Playback scope
+
+The soundtrack is active only while the Fight screen is running an actual match. It stops on match exit and does not play on any menu, transition or result screen. The Training lobby is silent; the training match uses the SAMBO theme.
+
 ## Release decisions
 
 - **Source-only public build:** allowed when MP3 files are absent and the game degrades to silence.
