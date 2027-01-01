@@ -14,22 +14,24 @@
       "id": "dak",
       "repository": "Ivan-VHS/DAK",
       "domain": "operating-system",
-      "role": "Kernel, native ABI, system services, package/capability policy, and Mora desktop/session host.",
+      "role": "Kernel, native ABI, system services, package/capability policy, and Mora desktop/session host for the DAK native product workspaces.",
       "owns": [
         "boot and kernel contracts",
         "native application and driver ABI",
-        "Mora application discovery and launch policy"
+        "Mora application discovery and launch policy",
+        "Mora app surfaces for Kavun, Ka-bon, Gloverty, Po, Illidia and Unify"
       ]
     },
     {
       "id": "reaper",
       "repository": "Ivan-VHS/Reaper",
       "domain": "language-and-toolchain",
-      "role": "Canonical Reaper language, compiler/runtime, standard library, diagnostics, editor and toolchain.",
+      "role": "Canonical Reaper language, compiler/runtime, standard library, diagnostics, editor, toolchain and cross-repository application semantics.",
       "owns": [
         "language semantics",
         "parser, IR and code generation",
-        "language-facing developer tooling"
+        "language-facing developer tooling",
+        "versioned app identities, ownership and maturity contract for the Ivan-VHS seven-app suite"
       ]
     },
     {
@@ -62,7 +64,8 @@
       "owns": [
         "audio engine and DSP",
         "sample and arrangement generation",
-        "audio sessions and export"
+        "audio sessions and export",
+        "Cockos Project Desk read-only session inspector inside the existing Workstation"
       ]
     },
     {
