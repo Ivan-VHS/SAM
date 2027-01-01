@@ -23,7 +23,10 @@
     "Ivan-VHS/Reaper:docs/UI_ECOSYSTEM_REWORK_V1.md",
     "Ivan-VHS/Reaper:schemas/ivhs-ui-implementation-profile.v1.schema.json",
     "contracts/merge_gate.v1.json",
-    "decision receipt contract"
+    "decision receipt contract",
+    "Ivan-VHS/Reaper:docs/IVAN_VHS_STYLE_SYSTEM_V1.md",
+    "Ivan-VHS/Reaper:docs/IVHS_MODERN_EDITORIAL_2027.md",
+    "Ivan-VHS/DAK:IVAN_VHS_ENGINEERING_STANDARD.md"
   ],
   "reuse_from": [
     {
@@ -43,7 +46,12 @@
     "queue plan",
     "dependency and change graph",
     "decision receipt",
-    "host auto-merge reconciliation"
+    "host auto-merge reconciliation",
+    "Native Tk/ttk views for repository fleet, Pull Requests, Actions, Issues, Releases and branch inventory",
+    "Local fleet hygiene and resource-accounting reports",
+    "Explicitly confirmed Auto-Merge request through the existing SAM actuator",
+    "Native allow-listed action console with side-effect-free preview and typed APPLY confirmation",
+    "Background GitHub collection reads with explicit partial/sample and error states"
   ],
   "guardrails": [
     "The native Control Center and CLI call the same application services.",

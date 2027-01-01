@@ -44,3 +44,13 @@ From the repository root:
 python -m unittest tests.test_application_entrypoint tests.test_sam_app
 python control-center/validate.py
 ```
+
+## Native portfolio workbench increment
+
+The native Control Center also exposes local read-model pages for:
+- configured repository fleet and sampled repository health;
+- open pull requests, sampled Actions runs, Issues, Releases and branch inventory;
+- local fleet hygiene and resource-accounting reports;
+- fleet dry-run and an explicitly confirmed Auto-Merge request through the existing SAM service.\n- an advanced native action console that previews allow-listed control-center calls and requires both a yes/no acknowledgement and typed `APPLY` before a mutation.
+
+GitHub collections are presented as first-page samples where the current service does not fetch every page. A provider permission error remains an error; it is not changed to an empty or successful result. Remote collection calls run outside the Tk event loop. The native surface does not add a second GitHub API client or bypass the fleet allow-list, SAM policy, GitHub reviews, required checks or branch protection.
