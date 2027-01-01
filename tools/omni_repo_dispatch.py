@@ -51,6 +51,9 @@ def validate_plan(plan: Any, portfolio: Any, fleet: Any) -> list[str]:
         errors.append("task plan must cover exactly 13 repositories")
     if plan.get("participation_required") is not True:
         errors.append("participation_required must be true")
+    forbidden = plan.get("exclusion_outcomes_forbidden")
+    if not isinstance(forbidden, list) or not {"not_applicable", "skip", "out_of_scope"}.issubset(set(forbidden)):
+        errors.append("task plan must forbid not_applicable, skip and out_of_scope")
     task = plan.get("task")
     if not isinstance(task, dict) or not non_empty(task.get("title")) or not non_empty(task.get("summary")):
         errors.append("task title and summary are required")
@@ -67,6 +70,8 @@ def validate_plan(plan: Any, portfolio: Any, fleet: Any) -> list[str]:
         for item in portfolio["repositories"]
         if isinstance(item, dict) and non_empty(item.get("repository"))
     }
+    if len(portfolio["repositories"]) != 13:
+        errors.append("SAM portfolio map must contain exactly 13 repository records")
     if len(expected) != 13:
         errors.append(f"SAM portfolio must declare 13 unique repositories; found {len(expected)}")
     fleet_by_name: dict[str, dict[str, Any]] = {}
