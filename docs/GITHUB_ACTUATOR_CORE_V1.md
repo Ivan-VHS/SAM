@@ -25,7 +25,7 @@ The Control Center reads GET /api/v1/actuator/overview from the loopback-only SA
 
 - **Execution context:** frozen context fields, full commit-ref validation, conservative clearance assignment and SHA-256 context digest. Webhook payloads are untrusted unless the caller supplies independently verified signature evidence.
 - **Artifact chain:** SHA-256 file digest, chain/context binding and HMAC-SHA256 sidecar signature. The key comes from SAM_ACTUATOR_SIGNING_KEY (minimum 32 UTF-8 bytes); it is never written to the repository. Verification authenticates the seal before reading artifact bytes.
-- **Architecture probe:** TOML-defined dependency restrictions and actionable violation records.
+- **Architecture probe:** TOML-defined dependency restrictions and actionable violation records. The repository walk and emitted violations are sorted deterministically; a missing/non-directory repository root returns `REPO_ROOT_INVALID` rather than an empty successful report.
 - **Merge adjudicator:** pure, deterministic decision; missing, unknown or failed required evidence denies readiness.
 - **Impact graph:** changed-file target selection with mandatory sanity and artifact-seal stages; unmapped changes fall back to the full suite.
 - **Event ledger:** append-only JSON Lines log with a SHA-256 hash chain and tamper detection.
@@ -36,7 +36,7 @@ The Control Center reads GET /api/v1/actuator/overview from the loopback-only SA
 
 The first seal implementation deliberately uses HMAC-SHA256 from the Python standard library. It is not described as Ed25519 or as a public-key signature. A production cross-runner signer/verifier adapter can move to Ed25519 after its key custody, rotation and trust-root contract is selected. No weak generated fallback key is used.
 
-The current architecture probe is a lightweight dependency/include scanner, not a full compiler AST for every supported language. Its findings are blockers where configured, but absence of findings is not a proof of whole-program correctness.
+The current architecture probe is a lightweight dependency/include scanner, not a full compiler AST for every supported language. Its file traversal and violation ordering are deterministic, while a missing repository root is rejected explicitly. Its findings are blockers where configured, but absence of findings is not a proof of whole-program correctness.
 
 All remote writes remain disabled in this module. It does not request auto-merge, merge PRs, alter branch protection, delete branches, rotate GitHub secrets, provision runners, or send external alerts. Those capabilities require authenticated host adapters and separate permission review.
 
