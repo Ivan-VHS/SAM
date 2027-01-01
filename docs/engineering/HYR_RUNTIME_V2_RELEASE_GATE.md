@@ -9,9 +9,11 @@
 2. Reaper reference-engine conformance marker: `HOPE_YOU_RISE_REAPER_RUNTIME_V2:PASS`.
 3. Reaper VM conformance marker: same marker, same source commit.
 4. HYR C17 compile and CTest.
-5. Zig 0.17.1 format and conformance.
+5. Zig 0.17.1 formatting, full runtime build (`zig build`), complete native/editor/Linux tests (`zig build test`), and independent numeric/geometry conformance.
 6. Optional provider jobs (SDL2, PNG/JPEG/WebP) when explicitly enabled.
 7. Portfolio gate: all 13 local task records and their deliverable paths exist.
+8. Public consumer gate: build and run `hyr-minimal-game` through CTest and Zig; it must use only the public C17 headers.
+9. All checks above must refer to the same HopeYouRise source SHA; a changed head invalidates the receipt.
 
 ## Receipt
 
