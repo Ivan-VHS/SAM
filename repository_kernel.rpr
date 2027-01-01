@@ -1,0 +1,134 @@
+# SAM — Repository Kernel
+# Canonical Reaper (.rpr) contract for project identity, invariants and evidence.
+# This source is intentionally declarative; it does not replace the repository runtime.
+# The matrix is a normative incidence tensor, not a benchmark or runtime measurement.
+
+export craft repository_identity() {
+    yield {
+        "schema": "ivhs.repository.identity.v1",
+        "repository": "Ivan-VHS/SAM",
+        "product": "SAM",
+        "title": "Local Ecosystem Control Center",
+        "mission": "Evaluate pull-request eligibility, plan queues, preserve decision receipts and request guarded GitHub auto-merge.",
+        "primary_runtime": "SAM control plane and one production GitHub actuator; this Reaper module is a policy/conformance description, not a second actuator.",
+        "domain": "evidence snapshots, merge policy, queue state, idempotency and host reconciliation",
+        "contract_language": "Reaper",
+        "source_extension": ".rpr",
+        "source_status": "declarative-contract",
+        "runtime_integration": "not-asserted"
+    }
+}
+
+export craft kernel_axioms() {
+    yield [
+        ["A1", "Eligibility is a deterministic function of a captured snapshot and versioned policy."],
+        ["A2", "Missing, stale or ambiguous checks and reviews fail closed with an explicit reason."],
+        ["A3", "Every external side effect has an idempotency boundary and an auditable decision receipt."],
+        ["A4", "A request is not a completed merge; GitHub remains the merge authority."]
+    ]
+}
+
+export craft repository_tensor() {
+    yield {
+        "schema": "ivhs.repository.evidence-tensor.v1",
+        "name": "invariant_evidence_incidence",
+        "rank": 2,
+        "shape": [4, 4],
+        "element_type": "binary",
+        "layout": "row-major",
+        "axes": {
+            "rows": ["eligibility_is_snapshot_deterministic", "missing_evidence_fails_closed", "side_effects_are_idempotent", "merge_state_is_host_reconciled"],
+            "columns": ["evidence_snapshot", "policy_reason", "idempotency_receipt", "GitHub_host_state"]
+        },
+        "value_domain": [0, 1],
+        "value_semantics": "1 means the evidence dimension is mandatory for the row invariant; 0 means it is not mandatory for that row. These are contract flags, not quality scores.",
+        "values": [
+            [1, 1, 0, 0],
+            [1, 1, 0, 0],
+            [1, 1, 1, 0],
+            [1, 1, 1, 1]
+        ]
+    }
+}
+
+export craft tensor_shape_is_valid() {
+    make tensor := repository_tensor()
+    make values := tensor["values"]
+    yield tensor["rank"] == 2
+        and size(values) == tensor["shape"][0]
+        and size(values[0]) == tensor["shape"][1]
+        and size(values[1]) == tensor["shape"][1]
+        and size(values[2]) == tensor["shape"][1]
+        and size(values[3]) == tensor["shape"][1]
+}
+
+export craft tensor_required_evidence_count() {
+    make tensor := repository_tensor()
+    make values := tensor["values"]
+    vary count := 0
+    each row in values {
+        change count := count + (row :: sum())
+    }
+    yield count
+}
+
+export craft repository_patriotism() {
+    yield {
+        "name": "repository_patriotism",
+        "definition": "Disciplined stewardship of this repository's mission, source ownership, invariants, provenance and users.",
+        "duties": [
+        "Keep one normative merge policy and exactly one production GitHub actuator.",
+        "Preserve branch protection, required checks and human approval boundaries.",
+        "Reconcile accepted, queued, cancelled and completed states from the host.",
+        "Treat timeout and unknown state as unresolved evidence, never as success."
+        ],
+        "anti_dogma": "Criticism, counterexamples and honest defect reports are acts of stewardship. Loyalty never requires defending a defect or hiding uncertainty.",
+        "reject": [
+        "Immediate merge in place of the guarded auto-merge request",
+        "A bypass around branch protection",
+        "A success claim based only on request acceptance"
+        ]
+    }
+}
+
+export craft academic_method() {
+    yield {
+        "standard": "explicit-assumptions-and-reproducible-evidence",
+        "protocol": [
+            ["definition", "Define terms, scope, units and boundaries before making a claim."],
+            ["assumptions", "List assumptions and identify which conclusions depend on them."],
+            ["model", "State the model, representation, algorithm and applicable domain."],
+            ["verification", "Separate syntax checks, tests, finite verification, proof and empirical observation."],
+            ["falsification", "Record counterexamples, failure conditions and observations that would disconfirm the claim."],
+            ["reproducibility", "Record input identity, version, method, environment and expected result."],
+            ["limitations", "State unsupported cases, unresolved uncertainty and maturity explicitly."]
+        ],
+        "epistemic_rule": "A test is not a proof; a benchmark is not a universal theorem; a specification is not runtime evidence."
+    }
+}
+
+export craft validate_repository_kernel() {
+    make tensor_ok := tensor_shape_is_valid()
+    make relation_count := tensor_required_evidence_count()
+    make axioms := kernel_axioms()
+    make patriotism := repository_patriotism()
+    make duties := patriotism["duties"]
+    yield tensor_ok and relation_count > 0 and size(axioms) == 4 and size(duties) >= 3
+}
+
+export craft repository_kernel() {
+    yield {
+        "schema": "ivhs.repository.kernel.v1",
+        "identity": repository_identity(),
+        "axioms": kernel_axioms(),
+        "tensor": repository_tensor(),
+        "patriotism": repository_patriotism(),
+        "academic_method": academic_method(),
+        "static_validation": {
+            "shape_valid": tensor_shape_is_valid(),
+            "required_evidence_relations": tensor_required_evidence_count(),
+            "kernel_valid": validate_repository_kernel()
+        },
+        "execution_boundary": "source-contract-only; repository runtime integration requires its own adapter and tests"
+    }
+}
