@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-all-repositories-zero-na-rollout",
+  "repository": "Ivan-VHS/SAM",
+  "contribution": "Translate each portfolio task into guarded GitHub orchestration, policy evaluation, delivery receipts, PR/CI evidence or merge-safety checks; never bypass repository protections or mutate merge state without eligibility proof.",
+  "deliverables": [
+    "ALL_REPOSITORIES_EXECUTION_STANDARD.md",
+    "SYSTEM_CONTEXT.prompt",
+    ".portfolio/task.json",
+    ".github/workflows/portfolio-task.yml"
+  ],
+  "evidence": "GitHub Contents API write/read verification; the local GitHub Action validates the task record, role-fit contribution and referenced deliverable paths on every pull request and push.",
+  "status": "implemented"
+}
