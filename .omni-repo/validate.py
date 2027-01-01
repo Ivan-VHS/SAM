@@ -169,7 +169,7 @@ def validate_completion_receipt(task_id: str, manifest: dict[str, Any]) -> list[
         for item in changed:
             if not non_empty(item):
                 errors.append("changed_artifacts entries must be non-empty paths")
-            elif not (ROOT.parent / item).exists():
+            elif not (ROOT / item).exists():
                 errors.append(f"declared changed artifact does not exist: {item}")
     checks = receipt.get("checks")
     if not isinstance(checks, list) or not checks:
