@@ -1,0 +1,40 @@
+name: Visual Authority 2027
+
+on:
+  push:
+    paths:
+      - "brand/visual_authority_2027.rpr"
+      - ".github/workflows/visual-authority-2027.yml"
+  pull_request:
+    paths:
+      - "brand/visual_authority_2027.rpr"
+      - ".github/workflows/visual-authority-2027.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-visual-contract:
+    name: Reaper visual profile conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out product repository
+        uses: actions/checkout@v4
+      - name: Check out pinned Reaper toolchain
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 21bc1c236ae5ad9634f34e962d9b79d6d75f2516
+          path: .reaper-toolchain
+      - name: Set up compatibility host for Reaper source
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Reaper toolchain
+        run: python -m pip install ./.reaper-toolchain
+      - name: Check repository profile
+        run: reaper --check brand/visual_authority_2027.rpr
+      - name: Execute repository profile
+        run: reaper brand/visual_authority_2027.rpr
