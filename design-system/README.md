@@ -104,3 +104,11 @@ If an adapter is missing, reference the shared contract and add a local adapter 
 - [ui-resolution-layout-v2.css](ui-resolution-layout-v2.css)
 - [concept-visual-profile.v1.json](concept-visual-profile.v1.json)
 - [concept-visual-system.v1.css](concept-visual-system.v1.css)
+
+## Ivan-VHS portfolio binding
+
+This repository's product-specific authoring and interface profile is recorded in [ivan-vhs-project-profile.v1.json](ivan-vhs-project-profile.v1.json). It binds the shared Ivan-VHS visual and engineering grammar to this product's own runtime stack, domain vocabulary, accessibility rules and maturity boundaries.
+
+The registered product palette remains authoritative. When present, [product-palette.v2.json](product-palette.v2.json) is the source of product surface and accent values. Shared signal yellow is a semantic cue, not a replacement accent. Do not recolor diagnostics, proofs, telemetry, waveforms or source media.
+
+This file is an integration contract, not evidence that every legacy screen has been migrated. Production adoption requires a native adapter, owning-module tests and host verification.
