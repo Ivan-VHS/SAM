@@ -96,6 +96,24 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("full-suite", plan["targets"])
         self.assertTrue(plan["full_verification"])
 
+    def test_impact_graph_fails_closed_for_noncanonical_paths(self) -> None:
+        targets = {"sam/**": ["sam-contract"]}
+        for unsafe_path in ("../sam/actuator/policy.py", "/tmp/policy.py", r"C:\\work\\policy.py", "sam/../secrets.env"):
+            with self.subTest(path=unsafe_path):
+                plan = compute_impact_graph([unsafe_path], targets)
+                self.assertTrue(plan["full_verification"])
+                self.assertIn("full-suite", plan["targets"])
+                self.assertIn(unsafe_path, plan["unmapped_files"])
+
+    def test_impact_graph_maps_canonical_paths_without_forcing_full_suite(self) -> None:
+        plan = compute_impact_graph(
+            ["sam/actuator/policy.py"],
+            {"sam/**": ["sam-contract"]},
+        )
+        self.assertFalse(plan["full_verification"])
+        self.assertIn("sam-contract", plan["targets"])
+        self.assertNotIn("full-suite", plan["targets"])
+
     def test_architecture_probe_detects_forbidden_include(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

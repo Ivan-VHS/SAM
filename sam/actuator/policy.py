@@ -4,7 +4,7 @@ import fnmatch
 import os
 import re
 import tomllib
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Mapping
 from .models import PactResult
 
@@ -99,22 +99,51 @@ def probe_architectural_conformance(root: str | Path, rules_file: str | Path | N
     })
 
 def compute_impact_graph(changed_files: Iterable[str], targets: Mapping[str, list[str]]) -> dict[str, Any]:
-    """Create a conservative, deterministic test plan from a repository diff."""
-    changed = sorted({str(path).replace("\\", "/").lstrip("./") for path in changed_files if str(path).strip()})
+    """Create a conservative, deterministic test plan from a repository diff.
+
+    Git paths are expected to be canonical, repository-relative POSIX paths.
+    Malformed, absolute or traversal-shaped input forces full verification rather
+    than being normalized into a narrower target match.
+    """
+    valid: set[str] = set()
+    unmatched: set[str] = set()
+    for value in changed_files:
+        raw = str(value)
+        if not raw.strip():
+            continue
+        windows_path = PureWindowsPath(raw)
+        segments = raw.split("/")
+        unsafe = (
+            raw != raw.strip()
+            or "\\" in raw
+            or "\x00" in raw
+            or ":" in raw
+            or raw.startswith("/")
+            or windows_path.is_absolute()
+            or bool(windows_path.drive)
+            or any(segment in {"", ".", ".."} for segment in segments)
+        )
+        if unsafe:
+            unmatched.add(raw)
+        else:
+            valid.add(raw)
+
+    changed = sorted(valid | unmatched)
     planned: set[str] = {"sanity", "artifact-seal"}
-    unmatched: list[str] = []
-    for path in changed:
+    for path in sorted(valid):
         matched = False
         for pattern, target_names in targets.items():
             if fnmatch.fnmatchcase(path, pattern):
                 planned.update(str(target) for target in target_names)
                 matched = True
         if not matched:
-            unmatched.append(path)
+            unmatched.add(path)
+
     if unmatched:
         planned.add("full-suite")
-    return {"changed_files": changed, "targets": sorted(planned), "full_verification": bool(unmatched),
-            "unmapped_files": unmatched, "sealing_required": True, "sanity_required": True}
+    unmapped = sorted(unmatched)
+    return {"changed_files": changed, "targets": sorted(planned), "full_verification": bool(unmapped),
+            "unmapped_files": unmapped, "sealing_required": True, "sanity_required": True}
 
 def adjudicate_merge_readiness(
     gates: Mapping[str, bool | None],
